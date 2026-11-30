@@ -158,8 +158,8 @@ def problems(content):
         ids = [s.get('id') for s in chain.get('steps', [])]
         if len(ids) != len(set(ids)):
             faults.append(f'chain {idea}: step ids repeat')
-        if not 6 <= len(ids) <= 18:
-            faults.append(f'chain {idea}: has {len(ids)} steps; a chain is 6 to 18')
+        if not 6 <= len(ids) <= 20:                              # the lead-up is optional now (a chain opens with its real question), so a longer hard part is fine
+            faults.append(f'chain {idea}: has {len(ids)} steps; a chain is 6 to 20')
         name = content.ideas[idea]['name'].casefold()
         for step in chain.get('steps', []):
             tag = f'chain {idea} step {step.get("id")}'

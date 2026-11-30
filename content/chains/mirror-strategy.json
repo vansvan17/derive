@@ -124,8 +124,9 @@
    "prompt": "A game position has a symmetry. What is the plan?",
    "options": [
     "Find the symmetry, then check whether some move is its own mirror image; that decides who gets to copy",
-    "Always go first and take the middle of the position",
-    "Avoid symmetric positions, because they give the opponent the copy"
+    "Always go first and take the middle of the position, since a move there can never be copied",
+    "Avoid symmetric positions altogether, because they always give the opponent the copy",
+    "Count the moves in the whole game, because symmetric positions always last the same number of moves"
    ],
    "answer": 0,
    "nudges": [
@@ -173,6 +174,19 @@
    ],
    "showed": "Equal piles are lost for the mover (the opponent copies); from unequal piles the mover equalises them and becomes the copier. Only the 10 equal pairs lose.",
    "tier": "hard"
+  },
+  {
+   "id": "h-grid",
+   "kind": "number",
+   "tier": "hard",
+   "prompt": "A rectangular grid of coins with $r$ rows and $c$ columns. A move removes one coin, or two coins that are next to each other in the same row or column (both still on the board). Whoever removes the last coin wins. Take every grid with $1 \\le r, c \\le 4$ (16 grids). On how many of them does the first player win?",
+   "answer": 12,
+   "verify": "import functools\ndef first_wins(r, c):\n    moves = [1 << (c * x + y) for x in range(r) for y in range(c)]\n    moves += [(1 << (c * x + y)) | (1 << (c * x + y + 1)) for x in range(r) for y in range(c - 1)]\n    moves += [(1 << (c * x + y)) | (1 << (c * (x + 1) + y)) for x in range(r - 1) for y in range(c)]\n    full = (1 << (r * c)) - 1\n    @functools.lru_cache(None)\n    def win(left):\n        return any(not win(left ^ m) for m in moves if left & m == m)\n    return win(full)\nresult = sum(1 for r in range(1, 5) for c in range(1, 5) if first_wins(r, c))",
+   "nudges": [
+    "Try the grids 2 by 2, 1 by 3 and 3 by 3. Who wins each, and what does the winner play first?",
+    "Where is the centre of a 2 by 3 grid and of a 3 by 3 grid? Is there a move that is its own mirror image under a half-turn about the centre?"
+   ],
+   "showed": "12. Under a half-turn about the centre a move has a mirror image; the grids where the first player loses are exactly those where no move is its own mirror image (both sides even), so the second player copies."
   },
   {
    "id": "h-board",

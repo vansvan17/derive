@@ -7,9 +7,9 @@
    "kind": "choice",
    "prompt": "The game: several piles of stones; a move removes any positive number of stones from a single pile; whoever takes the last stone wins. With two piles of 6 and 6, who wins?",
    "options": [
-    "The second player, by copying each move in the other pile",
-    "The first player",
-    "It depends on the first move"
+    "The second player, by copying in the other pile whatever the first player takes",
+    "The first player, by taking a whole pile on the first move",
+    "It depends on the first move: a big first move can change who is ahead"
    ],
    "answer": 0,
    "nudges": [
@@ -74,9 +74,9 @@
    "kind": "choice",
    "prompt": "The piles have XOR 0 and you must move. Can your move leave XOR 0 again?",
    "options": [
-    "No: changing one pile changes the total XOR",
-    "Yes, by taking an even number of stones",
-    "Yes, if two piles are equal"
+    "No: changing one pile changes the total XOR, so it cannot stay 0",
+    "Yes, by taking an even number of stones from a pile",
+    "Yes, if two of the piles are equal at that moment"
    ],
    "answer": 0,
    "nudges": [
@@ -89,8 +89,9 @@
    "kind": "choice",
    "prompt": "The piles have XOR $X \\ne 0$. Is there always a pile $p$ with $p$ XOR $X$ smaller than $p$?",
    "options": [
-    "Yes: any pile that has a 1 in the highest binary place of $X$",
-    "No",
+    "Yes: any pile that has a 1 in the highest place where $X$ has a 1",
+    "No: sometimes every pile would have to grow",
+    "Yes: any pile that is at least as large as $X$",
     "Only if some pile is larger than $X$"
    ],
    "answer": 0,
@@ -138,46 +139,42 @@
    "showed": "Swap one term of the XOR for a different one and the total cannot stay 0."
   },
   {
-   "id": "h-moves",
+   "id": "h-cap",
    "kind": "number",
-   "prompt": "Piles of 7, 11, 13 and 14 stones; a move removes any positive number from one pile; last stone wins. How many different winning first moves are there?",
+   "prompt": "Several piles of stones. A move removes **1, 2 or 3** stones from a single pile (no more); whoever takes the last stone wins. The piles are 6, 7 and 11. How many different winning first moves are there? (A move is a pile together with a number of stones taken. A winning move leaves a position that is lost for the player to move.)",
    "answer": 3,
-   "verify": "import functools, itertools, operator, sys\nsys.setrecursionlimit(100000)\ndef solver(moves):\n    @functools.lru_cache(None)\n    def win(s): return any(not win(t) for t in moves(s))\n    return win\ndef reach_set(start, moves):\n    seen, todo = {start}, [start]\n    while todo:\n        s = todo.pop()\n        for t in moves(s):\n            if t not in seen: seen.add(t); todo.append(t)\n    return seen\nnim = solver(lambda s: tuple(tuple(sorted(s[:i] + (p - k,) + s[i + 1:])) for i, p in enumerate(s) for k in range(1, p + 1)))\nP = (7, 11, 13, 14)\nresult = sum(1 for i, p in enumerate(P) for q in range(p) if not nim(tuple(sorted(P[:i] + (q,) + P[i + 1:]))))",
+   "verify": "import functools\n@functools.lru_cache(None)\ndef win(s, cap):\n    return any(not win(tuple(sorted(s[:i] + (p - k,) + s[i + 1:])), cap) for i, p in enumerate(s) for k in range(1, min(p, cap) + 1))\nP = (6, 7, 11)\nresult = sum(1 for i, p in enumerate(P) for k in range(1, min(p, 3) + 1) if not win(tuple(sorted(P[:i] + (p - k,) + P[i + 1:])), 3))",
    "nudges": [
-    "What is the XOR of the four piles?",
-    "Which piles get smaller when XORed with that value?"
+    "Play a single pile of 0, 1, 2, ..., 7 stones with this rule. For which sizes does the player to move lose?",
+    "Try the two piles 4 and 5 with this rule. Who wins, and what would plain XOR say?"
    ],
-   "showed": "The XOR is 15, whose top bit is the 8s place. Exactly the piles with that bit (11, 13, 14) can be lowered to make the XOR 0: to 4, 2 and 1.",
+   "showed": "3. Plain XOR of 6, 7, 11 is 10 and points at the 11, but taking 10 stones is not allowed here. What decides each pile is how it behaves on its own under the new rule.",
    "tier": "hard"
   },
   {
-   "id": "h-triples",
+   "id": "h-count",
    "kind": "number",
-   "prompt": "How many sets of three different pile sizes a < b < c, all at most 15, are losing for the player to move?",
-   "answer": 35,
-   "verify": "import itertools\nresult = sum(1 for a, b, c in itertools.combinations(range(1, 16), 3) if a ^ b ^ c == 0)",
+   "prompt": "A position of Nim has four piles, each holding between 1 and 7 stones, and the piles are listed in a fixed order (so 1, 2, 3, 4 and 4, 3, 2, 1 are different positions). How many of these positions are lost for the player to move?",
+   "answer": 301,
+   "verify": "import itertools\nresult = sum(1 for p in itertools.product(range(1, 8), repeat=4) if p[0] ^ p[1] ^ p[2] ^ p[3] == 0)",
    "nudges": [
-    "Once a and b are chosen, how many values of c make the position losing?",
-    "Each losing set is found from how many choices of (a, b)?"
+    "Pick the first three piles freely. How many values can the fourth pile then take so that the position is lost for the mover?",
+    "For which choices of the first three piles is there no valid fourth pile?"
    ],
-   "showed": "c must equal a XOR b, which is automatically between 1 and 15 and different from both. There are 15 x 14 / 2 = 105 pairs, and each losing set is produced by 3 of them: 35.",
+   "showed": "301. After three free piles the fourth is forced, and it fails only when the three piles XOR to 0, which happens in 42 of the 343 ways.",
    "tier": "hard"
   },
   {
    "id": "h-misere",
-   "kind": "choice",
-   "prompt": "Reverse the goal: whoever takes the last stone LOSES. With piles of 1, 2 and 3, who wins?",
-   "options": [
-    "The second player",
-    "The first player"
-   ],
-   "answer": 0,
-   "verify": "import functools\n@functools.lru_cache(None)\ndef mis(s):\n    if sum(s) == 0: return True\n    return any(not mis(tuple(sorted(s[:i] + (p - k,) + s[i + 1:]))) for i, p in enumerate(s) for k in range(1, p + 1))\nresult = 0 if not mis((1, 2, 3)) else 1",
+   "kind": "number",
+   "prompt": "Reverse the goal: whoever takes the last stone LOSES. The piles are 1, 1, 1 and 5. How many stones should the first player take to be sure of winning? (Give the number of stones taken.)",
+   "answer": 5,
+   "verify": "import functools\n@functools.lru_cache(None)\ndef mis(s):\n    if sum(s) == 0: return True\n    return any(not mis(tuple(sorted(s[:i] + (p - k,) + s[i + 1:]))) for i, p in enumerate(s) for k in range(1, p + 1))\nP = (1, 1, 1, 5)\nresult = next(k for i, p in enumerate(P) for k in range(1, p + 1) if not mis(tuple(sorted(P[:i] + (p - k,) + P[i + 1:]))))",
    "nudges": [
-    "With piles of 1 and 1, who wins under the reversed goal? And with a single pile of 5?",
-    "Can the player with the normal winning strategy keep following it until the position is only piles of size 1 and at most one bigger pile, and then choose how to finish?"
+    "Under the reversed goal, with piles 1, 1, 1 who wins? And with piles 1, 1?",
+    "If you leave only piles of size 1, how does the winner depend on how many there are?"
    ],
-   "showed": "Still the second player. Play exactly as in the normal game (keep the XOR at 0) until a move would leave only piles of size 1; at that moment leave an odd number of them instead of an even number. Only positions made entirely of single stones behave differently.",
+   "showed": "5: take the whole pile and leave three single stones. The normal rule would say take 4 (leaving XOR 0), which loses here. Only when a move would leave nothing but single stones does the reversed game differ from the normal one.",
    "tier": "hard"
   },
   {
@@ -195,5 +192,5 @@
   "statement": "In Nim (take any number from one pile, last stone wins) the player to move loses exactly when the XOR of the pile sizes is 0. From XOR 0 every move makes it non-zero; from XOR $X \\ne 0$, reduce a pile $p$ having the top bit of $X$ to $p \\oplus X$.",
   "remark": "Many games are Nim in disguise. When a game splits into independent parts, compute a \"pile size\" for each part by brute force on small cases and XOR them."
  },
- "cold": "h-moves"
+ "cold": "h-cap"
 }

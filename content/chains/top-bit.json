@@ -77,10 +77,10 @@
    "kind": "choice",
    "prompt": "Why can the outer pair never win? Take $a < b < c$ and look at the highest binary place where $a$ and $c$ differ.",
    "options": [
-    "Above that place all three agree. At that place $a$ has 0 and $c$ has 1, and $b$ has one of the two: so $b$ agrees with $a$ or with $c$ from that place upwards, and that pair has the smaller XOR",
-    "Because $b$ is the average of $a$ and $c$",
-    "Because $a \\text{ XOR } c$ equals $(a \\text{ XOR } b) + (b \\text{ XOR } c)$",
-    "Because $c - a$ is larger than $b - a$"
+    "Above that place all three agree; at that place $a$ has 0 and $c$ has 1, and $b$ has one of the two, so $b$ shares more high places with $a$ or with $c$ than $a$ and $c$ share with each other",
+    "Because $b$ is the average of $a$ and $c$, so its XOR with each is half of theirs",
+    "Because $a \\text{ XOR } c$ equals $(a \\text{ XOR } b) + (b \\text{ XOR } c)$, so it is the largest of the three",
+    "Because $c - a$ is larger than $b - a$, and a larger gap gives a larger XOR"
    ],
    "answer": 0,
    "nudges": [
@@ -175,10 +175,10 @@
    "kind": "choice",
    "prompt": "Numbers of both sides stand in a circle. Why are there always at least two big-small neighbouring pairs?",
    "options": [
-    "Walking once round the circle you leave the big numbers somewhere and must come back to them somewhere else",
-    "Because there are always at least two big numbers",
-    "Because every big number needs a small neighbour",
-    "Because the XOR of the whole circle is 0"
+    "Walking once round the circle you leave the big numbers somewhere and must come back to them somewhere else, so the circle is crossed at two places",
+    "Because there are always at least two big numbers, and each of them needs a small neighbour",
+    "Because every big number needs a small neighbour on both of its sides",
+    "Because the XOR of all the numbers in the circle is 0, so the crossings come in pairs"
    ],
    "answer": 0,
    "nudges": [
@@ -214,12 +214,25 @@
    "tier": "hard"
   },
   {
+   "id": "h-ringcount",
+   "kind": "number",
+   "tier": "hard",
+   "prompt": "For each $n$ let $P$ be the largest power of two that is at most $n$. The numbers 1 to $n$ stand in a circle, and the smallest possible noise is found. For how many $n$ from 4 to 100 is this smallest noise **larger than $P$**?",
+   "answer": 10,
+   "verify": "def ham(n, t):\n    \"\"\"Is there a circle of 1..n in which every two neighbours have XOR at most t?\"\"\"\n    ok = [[((i + 1) ^ (j + 1)) <= t for j in range(n)] for i in range(n)]\n    dp = [0] * (1 << n)\n    dp[1] = 1\n    for m in range(1, 1 << n):\n        if m & 1 and dp[m]:\n            for v in range(n):\n                if dp[m] >> v & 1:\n                    for w in range(1, n):\n                        if not m >> w & 1 and ok[v][w]: dp[m | 1 << w] |= 1 << w\n    return any(dp[(1 << n) - 1] >> v & 1 and ok[v][0] for v in range(n))\ndef best(n):\n    t = 1\n    while not ham(n, t): t += 1\n    return t\ndef top(n): return 1 << (n.bit_length() - 1)\ndef rule(n): return top(n) + 2 if n - top(n) + 1 <= 2 else top(n)\nfor n in range(4, 14): assert best(n) == rule(n), n\nresult = sum(1 for n in range(4, 101) if rule(n) > top(n))",
+   "nudges": [
+    "Collect the smallest noise for $n$ = 4 to 12 from what you have found. Which of them are larger than $P$?",
+    "Look at how many big numbers (at least $P$) each of those $n$ has. What do the bad cases share?"
+   ],
+   "showed": "10: $n$ = 4, 5, 8, 9, 16, 17, 32, 33, 64, 65. The noise exceeds $P$ only when there are one or two big numbers; from three on, the block of big numbers has two different ends and the noise is exactly $P$."
+  },
+  {
    "id": "c-row",
    "kind": "code",
    "task": "tb-row",
    "prompt": "Now make it run. Write a program for the task below; it is judged on large inputs, so the idea has to be in the code.",
    "nudges": [],
-   "showed": "Find the largest power of two that is at most $n$. If $n$ is bigger than it, the answer is that power; if $n$ equals it, one more.",
+   "showed": "Test your rule on small $n$ against a brute force before trusting it, especially $n$ exactly at a power of two.",
    "tier": "hard"
   }
  ],

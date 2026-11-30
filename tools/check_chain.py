@@ -18,7 +18,7 @@ def main():
     for idea in sys.argv[1:]:
         if idea not in course.chains:
             print(f'{idea}: no such chain'); bad += 1; continue
-        faults = [f for f in content_module.problems(course) if f.startswith(f'chain {idea} ')]
+        faults = [f for f in content_module.problems(course) if f.startswith(f'chain {idea} ') or f.startswith(f'chain {idea}:')]
         for step in course.chains[idea]['steps']:
             try:
                 faults += verify_content.verify_step(f'chain {idea} step {step["id"]}', step)

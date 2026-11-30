@@ -216,7 +216,7 @@
    "nudges": [
     "The 2s stand in positions 3 to 8. Which pair has both of its positions in that range?"
    ],
-   "showed": "1: positions 3 and 8. A block of six is one too long for a jump of five. The shifted pairing works exactly when no value fills more than half, and that is the same boundary as the first obstruction. So for an even count: everything goes if and only if no value fills more than half."
+   "showed": "1: positions 3 and 8. The six 2s fill more than half of the ten numbers, and a jump of five cannot carry them all out of their own block."
   },
   {
    "id": "rule",
@@ -235,6 +235,18 @@
    "showed": "Two obstructions, each unavoidable, and the shifted pairing shows that nothing else can go wrong: the answer is the larger of $n \\bmod 2$ and $2f - n$."
   },
   {
+   "id": "h-string",
+   "kind": "number",
+   "prompt": "Change one condition: the two numbers must now be **neighbours**. A row of bits: 0, 0, 1, 0, 1, 1, 1. One move: choose two neighbouring bits that are different and delete both; the row closes up. What is the smallest length the row can end with?",
+   "answer": 1,
+   "verify": "from functools import lru_cache\n@lru_cache(None)\ndef best(s):\n    out = len(s)\n    for i in range(len(s) - 1):\n        if s[i] != s[i + 1]: out = min(out, best(s[:i] + s[i + 2:]))\n    return out\nresult = best(\"0010111\")",
+   "nudges": [
+    "If the row still contains both a 0 and a 1, is there always a place where a 0 stands next to a 1?",
+    "So when does the process have to stop, and what is left then?"
+   ],
+   "showed": "1. As long as both kinds are present, somewhere a 0 touches a 1, so a move exists. It stops only when one kind is gone: $|3 - 4| = 1$ bit is left. Needing the pair to be neighbours changed nothing here, because there are only two values."
+  },
+  {
    "id": "h-worst",
    "kind": "number",
    "prompt": "Back to choosing moves one at a time. The numbers are 1, 1, 2, 2, 3, 3. If you play **badly**, what is the largest number of numbers that can be left when no move is possible?",
@@ -251,29 +263,16 @@
    "kind": "choice",
    "prompt": "Which rule for choosing each move can never end worse than the best possible result?",
    "options": [
-    "Always remove a copy of the value that is most frequent at that moment, together with any other value",
-    "Always remove the two smallest different values",
-    "Always remove the two rarest values",
-    "Any rule works, as long as the two numbers differ"
+    "Always remove a copy of the value that is most frequent at that moment, together with a number of any other value",
+    "Always remove two numbers of the two smallest different values at that moment",
+    "Always remove two numbers of the two rarest values at that moment",
+    "Any rule works, as long as the two numbers removed have different values"
    ],
    "answer": 0,
    "nudges": [
     "In the last question, which value was neglected until it could not be removed any more?"
    ],
    "showed": "Keep cutting down whichever value is most frequent right now. If no value fills more than half before a move, none does after it. Rules that ignore the frequent value let it grow into a majority.",
-   "tier": "hard"
-  },
-  {
-   "id": "h-string",
-   "kind": "number",
-   "prompt": "Change one condition: the two numbers must now be **neighbours**. A row of bits: 0, 0, 1, 0, 1, 1, 1. One move: choose two neighbouring bits that are different and delete both; the row closes up. What is the smallest length the row can end with?",
-   "answer": 1,
-   "verify": "from functools import lru_cache\n@lru_cache(None)\ndef best(s):\n    out = len(s)\n    for i in range(len(s) - 1):\n        if s[i] != s[i + 1]: out = min(out, best(s[:i] + s[i + 2:]))\n    return out\nresult = best(\"0010111\")",
-   "nudges": [
-    "If the row still contains both a 0 and a 1, is there always a place where a 0 stands next to a 1?",
-    "So when does the process have to stop, and what is left then?"
-   ],
-   "showed": "1. As long as both kinds are present, somewhere a 0 touches a 1, so a move exists. It stops only when one kind is gone: $|3 - 4| = 1$ bit is left. Needing the pair to be neighbours changed nothing here, because there are only two values.",
    "tier": "hard"
   },
   {
@@ -287,6 +286,32 @@
    ],
    "showed": "5, although 1 is the most frequent value. Cancelling different values can never wipe out a value that fills more than half, so if such a value exists it is the survivor. But 1 fills only 3 of 7 here, and then the survivor means nothing. The method needs its assumption; check the survivor with a second pass.",
    "tier": "hard"
+  },
+  {
+   "id": "h-parity",
+   "kind": "number",
+   "tier": "hard",
+   "prompt": "A new move: choose two numbers with **different values but the same parity** (both odd or both even) and remove both. The list is 1, 1, 1, 3, 3, 5, 2, 2, 2, 2, 2, 4, 6 (thirteen numbers). What is the smallest number of numbers that can be left?",
+   "answer": 3,
+   "verify": "from functools import lru_cache\nvals = (1, 2, 3, 4, 5, 6)\n@lru_cache(None)\ndef left(counts):\n    out = sum(counts)\n    for i in range(6):\n        for j in range(i + 1, 6):\n            if counts[i] and counts[j] and (vals[i] - vals[j]) % 2 == 0:\n                c = list(counts); c[i] -= 1; c[j] -= 1; out = min(out, left(tuple(c)))\n    return out\nresult = left((3, 5, 2, 1, 1, 1))",
+   "nudges": [
+    "Can a 1 ever be removed together with a 2? Which of the numbers can be removed together with which?",
+    "Split the list into two groups that never meet. For each group alone, how many can be left?"
+   ],
+   "showed": "3. The odd numbers (six of them, no value more than half) can all go. Among the seven even numbers the five 2s have only two partners, so three 2s stay. Ignoring parity you would have got 1."
+  },
+  {
+   "id": "h-count",
+   "kind": "number",
+   "tier": "hard",
+   "prompt": "A list has 8 numbers, each of them 1, 2 or 3, and the order counts (1, 1, 2, ... is a different list from 1, 2, 1, ...). There are $3^8 = 6561$ such lists. For how many of them can **all eight** numbers be removed, using moves that remove two numbers with different values?",
+   "answer": 4830,
+   "verify": "from functools import lru_cache\n@lru_cache(None)\ndef left(counts):\n    out = sum(counts)\n    for i in range(len(counts)):\n        for j in range(i + 1, len(counts)):\n            if counts[i] and counts[j]:\n                c = list(counts); c[i] -= 1; c[j] -= 1; out = min(out, left(tuple(sorted(c))))\n    return out\nimport itertools\nfrom collections import Counter\nseen = {}\nresult = 0\nfor t in itertools.product((1, 2, 3), repeat=8):\n    key = tuple(sorted(Counter(t).values()))\n    if key not in seen: seen[key] = left(key) == 0\n    result += seen[key]",
+   "nudges": [
+    "When can a list of eight numbers be removed completely? How many copies of one value are too many?",
+    "Count the lists in which one value appears 5 or more times. Can two different values both do that?"
+   ],
+   "showed": "4830. A list is bad exactly when some value appears 5 or more times: $3 \\cdot 577 = 1731$ lists, and $6561 - 1731 = 4830$."
   },
   {
    "id": "h-row",

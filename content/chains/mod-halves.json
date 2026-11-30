@@ -30,9 +30,9 @@
    "prompt": "Suppose $1 \\le b \\le a$. Why is $a \\bmod b$ always less than $a / 2$?",
    "options": [
     "If $b \\le a/2$ the remainder is below $b$, so below $a/2$. If $b > a/2$, then $b$ fits exactly once and the remainder is $a - b$, which is below $a/2$",
-    "Because the remainder is always less than $b$, and $b$ is at most $a$",
-    "Because $a \\bmod b$ is at most $b / 2$",
-    "It is not always true"
+    "The remainder is always less than $b$, and $b$ is at most $a$, so the remainder is less than $a$, and the halving follows",
+    "Because $a \\bmod b$ is at most $b / 2$ for every $b$, and $b$ is at most $a$",
+    "It is not always true: for some $b \\le a$ the remainder can be $a / 2$ or more"
    ],
    "answer": 0,
    "nudges": [
@@ -47,8 +47,8 @@
    "answer": 9,
    "verify": "def longest(top):\n    f = [0] * (top + 1)\n    for x in range(1, top + 1): f[x] = 1 + max(f[x % b] for b in range(1, x + 1))\n    return f\nresult = longest(1000)[1000]",
    "nudges": [
-    "After one step, how large can $x$ still be at most?",
-    "Write the best case: 1000, 499, 249, ... How long is the list?"
+    "Try $x = 20$ first: after one step, how large can $x$ still be at most?",
+    "Play $x = 20$ and $x = 40$ to the end, always keeping $x$ as large as you can. How many steps does each take?"
    ],
    "showed": "9. The best you can do is keep just under half each time: 1000, 499, 249, 124, 61, 30, 14, 6, 2, 0."
   },
@@ -69,9 +69,9 @@
    "prompt": "An array holds numbers up to $10^9$. There are $10^5$ requests \"replace every element of a stretch by its remainder modulo $m$\". Why is it affordable to change the elements one by one, as long as you can skip the elements that would not change?",
    "options": [
     "Each element can really change only about 30 times in total, so all the real changes together are about $30 n$",
-    "Because most stretches are short",
-    "Because a remainder is cheap to compute",
-    "Because $m$ is usually larger than every element"
+    "Most stretches in the requests are short, so the work for the elements is small",
+    "A remainder is cheap to compute, so changing every element in every request is affordable",
+    "The modulus $m$ is usually larger than every element, so nothing needs to change"
    ],
    "answer": 0,
    "nudges": [
@@ -89,8 +89,21 @@
     "After two steps the first number has been replaced by a remainder of itself. What does the halving fact say about it?",
     "Let a short program try every $b$. Which $b$ is the worst?"
    ],
-   "showed": "Every two steps the first number drops below half, so the number of steps is at most about $2 \\log_2 a$. That is why gcd is fast even for numbers near $10^{18}$.",
+   "showed": "11, found by trying every $b$. That is about $\\log_2 1000$ steps, nowhere near 1000.",
    "tier": "hard"
+  },
+  {
+   "id": "h-fib",
+   "kind": "number",
+   "tier": "hard",
+   "prompt": "Euclid's algorithm replaces the pair $(a, b)$ by $(b, a \\bmod b)$ until the second number is 0 (always $a > b \\ge 1$ at the start). What is the **smallest** $a$ for which some $b < a$ makes the algorithm take at least 10 steps?",
+   "answer": 144,
+   "verify": "def steps(a, b):\n    n = 0\n    while b: a, b = b, a % b; n += 1\n    return n\nresult = next(a for a in range(2, 10 ** 4) if max(steps(a, b) for b in range(1, a)) >= 10)",
+   "nudges": [
+    "Run the algorithm backwards. If it ends with the pair (1, 0), what pairs could the step before have been, as small as possible?",
+    "Find the smallest $a$ for 3 steps, 4 steps and 5 steps. What do the numbers look like?"
+   ],
+   "showed": "144. The worst pairs are consecutive numbers of the sequence 1, 2, 3, 5, 8, 13, ... : each step back adds the two previous numbers. That is why the number of steps grows only like the logarithm of $a$."
   },
   {
    "id": "h-line",
@@ -109,10 +122,10 @@
    "kind": "choice",
    "prompt": "In the last question, the moduli you had already passed without effect (900, 700, 180, 45) were all larger than $x$ at the time. Why does that make \"find the next modulus that is at most $x$\" easy to do fast?",
    "options": [
-    "$x$ only goes down, so every modulus already passed stays larger than $x$; the next useful one is simply the first position where the smallest modulus so far is at most $x$, and that can be found by binary search",
-    "Because the moduli are sorted",
-    "Because the next useful modulus is always the smallest one in the list",
-    "Because you can sort the moduli first"
+    "$x$ only goes down, so a modulus already passed stays larger than $x$; the next useful one is the first place where the running minimum of the moduli is at most $x$, found by binary search",
+    "The moduli are sorted, so the next useful one is found by stepping forward from the current position",
+    "The next useful modulus is always the smallest one in the list, so one pass finds it",
+    "Sort the moduli first, and then the next useful one is the first modulus that is at most $x$"
    ],
    "answer": 0,
    "nudges": [

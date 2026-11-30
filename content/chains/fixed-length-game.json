@@ -150,8 +150,7 @@
     "After a rook is placed, which squares are no longer available?",
     "Play the game on a 2 by 3 board twice, placing rooks differently. How many rooks were placed each time?"
    ],
-   "showed": "Each rook uses up one row and one column, wherever it goes, so exactly five rooks are placed. Five is odd.",
-   "tier": "hard"
+   "showed": "Each rook uses up one row and one column, wherever it goes, so exactly five rooks are placed. Five is odd."
   },
   {
    "id": "h-parity",
@@ -167,8 +166,7 @@
     "Play two short games from the same start, choosing differently. What is the same about the two boards after each move?",
     "When exactly is no move possible?"
    ],
-   "showed": "The sum of an odd and an even number is odd, so each move removes exactly one even number and keeps the count of odd numbers. The game lasts exactly as many moves as there are even numbers: four.",
-   "tier": "hard"
+   "showed": "The sum of an odd and an even number is odd, so each move removes exactly one even number and keeps the count of odd numbers. The game lasts exactly as many moves as there are even numbers: four."
   },
   {
    "id": "h-heaps",
@@ -179,8 +177,46 @@
    "nudges": [
     "How many heaps are there at the start and at the end?"
    ],
-   "showed": "Each move adds one heap: from 4 heaps to 29 heaps, 25 moves. The first player makes the last one.",
-   "tier": "hard"
+   "showed": "Each move adds one heap: from 4 heaps to 29 heaps, 25 moves. The first player makes the last one."
+  },
+  {
+   "id": "h-graph",
+   "kind": "number",
+   "tier": "hard",
+   "prompt": "A connected graph has 8 vertices and 12 edges (you are not told which). A move deletes one edge, but the graph must stay connected afterwards. A player who cannot move loses. How many moves does the whole game last, however the graph looks and however the players choose?",
+   "answer": 5,
+   "verify": "import itertools\ndef connected(n, edges):\n    seen, todo = {0}, [0]\n    while todo:\n        v = todo.pop()\n        for a, b in edges:\n            for x, y in ((a, b), (b, a)):\n                if x == v and y not in seen: seen.add(y); todo.append(y)\n    return len(seen) == n\ndef lengths(n, edges):\n    out = set()\n    def go(es, k):\n        moved = False\n        for e in es:\n            rest = tuple(x for x in es if x != e)\n            if connected(n, rest): moved = True; go(rest, k + 1)\n        if not moved: out.add(k)\n    go(tuple(edges), 0)\n    return out\ncycle = [(i, (i + 1) % 8) for i in range(8)]\ng1 = cycle + [(0, 2), (1, 5), (3, 6), (4, 7)]\ng2 = [(0, i) for i in range(1, 8)] + [(1, 2), (2, 3), (3, 4), (5, 6), (6, 7)]\nassert len(g1) == len(g2) == 12\nr1, r2 = lengths(8, g1), lengths(8, g2)\nassert r1 == r2 and len(r1) == 1\nresult = next(iter(r1))",
+   "nudges": [
+    "Play it on a triangle with a fourth vertex hanging off it: 4 vertices, 4 edges. How many moves, and what does the graph look like when you cannot move?",
+    "What kind of graph has no edge that can be removed without disconnecting it, and how many edges does that kind of graph have on 8 vertices?"
+   ],
+   "showed": "5. The game ends exactly when every edge is needed to stay connected, and then the graph is a tree on 8 vertices, with 7 edges. From 12 edges to 7 is 5 moves, so the first player wins."
+  },
+  {
+   "id": "h-odd",
+   "kind": "number",
+   "tier": "hard",
+   "prompt": "Three piles of stones with sizes $a, b, c$, each from 1 to 5 (the order of the piles counts, so 125 positions). A move removes any **odd** number of stones from one pile; whoever takes the last stone wins. For how many of the 125 positions does the first player win?",
+   "answer": 63,
+   "verify": "import functools, itertools\n@functools.lru_cache(None)\ndef win(s):\n    return any(not win(tuple(sorted(s[:i] + (p - k,) + s[i + 1:]))) for i, p in enumerate(s) for k in range(1, p + 1, 2))\nresult = sum(1 for t in itertools.product(range(1, 6), repeat=3) if win(tuple(sorted(t))))",
+   "nudges": [
+    "Play one pile of 4 stones and one of 3 in two different ways. How many moves did each game last?",
+    "Does the number of moves change from game to game? What does stay the same about it?"
+   ],
+   "showed": "63. The game does not have a fixed length, but its parity is fixed: each move changes the total number of stones by an odd amount, and the game ends at 0. So the first player wins exactly when the total is odd."
+  },
+  {
+   "id": "h-boards",
+   "kind": "number",
+   "tier": "hard",
+   "prompt": "A rook is placed on a square that no rook already on the board attacks (rooks attack along rows and columns); the player who cannot place a rook loses. Take every board with $r$ rows and $c$ columns for $1 \\le r, c \\le 10$ (100 boards). On how many of them does the first player win?",
+   "answer": 55,
+   "verify": "import functools\n@functools.lru_cache(None)\ndef win(r, c):\n    return r > 0 and c > 0 and any(not win(r - 1, c - 1) for _ in (0,))\nresult = sum(1 for r in range(1, 11) for c in range(1, 11) if win(r, c))",
+   "nudges": [
+    "Play the game on a 2 by 5 board and on a 3 by 3 board. How many rooks are placed in each game, and does it depend on how you play?",
+    "Which of the two numbers $r$ and $c$ decides how many rooks get placed?"
+   ],
+   "showed": "55: the game lasts exactly $\\min(r, c)$ moves, and the first player wins when that is odd."
   }
  ],
  "reveal": {
@@ -188,5 +224,5 @@
   "statement": "If some quantity changes by exactly one with every move and the game ends exactly when it reaches a fixed value, then every play has the same number of moves and the winner is decided by its parity alone.",
   "remark": "It is the game-theory face of an invariant. Many \"who wins?\" problems at the easy end of a contest are this in disguise: count moves, do not search for strategy."
  },
- "cold": "h-heaps"
+ "cold": "h-graph"
 }

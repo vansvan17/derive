@@ -43,7 +43,7 @@
    "nudges": [
     "Which steps involve a plot that changed and a plot that did not?"
    ],
-   "showed": "3, 3, 0, 3. Two heights changed, but only two steps did: the one where the stretch begins went up by 1, the one just after it ends went down by 1.",
+   "showed": "3, 3, 0, 3. Two heights changed, but only two of the steps did.",
    "ordered": true
   },
   {
@@ -69,7 +69,7 @@
    "answer": 6,
    "verify": "from collections import deque\ndef bfs(start, goal, moves):\n    \"\"\"Fewest moves from start to goal; moves(state) lists the states one move away. None if unreachable.\"\"\"\n    dist, queue = {start: 0}, deque([start])\n    while queue:\n        s = queue.popleft()\n        if s == goal: return dist[s]\n        for t in moves(s):\n            if t not in dist: dist[t] = dist[s] + 1; queue.append(t)\n    return None\ndef days(h):\n    n = len(h)\n    def moves(s):\n        for l in range(n):\n            for r in range(l, n):\n                if all(s[i] < h[i] for i in range(l, r + 1)): yield s[:l] + tuple(x + 1 for x in s[l:r + 1]) + s[r + 1:]\n    return bfs((0,) * n, tuple(h), moves)\nresult = days((1, 3, 2, 2, 5))",
    "nudges": [
-    "The steps of the target are 1, 2, -1, 0, 3. A day raises exactly one step by 1. How many days do the upward steps need at the very least?"
+    "Find the smallest number of days for the targets 2, 2 then 0, 2, 0 then 1, 3, 2. What decides how many days are needed?"
    ],
    "showed": "6: the upward steps are 1, 2 and 3. Each day raises only one step, so 6 days are needed, and 6 are enough."
   },
@@ -90,9 +90,9 @@
    "prompt": "Why is the sum of the upward steps always enough, not only necessary?",
    "options": [
     "Each day can start at a plot whose step still has to rise and end just before a plot whose step still has to fall (or at the end of the row), so no day is wasted",
-    "Because the tallest plot needs that many days",
-    "Because every plot can be raised on its own",
-    "Because the heights add up to that number"
+    "Because the tallest plot needs that many days, and every other plot can be raised along the way",
+    "Because every plot can be raised on its own, one day at a time, and the days add up to that number",
+    "Because the heights add up to that number, and each day adds the same amount"
    ],
    "answer": 0,
    "nudges": [
@@ -121,7 +121,7 @@
    "verify": "from collections import deque\ndef bfs(start, goal, moves):\n    \"\"\"Fewest moves from start to goal; moves(state) lists the states one move away. None if unreachable.\"\"\"\n    dist, queue = {start: 0}, deque([start])\n    while queue:\n        s = queue.popleft()\n        if s == goal: return dist[s]\n        for t in moves(s):\n            if t not in dist: dist[t] = dist[s] + 1; queue.append(t)\n    return None\ndef level(a):\n    n = len(a); lo, hi = min(a) - 1, max(a) + 1\n    best = None\n    for goal in range(lo, hi + 1):\n        def moves(s):\n            for i in range(n):\n                for d in (1, -1):\n                    u = s[:i] + tuple(x + d for x in s[i:])\n                    if all(lo - 3 <= x <= hi + 3 for x in u): yield u\n        r = bfs(tuple(a), (goal,) * n, moves)\n        if r is not None and (best is None or r < best): best = r\n    return best\nresult = level((2, 4, 1))",
    "nudges": [
     "Which steps does one such move change?",
-    "When all heights are equal, what are the steps from the second plot on?"
+    "Try the heights 5, 7, 7 and then 5, 7, 6. How many moves does it take to make each row flat?"
    ],
    "showed": "5. A move on plot $i$ and everything to its right changes only step $i$, by 1. In the end every step except the first must be 0, and the first is free. So the answer is $|4 - 2| + |1 - 4|$: the sizes of the steps after the first.",
    "tier": "hard"
@@ -133,8 +133,8 @@
    "answer": 10,
    "verify": "from collections import deque\ndef bfs(start, goal, moves):\n    \"\"\"Fewest moves from start to goal; moves(state) lists the states one move away. None if unreachable.\"\"\"\n    dist, queue = {start: 0}, deque([start])\n    while queue:\n        s = queue.popleft()\n        if s == goal: return dist[s]\n        for t in moves(s):\n            if t not in dist: dist[t] = dist[s] + 1; queue.append(t)\n    return None\ndef passes(a, b):\n    n = len(a)\n    def moves(s):\n        for i in range(n - 1):\n            if s[i]: yield s[:i] + (s[i] - 1, s[i + 1] + 1) + s[i + 2:]\n    return bfs(tuple(a), tuple(b), moves)\nresult = passes((5, 3, 0, 1, 1), (2, 2, 2, 2, 2))",
    "nudges": [
-    "Here steps do not help. Try running totals instead: coins held by the first person, the first two, the first three, and so on. What are they now, and what should they be?",
-    "Which running totals does one pass change?"
+    "Do one pass from person 2 to person 3. Write the coins held by the first person, by the first two together, by the first three together, and so on, before and after. Which of those numbers changed?",
+    "Which of these running totals does a pass from person $i$ change?"
    ],
    "showed": "10. The running totals are 5, 8, 8, 9, 10 and should be 2, 4, 6, 8, 10. A pass from person $i$ lowers only the running total of the first $i$ people, by 1. So the passes needed are $3 + 4 + 2 + 1 + 0$. The lesson is the same: find the description of the row in which one move changes one number.",
    "tier": "hard"

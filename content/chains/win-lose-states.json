@@ -153,20 +153,29 @@
   },
   {
    "id": "h-huge",
-   "kind": "choice",
-   "prompt": "Same game (remove 1, 3 or 4). The pile has 1,000,000,000 stones. Who wins?",
-   "options": [
-    "The first player",
-    "The second player"
-   ],
-   "answer": 0,
-   "verify": "import functools, itertools, operator, sys\nsys.setrecursionlimit(100000)\ndef solver(moves):\n    @functools.lru_cache(None)\n    def win(s): return any(not win(t) for t in moves(s))\n    return win\ndef reach_set(start, moves):\n    seen, todo = {start}, [start]\n    while todo:\n        s = todo.pop()\n        for t in moves(s):\n            if t not in seen: seen.add(t); todo.append(t)\n    return seen\nw = solver(lambda n: tuple(n - k for k in (1, 3, 4) if k <= n))\nassert all(w(n) == (n % 7 not in (0, 2)) for n in range(400))\nresult = 0 if 10 ** 9 % 7 not in (0, 2) else 1",
+   "kind": "number",
+   "tier": "hard",
+   "prompt": "Same game (a move removes 1, 3 or 4 stones; last stone wins). For how many pile sizes $n$ from 1,000,000,000 to 1,000,000,099 (a hundred sizes) does the player to move lose?",
+   "answer": 29,
+   "verify": "lose = [True]  # lose[n]: the player to move loses with n stones (0 stones: already lost)\nfor n in range(1, 300):\n    lose.append(not any(m <= n and lose[n - m] for m in (1, 3, 4)))\nassert all(lose[n] == lose[n % 7 + 7] for n in range(7, 300))\nresult = sum(1 for n in range(10 ** 9, 10 ** 9 + 100) if lose[n % 7 + 7])",
    "nudges": [
-    "You cannot label a billion piles. What do you need to know about the labels instead?",
-    "What is the remainder of 1,000,000,000 when divided by 7?"
+    "You cannot label a billion piles. If you list the labels of piles 0 to 20, what do you notice?",
+    "Once you know which remainders are losing, how do you count the sizes in a stretch of 100 in a row?"
    ],
-   "showed": "Only the remainder mod 7 matters. 10^9 leaves remainder 6, which is a winning pile: take 4, leaving remainder 2.",
-   "tier": "hard"
+   "showed": "29. Only the remainder of $n$ modulo 7 matters. In a stretch of 100 consecutive sizes, 14 full cycles of 7 give 28 losing piles, and the 2 leftover sizes add one more."
+  },
+  {
+   "id": "h-last",
+   "kind": "number",
+   "tier": "hard",
+   "prompt": "Piles of stones. A move removes **1 or 4** stones, but you may **not remove the same number your opponent has just removed** (the first move is free). A player who has no legal move loses, including when the pile is empty. For how many pile sizes $n$ from 1 to 100 does the first player win?",
+   "answer": 80,
+   "verify": "import functools\n@functools.lru_cache(None)\ndef win(n, last):\n    return any(k <= n and k != last and not win(n - k, k) for k in (1, 4))\nresult = sum(1 for n in range(1, 101) if win(n, 0))",
+   "nudges": [
+    "The same pile can now be winning or losing depending on the opponent's last move. How would you label a position?",
+    "Label by hand the positions with 0 to 10 stones, for each possible last move. Which pile sizes lose for the first player?"
+   ],
+   "showed": "80. A position is a pile size together with the last amount removed. Without the restriction the losing sizes would be different; with it, the first player loses exactly at multiples of 5."
   },
   {
    "id": "h-divisor",

@@ -93,41 +93,54 @@
   {
    "id": "h-numbers",
    "kind": "number",
-   "prompt": "Three numbers: 12, 18, 30. One move: pick two **different** numbers and replace the larger by (larger minus smaller). Keep going until no move is possible. What is the sum of the three numbers at the end?",
-   "answer": 18,
-   "verify": "import math\nresult = 3 * math.gcd(12, math.gcd(18, 30))",
+   "prompt": "Numbers on a board. One move: pick two **different** numbers and replace the larger one by (larger minus smaller). Keep going until no move is possible. Take three different numbers $a < b < c$, all from 1 to 12, on the board. For how many such triples is the **sum of the three numbers at the end** equal to 3?",
+   "answer": 196,
+   "verify": "import itertools\ndef final(t):\n    t = list(t)\n    while len(set(t)) > 1:\n        i = t.index(max(t))\n        j = next(k for k in range(3) if t[k] != t[i])\n        t[i] -= t[j]\n    return sum(t)\nresult = sum(1 for t in itertools.combinations(range(1, 13), 3) if final(t) == 3)",
    "nudges": [
-    "When is no move possible?",
-    "A move replaces $x$ by $x - y$. What does every number stay divisible by throughout?"
+    "Play the move by hand on 4, 6, 10 and on 3, 6, 10. What does the board look like when you stop, each time?",
+    "Which triples end with the numbers 1, 1, 1? What do the two triples you played tell you about them?"
    ],
-   "showed": "18. The end state is \"all three equal\". The greatest common divisor of the numbers never changes under such a move, and when all are equal each one is that divisor: 6, 6, 6.",
+   "showed": "196. The end is always three equal numbers, and each of them is the greatest common divisor of the triple, so a final sum of 3 means gcd 1. Counting such triples is then a counting problem, not a game.",
    "tier": "hard"
   },
   {
    "id": "h-ab",
    "kind": "number",
-   "prompt": "A string of letters a and b: abbaabab. One move: delete an **a that is immediately followed by a b**; the string closes up. What is the smallest length it can end with?",
-   "answer": 2,
-   "verify": "from functools import lru_cache\n@lru_cache(None)\ndef play(s, rule):\n    \"\"\"The smallest final length. rule: 'diff' deletes two different neighbours, 'same' two equal ones, 'ab' an a followed by a b.\"\"\"\n    out = len(s)\n    for i in range(len(s) - 1):\n        if (rule == 'diff' and s[i] != s[i + 1]) or (rule == 'same' and s[i] == s[i + 1]) or (rule == 'ab' and s[i] == 'a' and s[i + 1] == 'b'):\n            out = min(out, play(s[:i] + s[i + 2:], rule))\n    return out\nresult = play('abbaabab', 'ab')",
+   "prompt": "A string of letters a and b: bababaabbbaaab (7 of each). One move: delete an **a that is immediately followed by a b**; the string closes up. What is the smallest length it can end with?",
+   "answer": 4,
+   "verify": "from functools import lru_cache\n@lru_cache(None)\ndef best(s):\n    out = len(s)\n    for i in range(len(s) - 1):\n        if s[i] == 'a' and s[i + 1] == 'b': out = min(out, best(s[:i] + s[i + 2:]))\n    return out\nresult = best('bababaabbbaaab')",
    "nudges": [
     "When no move is possible, no a is followed directly by a b. What must the whole string look like then?",
-    "Read a as an opening bracket and b as a closing one. Which letters never find a partner?"
+    "Play the move on aabb, on abab and on baab by hand. What is left each time, and does the order of your moves change it?"
    ],
-   "showed": "The end is \"all the b's, then all the a's\": nothing else is free of an a followed by a b. Read a as \"(\" and b as \")\": a move deletes a matched pair, so the unmatched letters remain. Scan with a counter of open a's: here one b finds no a before it and one a finds no b after it. Length 2.",
+   "showed": "4. At the end all the b's come first and then all the a's. The counts are equal (7 and 7), yet 4 letters remain, so here the positions decide, not just the counts.",
    "tier": "hard"
   },
   {
-   "id": "h-three",
+   "id": "h-abc",
    "kind": "number",
-   "prompt": "A row of beads: five red, two green, one blue, standing as rrrrrggb. One move: remove two neighbouring beads of **different** colours. What is the smallest number of beads that can be left?",
+   "tier": "hard",
+   "prompt": "A string of letters a, b and c: abcbcbaabcb. One move: choose two neighbouring letters that are **different** and replace the two of them by the **third** letter (ab becomes c, ac becomes b, bc becomes a). The string gets one letter shorter. What is the smallest length it can end with?",
    "answer": 2,
-   "verify": "from functools import lru_cache\n@lru_cache(None)\ndef play(s, rule):\n    \"\"\"The smallest final length. rule: 'diff' deletes two different neighbours, 'same' two equal ones, 'ab' an a followed by a b.\"\"\"\n    out = len(s)\n    for i in range(len(s) - 1):\n        if (rule == 'diff' and s[i] != s[i + 1]) or (rule == 'same' and s[i] == s[i + 1]) or (rule == 'ab' and s[i] == 'a' and s[i + 1] == 'b'):\n            out = min(out, play(s[:i] + s[i + 2:], rule))\n    return out\nresult = play('rrrrrggb', 'diff')",
+   "verify": "from functools import lru_cache\ndef other(x, y): return ({'a', 'b', 'c'} - {x, y}).pop()\n@lru_cache(None)\ndef best(s):\n    out = len(s)\n    for i in range(len(s) - 1):\n        if s[i] != s[i + 1]: out = min(out, best(s[:i] + other(s[i], s[i + 1]) + s[i + 2:]))\n    return out\nresult = best('abcbcbaabcb')",
    "nudges": [
-    "What does the row look like when no move is possible?",
-    "How many beads are not red? How many red beads can they take with them at most?"
+    "Play the move on abc in two different ways. What strings can you end with, and could you go on?",
+    "Count the a's, b's and c's before and after one move. Which of the three counts change, and how?"
    ],
-   "showed": "2. The end is a row of one colour. Three beads are not red, so at most three red beads go, and two stay. With three colours the end state is the same kind as with two, and again the most frequent colour decides.",
-   "tier": "hard"
+   "showed": "2. The string shrinks a long way but not to one letter, although it has an odd length. Something about this particular string blocks length 1; the next question asks how often that happens."
+  },
+  {
+   "id": "h-abc-count",
+   "kind": "number",
+   "tier": "hard",
+   "prompt": "Same move (replace two different neighbouring letters by the third letter). Among all $3^6 = 729$ strings of six letters a, b, c, for how many is the smallest possible final length exactly 2?",
+   "answer": 180,
+   "verify": "from functools import lru_cache\ndef other(x, y): return ({'a', 'b', 'c'} - {x, y}).pop()\n@lru_cache(None)\ndef best(s):\n    out = len(s)\n    for i in range(len(s) - 1):\n        if s[i] != s[i + 1]: out = min(out, best(s[:i] + other(s[i], s[i + 1]) + s[i + 2:]))\n    return out\nimport itertools\nresult = sum(1 for t in itertools.product('abc', repeat=6) if best(''.join(t)) == 2)",
+   "nudges": [
+    "A string of six equal letters has no move at all. What is its smallest length?",
+    "For which counts of a, b and c (adding to 6) does the final length come out as 2, and how many strings have those counts?"
+   ],
+   "showed": "180. Length 2 needs all three counts to have the same parity: with a total of 6 that means all even, and not all six letters equal."
   }
  ],
  "reveal": {

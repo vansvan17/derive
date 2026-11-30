@@ -30,7 +30,7 @@
    "answer": 8,
    "verify": "result = sum(min(c, 3) for c in (6, 2, 2, 1))",
    "nudges": [
-    "Could four students of type A all be seated in three teams?"
+    "Draw three teams as three rows of three places. Put the six students of type A in one at a time. How many can you seat before you have to stop?"
    ],
    "showed": "8. Eleven students, but only 8 of them can be used by three teams, and 9 are needed. That count is the whole obstruction."
   },
@@ -41,7 +41,7 @@
    "answer": 7,
    "verify": "result = sum(min(c, 2) for c in (6, 2, 2, 1))",
    "nudges": [
-    "How many students of one type fit into two teams?"
+    "Draw two teams of three places each. For every type, how many of its students can you seat?"
    ],
    "showed": "$2 + 2 + 2 + 1 = 7$, and two teams need only 6. The test passes for 2 and fails for 3, which matches the true answer."
   },
@@ -50,10 +50,10 @@
    "kind": "choice",
    "prompt": "The test \"the supplies add up to at least 3 times the number of teams\" is clearly necessary. Why is it also enough?",
    "options": [
-    "Line up the usable students type by type and deal them out to the teams in a circle, one each: students of one type are at most $t$ in a row, so no team gets the same type twice",
-    "Because the students can always be swapped between teams afterwards",
-    "Because the largest type is spread over all teams",
-    "It is not enough in general"
+    "Line up the usable students type by type and deal them to the teams in a circle, one each: a type has at most $t$ students in a row, so none of them meets another of its own type in a team",
+    "Take the largest type first and give each team one of its students, then do the same for the next largest type, and so on until the teams are full",
+    "Form any teams you like, and if a team has two students of the same type, swap one of them with a student from another team",
+    "It is not enough in general: some clubs pass the test and still cannot form that many teams"
    ],
    "answer": 0,
    "nudges": [
@@ -89,10 +89,10 @@
    "kind": "choice",
    "prompt": "With $10^5$ types and up to $10^9$ students per type, you cannot try every $t$. What makes a fast search possible?",
    "options": [
-    "If $t$ teams can be formed then so can $t - 1$, and the test for one $t$ is a single pass over the types: binary search on $t$",
-    "The answer is always the head count divided by the team size",
-    "The answer is always the size of the smallest type",
-    "The supplies grow by the same amount for every extra team"
+    "If $t$ teams can be formed then so can $t - 1$, and the test for one $t$ is a single pass over the types, so a binary search on $t$ works",
+    "The answer is always the head count divided by the team size, rounded down, so no search is needed",
+    "The answer is always the size of the smallest type, so one pass over the types is enough",
+    "The supplies grow by the same amount for every extra team, so the answer follows from a formula"
    ],
    "answer": 0,
    "nudges": [
@@ -108,10 +108,24 @@
    "answer": 9,
    "verify": "c, k, lo, hi = (10 ** 9, 10 ** 9, 5, 3, 1), 3, 0, 10 ** 9\nwhile hi - lo > 1:\n    t = (lo + hi) // 2\n    if sum(min(x, t) for x in c) >= k * t: lo = t\n    else: hi = t\nresult = lo",
    "nudges": [
-    "For large $t$ the two big types supply $t$ each and the small ones supply 9 in total. When is $2t + 9$ at least $3t$?"
+    "Take 10 teams. What do the two huge types supply together, what do the three small types supply, and is that enough for 30 places?",
+    "For which team counts $t$ above 9 does the supply stay below $3t$?"
    ],
    "showed": "9. The two huge types can never fill a team by themselves: every team needs a third type, and the small types have only $5 + 3 + 1 = 9$ students.",
    "tier": "hard"
+  },
+  {
+   "id": "h-groups",
+   "kind": "number",
+   "tier": "hard",
+   "prompt": "Two senior types with 7 and 6 students and three junior types with 3, 3 and 2 students. A **team** has 3 students of different types: exactly **one senior** and two juniors. Nobody joins two teams. What is the largest number of teams?",
+   "answer": 4,
+   "verify": "from functools import lru_cache\n@lru_cache(None)\ndef teams(c):\n    out = 0\n    for s in range(2):\n        for a in range(2, 5):\n            for b in range(a + 1, 5):\n                if c[s] and c[a] and c[b]:\n                    n = list(c); n[s] -= 1; n[a] -= 1; n[b] -= 1\n                    out = max(out, 1 + teams(tuple(n)))\n    return out\nresult = teams((7, 6, 3, 3, 2))",
+   "nudges": [
+    "Test 5 teams. What do the three junior types supply together, and how many junior places do 5 teams have?",
+    "Does the senior side limit anything here, or only the junior side?"
+   ],
+   "showed": "4. For 5 teams the juniors supply $3 + 3 + 2 = 8$ but 10 places need juniors; for 4 teams $3 + 3 + 2 = 8$ is just enough. The seniors never limit anything here."
   },
   {
    "id": "c-teams",

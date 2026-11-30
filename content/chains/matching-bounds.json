@@ -45,9 +45,10 @@
    "kind": "choice",
    "prompt": "For the swaps question, \"at least 4 swaps are needed\" follows from counting wrong pairs. What else must be shown before the answer 4 is established?",
    "options": [
-    "That 4 swaps are actually enough: while the row is unsorted some two neighbours are in the wrong order, and swapping them removes exactly one wrong pair",
-    "Nothing: the bound is the answer",
-    "That no row needs more than 4 swaps"
+    "That 4 swaps are actually enough: while the row is unsorted, some two neighbours are in the wrong order, and swapping them removes exactly one wrong pair",
+    "Nothing more: the bound already is the answer, since no way of sorting can beat it",
+    "That no row of four numbers ever needs more than 4 swaps, whatever the order",
+    "That the 4 swaps can be made in any order and still sort the row"
    ],
    "answer": 0,
    "nudges": [
@@ -105,17 +106,17 @@
    "showed": "The lower bound and the strategy use the same quantity; that is the usual shape of such an argument."
   },
   {
-   "id": "h-four",
+   "id": "h-triple",
    "kind": "number",
-   "prompt": "Piles of 7, 8, 9 and 30 stones; a move takes one stone from each of two different piles. What is the largest number of moves?",
-   "answer": 24,
-   "verify": "import functools, itertools\n@functools.lru_cache(None)\ndef moves(t):\n    t = sorted(t, reverse=True)\n    best = 0\n    for i in range(len(t)):\n        for j in range(i + 1, len(t)):\n            if t[i] > 0 and t[j] > 0:\n                u = list(t); u[i] -= 1; u[j] -= 1; best = max(best, 1 + moves(tuple(sorted(u))))\n    return best\ndef drops(a): return sum(max(0, a[i] - a[i + 1]) for i in range(len(a) - 1))\ndef raise_brute(a):\n    start = tuple(a); top = max(a); seen = {start: 0}; todo = [start]\n    for s in todo:\n        if all(s[i] <= s[i + 1] for i in range(len(s) - 1)): return seen[s]\n        for l in range(len(s)):\n            for r in range(l, len(s)):\n                t = s[:l] + tuple(v + 1 for v in s[l:r + 1]) + s[r + 1:]\n                if max(t) <= top and t not in seen: seen[t] = seen[s] + 1; todo.append(t)\nassert all(moves(t) == min(sum(t) // 2, sum(t) - max(t)) for t in [(1, 2, 3), (2, 2, 5), (1, 1, 1, 1), (3, 4, 9), (2, 3, 4, 20), (5, 5, 6)])\nresult = min((7 + 8 + 9 + 30) // 2, 7 + 8 + 9)",
+   "tier": "hard",
+   "prompt": "Piles hold 5, 6, 7, 9 and 25 stones. One move takes one stone from each of **three different piles**. What is the largest number of moves you can make?",
+   "answer": 13,
+   "verify": "import functools, itertools\n@functools.lru_cache(None)\ndef moves(t):\n    best = 0\n    nz = [i for i in range(len(t)) if t[i] > 0]\n    for c in itertools.combinations(nz, 3):\n        l = list(t)\n        for i in c: l[i] -= 1\n        best = max(best, 1 + moves(tuple(sorted(l, reverse=True))))\n    return best\nresult = moves((25, 9, 7, 6, 5))",
    "nudges": [
-    "Which of the two bounds is smaller here?",
-    "How would you play to reach it?"
+    "Try the piles 2, 2, 2 and then 2, 2, 2, 2. How many moves can you make in each, and what stops you?",
+    "Try the piles 1, 1, 1, 9 and play to the end. Where do the leftover stones sit, and why can you not use them?"
    ],
-   "showed": "Half of the stones would be 27, but only 24 stones lie outside the largest pile. Always pairing the largest pile with another reaches 24.",
-   "tier": "hard"
+   "showed": "13. There are 52 stones, which would allow 17 moves, but only 27 stones lie outside the largest pile and each move uses two of them. The smaller of the two bounds is reached."
   },
   {
    "id": "h-raise",
@@ -147,5 +148,5 @@
   "statement": "For \"fewest\" and \"most\" questions, show that no play can do better than some value (a bound), and then show one way of playing that reaches exactly that value. The two together are the answer; either alone is not.",
   "remark": "Bounds usually come from a quantity that each move changes by at most a fixed amount. When your bound cannot be reached, look for a second bound; the answer is often the stricter of two."
  },
- "cold": "h-four"
+ "cold": "h-triple"
 }

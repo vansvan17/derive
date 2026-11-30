@@ -7,7 +7,7 @@ const VERDICTS = {OK: 'Ran', TLE: 'Time limit exceeded', MLE: 'Memory limit exce
   SAME: 'No difference found', DIFF: 'Different answers', GEN: 'Generator failed', BRUTE: 'Brute force failed'};
 const MOVES = [['small-cases', 'Work small cases by hand and look for the pattern'], ['brute-pattern', 'Write a brute force, print small answers, guess and test'], ['invariant', 'Ask what never changes (parity, a sum, a count, an order)'],
   ['bound', 'Find an obvious bound on the answer, then show it can be reached'], ['simplify', 'Solve an easier version first (sorted, all equal, a path, n = 2)'], ['reverse', 'Go backwards or flip the viewpoint (per element, fix the answer)'],
-  ['extremes', 'Look at the extreme: the largest, the leftmost, the first move'], ['fix-one', 'Fix one part (the middle, the largest, the answer) and see what the rest must be'], ['technique', 'None of these: it was recognising a known technique']];
+  ['extremes', 'Look at the extreme: the largest, the leftmost, the first move'], ['fix-one', 'Fix one part (the middle, the largest, the answer) and see what the rest must be'], ['end-state', 'Describe what a finished position must look like, then ask what every move keeps'], ['technique', 'None of these: it was recognising a known technique']];
 const CAUSES = [['unknown-fact', 'I did not know the fact it rests on'], ['unrecognised', 'I knew the idea but did not see that it applied'], ['wrong-conjecture', 'I believed something false'],
   ['no-proof', 'I had the idea but could not prove it'], ['implementation', 'The idea was right; the code was wrong']];
 const FILES = [['main', 'Solution'], ['brute', 'Brute force'], ['gen', 'Generator']];

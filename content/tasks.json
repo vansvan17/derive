@@ -5525,5 +5525,225 @@
     "3"
    ]
   ]
+ },
+ {
+  "id": "mh-chain",
+  "title": "A long line of remainders",
+  "track": "core",
+  "needs": [
+   "mod-halves"
+  ],
+  "seconds": 2.0,
+  "statement": "You are given $n$ numbers $m_1, \\dots, m_n$. For a starting value $x$, do this for $i = 1, 2, \\dots, n$ in order: replace $x$ by $x \\bmod m_i$. You are given $q$ starting values; print the final value for each.\n\n**Input.** The first line contains $n$ and $q$ ($1 \\le n, q \\le 10^5$). The second line contains $m_1, \\dots, m_n$ ($1 \\le m_i \\le 10^{18}$). The third line contains the $q$ starting values ($0 \\le x \\le 10^{18}$).\n\n**Output.** $q$ numbers, one per line.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\nimport bisect\ndef gen(rng, size):\n    n, q = (rng.randint(1, 6), rng.randint(1, 6)) if size == 'small' else (rng.randint(100, 2000), rng.randint(100, 2000)) if size == 'medium' else (100000, 100000)\n    top = rng.choice([10, 40]) if size == 'small' else 10 ** 18\n    kind = rng.choice(['random', 'falling', 'big'])\n    if kind == 'falling' and size != 'small':               # each modulus a little over half of the last: many real steps\n        m, cur = [], top\n        for _ in range(n):\n            m.append(max(1, cur)); cur = cur // 2 + rng.randint(1, 3) if cur > 8 else rng.randint(1, top)\n    elif kind == 'big': m = [rng.randint(max(1, top // 2), top) for _ in range(n)]\n    else: m = [rng.randint(1, top) for _ in range(n)]\n    xs = [rng.randint(0, top) for _ in range(q)]\n    return f\"{n} {q}\\n{' '.join(map(str, m))}\\n{' '.join(map(str, xs))}\\n\"\ndef solve(text):\n    v = ints(text); n, q = v[0], v[1]; m = v[2:2 + n]; neg, cur = [], None\n    for x in m:\n        cur = x if cur is None else min(cur, x); neg.append(-cur)          # minus the smallest so far: increasing\n    out = []\n    for x in v[2 + n:]:\n        while True:\n            j = bisect.bisect_left(neg, -x)                                # first place whose smallest-so-far is <= x\n            if j == n: break\n            x %= m[j]\n        out.append(x)\n    return '\\n'.join(map(str, out))\ndef brute(text):\n    v = ints(text); n = v[0]; m = v[2:2 + n]; out = []\n    for x in v[2 + n:]:\n        for y in m: x %= y\n        out.append(x)\n    return '\\n'.join(map(str, out))\n",
+  "hints": [
+   "Take $m$ = 7, 20, 5, 3 and $x = 18$. At which of the four steps does $x$ actually change?",
+   "A step changes $x$ only when $m_i \\le x$, and then $x$ drops below half of what it was. How many times can that happen to a number below $10^{18}$? So what you need is a fast way to jump to the next step that changes $x$.",
+   "At most about 60 steps change $x$. The next one is the first $i$ with $m_i \\le x$. Every modulus already passed is larger than the current $x$, so this is simply the first position where the smallest value so far is at most $x$. The \"smallest so far\" array only goes down, so binary search finds that position. About $60 \\log n$ steps per starting value."
+  ],
+  "samples": [
+   [
+    "4 2\n7 20 5 3\n18 6\n",
+    "1\n1"
+   ],
+   [
+    "1 1\n5\n5\n",
+    "0"
+   ]
+  ]
+ },
+ {
+  "track": "transfer",
+  "pattern": "pat-end",
+  "seconds": 1.0,
+  "id": "tr-equal",
+  "title": "Popping equal neighbours",
+  "statement": "You are given a string of $n$ bits. In one move you delete two **neighbouring bits that are equal** (`00` or `11`); the string closes up. Find the smallest length the string can end with.\n\n**Input.** One line with the string ($1 \\le n \\le 2 \\cdot 10^5$).\n\n**Output.** One number: the smallest possible final length.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\nfrom functools import lru_cache\ndef gen(rng, size):\n    n = rng.randint(1, 11) if size == 'small' else rng.randint(100, 2000) if size == 'medium' else 200000\n    kind = rng.choice(['random', 'alt', 'runs'])\n    if kind == 'alt': s = ''.join('01'[(i + (rng.random() < 0.05)) % 2] for i in range(n))\n    elif kind == 'runs': s = ''.join(rng.choice('01') * rng.randint(1, 5) for _ in range(n))[:n]\n    else: s = ''.join(rng.choice('01') for _ in range(n))\n    return s + \"\\n\"\ndef solve(text):\n    s = text.strip(); zero = sum(1 for i, ch in enumerate(s) if (ch == '1') == (i % 2 == 1))\n    return str(abs(zero - (len(s) - zero)))\ndef brute(text):\n    @lru_cache(None)\n    def best(s):\n        out = len(s)\n        for i in range(len(s) - 1):\n            if s[i] == s[i + 1]: out = min(out, best(s[:i] + s[i + 2:]))\n        return out\n    return str(best(text.strip()))\n",
+  "hints": [
+   "When no move is possible, what does the string look like? Write down the two strings of length 4 that are stuck.",
+   "A stuck string alternates: 0101... or 1010... That is awkward to count towards. Now flip every bit that stands at an even position. What do the stuck strings become, and what does a deletable pair become?",
+   "After flipping every second bit, a pair of equal neighbours becomes a pair of different neighbours, and a stuck string becomes all zeros or all ones. Deleting two neighbours does not change which of the remaining bits stand at even positions (both parities lose one). So it is the game \"delete two different neighbours\", whose end is the surplus of the more frequent bit: count the flipped zeros and ones and print their difference."
+  ],
+  "samples": [
+   [
+    "0110\n",
+    "0"
+   ],
+   [
+    "0101\n",
+    "4"
+   ],
+   [
+    "00011\n",
+    "1"
+   ]
+  ]
+ },
+ {
+  "track": "transfer",
+  "pattern": "pat-end",
+  "seconds": 1.0,
+  "id": "tr-three",
+  "title": "Three colours, different neighbours",
+  "statement": "A row of $n$ beads, each red, green or blue, written as a string of `r`, `g`, `b`. In one move you remove two **neighbouring beads of different colours**; the row closes up. Find the smallest number of beads that can be left.\n\n**Input.** One line with the string ($1 \\le n \\le 2 \\cdot 10^5$).\n\n**Output.** One number: the smallest possible number of beads left.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\nfrom functools import lru_cache\ndef gen(rng, size):\n    n = rng.randint(1, 9) if size == 'small' else rng.randint(100, 2000) if size == 'medium' else 200000\n    heavy = rng.choice([0, 0.5, 0.7, 0.9]); letters = rng.choice(['rgb', 'rg', 'r'])\n    if rng.random() < 0.45: return ''.join(rng.choice('rgb') * rng.randint(1, 4 if size == 'small' else 40) for _ in range(n))[:n] + \"\\n\"   # blocks: a stack that pops greedily goes wrong here\n    return ''.join('r' if rng.random() < heavy else rng.choice(letters) for _ in range(n)) + \"\\n\"\ndef solve(text):\n    s = text.strip(); n = len(s); f = max(s.count(c) for c in 'rgb')\n    return str(max(n % 2, 2 * f - n))\ndef brute(text):\n    @lru_cache(None)\n    def best(s):\n        out = len(s)\n        for i in range(len(s) - 1):\n            if s[i] != s[i + 1]: out = min(out, best(s[:i] + s[i + 2:]))\n        return out\n    return str(best(text.strip()))\n",
+  "hints": [
+   "When no move is possible, what does the row look like?",
+   "All beads left have one colour. Which colour can be forced to survive, and how many of it at the very least? Count partners.",
+   "If the most frequent colour has $f$ beads and $f > n - f$, at least $2f - n$ of them survive whatever you do. Otherwise everything can go except one bead when $n$ is odd: as long as two colours are present, some neighbouring pair differs, and you can always pick a pair that removes a bead of the currently most frequent colour. So the answer is $\\max(n \\bmod 2, 2f - n)$, the same as when the beads need not be neighbours."
+  ],
+  "samples": [
+   [
+    "rrgb\n",
+    "0"
+   ],
+   [
+    "rrrrgb\n",
+    "2"
+   ],
+   [
+    "rgb\n",
+    "1"
+   ]
+  ]
+ },
+ {
+  "track": "build",
+  "seconds": 1.0,
+  "id": "cb-near",
+  "title": "Nobody stays, nobody goes far",
+  "statement": "Find a permutation $p_1, \\dots, p_n$ of the numbers $1, \\dots, n$ in which **no number stands in its own place** ($p_i \\ne i$ for every $i$) and **no number is more than 2 places from its own place** ($|p_i - i| \\le 2$ for every $i$).\n\n**Input.** One number $n$ ($1 \\le n \\le 2 \\cdot 10^5$).\n\n**Output.** The permutation, or $-1$ if there is none. Any valid permutation is accepted.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\ndef read_perm(n, output):\n    toks = output.split()\n    if len(toks) != n: return None\n    p = [int(x) for x in toks]\n    return p if sorted(p) == list(range(1, n + 1)) else None\nimport itertools\ndef gen(rng, size):\n    return f\"{rng.randint(1, 8) if size == 'small' else rng.randint(9, 3000) if size == 'medium' else rng.choice([200000, 199999, 199998])}\\n\"\ndef solve(text):\n    n = int(text)\n    if n == 1: return '-1'\n    p = list(range(1, n + 1)); i = 0\n    while i < n:\n        if n - i == 3: p[i], p[i + 1], p[i + 2] = i + 2, i + 3, i + 1; i += 3      # a block of three for the odd case\n        else: p[i], p[i + 1] = i + 2, i + 1; i += 2\n    return ' '.join(map(str, p))\ndef brute(text):\n    n = int(text)\n    for p in itertools.permutations(range(1, n + 1)):\n        if all(p[i] != i + 1 and abs(p[i] - i - 1) <= 2 for i in range(n)): return ' '.join(map(str, p))\n    return '-1'\ndef check(text, output, expected):\n    n = int(text)\n    if output.strip() == '-1': return '' if expected.strip() == '-1' else 'A valid permutation exists.'\n    p = read_perm(n, output)\n    if p is None: return 'Print a permutation of 1..n, or -1.'\n    for i in range(n):\n        if p[i] == i + 1: return f'The number {i + 1} stands in its own place.'\n        if abs(p[i] - i - 1) > 2: return f'Position {i + 1} holds {p[i]}, more than 2 places from home.'\n    return ''\n",
+  "hints": [
+   "Solve $n = 2$, $n = 3$ and $n = 4$ by hand. Which of them can be cut into independent small blocks?",
+   "Swapping neighbours in pairs (2 1 4 3 ...) works for even $n$. For odd $n$ one number is left over. What is the smallest block of odd size that works on its own?",
+   "A block of three, turned by one place (2 3 1), keeps everyone within 2 places. So: pairs everywhere, and when $n$ is odd, one block of three. Only $n = 1$ is impossible. The habit: build the answer from small blocks, and let one odd-sized block absorb the parity."
+  ],
+  "samples": [
+   [
+    "4\n",
+    "2 1 4 3"
+   ],
+   [
+    "3\n",
+    "2 3 1"
+   ],
+   [
+    "1\n",
+    "-1"
+   ]
+  ]
+ },
+ {
+  "track": "build",
+  "seconds": 1.0,
+  "id": "cb-gap",
+  "title": "Keep the neighbours apart",
+  "statement": "Write the numbers $1, \\dots, n$ in a row. The **closeness** of a row is the smallest difference between two numbers standing next to each other. Print a row whose closeness is as large as possible.\n\n**Input.** One number $n$ ($2 \\le n \\le 2 \\cdot 10^5$).\n\n**Output.** A row (a permutation of $1, \\dots, n$) with the largest possible closeness. Any such row is accepted.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\ndef read_perm(n, output):\n    toks = output.split()\n    if len(toks) != n: return None\n    p = [int(x) for x in toks]\n    return p if sorted(p) == list(range(1, n + 1)) else None\nimport itertools\ndef gen(rng, size):\n    return f\"{rng.randint(2, 8) if size == 'small' else rng.randint(9, 3000) if size == 'medium' else rng.choice([200000, 199999])}\\n\"\ndef solve(text):\n    n = int(text); h = n // 2; out = []\n    for i in range(1, h + 1): out += [h + i, i]\n    if n % 2: out.append(n)\n    return ' '.join(map(str, out))\ndef brute(text):\n    n = int(text)\n    return ' '.join(map(str, max(itertools.permutations(range(1, n + 1)), key=lambda p: min(abs(a - b) for a, b in zip(p, p[1:])))))\ndef check(text, output, expected):\n    n = int(text); p = read_perm(n, output)\n    if p is None: return 'Print a permutation of 1..n.'\n    got = min(abs(a - b) for a, b in zip(p, p[1:]))\n    return '' if got >= n // 2 else f'The closeness of this row is {got}; a larger one is possible.'\n",
+  "hints": [
+   "Find the best rows for $n = 4$, $5$ and $6$ by hand or with a brute force. What is the best closeness in each case?",
+   "The middle number has no partner far away: every other number is within about $n/2$ of it. So the closeness cannot exceed $\\lfloor n/2 \\rfloor$. Which two halves of the numbers should take turns?",
+   "Let $h = \\lfloor n/2 \\rfloor$. Alternate the upper half and the lower half: $h + 1, 1, h + 2, 2, \\dots$ Neighbours differ by $h$ or $h + 1$. For odd $n$ put $n$ at the very end, after $h$. A bound from the awkward element, then a construction that meets it."
+  ],
+  "samples": [
+   [
+    "4\n",
+    "3 1 4 2"
+   ],
+   [
+    "5\n",
+    "3 1 4 2 5"
+   ],
+   [
+    "2\n",
+    "2 1"
+   ]
+  ]
+ },
+ {
+  "track": "build",
+  "seconds": 1.0,
+  "id": "cb-shift",
+  "title": "All the sums different",
+  "statement": "Find a permutation $p_1, \\dots, p_n$ of $1, \\dots, n$ such that the $n$ numbers $(p_i + i) \\bmod n$ are all different.\n\n**Input.** One number $n$ ($1 \\le n \\le 2 \\cdot 10^5$).\n\n**Output.** The permutation, or $-1$ if there is none. Any valid permutation is accepted.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\ndef read_perm(n, output):\n    toks = output.split()\n    if len(toks) != n: return None\n    p = [int(x) for x in toks]\n    return p if sorted(p) == list(range(1, n + 1)) else None\nimport itertools\ndef gen(rng, size):\n    return f\"{rng.randint(1, 8) if size == 'small' else rng.randint(9, 3000) if size == 'medium' else rng.choice([200000, 199999])}\\n\"\ndef solve(text):\n    n = int(text)\n    return '-1' if n % 2 == 0 else ' '.join(map(str, range(1, n + 1)))\ndef brute(text):\n    n = int(text)\n    for p in itertools.permutations(range(1, n + 1)):\n        if len({(p[i] + i + 1) % n for i in range(n)}) == n: return ' '.join(map(str, p))\n    return '-1'\ndef check(text, output, expected):\n    n = int(text)\n    if output.strip() == '-1': return '' if expected.strip() == '-1' else 'A valid permutation exists.'\n    p = read_perm(n, output)\n    if p is None: return 'Print a permutation of 1..n, or -1.'\n    return '' if len({(p[i] + i + 1) % n for i in range(n)}) == n else 'Two of the sums have the same remainder.'\n",
+  "hints": [
+   "Let a brute force decide for $n = 1$ to 8 whether a permutation exists. What do the values of $n$ that work have in common?",
+   "It works for odd $n$ only. For the odd case, try the simplest permutation you know. For the even case you need a reason: if the remainders are all different, they are $0, 1, \\dots, n - 1$ in some order. What is their sum, and what is the sum of all $p_i + i$?",
+   "Odd $n$: the identity gives $2i \\bmod n$, all different because 2 has an inverse modulo an odd number. Even $n$: the sum of all $p_i + i$ is $n(n + 1)$, which is 0 modulo $n$; but $0 + 1 + \\dots + (n - 1) = n(n - 1)/2$ is $n/2$ modulo $n$ when $n$ is even. They cannot agree. Small cases told you which $n$ to prove impossible."
+  ],
+  "samples": [
+   [
+    "3\n",
+    "1 2 3"
+   ],
+   [
+    "4\n",
+    "-1"
+   ],
+   [
+    "1\n",
+    "1"
+   ]
+  ]
+ },
+ {
+  "track": "build",
+  "seconds": 2.0,
+  "id": "cb-inv",
+  "title": "Exactly k out of order",
+  "statement": "A pair of positions $i < j$ in a permutation is **out of order** if $p_i > p_j$. Find a permutation of $1, \\dots, n$ with exactly $k$ pairs out of order.\n\n**Input.** Two numbers $n$ and $k$ ($1 \\le n \\le 2 \\cdot 10^5$, $0 \\le k \\le n(n-1)/2$).\n\n**Output.** A permutation with exactly $k$ pairs out of order. One always exists; any is accepted.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\ndef read_perm(n, output):\n    toks = output.split()\n    if len(toks) != n: return None\n    p = [int(x) for x in toks]\n    return p if sorted(p) == list(range(1, n + 1)) else None\ndef gen(rng, size):\n    n = rng.randint(1, 7) if size == 'small' else rng.randint(9, 3000) if size == 'medium' else rng.choice([200000, 199999])\n    top = n * (n - 1) // 2\n    return f\"{n} {rng.choice([0, top, rng.randint(0, top), rng.randint(0, min(top, 3 * n)), max(0, top - rng.randint(0, n))])}\\n\"\ndef solve(text):\n    n, k = ints(text); lo, hi, out = 1, n, []\n    for i in range(n):\n        rest = n - 1 - i                              # the largest number placed now is out of order with all the rest\n        if k >= rest: out.append(hi); hi -= 1; k -= rest\n        else: out.append(lo); lo += 1\n    return ' '.join(map(str, out))\ndef brute(text):\n    return solve(text)\ndef check(text, output, expected):\n    n, k = ints(text); p = read_perm(n, output)\n    if p is None: return 'Print a permutation of 1..n.'\n    fw = [0] * (n + 1); inv = 0\n    for seen, x in enumerate(p):                      # pairs out of order: earlier numbers that are larger\n        i, s = x, 0\n        while i > 0: s += fw[i]; i -= i & -i\n        inv += seen - s; i = x\n        while i <= n: fw[i] += 1; i += i & -i\n    return '' if inv == k else f'This permutation has {inv} pairs out of order, not {k}.'\n",
+  "hints": [
+   "Which permutation has 0 pairs out of order, and which has the most? If you put the largest number first, how many pairs out of order does that one choice create?",
+   "Putting the largest remaining number at the front creates exactly as many pairs as there are numbers after it. Putting the smallest remaining number at the front creates none. So each position offers a fixed, known amount. How do you reach exactly $k$?",
+   "Go left to right. If $k$ is at least the number of positions that come after this one, place the largest remaining number and subtract that amount from $k$. Otherwise place the smallest remaining number. The amount on offer shrinks by one each step, so at some point it equals what is left of $k$, and then $k$ becomes 0. Deciding the extremes first makes every decision independent of the rest."
+  ],
+  "samples": [
+   [
+    "4 3\n",
+    "4 1 2 3"
+   ],
+   [
+    "3 0\n",
+    "1 2 3"
+   ],
+   [
+    "5 10\n",
+    "5 4 3 2 1"
+   ]
+  ]
+ },
+ {
+  "id": "tc-through",
+  "title": "Paths through every town",
+  "track": "core",
+  "needs": [
+   "edge-contribution"
+  ],
+  "seconds": 2.0,
+  "statement": "A country has $n$ towns joined by $n - 1$ roads so that every town can be reached from every other (a tree). A **path** is a pair of different towns, together with the unique route between them. For every town, count the paths whose route passes through it; a path that starts or ends at the town counts too.\n\n**Input.** The first line contains $n$ ($1 \\le n \\le 2 \\cdot 10^5$). Each of the next $n - 1$ lines contains two towns joined by a road.\n\n**Output.** $n$ numbers: the count for town $1, 2, \\dots, n$.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\ndef gen(rng, size):\n    n = rng.randint(1, 8) if size == 'small' else rng.randint(100, 2000) if size == 'medium' else 200000\n    shape = rng.choice(['random', 'path', 'star', 'random'])\n    par = [i - 1 if shape == 'path' else 1 if shape == 'star' else rng.randint(max(1, i - 5), i - 1) if rng.random() < 0.5 else rng.randint(1, i - 1) for i in range(2, n + 1)]\n    perm = list(range(1, n + 1)); rng.shuffle(perm)\n    edges = [(perm[par[i - 2] - 1], perm[i - 1]) for i in range(2, n + 1)]; rng.shuffle(edges)\n    return f\"{n}\\n\" + ''.join(f\"{a} {b}\\n\" for a, b in edges)\ndef read(text):\n    v = ints(text); n = v[0]; adj = [[] for _ in range(n + 1)]\n    for i in range(n - 1):\n        a, b = v[1 + 2 * i], v[2 + 2 * i]; adj[a].append(b); adj[b].append(a)\n    return n, adj\ndef solve(text):\n    n, adj = read(text); par = [0] * (n + 1); order = [1]; seen = [False] * (n + 1); seen[1] = True\n    for s in order:\n        for t in adj[s]:\n            if not seen[t]: seen[t] = True; par[t] = s; order.append(t)\n    size = [1] * (n + 1)\n    for s in reversed(order):\n        if par[s]: size[par[s]] += size[s]\n    total = n * (n - 1) // 2; out = [0] * (n + 1)\n    for s in range(1, n + 1):\n        miss = sum(size[t] * (size[t] - 1) // 2 for t in adj[s] if par[t] == s)\n        up = n - size[s]; miss += up * (up - 1) // 2          # pairs that stay inside one piece avoid s\n        out[s] = total - miss\n    return ' '.join(map(str, out[1:]))\ndef brute(text):\n    n, adj = read(text); out = [0] * (n + 1)\n    for a in range(1, n + 1):\n        prev = {a: 0}; queue = [a]\n        for s in queue:\n            for t in adj[s]:\n                if t not in prev: prev[t] = s; queue.append(t)\n        for b in range(a + 1, n + 1):\n            x = b\n            while x: out[x] += 1; x = prev[x]\n    return ' '.join(map(str, out[1:]))\n",
+  "hints": [
+   "Counting the paths through a town directly is awkward. Which paths do NOT pass through it?",
+   "Take the town out. The tree falls into pieces. A path avoids the town exactly when both of its ends lie in the same piece. What do you need to know about the pieces?",
+   "Only their sizes. Root the tree anywhere and compute subtree sizes. For a town $v$ the pieces are the subtrees of its children and the rest of the tree, of size $n -$ size($v$). A piece of size $s$ holds $s(s-1)/2$ paths. The answer for $v$ is $n(n-1)/2$ minus the sum over its pieces. Each piece is looked at once from each side, so the total work is linear. Do not recurse on a path of 200000 towns."
+  ],
+  "samples": [
+   [
+    "3\n1 2\n2 3\n",
+    "2 3 2"
+   ],
+   [
+    "4\n1 2\n1 3\n1 4\n",
+    "6 3 3 3"
+   ],
+   [
+    "1\n",
+    "0"
+   ]
+  ]
  }
 ]

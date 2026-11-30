@@ -56,6 +56,7 @@ class Content:
                             {'id': 'tables', 'title': 'Tables and orders', 'about': 'Filling a table in the right order, and sorting by the right key.'},
                             {'id': 'bits', 'title': 'Bits and games', 'about': 'XOR, masks, and positions that win or lose.'},
                             {'id': 'strings', 'title': 'Strings', 'about': 'Matching without comparing letter by letter.'},
+                            {'id': 'build', 'title': 'Constructions', 'about': 'Print any arrangement that works, or say that none exists. Small cases first, then a pattern, then a reason for the impossible ones.'},
                             {'id': 'toolbox', 'title': 'From the toolbox', 'about': 'The tasks that go with the Toolbox pages.'},
                             # Written for this course as a guess at what a regional could ask; shown on its own page, not under Code.
                             {'id': 'predictions', 'title': 'Predictions', 'about': 'Original problems in the style of an ICPC regional.'},

@@ -38,6 +38,7 @@ MOVES = {
     'forced': 'Find the choice that is forced and let it decide the next one',
     'workaround': 'The obvious step is forbidden: build it out of steps that are allowed',
     'fix-one': 'Fix one part (the middle, the largest, the answer) and see what the rest must be',
+    'end-state': 'Describe what a finished position must look like, then ask what every move keeps',
     'technique': 'None of these: it was recognising a known technique',
 }
 

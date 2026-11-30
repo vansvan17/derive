@@ -1,0 +1,128 @@
+{
+ "idea": "pat-end",
+ "opening": "A string of bits, a move that deletes two of them, and the question of where it all ends.",
+ "steps": [
+  {
+   "id": "diff",
+   "kind": "number",
+   "prompt": "A string of bits: 0110100. One **move**: delete two neighbouring bits that are **different**; the string closes up. What is the smallest length the string can end with?",
+   "answer": 1,
+   "verify": "from functools import lru_cache\n@lru_cache(None)\ndef play(s, rule):\n    \"\"\"The smallest final length. rule: 'diff' deletes two different neighbours, 'same' two equal ones, 'ab' an a followed by a b.\"\"\"\n    out = len(s)\n    for i in range(len(s) - 1):\n        if (rule == 'diff' and s[i] != s[i + 1]) or (rule == 'same' and s[i] == s[i + 1]) or (rule == 'ab' and s[i] == 'a' and s[i + 1] == 'b'):\n            out = min(out, play(s[:i] + s[i + 2:], rule))\n    return out\nresult = play('0110100', 'diff')",
+   "nudges": [
+    "Try it once by hand. When did you have to stop?"
+   ],
+   "showed": "1. Whatever you do, you stop only when no two neighbours differ."
+  },
+  {
+   "id": "stuck",
+   "kind": "choice",
+   "prompt": "Same move. When no move is possible any more, what does the string look like?",
+   "options": [
+    "All its bits are equal (or it is empty)",
+    "It alternates: 0101...",
+    "It has length at most 1",
+    "It is sorted: zeros, then ones"
+   ],
+   "answer": 0,
+   "nudges": [
+    "If the string still contains a 0 and a 1, is there a place where a 0 stands next to a 1?"
+   ],
+   "showed": "Describe the end before thinking about the moves: the end is \"only one kind of bit\". Every move removes one 0 and one 1, so the end is decided by the counts alone."
+  },
+  {
+   "id": "counts",
+   "kind": "number",
+   "prompt": "Same move. A string has 13 zeros and 8 ones, in some order you are not told. What is the smallest length it can end with?",
+   "answer": 5,
+   "verify": "result = abs(13 - 8)",
+   "nudges": [
+    "Each move removes one zero and one one. Which kind runs out first, and what is left?"
+   ],
+   "showed": "5. The ones run out after 8 moves and 5 zeros remain. You did not need the order: once the end state is known, only the counts matter."
+  },
+  {
+   "id": "same",
+   "kind": "number",
+   "prompt": "A new move: delete two neighbouring bits that are **equal** (00 or 11). The string is 0110. What is the smallest length it can end with?",
+   "answer": 0,
+   "verify": "from functools import lru_cache\n@lru_cache(None)\ndef play(s, rule):\n    \"\"\"The smallest final length. rule: 'diff' deletes two different neighbours, 'same' two equal ones, 'ab' an a followed by a b.\"\"\"\n    out = len(s)\n    for i in range(len(s) - 1):\n        if (rule == 'diff' and s[i] != s[i + 1]) or (rule == 'same' and s[i] == s[i + 1]) or (rule == 'ab' and s[i] == 'a' and s[i + 1] == 'b'):\n            out = min(out, play(s[:i] + s[i + 2:], rule))\n    return out\nresult = play('0110', 'same')",
+   "nudges": [
+    "Which pair can you delete first, and what is left then?"
+   ],
+   "showed": "0: delete the 11, and 00 remains, which goes too."
+  },
+  {
+   "id": "stuck2",
+   "kind": "choice",
+   "prompt": "With the move \"delete two equal neighbours\", what does a string look like when no move is possible?",
+   "options": [
+    "It alternates: 0101... or 1010... (or is empty)",
+    "All its bits are equal",
+    "It has the same number of zeros and ones",
+    "It is a palindrome"
+   ],
+   "answer": 0,
+   "nudges": [
+    "No two neighbours may be equal. What is forced once you know the first bit?"
+   ],
+   "showed": "The end is an alternating string. That is harder to count towards than \"all equal\", so the next questions change the description."
+  },
+  {
+   "id": "h-flip",
+   "kind": "number",
+   "prompt": "Move: delete two equal neighbours. The string is 0010010101 (ten bits). What is the smallest length it can end with?",
+   "answer": 4,
+   "verify": "from functools import lru_cache\n@lru_cache(None)\ndef play(s, rule):\n    \"\"\"The smallest final length. rule: 'diff' deletes two different neighbours, 'same' two equal ones, 'ab' an a followed by a b.\"\"\"\n    out = len(s)\n    for i in range(len(s) - 1):\n        if (rule == 'diff' and s[i] != s[i + 1]) or (rule == 'same' and s[i] == s[i + 1]) or (rule == 'ab' and s[i] == 'a' and s[i + 1] == 'b'):\n            out = min(out, play(s[:i] + s[i + 2:], rule))\n    return out\nresult = play('0010010101', 'same')",
+   "nudges": [
+    "Write a second string: copy the bits at positions 1, 3, 5, ... and flip the bits at positions 2, 4, 6, ... What does an alternating string become? What does a pair of equal neighbours become?",
+    "In the second string the move is \"delete two different neighbours\". How many zeros and ones does it have?"
+   ],
+   "showed": "4. Flip every second bit: 0010010101 becomes 0111000000. Equal neighbours become different neighbours, and an alternating end becomes an all-equal end. Deleting two neighbours keeps every other bit on a position of the same parity, so the flipped picture stays valid. It has 7 zeros and 3 ones: 4 remain.",
+   "tier": "hard"
+  },
+  {
+   "id": "h-numbers",
+   "kind": "number",
+   "prompt": "Three numbers: 12, 18, 30. One move: pick two **different** numbers and replace the larger by (larger minus smaller). Keep going until no move is possible. What is the sum of the three numbers at the end?",
+   "answer": 18,
+   "verify": "import math\nresult = 3 * math.gcd(12, math.gcd(18, 30))",
+   "nudges": [
+    "When is no move possible?",
+    "A move replaces $x$ by $x - y$. What does every number stay divisible by throughout?"
+   ],
+   "showed": "18. The end state is \"all three equal\". The greatest common divisor of the numbers never changes under such a move, and when all are equal each one is that divisor: 6, 6, 6.",
+   "tier": "hard"
+  },
+  {
+   "id": "h-ab",
+   "kind": "number",
+   "prompt": "A string of letters a and b: abbaabab. One move: delete an **a that is immediately followed by a b**; the string closes up. What is the smallest length it can end with?",
+   "answer": 2,
+   "verify": "from functools import lru_cache\n@lru_cache(None)\ndef play(s, rule):\n    \"\"\"The smallest final length. rule: 'diff' deletes two different neighbours, 'same' two equal ones, 'ab' an a followed by a b.\"\"\"\n    out = len(s)\n    for i in range(len(s) - 1):\n        if (rule == 'diff' and s[i] != s[i + 1]) or (rule == 'same' and s[i] == s[i + 1]) or (rule == 'ab' and s[i] == 'a' and s[i + 1] == 'b'):\n            out = min(out, play(s[:i] + s[i + 2:], rule))\n    return out\nresult = play('abbaabab', 'ab')",
+   "nudges": [
+    "When no move is possible, no a is followed directly by a b. What must the whole string look like then?",
+    "Read a as an opening bracket and b as a closing one. Which letters never find a partner?"
+   ],
+   "showed": "The end is \"all the b's, then all the a's\": nothing else is free of an a followed by a b. Read a as \"(\" and b as \")\": a move deletes a matched pair, so the unmatched letters remain. Scan with a counter of open a's: here one b finds no a before it and one a finds no b after it. Length 2.",
+   "tier": "hard"
+  },
+  {
+   "id": "h-three",
+   "kind": "number",
+   "prompt": "A row of beads: five red, two green, one blue, standing as rrrrrggb. One move: remove two neighbouring beads of **different** colours. What is the smallest number of beads that can be left?",
+   "answer": 2,
+   "verify": "from functools import lru_cache\n@lru_cache(None)\ndef play(s, rule):\n    \"\"\"The smallest final length. rule: 'diff' deletes two different neighbours, 'same' two equal ones, 'ab' an a followed by a b.\"\"\"\n    out = len(s)\n    for i in range(len(s) - 1):\n        if (rule == 'diff' and s[i] != s[i + 1]) or (rule == 'same' and s[i] == s[i + 1]) or (rule == 'ab' and s[i] == 'a' and s[i + 1] == 'b'):\n            out = min(out, play(s[:i] + s[i + 2:], rule))\n    return out\nresult = play('rrrrrggb', 'diff')",
+   "nudges": [
+    "What does the row look like when no move is possible?",
+    "How many beads are not red? How many red beads can they take with them at most?"
+   ],
+   "showed": "2. The end is a row of one colour. Three beads are not red, so at most three red beads go, and two stay. With three colours the end state is the same kind as with two, and again the most frequent colour decides.",
+   "tier": "hard"
+  }
+ ],
+ "reveal": {
+  "name": "Describe the end before the moves",
+  "statement": "When a move is repeated until nothing can move, first say exactly what a stuck position looks like (all equal, alternating, sorted, all the same number). Then ask what every move keeps: a count, a difference of counts, a divisor. Usually the end is decided by that alone and the order of moves does not matter. If the end state is awkward, change the description (flip every second item, read letters as brackets) until it is simple.",
+  "remark": ""
+ }
+}

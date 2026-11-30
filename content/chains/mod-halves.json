@@ -1,0 +1,139 @@
+{
+ "idea": "mod-halves",
+ "opening": "A number, and what taking a remainder does to its size.",
+ "steps": [
+  {
+   "id": "one",
+   "kind": "number",
+   "prompt": "What is $100 \\bmod 37$ (the remainder when 100 is divided by 37)?",
+   "answer": 26,
+   "verify": "result = 100 % 37",
+   "nudges": [
+    "How many times does 37 fit into 100?"
+   ],
+   "showed": "26, because $100 = 2 \\cdot 37 + 26$."
+  },
+  {
+   "id": "largest",
+   "kind": "number",
+   "prompt": "Over all $b$ from 1 to 100, what is the largest value of $100 \\bmod b$?",
+   "answer": 49,
+   "verify": "result = max(100 % b for b in range(1, 101))",
+   "nudges": [
+    "A remainder is smaller than $b$, so small $b$ gives small remainders. What happens for $b$ just above 50?"
+   ],
+   "showed": "49, for $b = 51$. A small $b$ gives a small remainder; a $b$ above half of 100 fits only once and leaves $100 - b$, which is below 50."
+  },
+  {
+   "id": "half",
+   "kind": "choice",
+   "prompt": "Suppose $1 \\le b \\le a$. Why is $a \\bmod b$ always less than $a / 2$?",
+   "options": [
+    "If $b \\le a/2$ the remainder is below $b$, so below $a/2$. If $b > a/2$, then $b$ fits exactly once and the remainder is $a - b$, which is below $a/2$",
+    "Because the remainder is always less than $b$, and $b$ is at most $a$",
+    "Because $a \\bmod b$ is at most $b / 2$",
+    "It is not always true"
+   ],
+   "answer": 0,
+   "nudges": [
+    "Split into two cases: $b$ at most half of $a$, and $b$ more than half of $a$. What is the remainder in the second case?"
+   ],
+   "showed": "Whenever a remainder really changes a number (that is, $b \\le a$), the number drops below half. If $b > a$, nothing changes at all."
+  },
+  {
+   "id": "steps",
+   "kind": "number",
+   "prompt": "Start with $x = 1000$. In one step you pick any $b$ with $1 \\le b \\le x$ and replace $x$ by $x \\bmod b$. You want the game to last as long as possible. What is the largest number of steps before $x$ becomes 0?",
+   "answer": 9,
+   "verify": "def longest(top):\n    f = [0] * (top + 1)\n    for x in range(1, top + 1): f[x] = 1 + max(f[x % b] for b in range(1, x + 1))\n    return f\nresult = longest(1000)[1000]",
+   "nudges": [
+    "After one step, how large can $x$ still be at most?",
+    "Write the best case: 1000, 499, 249, ... How long is the list?"
+   ],
+   "showed": "9. The best you can do is keep just under half each time: 1000, 499, 249, 124, 61, 30, 14, 6, 2, 0."
+  },
+  {
+   "id": "big",
+   "kind": "number",
+   "prompt": "Same game, starting from $x = 10^{18}$. What is the largest number of steps before $x$ becomes 0?",
+   "answer": 59,
+   "verify": "x, n = 10 ** 18, 0\nwhile x > 0: x = (x - 1) // 2; n += 1\nresult = n",
+   "nudges": [
+    "Each step at least halves $x$. Roughly, which power of two is $10^{18}$ near?"
+   ],
+   "showed": "59. Even a number as large as $10^{18}$ can be changed by a remainder only about 60 times. That small count is what problems with \"take everything modulo $m$, again and again\" are built on."
+  },
+  {
+   "id": "use",
+   "kind": "choice",
+   "prompt": "An array holds numbers up to $10^9$. There are $10^5$ requests \"replace every element of a stretch by its remainder modulo $m$\". Why is it affordable to change the elements one by one, as long as you can skip the elements that would not change?",
+   "options": [
+    "Each element can really change only about 30 times in total, so all the real changes together are about $30 n$",
+    "Because most stretches are short",
+    "Because a remainder is cheap to compute",
+    "Because $m$ is usually larger than every element"
+   ],
+   "answer": 0,
+   "nudges": [
+    "How many times can one number below $10^9$ drop below half of itself?"
+   ],
+   "showed": "The total number of real changes is small, whatever the requests are. The remaining work is finding the elements that are at least $m$ quickly, for example with a segment tree that stores maximums."
+  },
+  {
+   "id": "h-euclid",
+   "kind": "number",
+   "prompt": "Euclid's algorithm replaces the pair $(a, b)$ by $(b, a \\bmod b)$ until the second number is 0. Over all $b$ from 1 to 1000, what is the largest number of such steps when starting from $(1000, b)$?",
+   "answer": 11,
+   "verify": "def steps(a, b):\n    n = 0\n    while b: a, b = b, a % b; n += 1\n    return n\nresult = max(steps(1000, b) for b in range(1, 1001))",
+   "nudges": [
+    "After two steps the first number has been replaced by a remainder of itself. What does the halving fact say about it?",
+    "Let a short program try every $b$. Which $b$ is the worst?"
+   ],
+   "showed": "Every two steps the first number drops below half, so the number of steps is at most about $2 \\log_2 a$. That is why gcd is fast even for numbers near $10^{18}$.",
+   "tier": "hard"
+  },
+  {
+   "id": "h-line",
+   "kind": "number",
+   "prompt": "The moduli are 600, 900, 250, 700, 100, 180, 30, 45, 7, 20, in this order. Start with $x = 1000$ and replace $x$ by $x \\bmod m$ for each modulus in turn. At how many of the ten steps does $x$ actually change?",
+   "answer": 5,
+   "verify": "x, n = 1000, 0\nfor m in [600, 900, 250, 700, 100, 180, 30, 45, 7, 20]:\n    if m <= x: n += 1\n    x %= m\nresult = n",
+   "nudges": [
+    "A step changes $x$ only if the modulus is at most $x$. After the first step $x$ is 400. Does 900 change it?"
+   ],
+   "showed": "5: the steps with 600, 250, 100, 30 and 7. $x$ goes 1000, 400, 150, 50, 20, 6. The steps that do nothing can be skipped: the next step that matters is the next modulus that is at most the current $x$.",
+   "tier": "hard"
+  },
+  {
+   "id": "h-skip",
+   "kind": "choice",
+   "prompt": "In the last question, the moduli you had already passed without effect (900, 700, 180, 45) were all larger than $x$ at the time. Why does that make \"find the next modulus that is at most $x$\" easy to do fast?",
+   "options": [
+    "$x$ only goes down, so every modulus already passed stays larger than $x$; the next useful one is simply the first position where the smallest modulus so far is at most $x$, and that can be found by binary search",
+    "Because the moduli are sorted",
+    "Because the next useful modulus is always the smallest one in the list",
+    "Because you can sort the moduli first"
+   ],
+   "answer": 0,
+   "nudges": [
+    "The list \"smallest modulus among the first $i$\" only goes down as $i$ grows. What kind of search works on such a list?"
+   ],
+   "showed": "A running minimum never goes up, so binary search finds the first place where it drops to $x$ or below. With at most about 60 real changes per starting value, a line of $10^5$ remainders is handled in about $60 \\log n$ steps.",
+   "tier": "hard"
+  },
+  {
+   "id": "c-chain",
+   "kind": "code",
+   "task": "mh-chain",
+   "prompt": "Now make it run. Write a program for the task below; it is judged on large inputs, so the idea has to be in the code.",
+   "nudges": [],
+   "showed": "Prefix minima of the moduli, then for each start: binary search for the next modulus that is at most $x$, take the remainder, repeat.",
+   "tier": "hard"
+  }
+ ],
+ "reveal": {
+  "name": "A remainder that changes a number at least halves it",
+  "statement": "For 1 <= b <= a, a mod b is less than a / 2. So a number below 10^18 can be changed by remainders only about 60 times, and one below 10^9 about 30 times. Problems that take remainders again and again (Euclid, \"mod everything in a range\", a long line of moduli) are fast once you skip the steps that change nothing.",
+  "remark": ""
+ }
+}

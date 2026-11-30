@@ -94,24 +94,24 @@
   {
    "id": "low5",
    "kind": "number",
-   "prompt": "Number the towns in the order they were first visited (here that is just 1 to 7). For a town $v$, let low($v$) be the smallest number you can reach from $v$ or anything below it in the tree by using at most one unwalked road. What is low(5)?",
+   "prompt": "Number the towns in the order they were first visited (here that is just 1 to 7). The test above asks, for the road from town 4 to its child 5, whether an unwalked road leaves the branch of 5 (town 5 and everything below it) and lands on town 4 or higher up. Look at that branch. What is the smallest town number that an unwalked road starting inside the branch can reach? (If none leaves it, the answer is 5.)",
    "answer": 4,
    "verify": "result = 4",
    "nudges": [
     "Which towns are below 5 in the tree, and which unwalked road starts among them?"
    ],
-   "showed": "Below 5 are 6 and 7, and road 7 leads from 6 up to 4."
+   "showed": "Below 5 are 6 and 7, and road 7 leads from 6 up to 4. The branch can climb as high as town 4, which is the parent: so the road from 4 to 5 has a detour."
   },
   {
    "id": "low7",
    "kind": "number",
-   "prompt": "What is low(7)?",
+   "prompt": "Now the road from town 6 to its child 7. What is the smallest town number that an unwalked road starting inside the branch of 7 can reach? (If none leaves it, the answer is 7.)",
    "answer": 7,
    "verify": "result = 7",
    "nudges": [
     "Does any unwalked road touch town 7?"
    ],
-   "showed": "Town 7 can reach nothing but itself. Its parent is 6, and low(7) = 7 is larger than 6: so the road from 6 to 7 is critical. For town 5, low(5) = 4 is not larger than its parent 4, so that road is safe."
+   "showed": "Town 7 can reach nothing but itself, and 7 is larger than its parent 6: the branch hangs by that road alone, so the road is critical. For the branch of 5 the answer 4 was not larger than its parent 4, so that road is safe. This best-reachable number is what depth-first codes call low."
   },
   {
    "id": "shape",
@@ -142,38 +142,40 @@
   {
    "id": "h-count",
    "kind": "number",
-   "prompt": "Ten towns; roads 1-2, 2-3, 3-1, 3-4, 4-5, 5-6, 6-7, 7-5, 7-8, 8-9, 9-10, 10-8. How many roads are critical (closing that one road disconnects something)?",
-   "answer": 3,
-   "verify": "def bridges(n, E):\n    def joined(es):\n        p = list(range(n + 1))\n        def f(x):\n            while p[x] != x: x = p[x]\n            return x\n        for a, b in es: p[f(a)] = f(b)\n        return len({f(v) for v in range(1, n + 1)}) == 1\n    return sum(1 for i in range(len(E)) if not joined(E[:i] + E[i + 1:]))\nresult = bridges(10, [(1, 2), (2, 3), (3, 1), (3, 4), (4, 5), (5, 6), (6, 7), (7, 5), (7, 8), (8, 9), (9, 10), (10, 8)])",
+   "prompt": "Twelve towns stand in a line: road $i$ joins towns $i$ and $i+1$, for $i = 1$ to $11$. Two more roads are built: one joins towns 2 and 9, the other joins towns 5 and 12. How many roads are critical (closing that road alone leaves some town unreachable from another)?",
+   "answer": 1,
+   "verify": "def bridges(n, E):\n    def joined(es):\n        p = list(range(n + 1))\n        def f(x):\n            while p[x] != x: x = p[x]\n            return x\n        for a, b in es: p[f(a)] = f(b)\n        return len({f(v) for v in range(1, n + 1)}) == 1\n    return sum(1 for i in range(len(E)) if not joined(E[:i] + E[i + 1:]))\nE = [(i, i + 1) for i in range(1, 12)] + [(2, 9), (5, 12)]\nresult = bridges(12, E)",
    "nudges": [
-    "Which roads lie on a cycle?"
+    "Take the road joining towns 6 and 7. Is there a way round it? Which new road gives it?",
+    "Which roads of the line lie under neither of the new roads?"
    ],
-   "showed": "Three triangles in a line: the first two are linked through town 4 by the roads 3-4 and 4-5, the last two by the road 7-8. Those three roads lie on no cycle, so they are the critical ones.",
+   "showed": "Only the road between towns 1 and 2. The new roads overlap and together run over every other line road, so each of those lies on a long cycle even though the map looks like a line.",
    "tier": "hard"
   },
   {
    "id": "h-path",
    "kind": "number",
-   "prompt": "Ten towns in a line (nine roads), plus one extra road between the 3rd and the 7th town. How many roads are critical now?",
-   "answer": 5,
-   "verify": "def bridges(n, E):\n    def joined(es):\n        p = list(range(n + 1))\n        def f(x):\n            while p[x] != x: x = p[x]\n            return x\n        for a, b in es: p[f(a)] = f(b)\n        return len({f(v) for v in range(1, n + 1)}) == 1\n    return sum(1 for i in range(len(E)) if not joined(E[:i] + E[i + 1:]))\nresult = bridges(10, [(i, i + 1) for i in range(1, 10)] + [(3, 7)])",
+   "prompt": "Ten towns in a line (nine roads, road $i$ joins towns $i$ and $i+1$). One extra road is built between town $a$ and town $b$, where $b \\ge a + 2$. For how many choices of the pair $(a, b)$ are exactly 5 roads critical?",
+   "answer": 6,
+   "verify": "def bridges(n, E):\n    def joined(es):\n        p = list(range(n + 1))\n        def f(x):\n            while p[x] != x: x = p[x]\n            return x\n        for a, b in es: p[f(a)] = f(b)\n        return len({f(v) for v in range(1, n + 1)}) == 1\n    return sum(1 for i in range(len(E)) if not joined(E[:i] + E[i + 1:]))\nE0 = [(i, i + 1) for i in range(1, 10)]\nresult = sum(1 for a in range(1, 11) for b in range(a + 2, 11) if bridges(10, E0 + [(a, b)]) == 5)",
    "nudges": [
-    "Which roads does the extra road put on a cycle?"
+    "Try the extra road between towns 3 and 7. Which of the nine line roads stop being critical?",
+    "How many line roads stop being critical for the extra road 1-3? And for 1-4?"
    ],
-   "showed": "The extra road closes a cycle through the four line roads between towns 3 and 7; the other five line roads stay critical.",
+   "showed": "The extra road lies over the $b - a$ line roads between its ends, so $9 - (b - a)$ line roads stay critical. Exactly 5 means $b - a = 4$, and $a$ can be 1 to 6.",
    "tier": "hard"
   },
   {
    "id": "h-tree",
    "kind": "number",
-   "prompt": "A network of 100 towns has 99 roads and is connected. One more road is built between two towns that were 37 roads apart. How many critical roads are there afterwards?",
-   "answer": 62,
-   "verify": "result = 99 - 37",
+   "prompt": "A depth-first walk of a map numbers the towns 1 to 12 in the order it first visits them. The roads it walks join each town to its parent. The parents of towns 2, 3, ..., 12 are 1, 2, 3, 4, 5, 3, 7, 8, 2, 10, 11 (in that order). The only other roads are 6-4, 9-2 and 12-2. How many roads are critical?",
+   "answer": 2,
+   "verify": "def bridges(n, E):\n    def joined(es):\n        p = list(range(n + 1))\n        def f(x):\n            while p[x] != x: x = p[x]\n            return x\n        for a, b in es: p[f(a)] = f(b)\n        return len({f(v) for v in range(1, n + 1)}) == 1\n    return sum(1 for i in range(len(E)) if not joined(E[:i] + E[i + 1:]))\npar = [1, 2, 3, 4, 5, 3, 7, 8, 2, 10, 11]\nE = [(par[i - 2], i) for i in range(2, 13)] + [(6, 4), (9, 2), (12, 2)]\nresult = bridges(12, E)",
    "nudges": [
-    "Before the new road, how many roads were critical?",
-    "Which of them stop being critical?"
+    "Take the walked road from 3 to 4. Which towns hang below 4, and does an unwalked road lead from them to 3 or higher up?",
+    "What do you find for the walked road from 2 to 3, and for the one from 2 to 10?"
    ],
-   "showed": "In a tree every road is critical: 99. The new road puts exactly the 37 roads of the old route on a cycle, and is itself on that cycle.",
+   "showed": "Only the roads 1-2 and 3-4. The long roads 9-2 and 12-2 climb past every other walked road, and 6-4 only covers the two below it.",
    "tier": "hard"
   },
   {

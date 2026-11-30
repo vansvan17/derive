@@ -46,8 +46,8 @@
    "answer": 9,
    "verify": "def w(n, last=0): return 1 if n == 0 else sum(w(n - s, s) for s in (1, 2) if s <= n and not (s == 2 and last == 2))\nresult = w(6)",
    "nudges": [
-    "Split the ways to reach a step by their last move. Which of them may be followed by a 2-step?",
-    "How many ways reach step 4 ending in a 1-step?"
+    "Can you list the allowed ways for 1, 2, 3 and 4 steps under the new rule, and then count 5 and 6?",
+    "List the routes to step 4. Which of them can be followed by a 2-step, and which cannot?"
    ],
    "showed": "Without the rule it would be 13."
   },
@@ -57,7 +57,8 @@
    "prompt": "Under the new rule, is \"the number of ways to reach step $n$\" still enough to carry forward?",
    "options": [
     "No: you also need to know whether the last move was a 2-step",
-    "Yes, as before",
+    "No: you also need to know how many 1-steps you have taken in total",
+    "Yes, as before: the number of ways to reach each step decides everything",
     "No: you need the entire sequence of moves"
    ],
    "answer": 0,
@@ -121,8 +122,9 @@
    "prompt": "For that last rule, what is the smallest summary of a route so far that still decides which moves are allowed next?",
    "options": [
     "The cell, the direction of the last move, and whether the last two moves were the same",
-    "The cell only",
-    "The cell and the number of moves made"
+    "The cell and the number of moves made in each direction so far",
+    "The cell only, since the rule is about moves, not cells",
+    "The cell and the full list of moves made so far"
    ],
    "answer": 0,
    "nudges": [
@@ -153,7 +155,7 @@
    "answer": 21892,
    "verify": "import functools\n@functools.lru_cache(None)\ndef f(n, last, run): return 1 if n == 0 else sum(f(n - 1, d, run + 1 if d == last else 1) for d in (0, 1) if not (d == last and run == 2))\nresult = f(20, -1, 0)",
    "nudges": [
-    "What do you need to remember about the string so far in order to know which digits may come next?"
+    "Count the allowed strings of length 1, 2, 3 and 4 by hand. Take two allowed strings of length 4 that end differently: can they be continued in the same ways?"
    ],
    "showed": "Remember the last digit and whether it has just been repeated: four summaries. Each length is computed from the previous one.",
    "tier": "hard"
@@ -165,7 +167,7 @@
    "answer": 6,
    "verify": "import functools\n@functools.lru_cache(None)\ndef g(r, c, lastdown):\n    if (r, c) == (5, 5): return 1\n    return (g(r, c + 1, False) if c < 5 else 0) + (g(r + 1, c, True) if r < 5 and not lastdown else 0)\nresult = g(0, 0, False)",
    "nudges": [
-    "Is the cell alone enough to decide what is allowed next?"
+    "Take two routes that reach the same cell, one whose last move was down and one whose last move was right. Are their options for the next move the same?"
    ],
    "showed": "The summary is (cell, was the last move down?). It happens to equal the number of ways to place 5 downs into the gaps around 5 rights with at most one per gap: C(6, 5).",
    "tier": "hard"

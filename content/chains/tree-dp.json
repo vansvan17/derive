@@ -20,24 +20,28 @@
    "answer": 7,
    "verify": "import itertools\ndef dists(n, edges):\n    adj = {v: [] for v in range(1, n + 1)}\n    for a, b in edges: adj[a].append(b); adj[b].append(a)\n    out = {}\n    for s in adj:\n        d = {s: 0}; todo = [s]\n        for v in todo:\n            for u in adj[v]:\n                if u not in d: d[u] = d[v] + 1; todo.append(u)\n        out[s] = d\n    return out\nE = [(1, 2), (1, 3), (3, 4), (3, 5), (5, 6)]\nD = dists(6, E)\ndef total(v): return sum(D[v].values())\nresult = total(3)",
    "nudges": [
-    "Compared with vertex 1, which vertices are now closer and which farther?"
+    "Add up the distances from 3 to each of the vertices 1, 2, 4, 5, 6. Compared with the answer for vertex 1, which terms changed?"
    ],
    "showed": "Two less than for vertex 1."
   },
   {
    "id": "move",
-   "kind": "choice",
-   "prompt": "Step from vertex 1 to its neighbour 3. What happens to the distance to each other vertex?",
-   "options": [
-    "Vertices on the 3 side of the edge 1-3 get one closer; vertices on the 1 side get one farther",
-    "All distances shrink by one",
-    "Only the distance between 1 and 3 changes"
+   "kind": "list",
+   "prompt": "Same tree. For each vertex $w$ from 1 to 6, give the distance from 3 to $w$ minus the distance from 1 to $w$. Six numbers in order.",
+   "answer": [
+    1,
+    1,
+    -1,
+    -1,
+    -1,
+    -1
    ],
-   "answer": 0,
    "nudges": [
-    "To reach vertex 6 from 1 you pass through 3. And to reach vertex 2 from 3?"
+    "What are the distances from 1 and from 3 to vertex 6? And to vertex 2?"
    ],
-   "showed": "Every route either crosses the edge or it does not: one side gains, the other loses."
+   "showed": "Every vertex is exactly one nearer or exactly one farther. The vertices on vertex 1's side of the edge 1-3 got farther, the others nearer.",
+   "ordered": true,
+   "verify": "E = [(1, 2), (1, 3), (3, 4), (3, 5), (5, 6)]\nadj = {i: [] for i in range(1, 7)}\nfor a, b in E:\n    adj[a].append(b); adj[b].append(a)\ndef dist(s):\n    dd = {s: 0}; todo = [s]\n    for v in todo:\n        for u in adj[v]:\n            if u not in dd: dd[u] = dd[v] + 1; todo.append(u)\n    return dd\nd1, d3 = dist(1), dist(3)\nresult = [d3[w] - d1[w] for w in range(1, 7)]"
   },
   {
    "id": "side",
@@ -86,8 +90,8 @@
    "prompt": "To do this for a tree with 200000 vertices, in what order are things computed?",
    "options": [
     "First the subtree sizes and the answer for the root, from the leaves upward; then the answers of all other vertices from the root downward",
-    "A full search from every vertex",
-    "Everything in one pass from the leaves upward"
+    "A full search from every vertex, each stopping when it has reached all the others",
+    "Everything in one pass from the leaves upward, each vertex working out its own answer from its children only"
    ],
    "answer": 0,
    "nudges": [
@@ -140,8 +144,8 @@
    ],
    "verify": "import itertools\ndef dists(n, edges):\n    adj = {v: [] for v in range(1, n + 1)}\n    for a, b in edges: adj[a].append(b); adj[b].append(a)\n    out = {}\n    for s in adj:\n        d = {s: 0}; todo = [s]\n        for v in todo:\n            for u in adj[v]:\n                if u not in d: d[u] = d[v] + 1; todo.append(u)\n        out[s] = d\n    return out\nE = [(1, 2), (1, 3), (3, 4), (3, 5), (5, 6)]\nD = dists(6, E)\ndef total(v): return sum(D[v].values())\nD2 = dists(9, [(1, 2), (2, 3), (3, 4), (4, 5), (3, 6), (6, 7), (2, 8), (8, 9)])\nresult = [max(D2[v].values()) for v in range(1, 10)]",
    "nudges": [
-    "For a vertex, the farthest vertex is either below it or reached through its parent. What does the parent have to supply?",
-    "If the parent's deepest branch is the one containing the child, what does it supply instead?"
+    "Find by hand the farthest vertex of vertex 4 and of vertex 7. Does the path to it go down into the tree or up through the parent (hang the tree from vertex 1)?",
+    "Compare the farthest vertex of vertex 2 with that of vertex 3. Can 3 simply reuse the path that 2 uses?"
    ],
    "showed": "A maximum cannot be undone the way a sum can: the parent must keep its two deepest branches, so that it can offer the other one to the child that owns the deepest.",
    "tier": "hard",

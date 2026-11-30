@@ -88,9 +88,10 @@
    "kind": "choice",
    "prompt": "The towns of a tree are to be split into pairs, and each pair travels to meet along its route. A certain road has $s$ towns on one side. At least how many pairs must travel along it?",
    "options": [
-    "$s \\bmod 2$: if $s$ is odd, one town on that side has no partner there",
-    "$s$",
-    "none"
+    "$s \\bmod 2$: if $s$ is odd, one town on that side has no partner on that side",
+    "$s$: every town on that side has to travel to a partner on the other side",
+    "$\\lfloor s/2 \\rfloor$: half of the towns on that side have to leave it",
+    "none: the towns on each side can always be paired up among themselves"
    ],
    "answer": 0,
    "nudges": [
@@ -105,7 +106,7 @@
    "answer": 5,
    "verify": "import itertools\nE = [(1, 2), (2, 3), (2, 4), (4, 5), (4, 6)]\nadj = {v: [] for v in range(1, 7)}\nfor a, b in E: adj[a].append(b); adj[b].append(a)\ndef dist(a, b, seen=None):\n    if a == b: return 0\n    seen = (seen or set()) | {a}\n    return min([1 + dist(u, b, seen) for u in adj[a] if u not in seen] or [99])\ndef matchings(vs):\n    if not vs: yield []; return\n    a = vs[0]\n    for b in vs[1:]:\n        rest = [v for v in vs if v not in (a, b)]\n        for m in matchings(rest): yield [(a, b)] + m\nresult = min(sum(dist(a, b) for a, b in m) for m in matchings(list(range(1, 7))))",
    "nudges": [
-    "For each road, is the number of towns on one side odd or even?"
+    "Try the pairing 1 with 3, 2 with 4, 5 with 6. For each road, how many pairs have their route along it? Can any road be used by none?"
    ],
    "showed": "Every road has an odd side, so each is crossed at least once, and pairing 1 with 3, 2 with 4, 5 with 6 crosses each exactly once."
   },
@@ -116,7 +117,7 @@
    "answer": 7,
    "verify": "import itertools\nE = [(1, 2), (2, 3), (2, 4), (4, 5), (4, 6)]\nadj = {v: [] for v in range(1, 7)}\nfor a, b in E: adj[a].append(b); adj[b].append(a)\ndef dist(a, b, seen=None):\n    if a == b: return 0\n    seen = (seen or set()) | {a}\n    return min([1 + dist(u, b, seen) for u in adj[a] if u not in seen] or [99])\ndef matchings(vs):\n    if not vs: yield []; return\n    a = vs[0]\n    for b in vs[1:]:\n        rest = [v for v in vs if v not in (a, b)]\n        for m in matchings(rest): yield [(a, b)] + m\nresult = max(sum(dist(a, b) for a, b in m) for m in matchings(list(range(1, 7))))",
    "nudges": [
-    "At most how many pairs can cross a road with $s$ towns on one side and $n - s$ on the other?"
+    "Take the road 2-4, with 3 towns on each side. At most how many pairs can cross it? And the road 1-2, which has 1 town on one side?"
    ],
    "showed": "A road can be crossed by at most min($s$, $n - s$) pairs: 1 + 1 + 3 + 1 + 1."
   },
@@ -167,8 +168,8 @@
    "answer": 25,
    "verify": "def best(vs):\n    if not vs: return 0\n    a = vs[0]\n    return max(abs(a - b) + best([v for v in vs if v not in (a, b)]) for b in vs[1:])\nresult = best(list(range(10)))",
    "nudges": [
-    "At most how many pairs can cross the edge that has s vertices on one side?",
-    "Is there a pairing that reaches that limit on every edge at once?"
+    "Take four towns in a line first. Which pairing costs the most, and which roads does each pair cross?",
+    "Is there a pairing that reaches the most possible on every edge at once?"
    ],
    "showed": "An edge with s vertices on one side is crossed by at most min(s, 10 - s) pairs: 1 + 2 + 3 + 4 + 5 + 4 + 3 + 2 + 1 = 25. Pairing each of the first five with one of the last five crosses every edge that many times.",
    "tier": "hard"

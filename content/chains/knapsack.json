@@ -73,8 +73,8 @@
    "prompt": "Why does going downward use the weight at most once?",
    "options": [
     "When can[$s$] is decided, can[$s-w$] has not yet been touched by this weight, so it still describes totals made without it",
-    "Because larger totals are harder to reach",
-    "Because the loop runs fewer times"
+    "Going downward reaches the large totals first, and a large total is never a multiple of $w$, so it cannot repeat the weight",
+    "Going downward visits fewer totals, so there is no time for the weight to be used a second time"
    ],
    "answer": 0,
    "nudges": [
@@ -108,13 +108,13 @@
   {
    "id": "work",
    "kind": "number",
-   "prompt": "Keep an array best[0..$10^4$] with one entry for every total weight. Processing one item means going through the totals 1 to $10^4$ once and doing one update of best[total] for each. With 100 items, how many such updates are done altogether?",
-   "answer": 1000000,
-   "verify": "result = 100 * 10**4",
+   "prompt": "A hundred items have the weights 1, 2, 3, ..., 100. There are $2^{100}$ ways to choose some of them. How many different total weights can these choices make (counting the empty choice, total 0)?",
+   "answer": 5051,
+   "verify": "sums = {0}\nfor w in range(1, 101):\n    sums |= {s + w for s in sums}\nresult = len(sums)",
    "nudges": [
-    "How many totals are there, roughly, and how many items?"
+    "What is the largest total you can make? Can you make every total below it?"
    ],
-   "showed": "A million updates, against $2^{100}$ subsets."
+   "showed": "Only 5051 different totals, against $2^{100}$ choices. One entry per total is far cheaper to keep than one entry per choice."
   },
   {
    "id": "why",
@@ -138,7 +138,7 @@
    "answer": 292,
    "verify": "ways = [1] + [0] * 100\nfor c in (1, 5, 10, 25, 50):\n    for s in range(c, 101): ways[s] += ways[s - c]\nresult = ways[100]",
    "nudges": [
-    "If you loop over totals on the outside and coins on the inside, what are you counting instead?"
+    "Count by hand the ways to make 3 from coins 1 and 2 when the order of coins does not matter. Then count again when 1+2 and 2+1 are different. Which loop order gives which count?"
    ],
    "showed": "Coins on the outside, totals running upward on the inside: each multiset of coins is built in one fixed order, so it is counted once.",
    "tier": "hard"
@@ -150,7 +150,7 @@
    "answer": 15029,
    "verify": "ways = [1] + [0] * 210\nfor x in range(1, 21):\n    for s in range(210, x - 1, -1): ways[s] += ways[s - x]\nresult = ways[100]",
    "nudges": [
-    "Each number may be used at most once. Which way must the total run in the inner loop?"
+    "Try only the numbers 1 and 2 and the total 3. Run the table over the totals upward, then downward. Which one gives the right number of subsets?"
    ],
    "showed": "The same table, with the total running downward so that each number is used at most once.",
    "tier": "hard"

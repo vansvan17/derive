@@ -22,18 +22,15 @@
   },
   {
    "id": "useless",
-   "kind": "choice",
-   "prompt": "Positions $i < j$ are both inside the current window and $a_i \\le a_j$. Can position $i$ be needed as the maximum of this window or of any later window?",
-   "options": [
-    "Never: every later window that still contains $i$ also contains $j$, which is at least as large",
-    "Yes, once $j$ has left the window",
-    "Yes, if $a_i = a_j$"
-   ],
-   "answer": 0,
+   "kind": "number",
+   "prompt": "The array is 1, 3, 2, 5, 4, 1, 2 and the window has width 3. Look at the window on positions 2 to 4 (values 3, 2, 5). How many of its three positions are the maximum of this window or of some later window?",
+   "answer": 1,
    "nudges": [
-    "Windows only move right. Which of $i$ and $j$ leaves the window first?"
+    "List the maximum of each window from the one on positions 2 to 4 onwards. Which positions are they?",
+    "The 3 at position 2 leaves the window first. Is there a window where it is the largest?"
    ],
-   "showed": "The earlier position leaves first, so while $i$ is inside, $j$ is inside too and at least as large. Position $i$ can be dropped at once."
+   "showed": "One: only the 5. The 3 and the 2 each have a larger value after them, and that value stays in the window longer than they do.",
+   "verify": "a = [1, 3, 2, 5, 4, 1, 2]\nk = 3\ncan = set()\nfor s in range(1, len(a) - k + 1):\n    w = range(s, s + k)\n    m = max(w, key=lambda i: a[i])\n    can.add(m)\nresult = len(can & {1, 2, 3})"
   },
   {
    "id": "candidates",
@@ -123,18 +120,20 @@
   },
   {
    "id": "prefix-view",
-   "kind": "choice",
-   "prompt": "Let $P_i$ be the sum of the first $i$ numbers, with $P_0 = 0$. The best stretch that ends at position $r$ and has at most $k$ numbers has sum $P_r$ minus:",
-   "options": [
-    "the smallest of $P_{r-k}, \\dots, P_{r-1}$ (indices below 0 left out)",
-    "the largest of $P_{r-k}, \\dots, P_{r-1}$",
-    "$P_{r-k}$"
+   "kind": "list",
+   "prompt": "The array is 3, -5, 4, -1, 3, -6, 2. Let $P_i$ be the sum of the first $i$ numbers, with $P_0 = 0$: that is 0, 3, -2, 2, 1, 4, -2, 0. For each $r$ = 3, 4, 5, 6, take the best stretch that ends at position $r$ and has at most 3 numbers. Its sum is $P_r - P_i$ for some $i$. Give that $i$ for $r$ = 3, 4, 5, 6, in order.",
+   "answer": [
+    2,
+    2,
+    2,
+    4
    ],
-   "answer": 0,
    "nudges": [
-    "A stretch from $l$ to $r$ has sum $P_r - P_{l-1}$. Which values may $l - 1$ take when the length is at most $k$?"
+    "For $r$ = 5, write each stretch of at most 3 numbers that ends at position 5, with its sum. Which running sum does each one subtract?"
    ],
-   "showed": "To make $P_r - P_{l-1}$ large, make $P_{l-1}$ small, and $l - 1$ ranges over a window of $k$ consecutive indices that slides with $r$: a sliding window minimum over the running sums."
+   "showed": "2, 2, 2, 4. For each $r$ the index $i$ comes from a block of at most 3 consecutive indices, and the block slides right with $r$: a sliding window minimum over the running sums.",
+   "ordered": true,
+   "verify": "a = [3, -5, 4, -1, 3, -6, 2]\nP = [0]\nfor x in a: P.append(P[-1] + x)\nresult = []\nfor r in range(3, 7):\n    best = max(range(max(0, r - 3), r), key=lambda i: P[r] - P[i])\n    result.append(best)"
   },
   {
    "id": "h-sum",
@@ -143,7 +142,7 @@
    "answer": 46769,
    "verify": "a = [37 * i % 101 for i in range(1, 501)]\nresult = sum(max(a[i:i + 25]) for i in range(476))",
    "nudges": [
-    "Which positions of the window can still become a maximum, and where among them is the current maximum?"
+    "Work out the maximum of the first few windows by hand. When the window moves one step, how can you get the new maximum from what you already know, without rescanning?"
    ],
    "showed": "One sweep with a queue of positions: pop from the back while the value there is at most the new one, pop the front when it has left, add the front value once the window is full.",
    "tier": "hard"

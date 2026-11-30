@@ -114,6 +114,13 @@ class App(unittest.TestCase):
         shutil.copytree(REPO / 'content', cls.root / 'content')
         shutil.copytree(REPO / 'templates', cls.root / 'templates')
         (cls.root / 'content/problems.json').write_text(json.dumps(PROBLEMS))
+        # These tests walk chains by typing answers. The coding task added at the end of many chains ('c-run') is
+        # judged, not typed, so this copy of the course leaves it off; the judged steps have their own tests.
+        for path in (cls.root / 'content/chains').glob('*.json'):
+            chain = json.loads(path.read_text())
+            if chain['steps'][-1]['id'] == 'c-run':
+                chain['steps'].pop()
+                path.write_text(json.dumps(chain))
         # The proof-gate tests want a chain that ends on its proof, so this copy of one chain has no hard part.
         plain = cls.root / 'content/chains/mult-permutes.json'
         chain = json.loads(plain.read_text())

@@ -56,3 +56,8 @@
 #include <valarray>
 #include <variant>
 #include <vector>
+
+// GCC's library has __gcd; this compiler's does not accept it for signed types. These make contest code that
+// uses __gcd compile here as it does on the judges.
+inline long long __gcd(long long a, long long b) { while (b) { long long t = a % b; a = b; b = t; } return a < 0 ? -a : a; }
+inline int __gcd(int a, int b) { while (b) { int t = a % b; a = b; b = t; } return a < 0 ? -a : a; }

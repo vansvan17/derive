@@ -44,15 +44,15 @@ Nothing leaves your computer except the calls listed below, and there is no acco
 | Part | State |
 |---|---|
 | Today | a fixed assignment for each day, chosen from what past Indian regionals rewarded; what is left undone is owed the next day |
-| Map | 103 ideas in 13 areas, every one with a chain |
-| Chains | 131: 103 on the map, 23 for CSES dynamic programming, 5 ways of thinking; each has a hard part |
+| Map | 102 ideas in 13 areas, every one with a chain |
+| Chains | 131: 102 on the map, 23 for CSES dynamic programming, 6 ways of thinking; each has a hard part |
 | Puzzles | 203, in seven sets |
 | Real problems | 113 from Codeforces, rated 1600 to 2500, each read with its editorial before being added |
 | Toolbox | 52 standard techniques, each with a task you write against the local judge |
-| Code | 93 short implementation tasks, judged on this computer; four of them interactive (your program talks with the judge) |
-| Think it up | 19 problems that need an idea of your own, in five rungs, 16 problems to use a way of thinking on, and 6 twists where the obvious way is blocked; each shows how it could have been found once you are through it |
+| Code | 94 short implementation tasks, judged on this computer; four of them interactive (your program talks with the judge) |
+| Think it up | 19 problems that need an idea of your own, in five rungs, 20 problems to use a way of thinking on, and 6 twists where the obvious way is blocked; each shows how it could have been found once you are through it |
 | Advanced | one list of 72 hard topics by area: where each is taught here and how far you are; 5 are not written yet and link to the USACO Guide |
-| Predictions | 30 original problems in the style of an ICPC regional (guesses, not real problems) |
+| Predictions | 36 original problems in the style of an ICPC regional (guesses, not real problems) |
 | Break it | 14 wrong programs to find a failing input for |
 | Proof grading | optional, through the Claude Code command on this machine; off until switched on in Settings |
 

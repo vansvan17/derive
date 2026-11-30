@@ -112,6 +112,8 @@ def raise_band(content, store):
 def schedule_returns(content, store, problem, reason):
     """After help or a give-up, each idea of the problem is owed a cold reappearance."""
     for idea in problem['ideas']:
+        if store.one('SELECT 1 FROM returns WHERE idea=? AND done_at IS NULL', (idea,)):
+            continue                                         # one is already owed: a hint followed by giving up is one debt, not two
         earlier = store.one('SELECT COUNT(*) FROM returns WHERE idea=?', (idea,))[0]
         days = RETURN_DAYS[min(earlier, len(RETURN_DAYS) - 1)]
         due = (datetime.now(timezone.utc) + timedelta(days=days)).isoformat()

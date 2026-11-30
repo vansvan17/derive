@@ -4752,8 +4752,7 @@
   ]
  },
  {
-  "track": "transfer",
-  "pattern": "pat-brute",
+  "track": "bits",
   "seconds": 1.0,
   "id": "tr-half",
   "title": "At most half",
@@ -4777,11 +4776,13 @@
     "1\n",
     "Second"
    ]
+  ],
+  "needs": [
+   "win-lose-states"
   ]
  },
  {
-  "track": "transfer",
-  "pattern": "pat-brute",
+  "track": "bits",
   "seconds": 1.0,
   "id": "tr-two",
   "title": "One, two, or one from each",
@@ -4805,11 +4806,13 @@
     "0 4\n",
     "First 0 3"
    ]
+  ],
+  "needs": [
+   "win-lose-states"
   ]
  },
  {
-  "track": "transfer",
-  "pattern": "pat-brute",
+  "track": "bits",
   "seconds": 1.0,
   "id": "tr-squares",
   "title": "Taking squares",
@@ -4829,11 +4832,13 @@
     "3\n4 10 11\n",
     "FSF"
    ]
+  ],
+  "needs": [
+   "win-lose-states"
   ]
  },
  {
-  "track": "transfer",
-  "pattern": "pat-brute",
+  "track": "bits",
   "seconds": 1.0,
   "id": "tr-odd",
   "title": "Odd entries",
@@ -4857,6 +4862,9 @@
     "0\n",
     "1"
    ]
+  ],
+  "needs": [
+   "bits-independent"
   ]
  },
  {
@@ -5609,7 +5617,7 @@
   ]
  },
  {
-  "track": "build",
+  "track": "transfer",
   "seconds": 1.0,
   "id": "cb-near",
   "title": "Nobody stays, nobody goes far",
@@ -5633,10 +5641,11 @@
     "1\n",
     "-1"
    ]
-  ]
+  ],
+  "pattern": "pat-build"
  },
  {
-  "track": "build",
+  "track": "transfer",
   "seconds": 1.0,
   "id": "cb-gap",
   "title": "Keep the neighbours apart",
@@ -5660,10 +5669,11 @@
     "2\n",
     "2 1"
    ]
-  ]
+  ],
+  "pattern": "pat-build"
  },
  {
-  "track": "build",
+  "track": "transfer",
   "seconds": 1.0,
   "id": "cb-shift",
   "title": "All the sums different",
@@ -5687,10 +5697,11 @@
     "1\n",
     "1"
    ]
-  ]
+  ],
+  "pattern": "pat-build"
  },
  {
-  "track": "build",
+  "track": "transfer",
   "seconds": 2.0,
   "id": "cb-inv",
   "title": "Exactly k out of order",
@@ -5714,7 +5725,8 @@
     "5 10\n",
     "5 4 3 2 1"
    ]
-  ]
+  ],
+  "pattern": "pat-build"
  },
  {
   "id": "tc-through",
@@ -5743,6 +5755,333 @@
    [
     "1\n",
     "0"
+   ]
+  ]
+ },
+ {
+  "track": "predictions",
+  "seconds": 1.0,
+  "id": "p6-bulbs",
+  "title": "A. The festival string",
+  "level": "warm-up",
+  "behind": [
+   "inclusion-exclusion"
+  ],
+  "statement": "A string of $n$ bulbs is numbered $1, 2, \\dots, n$. Two timers run it: the first switches every $a$-th bulb, the second every $b$-th bulb. In the end, bulb $i$ is lit if $i$ is divisible by **exactly one** of $a$ and $b$. Count the lit bulbs.\n\n**Input.** Three numbers $n$, $a$, $b$ ($1 \\le n \\le 10^{18}$, $1 \\le a, b \\le 10^9$).\n\n**Output.** One number: how many bulbs are lit.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\nimport math\ndef gen(rng, size):\n    if size == 'small': return f\"{rng.randint(1, 60)} {rng.randint(1, 8)} {rng.randint(1, 8)}\\n\"\n    a = rng.choice([1, 2, 10 ** 9, 999999937, rng.randint(1, 10 ** 9), rng.randint(1, 1000)])\n    b = rng.choice([a, 2 * a if 2 * a <= 10 ** 9 else a, 10 ** 9, 999999929, rng.randint(1, 10 ** 9), rng.randint(1, 1000)])\n    return f\"{rng.choice([10 ** 18, rng.randint(1, 10 ** 18), a * b if a * b <= 10 ** 18 else 10 ** 18])} {a} {b}\\n\"\ndef solve(text):\n    n, a, b = ints(text); l = a // math.gcd(a, b) * b\n    return str(n // a + n // b - 2 * (n // l))\ndef brute(text):\n    n, a, b = ints(text)\n    return str(sum(1 for i in range(1, n + 1) if (i % a == 0) != (i % b == 0)))\n",
+  "hints": [
+   "How many of the numbers $1 \\dots n$ are divisible by $a$? By $b$? Which numbers did you count in both?",
+   "The numbers divisible by both are the multiples of the least common multiple of $a$ and $b$. They were counted twice and should be counted zero times.",
+   "Answer: $\\lfloor n/a \\rfloor + \\lfloor n/b \\rfloor - 2 \\lfloor n/\\ell \\rfloor$ with $\\ell = a / \\gcd(a, b) \\cdot b$. Divide before multiplying; $\\ell$ can be as large as $10^{18}$ and fits in 64 bits. When $a = b$ the answer is 0."
+  ],
+  "samples": [
+   [
+    "10 2 3\n",
+    "6"
+   ],
+   [
+    "12 4 4\n",
+    "0"
+   ],
+   [
+    "30 6 4\n",
+    "8"
+   ]
+  ]
+ },
+ {
+  "track": "predictions",
+  "seconds": 1.0,
+  "id": "p6-dials",
+  "title": "B. Dials in pairs",
+  "level": "middle",
+  "behind": [
+   "sum-invariant",
+   "order-of-work"
+  ],
+  "statement": "A safe has $n$ dials in a row; dial $i$ shows the number $a_i$. In one move you take two **neighbouring** dials and either add 1 to both or subtract 1 from both. A dial may pass below zero on the way. Find the smallest number of moves after which every dial shows 0, or report that it cannot be done.\n\n**Input.** The first line contains $n$ ($1 \\le n \\le 2 \\cdot 10^5$). The second line contains $a_1, \\dots, a_n$ ($0 \\le a_i \\le 10^6$).\n\n**Output.** The smallest number of moves, or $-1$.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\nfrom collections import deque\ndef gen(rng, size):\n    n = rng.randint(1, 4) if size == 'small' else rng.randint(100, 2000) if size == 'medium' else 200000\n    top = 3 if size == 'small' else 10 ** 6\n    if rng.random() < 0.65:                                   # built backwards from zeros, so it is solvable\n        a = [0] * n\n        for i in range(n - 1):\n            k = rng.randint(0, top) if rng.random() < 0.7 else 0\n            if a[i] + k <= top and a[i + 1] + k <= top: a[i] += k; a[i + 1] += k\n            elif rng.random() < 0.5:\n                k = min(a[i], a[i + 1]); a[i] -= k; a[i + 1] -= k\n    else: a = [rng.randint(0, top) for _ in range(n)]\n    if size == 'large' and rng.random() < 0.3: a = [0 if i % 2 == 0 else top for i in range(n)]\n    return f\"{n}\\n{' '.join(map(str, a))}\\n\"\ndef solve(text):\n    a = ints(text)[1:]; need = total = 0\n    for x in a[:-1]:\n        need = x - need; total += abs(need)                   # what the pair starting here must take away\n    return str(total) if a[-1] - need == 0 else '-1'\ndef brute(text):\n    a = tuple(ints(text)[1:]); n = len(a); lo, hi = -max(a) - 1, 2 * max(a) + 1\n    dist, queue = {a: 0}, deque([a]); goal = (0,) * n\n    while queue:\n        s = queue.popleft()\n        if s == goal: return str(dist[s])\n        for i in range(n - 1):\n            for d in (1, -1):\n                t = s[:i] + (s[i] + d, s[i + 1] + d) + s[i + 2:]\n                if t not in dist and lo <= t[i] <= hi and lo <= t[i + 1] <= hi: dist[t] = dist[s] + 1; queue.append(t)\n    return '-1'\n",
+  "hints": [
+   "Look at the first dial. Which moves can change it? So how many times, in net, must that pair be turned?",
+   "Only the pair (1, 2) touches dial 1, so its net number of turns is forced: exactly $a_1$ downwards. That changes dial 2 in a known way. What is forced next?",
+   "Go left to right. Let $t_1 = a_1$ and $t_i = a_i - t_{i-1}$: pair $(i, i+1)$ must go down by $t_i$ in net (up if negative). The last dial has no pair of its own, so it works exactly when $a_n = t_{n-1}$; for $n = 1$, when $a_1 = 0$. Mixing ups and downs on one pair only wastes moves, so the answer is $\\sum |t_i|$. It needs 64 bits."
+  ],
+  "samples": [
+   [
+    "3\n1 2 1\n",
+    "2"
+   ],
+   [
+    "4\n1 0 1 2\n",
+    "4"
+   ],
+   [
+    "2\n1 2\n",
+    "-1"
+   ]
+  ]
+ },
+ {
+  "track": "predictions",
+  "seconds": 1.0,
+  "id": "p6-fence",
+  "title": "C. The painted fence",
+  "level": "middle",
+  "behind": [
+   "necessary-sufficient",
+   "runs-boundaries"
+  ],
+  "statement": "A fence has $a$ white planks and $b$ black planks, to be nailed up in a row in some order. A **seam** is a place where a plank stands next to a plank of the other colour. The owner wants exactly $k$ seams.\n\nPrint an order of the planks with exactly $k$ seams, or report that there is none.\n\n**Input.** Three numbers $a$, $b$, $k$ ($0 \\le a, b$, $1 \\le a + b \\le 2 \\cdot 10^5$, $0 \\le k \\le 2 \\cdot 10^5$).\n\n**Output.** A string of $a$ letters `W` and $b$ letters `B` with exactly $k$ seams, or $-1$. Any valid string is accepted.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\nimport itertools\ndef gen(rng, size):\n    if size == 'small':\n        a, b = rng.randint(0, 5), rng.randint(0, 5)\n        if a + b == 0: a = 1\n        return f\"{a} {b} {rng.randint(0, a + b + 1)}\\n\"\n    n = rng.randint(50, 2000) if size == 'medium' else 200000\n    a = rng.choice([0, 1, n // 2, n - 1, rng.randint(0, n), rng.randint(0, 20)]); b = n - a\n    k = rng.choice([0, 1, 2, 2 * min(a, b), 2 * min(a, b) - 1, 2 * min(a, b) + 1, n - 1, rng.randint(0, n)])\n    return f\"{a} {b} {max(0, k)}\\n\"\ndef seams(s): return sum(1 for x, y in zip(s, s[1:]) if x != y)\ndef solve(text):\n    a, b, k = ints(text)\n    if k == 0: return 'W' * a if b == 0 else 'B' * b if a == 0 else '-1'\n    if a == 0 or b == 0: return '-1'\n    for first, second, x, y in (('W', 'B', a, b), ('B', 'W', b, a)):\n        nf, ns = (k + 2) // 2, (k + 1) // 2                 # blocks of the colour that starts, and of the other one\n        if x >= nf and y >= ns:\n            out = []\n            for i in range(k + 1):\n                if i % 2 == 0: out.append(first * (1 + (x - nf if i == 0 else 0)))\n                else: out.append(second * (1 + (y - ns if i == 1 else 0)))\n            return ''.join(out)\n    return '-1'\ndef brute(text):\n    a, b, k = ints(text)\n    for pos in itertools.combinations(range(a + b), a):\n        s = ''.join('W' if i in pos else 'B' for i in range(a + b))\n        if seams(s) == k: return s\n    return '-1'\ndef check(text, output, expected):\n    a, b, k = ints(text); got = output.strip()\n    if got == '-1': return '' if expected.strip() == '-1' else 'A valid order exists.'\n    if len(got) != a + b or got.count('W') != a or got.count('B') != b: return 'Print a string with exactly a letters W and b letters B, or -1.'\n    return '' if seams(got) == k else f'This order has {seams(got)} seams, not {k}.'\n",
+  "hints": [
+   "With $k$ seams the fence is cut into $k + 1$ blocks of one colour each, alternating. If it starts with white, how many white blocks and how many black blocks are there?",
+   "Starting with white: $\\lceil (k+1)/2 \\rceil$ white blocks and $\\lfloor (k+1)/2 \\rfloor$ black blocks. Each block needs at least one plank. That is a necessary condition. Is it enough?",
+   "It is enough: make every block one plank, then put all the spare white planks into the first white block and all the spare black planks into the first black block. Try both starting colours. Special case $k = 0$: possible only if one colour is absent. For $k \\ge 1$ both colours must be present."
+  ],
+  "samples": [
+   [
+    "3 2 3\n",
+    "WWBWB"
+   ],
+   [
+    "2 2 0\n",
+    "-1"
+   ],
+   [
+    "1 4 2\n",
+    "BBBWB"
+   ]
+  ]
+ },
+ {
+  "track": "predictions",
+  "seconds": 1.0,
+  "id": "p6-halve",
+  "title": "D. Halve or take one",
+  "level": "middle",
+  "behind": [
+   "win-lose-states"
+  ],
+  "statement": "A pile holds $n$ stones. Two players move in turn. A move either removes **one** stone, or removes stones so that exactly $\\lfloor n/2 \\rfloor$ remain (half, rounded down). The player who takes the last stone wins. Both play perfectly.\n\nYou are given $t$ piles. For each one, decide who wins.\n\n**Input.** The first line contains $t$ ($1 \\le t \\le 10^5$). The second line contains $t$ pile sizes ($1 \\le n \\le 10^{18}$).\n\n**Output.** One line with $t$ characters: `F` if the first player wins that pile, `S` if the second player wins.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\nfrom functools import lru_cache\ndef gen(rng, size):\n    t = rng.randint(1, 6) if size == 'small' else rng.randint(100, 1000) if size == 'medium' else 100000\n    def one():\n        if size == 'small': return rng.randint(1, 70)\n        k = rng.randint(1, 59); odd = rng.randrange(1, 2 ** (59 - k) + 1, 2)\n        return min(10 ** 18, rng.choice([odd << k, 1 << k, rng.randint(1, 10 ** 18), (odd << k) + 1]))\n    return f\"{t}\\n{' '.join(str(one()) for _ in range(t))}\\n\"\ndef solve(text):\n    out = []\n    for n in ints(text)[1:]:\n        zeros = (n & -n).bit_length() - 1\n        out.append('F' if zeros % 2 == 0 else 'S')\n    return ''.join(out)\ndef brute(text):\n    @lru_cache(None)\n    def first(n): return n > 0 and (not first(n - 1) or not first(n // 2))\n    return ''.join('F' if first(n) else 'S' for n in ints(text)[1:])\n",
+  "hints": [
+   "Let a brute force print who wins for $n = 1$ to 40. What is true of every odd $n$? Which even $n$ are lost?",
+   "Every odd pile is won. For even piles, compare $n$ with $n/2$ in your table. Then write the lost sizes in binary.",
+   "From an odd pile, the two moves lead to $n - 1$ and $(n-1)/2$; if $(n-1)/2$ is lost you go there, and otherwise $n - 1$ is lost (see the even rule), so odd always wins. From an even pile, taking one stone leaves an odd pile (won for the opponent), so everything depends on $n/2$: an even pile is won exactly when $n/2$ is lost. So the answer flips each time you halve: the first player wins exactly when the number of zeros at the end of $n$ in binary is even."
+  ],
+  "samples": [
+   [
+    "5\n1 2 3 4 8\n",
+    "FSFFS"
+   ],
+   [
+    "3\n6 12 16\n",
+    "SFF"
+   ]
+  ]
+ },
+ {
+  "track": "predictions",
+  "seconds": 2.0,
+  "id": "p6-clocks",
+  "title": "E. One clock too many",
+  "level": "middle to hard",
+  "behind": [
+   "gcd-subtraction"
+  ],
+  "statement": "A shop has $n$ clocks; clock $i$ shows the number $a_i$. A number $d \\ge 1$ **suits** a set of clocks if all their numbers leave the same remainder when divided by $d$. You may throw away **at most one** clock. Find the largest $d$ that suits the clocks you keep.\n\nIf the clocks you keep can all show the same number, every $d$ suits them: print $0$ in that case.\n\n**Input.** The first line contains $n$ ($2 \\le n \\le 2 \\cdot 10^5$). The second line contains $a_1, \\dots, a_n$ ($1 \\le a_i \\le 10^{18}$).\n\n**Output.** The largest suitable $d$, or $0$ if every $d$ can be made suitable.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\nimport math\ndef gen(rng, size):\n    n = rng.randint(2, 6) if size == 'small' else rng.randint(100, 2000) if size == 'medium' else 200000\n    top = 30 if size == 'small' else 10 ** 18\n    step = rng.choice([1, 2, 3, 6]) if size == 'small' else rng.choice([1, 6, 10 ** 9 + 7, 10 ** 12, 2 ** 40])\n    base = rng.randint(1, max(1, top // 4))\n    a = [min(top, base + step * rng.randint(0, max(1, (top - base) // step // 2) if size != 'small' else 4)) for _ in range(n)]\n    kind = rng.random()\n    if kind < 0.5: a[rng.randrange(n)] = rng.randint(1, top)                    # one clock that spoils it\n    elif kind < 0.6: a = [a[0]] * n; a[rng.randrange(n)] = rng.randint(1, top)  # all equal but one\n    elif kind < 0.65: a = [a[0]] * n\n    return f\"{n}\\n{' '.join(map(str, a))}\\n\"\ndef solve(text):\n    a = ints(text)[1:]; n = len(a); d = [a[i + 1] - a[i] for i in range(n - 1)]\n    pre = [0] * n; suf = [0] * (n + 1)                        # pre[i]: gcd of d[0..i-1]; suf[i]: gcd of d[i..]\n    for i in range(n - 1): pre[i + 1] = math.gcd(pre[i], d[i])\n    for i in range(n - 2, -1, -1): suf[i] = math.gcd(suf[i + 1], d[i])\n    best = [pre[n - 1]]                                        # keep everything\n    for i in range(n):                                         # throw clock i away\n        g = math.gcd(pre[i - 1] if i >= 1 else 0, suf[i + 1] if i + 1 <= n - 1 else 0)\n        if 0 < i < n - 1: g = math.gcd(g, a[i + 1] - a[i - 1])\n        best.append(g)\n    return '0' if 0 in best else str(max(best))\ndef brute(text):\n    a = ints(text)[1:]; n = len(a); best = []\n    for skip in [None] + list(range(n)):\n        rest = [x for i, x in enumerate(a) if i != skip]\n        if len(set(rest)) <= 1: return '0'\n        best.append(max(d for d in range(1, max(rest) + 1) if len({x % d for x in rest}) == 1))\n    return str(max(best))\n",
+  "hints": [
+   "Forget throwing a clock away for a moment. Take the numbers 5, 11, 23. Which $d$ suit them? What do those $d$ all divide?",
+   "Two numbers leave the same remainder modulo $d$ exactly when $d$ divides their difference. So the largest $d$ for a set is the greatest common divisor of the differences of neighbours (and if all numbers are equal, every $d$ works). Now one clock may go. Recomputing the gcd for each choice is too slow: what changes when clock $i$ is removed?",
+   "The differences $a_i - a_{i-1}$ and $a_{i+1} - a_i$ disappear and one new difference $a_{i+1} - a_{i-1}$ appears. A gcd cannot be \"undone\", so keep prefix gcds and suffix gcds of the differences: the answer without clock $i$ is the gcd of the prefix before it, the suffix after it, and the new bridging difference. Take the best over all choices, including keeping everything; if any choice gives gcd 0, print 0."
+  ],
+  "samples": [
+   [
+    "3\n5 11 23\n",
+    "18"
+   ],
+   [
+    "4\n7 7 7 9\n",
+    "0"
+   ],
+   [
+    "4\n1 4 10 12\n",
+    "3"
+   ]
+  ]
+ },
+ {
+  "track": "predictions",
+  "seconds": 2.0,
+  "id": "p6-bridges",
+  "title": "F. The weakest bridge",
+  "level": "hard",
+  "behind": [
+   "dsu",
+   "edge-contribution"
+  ],
+  "statement": "A country has $n$ islands joined by $n - 1$ bridges so that every island can be reached from every other. Bridge $i$ carries at most $w_i$ tonnes. The **strength** of a route is the smallest $w$ among its bridges. For every pair of different islands there is exactly one route; add up the strengths of all these routes.\n\n**Input.** The first line contains $n$ ($1 \\le n \\le 2 \\cdot 10^5$). Each of the next $n - 1$ lines contains $a$, $b$, $w$: a bridge between islands $a$ and $b$ with limit $w$ ($1 \\le w \\le 10^8$).\n\n**Output.** One number: the sum of the strengths over all pairs of islands.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\ndef gen(rng, size):\n    n = rng.randint(1, 7) if size == 'small' else rng.randint(100, 1500) if size == 'medium' else 200000\n    shape = rng.choice(['random', 'path', 'star', 'random']); top = rng.choice([3, 9]) if size == 'small' else rng.choice([10 ** 8, 5, 10 ** 8])\n    par = [i - 1 if shape == 'path' else 1 if shape == 'star' else rng.randint(max(1, i - 5), i - 1) if rng.random() < 0.5 else rng.randint(1, i - 1) for i in range(2, n + 1)]\n    perm = list(range(1, n + 1)); rng.shuffle(perm)\n    edges = [(perm[par[i - 2] - 1], perm[i - 1], rng.randint(1, top)) for i in range(2, n + 1)]; rng.shuffle(edges)\n    return f\"{n}\\n\" + ''.join(f\"{a} {b} {w}\\n\" for a, b, w in edges)\ndef read(text):\n    v = ints(text); n = v[0]\n    return n, [(v[1 + 3 * i], v[2 + 3 * i], v[3 + 3 * i]) for i in range(n - 1)]\ndef solve(text):\n    n, edges = read(text); par = list(range(n + 1)); size = [1] * (n + 1); total = 0\n    def find(x):\n        while par[x] != x: par[x] = par[par[x]]; x = par[x]\n        return x\n    for a, b, w in sorted(edges, key=lambda e: -e[2]):        # strongest bridges first\n        a, b = find(a), find(b)\n        total += w * size[a] * size[b]                        # w is the weakest bridge for every pair it joins now\n        par[a] = b; size[b] += size[a]\n    return str(total)\ndef brute(text):\n    n, edges = read(text); adj = [[] for _ in range(n + 1)]; total = 0\n    for a, b, w in edges: adj[a].append((b, w)); adj[b].append((a, w))\n    for s in range(1, n + 1):\n        low = {s: float('inf')}; stack = [s]\n        while stack:\n            x = stack.pop()\n            for y, w in adj[x]:\n                if y not in low: low[y] = min(low[x], w); stack.append(y)\n        total += sum(low[t] for t in range(s + 1, n + 1))\n    return str(total)\n",
+  "hints": [
+   "Summing over pairs is hopeless: there are too many. Turn it round: for one bridge, how many routes have it as their weakest bridge?",
+   "A bridge is the weakest on a route when everything else on the route is at least as strong. Imagine building the bridges one at a time, strongest first. At the moment a bridge is built, which pairs of islands does it connect for the first time?",
+   "Process the bridges from strongest to weakest with a disjoint set union. When a bridge of limit $w$ joins two groups of sizes $s_1$ and $s_2$, it is the weakest bridge on exactly the $s_1 \\cdot s_2$ routes between them (every other bridge on those routes was built earlier, so it is at least as strong). Add $w \\cdot s_1 \\cdot s_2$. The total fits in 64 bits."
+  ],
+  "samples": [
+   [
+    "3\n1 2 5\n2 3 2\n",
+    "9"
+   ],
+   [
+    "4\n1 2 3\n1 3 3\n1 4 1\n",
+    "12"
+   ],
+   [
+    "1\n",
+    "0"
+   ]
+  ]
+ },
+ {
+  "track": "transfer",
+  "pattern": "pat-brute",
+  "seconds": 1.0,
+  "id": "tr-apart",
+  "title": "Seats nobody minds",
+  "statement": "A bench has seats numbered $1$ to $n$. Two guests refuse to sit together if their seat numbers differ by exactly 2 or by exactly 5. Find the largest number of guests that can be seated so that nobody refuses.\n\n**Input.** One number $n$ ($1 \\le n \\le 10^{18}$).\n\n**Output.** One number: the largest number of guests.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\nfrom functools import lru_cache\ndef gen(rng, size):\n    if size == 'small': return f\"{rng.randint(1, 18)}\\n\"\n    return f\"{rng.choice([rng.randint(19, 2000), 7 * rng.randint(10 ** 5, 10 ** 17) + rng.randint(0, 6), 10 ** 18, 10 ** 18 - rng.randint(0, 20)])}\\n\"\ndef solve(text):\n    n = int(text)\n    return str(3 * (n // 7) + [0, 1, 2, 2, 2, 3, 3][n % 7])\ndef brute(text):\n    n = int(text); best = 0\n    for mask in range(1 << n):\n        if mask & (mask >> 2) or mask & (mask >> 5): continue\n        best = max(best, bin(mask).count('1'))\n    return str(best)\n",
+  "hints": [
+   "The limit is $10^{18}$, so the answer is a formula. You do not have to guess it from the statement: write the slow program that tries every set of seats and print the answer for $n = 1$ to about 20.",
+   "Do not stare at the answers themselves. Print how much the answer grows from each $n$ to the next. After how many steps does that row of growths repeat?",
+   "The growths repeat every 7 seats: $+1, +1, 0, 0, +1, 0, 0$. So every full block of 7 seats adds 3 guests, and the leftover seats add 0, 1, 2, 2, 2, 3 or 3. Answer: $3 \\lfloor n/7 \\rfloor + t[n \\bmod 7]$ with $t = 0, 1, 2, 2, 2, 3, 3$. Check your formula against the slow program for every $n$ up to 20 or more before you trust it."
+  ],
+  "samples": [
+   [
+    "7\n",
+    "3"
+   ],
+   [
+    "9\n",
+    "5"
+   ],
+   [
+    "1\n",
+    "1"
+   ]
+  ]
+ },
+ {
+  "track": "transfer",
+  "pattern": "pat-brute",
+  "seconds": 1.0,
+  "id": "tr-hops",
+  "title": "Hops of two or three",
+  "statement": "Write the numbers $1, \\dots, n$ in a row so that every two neighbouring numbers differ by exactly 2 or exactly 3.\n\n**Input.** One number $n$ ($1 \\le n \\le 2 \\cdot 10^5$).\n\n**Output.** Such a row (a permutation of $1, \\dots, n$), or $-1$ if there is none. Any valid row is accepted.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\ndef gen(rng, size):\n    return f\"{rng.randint(1, 9) if size == 'small' else rng.randint(10, 3000) if size == 'medium' else rng.choice([200000, 199999, 199998, 199997, 199996])}\\n\"\nTAIL = {5: [1, 3, 5, 2, 4], 6: [1, 3, 5, 2, 4, 6], 7: [1, 3, 6, 4, 7, 5, 2], 8: [1, 3, 6, 8, 5, 7, 4, 2], 9: [1, 3, 5, 8, 6, 9, 7, 4, 2]}\ndef solve(text):\n    n = int(text)\n    if n == 1: return '1'\n    if n in (2, 3): return '-1'\n    if n == 4: return '2 4 1 3'\n    out, x = [], 1\n    while n - x + 1 >= 10:                           # a block of five that starts at x and ends at x + 2\n        out += [x, x + 3, x + 1, x + 4, x + 2]; x += 5\n    return ' '.join(map(str, out + [x - 1 + v for v in TAIL[n - x + 1]]))\ndef brute(text):\n    n = int(text)\n    def go(path, used):\n        if len(path) == n: return path\n        for d in (2, 3, -2, -3):\n            y = path[-1] + d\n            if 1 <= y <= n and y not in used:\n                got = go(path + [y], used | {y})\n                if got: return got\n        return None\n    for s in range(1, n + 1):\n        got = go([s], {s})\n        if got: return ' '.join(map(str, got))\n    return '-1'\ndef check(text, output, expected):\n    n = int(text); got = output.split()\n    if got == ['-1']: return '' if expected.strip() == '-1' else 'A valid row exists.'\n    if len(got) != n: return 'Print a permutation of 1..n, or -1.'\n    p = [int(v) for v in got]\n    if sorted(p) != list(range(1, n + 1)): return 'Print a permutation of 1..n, or -1.'\n    for a, b in zip(p, p[1:]):\n        if abs(a - b) not in (2, 3): return f'{a} and {b} stand next to each other but differ by {abs(a - b)}.'\n    return ''\n",
+  "hints": [
+   "Do not try to invent the row. Write a small search that builds a row step by step and backs up when stuck, and let it print one valid row for each $n$ from 1 to 12. For which $n$ is there none?",
+   "There is none for $n = 2$ and $n = 3$ only. Now look at the rows it printed. Can you find a short piece that uses a block of consecutive numbers and ends in a place from which the same piece can start again, shifted?",
+   "The piece $x, x+3, x+1, x+4, x+2$ uses the five numbers $x \\dots x+4$ and ends at $x + 2$; the next piece starts at $x + 5$, which is 3 away. So chain blocks of five. The end does not come out even, so stop the blocks while 5 to 9 numbers are left and finish with a row for those, taken from your search (it must start at its smallest number). Handle $n \\le 4$ separately."
+  ],
+  "samples": [
+   [
+    "5\n",
+    "1 3 5 2 4"
+   ],
+   [
+    "3\n",
+    "-1"
+   ],
+   [
+    "4\n",
+    "2 4 1 3"
+   ]
+  ]
+ },
+ {
+  "track": "transfer",
+  "pattern": "pat-brute",
+  "seconds": 1.0,
+  "id": "tr-spaced",
+  "title": "Lanterns with room between them",
+  "statement": "A path has $n$ posts in a row. Lanterns may be hung on any of the posts, but two lanterns must have **at least two empty posts between them**. Hanging no lantern at all is allowed. Count the ways to hang lanterns, modulo $10^9 + 7$.\n\n**Input.** One number $n$ ($1 \\le n \\le 10^6$).\n\n**Output.** One number: the count modulo $10^9 + 7$.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\ndef gen(rng, size):\n    return f\"{rng.randint(1, 16) if size == 'small' else rng.randint(17, 5000) if size == 'medium' else rng.choice([10 ** 6, 999999, rng.randint(10 ** 5, 10 ** 6)])}\\n\"\ndef solve(text):\n    n = int(text); a = [1, 2, 3, 4]\n    for k in range(4, n + 1): a.append((a[-1] + a[-3]) % 1000000007)\n    return str(a[n] % 1000000007)\ndef brute(text):\n    n = int(text)\n    return str(sum(1 for m in range(1 << n) if not (m & (m >> 1)) and not (m & (m >> 2))) % 1000000007)\n",
+  "hints": [
+   "Write the slow program that tries every set of posts and print the count for $n = 1$ to 12. What do the first three counts suggest? Does the fourth agree?",
+   "The counts start 2, 3, 4 and then 6, 9, 13, 19: the easy guess \"$n + 1$\" dies at $n = 4$. When a row of numbers has no obvious formula, print the differences between neighbours next to it. Where have you seen those differences before?",
+   "The differences are the same row, three places earlier: $c_n - c_{n-1} = c_{n-3}$. (Reason: either the last post is empty, giving $c_{n-1}$, or it has a lantern, and then the two posts before it are empty, giving $c_{n-3}$.) Start from $c_0 = 1$, $c_1 = 2$, $c_2 = 3$ and run $c_n = c_{n-1} + c_{n-3}$ up to $n$, modulo $10^9 + 7$."
+  ],
+  "samples": [
+   [
+    "3\n",
+    "4"
+   ],
+   [
+    "4\n",
+    "6"
+   ],
+   [
+    "10\n",
+    "60"
+   ]
+  ]
+ },
+ {
+  "track": "transfer",
+  "pattern": "pat-brute",
+  "seconds": 1.0,
+  "id": "tr-orbit",
+  "title": "The counter that loops",
+  "statement": "A machine holds a number. It starts at $s$, and each second the number $x$ is replaced by $(x^2 + c) \\bmod m$. What number does it hold after $k$ seconds?\n\n**Input.** Four numbers $s$, $c$, $m$, $k$ ($1 \\le m \\le 10^6$, $0 \\le s, c < m$, $0 \\le k \\le 10^{18}$).\n\n**Output.** One number: the value after $k$ seconds.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\ndef gen(rng, size):\n    m = rng.randint(1, 30) if size == 'small' else rng.choice([10 ** 6, 999983, 2 ** 19, rng.randint(1, 10 ** 6)])\n    k = rng.randint(0, 60) if size == 'small' else rng.choice([10 ** 18, rng.randint(0, 10 ** 18), rng.randint(0, 3000), 0])\n    return f\"{rng.randrange(m)} {rng.randrange(m)} {m} {k}\\n\"\ndef solve(text):\n    s, c, m, k = ints(text); seen = {}; order = []; x = s\n    while x not in seen:\n        seen[x] = len(order); order.append(x); x = (x * x + c) % m\n    lead, loop = seen[x], len(order) - seen[x]\n    return str(order[k] if k < len(order) else order[lead + (k - lead) % loop])\ndef brute(text):\n    s, c, m, k = ints(text); x = s\n    for _ in range(k): x = (x * x + c) % m\n    return str(x)\n",
+  "hints": [
+   "$k$ is far too large to simulate. Simulate anyway for a small case, say $s = 3$, $c = 1$, $m = 20$, and print the first 15 values. What happens?",
+   "The values repeat, but not from the very start: there are a few values that never come back, and then a loop. Why must a loop appear, and after how many steps at most?",
+   "The next value depends only on the current one and there are only $m$ possible values, so within $m + 1$ steps some value appears twice, and from then on everything repeats. Record the time each value was first seen. When a value comes up again, you know the length of the lead-in and the length of the loop. If $k$ is inside the recorded part, print it; otherwise reduce $k$ minus the lead-in modulo the loop length."
+  ],
+  "samples": [
+   [
+    "3 1 20 5\n",
+    "6"
+   ],
+   [
+    "3 1 20 100\n",
+    "5"
+   ],
+   [
+    "0 0 1 7\n",
+    "0"
+   ]
+  ]
+ },
+ {
+  "id": "cb-prefix",
+  "title": "Running totals, all different",
+  "track": "core",
+  "needs": [
+   "pat-build"
+  ],
+  "seconds": 1.0,
+  "statement": "Write the numbers $1, \\dots, n$ in a row. Take the running totals: the first number, the sum of the first two, the sum of the first three, and so on. The row is **good** if the $n$ running totals all leave different remainders when divided by $n$.\n\n**Input.** One number $n$ ($1 \\le n \\le 2 \\cdot 10^5$).\n\n**Output.** A good row, or $-1$ if there is none. Any good row is accepted.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\nimport itertools\ndef gen(rng, size):\n    return f\"{rng.randint(1, 8) if size == 'small' else rng.randint(9, 3000) if size == 'medium' else rng.choice([200000, 199999, 199998])}\\n\"\ndef good(p, n):\n    s, seen = 0, set()\n    for x in p:\n        s = (s + x) % n\n        if s in seen: return False\n        seen.add(s)\n    return True\ndef solve(text):\n    n = int(text)\n    if n == 1: return '1'\n    if n % 2: return '-1'\n    rem, k = [0], 1\n    while len(rem) < n:\n        rem.append(k)\n        if len(rem) < n: rem.append(n - k)\n        k += 1\n    return ' '.join(map(str, [n] + [(rem[i] - rem[i - 1]) % n for i in range(1, n)]))\ndef brute(text):\n    n = int(text)\n    for p in itertools.permutations(range(1, n + 1)):\n        if good(p, n): return ' '.join(map(str, p))\n    return '-1'\ndef check(text, output, expected):\n    n = int(text); got = output.split()\n    if got == ['-1']: return '' if expected.strip() == '-1' else 'A good row exists.'\n    if len(got) != n: return 'Print a permutation of 1..n, or -1.'\n    p = [int(v) for v in got]\n    if sorted(p) != list(range(1, n + 1)): return 'Print a permutation of 1..n, or -1.'\n    return '' if good(p, n) else 'Two running totals leave the same remainder.'\n",
+  "hints": [
+   "Let a brute force print, for $n = 1$ to 8, either a good row or NONE. Which $n$ have none? Where does the number $n$ stand in every good row?",
+   "Odd $n > 1$ has none (the total $n(n+1)/2$ is divisible by $n$, and so is the first running total, because $n$ must come first). For even $n$, do not look at the row: write the remainders of its running totals. What order do they come in?",
+   "The remainders can be made to go $0, 1, n-1, 2, n-2, 3, \\dots$: alternately the next one from the bottom and the next one from the top. Every remainder appears once. The row is then the list of differences between neighbouring remainders, taken modulo $n$ (with $n$ itself first)."
+  ],
+  "samples": [
+   [
+    "4\n",
+    "4 1 2 3"
+   ],
+   [
+    "3\n",
+    "-1"
+   ],
+   [
+    "1\n",
+    "1"
    ]
   ]
  }

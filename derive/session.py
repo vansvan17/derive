@@ -136,6 +136,10 @@ def _pick(service, store, kind, state):
     derived = service.derived(store)
     transfer = [t['id'] for t in content.tasks.values() if t.get('track') == 'transfer' and t.get('pattern') in derived and t['id'] not in solved and t['id'] not in skipped]
     ladder = sorted((t.get('rung', 9), n, t['id']) for n, t in enumerate(content.tasks.values()) if t.get('track') == 'ladder' and t['id'] not in solved and t['id'] not in skipped)
+    twist = [t['id'] for t in content.tasks.values() if t.get('track') == 'twist' and t['id'] not in solved and t['id'] not in skipped]
+    # a twist after every second ladder problem, so they are met while the ladder is still going
+    if twist and (not ladder or sum(1 for t in content.tasks.values() if t.get('track') == 'ladder' and t['id'] in solved) >= 2 * (sum(1 for t in content.tasks.values() if t.get('track') == 'twist' and t['id'] in solved) + 1)):
+        return transfer[0] if transfer else twist[0]
     return transfer[0] if transfer else ladder[0][2] if ladder else None
 
 
@@ -166,8 +170,9 @@ def _next_stage(service, store, state, at):
 def _close_stage(service, store, state, outcome, at):
     stage = state.get('stage')
     if stage:
+        away = sum((_t(e) if e else at).timestamp() - max(_t(b), _t(stage['since'])).timestamp() for b, e in state['breaks'] if (e is None or e > stage['since']))
         state['done'].append({**describe(service, store, stage), 'id': stage['id'], 'outcome': outcome,
-                              'seconds': round((at - _t(stage['since'])).total_seconds())})
+                              'seconds': round(max(0.0, (at - _t(stage['since'])).total_seconds() - max(0.0, away)))})
         state['finished'] = at.isoformat()
 
 

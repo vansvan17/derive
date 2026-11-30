@@ -1,0 +1,172 @@
+{
+ "idea": "pat-build",
+ "opening": "A row of numbers with a strange condition, and a program that finds such rows for you.",
+ "steps": [
+  {
+   "id": "exists",
+   "kind": "list",
+   "prompt": "Write the numbers 1 to $n$ in a row and take the running totals (the first number, the sum of the first two, and so on). Call the row **good** if the $n$ running totals leave $n$ different remainders when divided by $n$.\n\nFor which $n$ from 1 to 8 is there a good row? (Let a program try every row for each $n$ and print one good row, or NONE.)",
+   "answer": [
+    1,
+    2,
+    4,
+    6,
+    8
+   ],
+   "verify": "import itertools\ndef good(p, n):\n    s, seen = 0, set()\n    for x in p:\n        s = (s + x) % n\n        if s in seen: return False\n        seen.add(s)\n    return True\ndef rows(n): return [p for p in itertools.permutations(range(1, n + 1)) if good(p, n)]\ndef zig(n):\n    rem, k = [0], 1\n    while len(rem) < n:\n        rem.append(k)\n        if len(rem) < n: rem.append(n - k)\n        k += 1\n    return rem, [n] + [(rem[i] - rem[i - 1]) % n for i in range(1, n)]\nresult = [n for n in range(1, 9) if rows(n)]",
+   "nudges": [
+    "For $n = 2$ the two rows are 1 2 and 2 1. What are their running totals modulo 2?"
+   ],
+   "showed": "1, 2, 4, 6, 8. The first thing a table of small cases gives you is which $n$ are impossible. Here: every odd $n$ except 1. That is a clue to what the reason must be, and to how the code must branch.",
+   "ordered": false
+  },
+  {
+   "id": "first",
+   "kind": "number",
+   "prompt": "For $n = 6$ there are four good rows. One number stands in the first place in all four. Which number?",
+   "answer": 6,
+   "verify": "import itertools\ndef good(p, n):\n    s, seen = 0, set()\n    for x in p:\n        s = (s + x) % n\n        if s in seen: return False\n        seen.add(s)\n    return True\ndef rows(n): return [p for p in itertools.permutations(range(1, n + 1)) if good(p, n)]\ndef zig(n):\n    rem, k = [0], 1\n    while len(rem) < n:\n        rem.append(k)\n        if len(rem) < n: rem.append(n - k)\n        k += 1\n    return rem, [n] + [(rem[i] - rem[i - 1]) % n for i in range(1, n)]\nfirsts = {p[0] for p in rows(6)}\nassert len(firsts) == 1\nresult = firsts.pop()",
+   "nudges": [
+    "Print the four rows under each other. Which column never changes?"
+   ],
+   "showed": "6. When every answer the brute force prints shares a feature, that feature is probably forced. Find out why."
+  },
+  {
+   "id": "whyfirst",
+   "kind": "choice",
+   "prompt": "Why must the number $n$ stand first in a good row (for $n > 1$)?",
+   "options": [
+    "If $n$ stood anywhere else, the running total just before it and the running total including it would leave the same remainder",
+    "Because $n$ is the largest number",
+    "Because the first running total must be 0",
+    "Because otherwise the last running total would be too large"
+   ],
+   "answer": 0,
+   "nudges": [
+    "Adding $n$ to a running total changes its remainder modulo $n$ by how much?"
+   ],
+   "showed": "Adding $n$ does not change a remainder. So $n$ can only be added where there is no earlier running total to collide with: at the start."
+  },
+  {
+   "id": "whyodd",
+   "kind": "choice",
+   "prompt": "Now the impossible rows. Why is there no good row for odd $n > 1$?",
+   "options": [
+    "The last running total is $1 + 2 + \\dots + n = n(n+1)/2$, a multiple of $n$ when $n$ is odd; the first running total is $n$, also a multiple of $n$: two equal remainders",
+    "Because an odd number of running totals cannot all be different",
+    "Because the middle number has no partner",
+    "Because $n$ cannot stand first when $n$ is odd"
+   ],
+   "answer": 0,
+   "nudges": [
+    "Whatever the order, what is the last running total? What remainder does it leave when $n$ is odd, and which other running total leaves the same?"
+   ],
+   "showed": "The pattern of NONE rows pointed at parity, and parity pointed at the total $n(n+1)/2$. Reading which cases fail is the fastest way to the condition."
+  },
+  {
+   "id": "view",
+   "kind": "list",
+   "prompt": "A good row for $n = 6$ is 6, 1, 4, 3, 2, 5. The row itself looks like nothing in particular. Write down the remainders modulo 6 of its six running totals, in order.",
+   "answer": [
+    0,
+    1,
+    5,
+    2,
+    4,
+    3
+   ],
+   "verify": "import itertools\ndef good(p, n):\n    s, seen = 0, set()\n    for x in p:\n        s = (s + x) % n\n        if s in seen: return False\n        seen.add(s)\n    return True\ndef rows(n): return [p for p in itertools.permutations(range(1, n + 1)) if good(p, n)]\ndef zig(n):\n    rem, k = [0], 1\n    while len(rem) < n:\n        rem.append(k)\n        if len(rem) < n: rem.append(n - k)\n        k += 1\n    return rem, [n] + [(rem[i] - rem[i - 1]) % n for i in range(1, n)]\nresult = zig(6)[0]\nassert zig(6)[1] == [6, 1, 4, 3, 2, 5]",
+   "nudges": [
+    "The running totals are 6, 7, 11, 14, 16, 21. What does each leave when divided by 6?"
+   ],
+   "showed": "0, 1, 5, 2, 4, 3. In this view the row is simple: after the 0, take the smallest remainder not used, then the largest, then the next smallest, and so on. The condition was about running totals, so that is the view in which the pattern lives.",
+   "ordered": true
+  },
+  {
+   "id": "eight",
+   "kind": "list",
+   "prompt": "Use the same idea for $n = 8$: the remainders of the running totals should go 0, 1, 7, 2, 6, 3, 5, 4. Which row has these running totals? Give its eight numbers in order.",
+   "answer": [
+    8,
+    1,
+    6,
+    3,
+    4,
+    5,
+    2,
+    7
+   ],
+   "verify": "import itertools\ndef good(p, n):\n    s, seen = 0, set()\n    for x in p:\n        s = (s + x) % n\n        if s in seen: return False\n        seen.add(s)\n    return True\ndef rows(n): return [p for p in itertools.permutations(range(1, n + 1)) if good(p, n)]\ndef zig(n):\n    rem, k = [0], 1\n    while len(rem) < n:\n        rem.append(k)\n        if len(rem) < n: rem.append(n - k)\n        k += 1\n    return rem, [n] + [(rem[i] - rem[i - 1]) % n for i in range(1, n)]\nresult = zig(8)[1]",
+   "nudges": [
+    "The first number is 8 (remainder 0). The second number must take the remainder from 0 to 1. The third must take it from 1 to 7: which number from 1 to 8 does that?"
+   ],
+   "showed": "8, 1, 6, 3, 4, 5, 2, 7. Each number is the step from one remainder to the next, taken modulo 8. Deciding the view first and reading the row off it is much easier than guessing the row.",
+   "ordered": true
+  },
+  {
+   "id": "h-scale",
+   "kind": "number",
+   "prompt": "Build the good row for $n = 5000$ in the same way (remainders 0, 1, 4999, 2, 4998, ...). Which number stands in position 777 of the row? (Positions are counted from 1.)",
+   "answer": 4224,
+   "verify": "import itertools\ndef good(p, n):\n    s, seen = 0, set()\n    for x in p:\n        s = (s + x) % n\n        if s in seen: return False\n        seen.add(s)\n    return True\ndef rows(n): return [p for p in itertools.permutations(range(1, n + 1)) if good(p, n)]\ndef zig(n):\n    rem, k = [0], 1\n    while len(rem) < n:\n        rem.append(k)\n        if len(rem) < n: rem.append(n - k)\n        k += 1\n    return rem, [n] + [(rem[i] - rem[i - 1]) % n for i in range(1, n)]\nresult = zig(5000)[1][776]",
+   "nudges": [
+    "Look at the rows for $n = 6$ and $n = 8$ again: 6 1 4 3 2 5 and 8 1 6 3 4 5 2 7. What stands in the even positions? In the odd positions after the first?"
+   ],
+   "showed": "4224. In position $2k$ stands $2k - 1$, and in position $2k + 1$ stands $n - 2k$: the odd numbers going up, interleaved with the even numbers going down. Once two sizes are lined up side by side, the row for any even $n$ can be written directly.",
+   "tier": "hard"
+  },
+  {
+   "id": "h-product",
+   "kind": "list",
+   "prompt": "Change sums to products. A row of 1 to $n$ is **fine** if its running products (the first number, the product of the first two, and so on) leave $n$ different remainders when divided by $n$. For which $n$ from 1 to 12 is there a fine row?",
+   "answer": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    7,
+    11
+   ],
+   "verify": "def exists(n):\n    def go(pref, used, seen):\n        if len(used) == n: return True\n        for x in range(1, n + 1):\n            if x not in used:\n                q = pref * x % n\n                if q not in seen and go(q, used | {x}, seen | {q}): return True\n        return False\n    return go(1, frozenset(), frozenset())\nresult = [n for n in range(1, 13) if exists(n)]",
+   "nudges": [
+    "Let a search print a fine row or NONE for each $n$. Where does $n$ stand in every fine row, and why?",
+    "Which $n$ print NONE? What do the others have in common, and which small $n$ does not fit that description?"
+   ],
+   "showed": "1, 2, 3, 4, 5, 7, 11: the primes, and also 1 and 4. The number $n$ must come last (after it every product is 0). For a composite $n$ larger than 4, the product of the first $n - 1$ numbers is already a multiple of $n$, so 0 appears twice. But $n = 4$ escapes: $1 \\cdot 3 \\cdot 2 = 6$ is not a multiple of 4. A rule read off the table can have a small exception, and only the table shows it.",
+   "tier": "hard",
+   "ordered": false
+  },
+  {
+   "id": "h-habit",
+   "kind": "choice",
+   "prompt": "A problem says: \"print any arrangement of $1 \\dots n$ with property P, or $-1$\", with $n$ up to $10^5$. In which order do you work?",
+   "options": [
+    "Brute force for $n$ up to about 8, printing a valid arrangement or NONE; note which $n$ fail; put the answers for $n$ of the same parity side by side; if they look random, print them in another view (differences, running totals); test the guessed construction with the checker up to $n$ around 12; then code it with the small cases handled separately",
+    "Think about the largest $n$ first, because that is what the judge tests",
+    "Guess a construction from the samples and submit it",
+    "Prove which $n$ are possible before writing any code"
+   ],
+   "answer": 0,
+   "nudges": [
+    "In this chain, what did the table tell you before you had any idea of a construction?"
+   ],
+   "showed": "The brute force that finds arrangements is also your checker. It tells you the impossible cases, shows you the structure, and tests your construction before the judge does.",
+   "tier": "hard"
+  },
+  {
+   "id": "c-prefix",
+   "kind": "code",
+   "task": "cb-prefix",
+   "prompt": "Now make it run. Write a program for the task below; it is judged on large inputs, so the idea has to be in the code.",
+   "nudges": [],
+   "showed": "Odd $n > 1$: none. Otherwise write the zigzag of remainders and print the steps between them.",
+   "tier": "hard"
+  }
+ ],
+ "reveal": {
+  "name": "Let the small cases show the construction",
+  "statement": "For \"print any arrangement or say there is none\": run a brute force for n up to about 8 and print a valid arrangement or NONE. The NONE rows give the condition. Put the answers for n of the same parity side by side to see what is added from one to the next. If the arrangements look random, look at them in the view the condition talks about (running totals, differences, positions). Test the construction with your own checker beyond the sizes it was guessed from, and handle the small exceptions separately.",
+  "remark": ""
+ }
+}

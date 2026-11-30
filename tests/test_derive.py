@@ -784,6 +784,14 @@ class App(unittest.TestCase):
             self.assertEqual((second['past'][0]['date'], second['past'][0]['done']), ('2026-12-01', 1))
             self.assertIn('owed', second['say'])
             self.assertNotIn(chain, [p['id'] for p in second['plan']])
+            self.assertEqual([i['kind'] for i in second['items']].count('chain'), 2)                    # the owed chain uses one of the day's two chain slots
+            self.assertIn('4 real problems', second['items'][-1]['title'])                             # yesterday's two unsolved problems are owed as well
+            store.set('settings', {'regional_date': '2026-12-04'})                                     # two days before the regional: no new material
+            self.assertEqual(training.quota(training.days_left(store, '2026-12-02')), (0, 2))
+            self.assertEqual(training.quota(15), (1, 3))
+            lanes = training._chains(self.service, store, set(), 2)
+            areas = [self.service.content.ideas[i]['area'] for i in lanes if not self.service.done_steps(store, i) and self.service.content.ideas[i].get('track') != 'pattern']
+            self.assertFalse(len(areas) == 2 and areas[0] in training.LANE_A and areas[1] in training.LANE_A)   # not both from the same lane
         self.assertEqual(self.post('/training/date', {'date': 'soon'})[0], 400)
         saved = self.post('/training/date', {'date': '2099-01-01'})[1]
         self.assertTrue(saved['days_left'] > 0)

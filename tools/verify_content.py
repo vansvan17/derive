@@ -120,6 +120,7 @@ def verify_links(course):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--references', action='store_true', help='also compile every Toolbox reference program and judge it against its own task (about two minutes)')
     parser.add_argument('--links', action='store_true', help='also fetch every problem page and re-read ratings')
     args = parser.parse_args()
     course = content_module.Content(ROOT)
@@ -167,6 +168,8 @@ def main():
                 hints = task.get('hints')
                 if not isinstance(hints, list) or not 2 <= len(hints) <= 3 or any(not isinstance(h, str) or len(h.strip()) < 30 for h in hints):
                     faults.append(f'task {task["id"]}: needs two or three hints, each a full sentence')
+                elif any(h.count('$') % 2 for h in hints):
+                    faults.append(f'task {task["id"]}: a hint has an unclosed formula')
                 continue
             gen, solve, brute_force = task_module.load(task)
             check = task_module.checker(task)
@@ -194,6 +197,12 @@ def main():
     faults += recognise_module.faults(course)
     if args.links:
         faults += verify_links(course)
+    if args.references:
+        from derive import tasks as judge_module
+        for tool in course.tools.values():
+            result = judge_module.judge(course.tasks[tool['task']], 'cpp', tool['reference'])
+            if result['verdict'] != 'AC':
+                faults.append(f'tool {tool["id"]}: its reference program is not accepted by its own task ({result["verdict"]}: {result["detail"][:80]})')
     for fault in faults:
         print('FAULT', fault)
     print(f'{len(course.ideas)} ideas, {len(course.links)} links, {len(course.chains)} chains, {steps} steps, {len(course.problems)} problems, {len(course.puzzles["puzzles"])} puzzles, {len(course.tasks)} tasks, {len(course.breaks)} to break: '

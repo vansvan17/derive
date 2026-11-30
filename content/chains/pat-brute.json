@@ -135,6 +135,68 @@
    ],
    "showed": "The losing sizes start 2, 5, 7, 10, 12, 15, 17, 20, 22 and look like a rule, but the next one is 34. Testing the guess further saved you from a wrong answer. Here there is no neat rule: when the limits are small enough, the table itself is the solution.",
    "tier": "hard"
+  },
+  {
+   "id": "h-period",
+   "kind": "number",
+   "prompt": "A counter starts at 3. Each second its value $x$ is replaced by $(x^2 + 1) \\bmod 20$. What is its value after $10^{12}$ seconds?",
+   "answer": 5,
+   "verify": "order, seen, x = [], {}, 3\nwhile x not in seen:\n    seen[x] = len(order); order.append(x); x = (x * x + 1) % 20\nlead, loop = seen[x], len(order) - seen[x]\nresult = order[lead + (10 ** 12 - lead) % loop]",
+   "nudges": [
+    "Print the first 12 values. Do they repeat from the very beginning, or only after a while?",
+    "How long is the part that never comes back, and how long is the loop?"
+   ],
+   "showed": "The values go 3, 10, 1, 2, 5, 6, 17, 10, 1, ...: the 3 never returns, then a loop of length 6 (10, 1, 2, 5, 6, 17). A table can have a lead-in before its period starts. Subtract the lead-in from the time, reduce modulo the loop length, and read off the value.",
+   "tier": "hard"
+  },
+  {
+   "id": "h-split",
+   "kind": "number",
+   "prompt": "Seats on a bench are numbered 1 to $n$. Two guests refuse to sit together if their seat numbers differ by exactly 2 or exactly 5. Let $f(n)$ be the largest number of guests that can be seated. What is $f(1000)$?",
+   "answer": 429,
+   "verify": "n = 1000\nrule = lambda n: 3 * (n // 7) + [0, 1, 2, 2, 2, 3, 3][n % 7]\nbest = lambda n: max(bin(m).count('1') for m in range(1 << n) if not (m & (m >> 2)) and not (m & (m >> 5)))\nassert all(best(k) == rule(k) for k in range(1, 15))\nresult = rule(n)",
+   "nudges": [
+    "Let a program that tries every set of seats print $f(1), \\dots, f(20)$. Then print how much $f$ grows at each step. When does the row of growths repeat?",
+    "How many guests does each full block of 7 seats add? What do the leftover seats add?"
+   ],
+   "showed": "$f$ starts 1, 2, 2, 2, 3, 3, 3, 4, 5, 5, 5, 6, 6, 6. The growths $+1, +1, 0, 0, +1, 0, 0$ repeat every 7 seats, so $f(n) = 3 \\lfloor n/7 \\rfloor$ plus 0, 1, 2, 2, 2, 3, 3 for the leftover. $1000 = 7 \\cdot 142 + 6$ gives $426 + 3$. A formula can need a case for each remainder; the growths show the period more clearly than the values do.",
+   "tier": "hard"
+  },
+  {
+   "id": "h-build",
+   "kind": "list",
+   "prompt": "A row of the numbers 1 to $n$ is **hoppy** if every two neighbouring numbers differ by exactly 2 or exactly 3. For which $n$ from 1 to 10 does a hoppy row exist? (A row of one number counts.)",
+   "answer": [
+    1,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+   ],
+   "verify": "def exists(n):\n    def go(last, used):\n        if len(used) == n: return True\n        return any(1 <= y <= n and y not in used and go(y, used | {y}) for y in (last + 2, last + 3, last - 2, last - 3))\n    return any(go(s, {s}) for s in range(1, n + 1))\nresult = [n for n in range(1, 11) if exists(n)]",
+   "nudges": [
+    "Write a search that extends a row one number at a time and backs up when it is stuck. What does it find for $n = 4$?",
+    "Let it print one row for each $n$. Which piece of five numbers could be repeated, shifted by 5, to build a row for $n = 100000$?"
+   ],
+   "showed": "Every $n$ except 2 and 3. The search prints, for example, 2 4 1 3 and 1 3 5 2 4. A brute force can print the objects themselves, not only a count: reading a few of them shows the block $x, x+3, x+1, x+4, x+2$, which chains with itself, and that is the construction for large $n$.",
+   "tier": "hard",
+   "ordered": false
+  },
+  {
+   "id": "h-trap",
+   "kind": "number",
+   "prompt": "Posts stand in a row, numbered 1 to $n$. Lanterns may hang on any posts, but between two lanterns there must be at least two empty posts. Hanging none is allowed. For $n = 1, 2, 3$ there are 2, 3, 4 ways. How many ways are there for $n = 30$?",
+   "answer": 125491,
+   "verify": "a = [1, 2, 3, 4]\nfor k in range(4, 31): a.append(a[-1] + a[-3])\nresult = a[30]\nassert [sum(1 for m in range(1 << n) if not (m & (m >> 1)) and not (m & (m >> 2))) for n in range(1, 13)] == a[1:13]",
+   "nudges": [
+    "2, 3, 4 looks like $n + 1$. What does your program say for $n = 4$ and $n = 5$?",
+    "Print the counts up to $n = 12$ and, under them, the differences between neighbours. Where does the row of differences appear in the row of counts?"
+   ],
+   "showed": "The counts are 2, 3, 4, 6, 9, 13, 19, 28: the guess $n + 1$ is already wrong at $n = 4$. Three values prove nothing; a guess has to survive a range well beyond the one it was made from. The differences 1, 1, 2, 3, 4, 6, 9 are the counts themselves, three places back: each count is the one before plus the one three before.",
+   "tier": "hard"
   }
  ],
  "reveal": {

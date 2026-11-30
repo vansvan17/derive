@@ -10,41 +10,66 @@ from datetime import datetime, timedelta, date as Date
 from . import evidence, session
 
 KEY, LOG = 'training', 'training_log'
-# Areas of the map in the order the regional rewards them.
-AREAS = ('inv', 'con', 'nt', 'grd', 'game', 'seq', 'bit', 'cnt', 'gr', 'bs', 'dp', 'str', 'alg')
-CHAINS_A_DAY, PROBLEMS_A_DAY, OWED_MAX = 2, 2, 4
+# Two lanes, one chain a day from each, so the ad hoc work never crowds out tables, graphs and counting.
+LANE_A = ('inv', 'con', 'nt', 'grd', 'game')                # what decided most ranks: operations, constructions, numbers, greedy, games
+LANE_B = ('seq', 'bit', 'cnt', 'gr', 'bs', 'dp', 'str', 'alg')
+OWED_MAX, DAY_MAX, SOLVE_DEBT_MAX = 4, 7, 2
 
 
 def today(at=None):
     return (at or datetime.now()).date().isoformat()
 
 
-def _chains(service, store, taken):
-    """Chains she can open now, most valuable first: ways of thinking, then the map area by area, then CSES."""
+def days_left(store, day):
+    target = (store.get('settings', {}) or {}).get('regional_date') or ''
+    try:
+        return (Date.fromisoformat(target) - Date.fromisoformat(day)).days if target else None
+    except ValueError:
+        return None
+
+
+def quota(left):
+    """(new chains, real problems) for a day. Near the regional, learning new things gives way to solving cold."""
+    if left is None or left > 21:
+        return 2, 2
+    if left > 10:
+        return 1, 3
+    if left > 3:
+        return 1, 4
+    return 0, 2                                              # the last days: no new material, a little solving, sleep
+
+
+def _chains(service, store, taken, count):
+    """Chains she can open now. Started ones first, then one from each lane in turn; a way of thinking leads its lane."""
     content, derived = service.content, service.derived(store)
     ready = lambda i: i in content.chains and i not in derived and i not in taken and (service.chain_open(i, derived) or service.done_steps(store, i))
     started = [i for i in content.chains if ready(i) and service.done_steps(store, i)]
     patterns = [p['id'] for p in content.patterns if ready(p['id'])]
-    by_area = [i for a in AREAS for i in content.order if content.ideas[i]['area'] == a and ready(i)]
-    cses = [p['id'] for p in content.cses['problems'] if ready(p['id'])]
+    lane = lambda areas: [i for a in areas for i in content.order if content.ideas[i]['area'] == a and ready(i)]
+    first, second = [*patterns[:1], *lane(LANE_A), *patterns[1:]], [*lane(LANE_B), *[p['id'] for p in content.cses['problems'] if ready(p['id'])]]
+    mixed = [x for pair in zip(first, second) for x in pair] + first[len(second):] + second[len(first):]
     out = []
-    for i in [*started, *patterns[:1], *by_area, *patterns[1:], *cses]:
+    for i in [*started, *mixed]:
         if i not in out:
             out.append(i)
-    return out
+    return out[:count]
 
 
-def _build(service, store, day, owed):
+def _build(service, store, day, owed, solve_debt=0):
+    chains, solves = quota(days_left(store, day))
     taken = {i['id'] for i in owed}
     items = list(owed)
-    for i in _chains(service, store, taken)[:CHAINS_A_DAY]:
+    new_chains = max(0, chains - sum(1 for i in owed if i['kind'] == 'chain'))     # owed chains use up today's chain slots
+    for i in _chains(service, store, taken, new_chains):
         items.append({'kind': 'chain', 'id': i})
     state = {'done': [], 'stage': None}
     for kind in ('think', 'task'):                           # one that needs her own idea, one that uses what she derived
+        if len(items) >= DAY_MAX - 1 or any(i['kind'] == kind for i in owed):
+            continue
         chosen = session._pick(service, store, kind, state)
         if chosen and chosen not in taken:
             items.append({'kind': kind, 'id': chosen})
-    items.append({'kind': 'solve', 'id': 'solve', 'count': PROBLEMS_A_DAY})
+    items.append({'kind': 'solve', 'id': 'solve', 'count': solves + min(solve_debt, SOLVE_DEBT_MAX), 'owed_count': min(solve_debt, SOLVE_DEBT_MAX)})
     return {'date': day, 'items': items}
 
 
@@ -71,7 +96,8 @@ def _solved_on(store, day):
 def _describe(service, store, item, day):
     if item['kind'] == 'solve':
         got = _solved_on(store, day)
-        return {'kind': 'solve', 'label': 'Solve', 'href': '#/solve', 'title': f'{item.get("count", 1)} real problems from Solve, without opening the topic', 'progress': f'{min(got, item.get("count", 1))} of {item.get("count", 1)} accepted today'}
+        extra = f' ({item["owed_count"]} of them owed from before)' if item.get('owed_count') else ''
+        return {'kind': 'solve', 'label': 'Solve', 'href': '#/solve', 'title': f'{item.get("count", 1)} real problems from Solve, without opening the topic{extra}', 'progress': f'{min(got, item.get("count", 1))} of {item.get("count", 1)} accepted today'}
     out = session.describe(service, store, {'kind': item['kind'], 'id': item['id']})
     return {'kind': item['kind'], 'label': out['label'], 'href': out['href'], 'title': out['title'], 'progress': ''}
 
@@ -81,7 +107,7 @@ def status(service, store, at=None):
     day = today(at)
     plan = store.get(KEY)
     if not plan or plan.get('date') != day:
-        owed = []
+        owed, debt = [], 0
         if plan:                                             # close the old day: log it and carry over what was left
             old = plan['date']
             left = [i for i in plan['items'] if i['kind'] != 'solve' and not _done(service, store, i, old)]
@@ -89,7 +115,8 @@ def status(service, store, at=None):
             log = [e for e in (store.get(LOG) or []) if e['date'] != old]
             store.set(LOG, ([{'date': old, 'done': done, 'total': len(plan['items'])}] + log)[:120])
             owed = [{**i, 'owed': i.get('owed') or old} for i in left][:OWED_MAX]
-        plan = _build(service, store, day, owed)
+            debt = sum(max(0, i.get('count', 1) - _solved_on(store, old)) for i in plan['items'] if i['kind'] == 'solve')
+        plan = _build(service, store, day, owed, debt if plan else 0)
         store.set(KEY, plan)
     rows = []
     for item in plan['items']:
@@ -106,12 +133,7 @@ def status(service, store, at=None):
     if rows and done == len(rows):
         streak += 1
     target = (store.get('settings', {}) or {}).get('regional_date') or ''
-    days_left = None
-    if target:
-        try:
-            days_left = (Date.fromisoformat(target) - Date.fromisoformat(day)).days
-        except ValueError:
-            target = ''
+    left = days_left(store, day)
     owed = sum(1 for r in rows if r['owed'] and not r['done'])
     if done == len(rows):
         say = 'All of today is done. That is what a day of training looks like. Extra work is welcome; rest is too.'
@@ -122,7 +144,7 @@ def status(service, store, at=None):
     else:
         say = f'{done} of {len(rows)} done. Keep going down the list.'
     return {'date': day, 'items': rows, 'done': done, 'total': len(rows), 'streak': streak, 'say': say,
-            'regional_date': target, 'days_left': days_left,
+            'regional_date': target if left is not None else '', 'days_left': left,
             'plan': [{'kind': i['kind'], 'id': i['id']} for i in plan['items'] if i['kind'] != 'solve' and not _done(service, store, i, day)],
             'past': log[:14]}
 

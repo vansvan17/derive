@@ -5235,5 +5235,173 @@
     "10"
    ]
   ]
+ },
+ {
+  "track": "transfer",
+  "pattern": "pat-diff",
+  "seconds": 1.0,
+  "id": "tr-terraces",
+  "title": "Building the terraces",
+  "statement": "A row of $n$ plots starts at height 0. In one day you choose a stretch of neighbouring plots and raise every plot in it by 1. Plot $i$ must end at height exactly $h_i$. Find the smallest number of days.\n\n**Input.** The first line contains $n$ ($1 \\le n \\le 2 \\cdot 10^5$). The second line contains $h_1, \\dots, h_n$ ($0 \\le h_i \\le 10^9$).\n\n**Output.** One number: the smallest number of days.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\nfrom collections import deque\ndef bfs(start, goal, moves):\n    \"\"\"Fewest moves from start to goal; moves(state) lists the states one move away. None if unreachable.\"\"\"\n    dist, queue = {start: 0}, deque([start])\n    while queue:\n        s = queue.popleft()\n        if s == goal: return dist[s]\n        for t in moves(s):\n            if t not in dist: dist[t] = dist[s] + 1; queue.append(t)\n    return None\ndef gen(rng, size):\n    n = rng.randint(1, 4) if size == 'small' else rng.randint(100, 2000) if size == 'medium' else 200000\n    top = 3 if size == 'small' else rng.choice([10 ** 9, 5, 10 ** 9])\n    return f\"{n}\\n{' '.join(str(rng.randint(0, top)) for _ in range(n))}\\n\"\ndef solve(text):\n    h = ints(text)[1:]\n    return str(sum(max(0, b - a) for a, b in zip([0] + h, h)))\ndef brute(text):\n    h = tuple(ints(text)[1:]); n = len(h)\n    def moves(s):\n        for l in range(n):\n            for r in range(l, n):\n                if all(s[i] < h[i] for i in range(l, r + 1)): yield s[:l] + tuple(x + 1 for x in s[l:r + 1]) + s[r + 1:]\n    return str(bfs((0,) * n, h, moves))\n",
+  "hints": [
+   "Work the heights 1 3 2 by hand. Then write down, for each plot, how much higher it is than the plot to its left (the first plot is compared with 0).",
+   "One day raises a stretch. Look only at the steps between neighbours: which steps does a day change, and by how much?",
+   "A day raises the step at its left end by 1 and lowers the step just after its right end by 1; nothing else moves. Every step that must go up by $d$ needs $d$ days starting exactly there, so the answer is at least the sum of the upward steps $\\max(0, h_i - h_{i-1})$, with $h_0 = 0$. That many is enough: end each day's stretch wherever a downward step is still owed, or at the end of the row. The answer needs 64 bits."
+  ],
+  "samples": [
+   [
+    "3\n1 3 2\n",
+    "3"
+   ],
+   [
+    "5\n2 0 3 1 4\n",
+    "8"
+   ],
+   [
+    "1\n0\n",
+    "0"
+   ]
+  ]
+ },
+ {
+  "track": "transfer",
+  "pattern": "pat-diff",
+  "seconds": 1.0,
+  "id": "tr-updown",
+  "title": "Raising and lowering",
+  "statement": "A row of $n$ dials starts at 0. In one move you choose a stretch of neighbouring dials and either add 1 to all of them or subtract 1 from all of them. Dial $i$ must end at exactly $t_i$ (which may be negative). Find the smallest number of moves.\n\n**Input.** The first line contains $n$ ($1 \\le n \\le 2 \\cdot 10^5$). The second line contains $t_1, \\dots, t_n$ ($-10^9 \\le t_i \\le 10^9$).\n\n**Output.** One number: the smallest number of moves.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\nfrom collections import deque\ndef bfs(start, goal, moves):\n    \"\"\"Fewest moves from start to goal; moves(state) lists the states one move away. None if unreachable.\"\"\"\n    dist, queue = {start: 0}, deque([start])\n    while queue:\n        s = queue.popleft()\n        if s == goal: return dist[s]\n        for t in moves(s):\n            if t not in dist: dist[t] = dist[s] + 1; queue.append(t)\n    return None\ndef gen(rng, size):\n    n = rng.randint(1, 4) if size == 'small' else rng.randint(100, 2000) if size == 'medium' else 200000\n    top = 2 if size == 'small' else rng.choice([10 ** 9, 5, 10 ** 9])\n    lo = rng.choice([-top, 0]) if size != 'small' else -2\n    return f\"{n}\\n{' '.join(str(rng.randint(lo, top)) for _ in range(n))}\\n\"\ndef solve(text):\n    t = ints(text)[1:]\n    return str(sum(max(0, b - a) for a, b in zip([0] + t, t + [0])))\ndef brute(text):\n    t = tuple(ints(text)[1:]); n = len(t); lo, hi = min(min(t), 0) - 1, max(max(t), 0) + 1\n    def moves(s):\n        for l in range(n):\n            for r in range(l, n):\n                for d in (1, -1):\n                    u = s[:l] + tuple(x + d for x in s[l:r + 1]) + s[r + 1:]\n                    if all(lo <= x <= hi for x in u): yield u\n    return str(bfs((0,) * n, t, moves))\n",
+  "hints": [
+   "Work the targets 2 -1 by hand. Then write the steps between neighbours, and add one more step at the end: from the last dial back down to 0.",
+   "With that extra step, the steps add up to 0. What does one move do to the list of steps?",
+   "A move adds 1 to one step and subtracts 1 from a later one (adding to a stretch), or the other way round (subtracting from a stretch). So one move can fix one unit of upward step and one unit of downward step at the same time, in any two places. The upward steps and the downward steps have the same total, so the answer is the sum of the upward steps, counting the final step from $t_n$ back to 0."
+  ],
+  "samples": [
+   [
+    "2\n2 -1\n",
+    "3"
+   ],
+   [
+    "4\n3 -2 4 -1\n",
+    "10"
+   ],
+   [
+    "1\n-5\n",
+    "5"
+   ]
+  ]
+ },
+ {
+  "track": "transfer",
+  "pattern": "pat-diff",
+  "seconds": 1.0,
+  "id": "tr-carry",
+  "title": "Passing to the right",
+  "statement": "$n$ people stand in a row; person $i$ holds $a_i$ coins. In one move a person who has at least one coin passes one coin to the neighbour on their **right**. You want person $i$ to end with exactly $b_i$ coins. Find the smallest number of moves, or report that it cannot be done.\n\n**Input.** The first line contains $n$ ($1 \\le n \\le 2 \\cdot 10^5$). The second line contains $a_1, \\dots, a_n$ and the third line $b_1, \\dots, b_n$ ($0 \\le a_i, b_i \\le 10^6$).\n\n**Output.** The smallest number of moves, or $-1$ if the target cannot be reached.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\nfrom collections import deque\ndef bfs(start, goal, moves):\n    \"\"\"Fewest moves from start to goal; moves(state) lists the states one move away. None if unreachable.\"\"\"\n    dist, queue = {start: 0}, deque([start])\n    while queue:\n        s = queue.popleft()\n        if s == goal: return dist[s]\n        for t in moves(s):\n            if t not in dist: dist[t] = dist[s] + 1; queue.append(t)\n    return None\ndef gen(rng, size):\n    n = rng.randint(1, 4) if size == 'small' else rng.randint(100, 2000) if size == 'medium' else 200000\n    top = 3 if size == 'small' else rng.choice([10 ** 6, 5])\n    a = [rng.randint(0, top) for _ in range(n)]; b = a[:]\n    kind = rng.random()\n    if kind < 0.7:                                   # push coins rightwards from a to get a reachable b\n        for _ in range(3 * n if size == 'small' else n):\n            i = rng.randrange(n); j = rng.randint(i, n - 1)\n            if b[i] and b[j] < top: k = rng.randint(1, min(b[i], top - b[j])); b[i] -= k; b[j] += k\n        if kind < 0.1 and n > 1: b[0], b[-1] = b[-1], b[0]\n    else: b = [rng.randint(0, top) for _ in range(n)]\n    return f\"{n}\\n{' '.join(map(str, a))}\\n{' '.join(map(str, b))}\\n\"\ndef solve(text):\n    v = ints(text); n = v[0]; a, b = v[1:1 + n], v[1 + n:]\n    pa = pb = total = 0\n    for x, y in zip(a, b):\n        pa += x; pb += y\n        if pa < pb: return '-1'\n        total += pa - pb\n    return str(total) if pa == pb else '-1'\ndef brute(text):\n    v = ints(text); n = v[0]; a, b = tuple(v[1:1 + n]), tuple(v[1 + n:])\n    def moves(s):\n        for i in range(n - 1):\n            if s[i]: yield s[:i] + (s[i] - 1, s[i + 1] + 1) + s[i + 2:]\n    r = bfs(a, b, moves)\n    return str(-1 if r is None else r)\n",
+  "hints": [
+   "Take $a$ = 3 0 0 and $b$ = 1 1 1. Count the moves by hand. Now, for both rows, write down how many coins the first person has, the first two together, the first three together.",
+   "One move takes a coin from person $i$ and gives it to person $i + 1$. Which of those running totals does that change, and by how much?",
+   "A move lowers exactly one running total by 1: the total of the first $i$ people. Nothing can ever raise a running total. So the target is reachable exactly when every running total of $a$ is at least that of $b$ and the grand totals are equal, and the number of moves is the sum of the differences of the running totals. The answer needs 64 bits."
+  ],
+  "samples": [
+   [
+    "3\n3 0 0\n1 1 1\n",
+    "3"
+   ],
+   [
+    "3\n0 2 1\n1 1 1\n",
+    "-1"
+   ],
+   [
+    "2\n1 1\n1 2\n",
+    "-1"
+   ]
+  ]
+ },
+ {
+  "track": "transfer",
+  "pattern": "pat-fix",
+  "seconds": 2.0,
+  "id": "tr-peaks",
+  "title": "Peaks of three",
+  "statement": "You are given an array of $n$ numbers. Count the triples of positions $i < j < k$ where the middle one is strictly the largest: $a_i < a_j$ and $a_k < a_j$.\n\n**Input.** The first line contains $n$ ($1 \\le n \\le 2 \\cdot 10^4$). The second line contains $a_1, \\dots, a_n$ ($1 \\le a_i \\le 10^9$).\n\n**Output.** One number: the count of such triples.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\ndef gen(rng, size):\n    n = rng.randint(1, 7) if size == 'small' else rng.randint(100, 600) if size == 'medium' else 20000\n    top = rng.choice([3, 9]) if size == 'small' else rng.choice([10 ** 9, 10, 10 ** 9])\n    return f\"{n}\\n{' '.join(str(rng.randint(1, top)) for _ in range(n))}\\n\"\ndef solve(text):\n    a = ints(text)[1:]; n = len(a); rank = {x: i + 1 for i, x in enumerate(sorted(set(a)))}; m = len(rank)\n    def smaller_before(seq):                         # for each element: how many earlier ones are smaller\n        fw, out = [0] * (m + 1), []\n        for x in seq:\n            r = rank[x]; i = r - 1; s = 0\n            while i > 0: s += fw[i]; i -= i & -i\n            out.append(s); i = r\n            while i <= m: fw[i] += 1; i += i & -i\n        return out\n    left = smaller_before(a); right = smaller_before(a[::-1])[::-1]\n    return str(sum(l * r for l, r in zip(left, right)))\ndef brute(text):\n    a = ints(text)[1:]; n = len(a)\n    return str(sum(1 for i in range(n) for j in range(i + 1, n) for k in range(j + 1, n) if a[i] < a[j] > a[k]))\n",
+  "hints": [
+   "A triple has three free positions, which is too many to try. Which one of the three, once chosen, makes the other two independent of each other?",
+   "Fix the middle position $j$. What do you need to know about the left side and about the right side?",
+   "For a fixed $j$: let $L$ be the number of positions to its left with a smaller value and $R$ the number to its right with a smaller value. Any of the $L$ goes with any of the $R$, so $j$ is the middle of $L \\cdot R$ triples. Counting $L$ and $R$ takes one pass each, so the whole thing is $n^2$. The answer needs 64 bits."
+  ],
+  "samples": [
+   [
+    "5\n2 5 1 4 3\n",
+    "5"
+   ],
+   [
+    "3\n1 2 1\n",
+    "1"
+   ],
+   [
+    "4\n3 3 3 3\n",
+    "0"
+   ]
+  ]
+ },
+ {
+  "track": "transfer",
+  "pattern": "pat-fix",
+  "seconds": 2.0,
+  "id": "tr-samesum",
+  "title": "Two pairs, one sum",
+  "statement": "You are given $n$ **different** numbers. Count the ways to choose two different pairs of them with the same sum. A pair is two of the numbers, in no particular order; the two chosen pairs are also in no particular order. (Because the numbers are different, two different pairs with the same sum never share a number.)\n\n**Input.** The first line contains $n$ ($2 \\le n \\le 2000$). The second line contains the $n$ different numbers ($1 \\le a_i \\le 10^6$).\n\n**Output.** One number: the count.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\nimport itertools\nfrom collections import Counter\ndef gen(rng, size):\n    n = rng.randint(2, 7) if size == 'small' else rng.randint(50, 300) if size == 'medium' else 2000\n    top = rng.choice([n + 2, 20]) if size == 'small' else rng.choice([n, 3 * n, 10 ** 6])\n    return f\"{n}\\n{' '.join(map(str, rng.sample(range(1, max(top, n) + 1), n)))}\\n\"\ndef solve(text):\n    a = ints(text)[1:]\n    c = Counter(x + y for x, y in itertools.combinations(a, 2))\n    return str(sum(v * (v - 1) // 2 for v in c.values()))\ndef brute(text):\n    a = ints(text)[1:]; pairs = list(itertools.combinations(a, 2))\n    return str(sum(1 for p, q in itertools.combinations(pairs, 2) if sum(p) == sum(q)))\n",
+  "hints": [
+   "Four numbers are too many to choose freely. What is the one thing the two pairs have in common, and how many values can it take?",
+   "Fix the common sum $s$. If $c$ pairs have sum $s$, how many ways are there to choose two of them?",
+   "There are about $n^2 / 2$ pairs: two million. Go through all of them and count how many have each sum, in an array indexed by the sum (at most $2 \\cdot 10^6$). Then add $c(c - 1)/2$ over all sums. The answer needs 64 bits."
+  ],
+  "samples": [
+   [
+    "4\n1 2 3 4\n",
+    "1"
+   ],
+   [
+    "6\n1 2 3 4 5 6\n",
+    "7"
+   ],
+   [
+    "3\n1 2 4\n",
+    "0"
+   ]
+  ]
+ },
+ {
+  "track": "transfer",
+  "pattern": "pat-fix",
+  "seconds": 2.0,
+  "id": "tr-common",
+  "title": "A divisor for a team",
+  "statement": "You are given $n$ numbers and a number $k$. Find the largest $d$ such that at least $k$ of the numbers are divisible by $d$.\n\n**Input.** The first line contains $n$ and $k$ ($1 \\le k \\le n \\le 2 \\cdot 10^5$). The second line contains $a_1, \\dots, a_n$ ($1 \\le a_i \\le 2 \\cdot 10^5$).\n\n**Output.** One number: the largest such $d$.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\ndef gen(rng, size):\n    n = rng.randint(1, 7) if size == 'small' else rng.randint(100, 2000) if size == 'medium' else 200000\n    top = rng.choice([12, 30]) if size == 'small' else 200000\n    k = rng.randint(1, n) if size == 'small' else rng.choice([1, 2, 3, n, n // 2 + 1, rng.randint(1, n), rng.randint(1, 50)])\n    step = rng.choice([1, 1, 6, 30, 1000]) if size != 'small' else rng.choice([1, 2, 3])\n    a = [step * rng.randint(1, max(1, top // step)) for _ in range(n)]\n    return f\"{n} {min(k, n)}\\n{' '.join(map(str, a))}\\n\"\ndef solve(text):\n    v = ints(text); k, a = v[1], v[2:]; top = max(a); cnt = [0] * (top + 1)\n    for x in a: cnt[x] += 1\n    for d in range(top, 0, -1):\n        if sum(cnt[d::d]) >= k: return str(d)\ndef brute(text):\n    v = ints(text); k, a = v[1], v[2:]\n    return str(max(d for d in range(1, max(a) + 1) if sum(1 for x in a if x % d == 0) >= k))\n",
+  "hints": [
+   "Choosing which $k$ numbers to take is hopeless: there are far too many teams. What else could you choose first?",
+   "Fix the answer $d$ itself: for each $d$ from the largest possible down, ask how many of the numbers are divisible by $d$. How do you count that without looking at every number for every $d$?",
+   "Count how often each value appears, in an array. For a fixed $d$, the numbers divisible by $d$ are the values $d, 2d, 3d, \\dots$: add up their counts. That is (largest value)$/d$ steps for $d$, and summed over all $d$ it is about (largest value) times its logarithm. Print the first $d$, going downwards, whose count reaches $k$."
+  ],
+  "samples": [
+   [
+    "4 2\n6 10 15 4\n",
+    "5"
+   ],
+   [
+    "3 3\n4 8 12\n",
+    "4"
+   ],
+   [
+    "1 1\n7\n",
+    "7"
+   ]
+  ]
  }
 ]

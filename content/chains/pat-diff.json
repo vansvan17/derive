@@ -1,0 +1,150 @@
+{
+ "idea": "pat-diff",
+ "opening": "A row of plots to be raised, and a way of looking at the row that makes each day simple.",
+ "steps": [
+  {
+   "id": "steps",
+   "kind": "list",
+   "prompt": "The row of heights is 3, 5, 5, 9. Write down its **steps**: for each plot, its height minus the height of the plot on its left. The first plot is compared with 0. Give the four steps in order.",
+   "answer": [
+    3,
+    2,
+    0,
+    4
+   ],
+   "verify": "h = [3, 5, 5, 9]\nresult = [b - a for a, b in zip([0] + h, h)]",
+   "nudges": [
+    "The first step is 3 - 0. What is 5 - 3?"
+   ],
+   "showed": "3, 2, 0, 4. The steps describe the row completely: add them up from the left and the heights come back.",
+   "ordered": true
+  },
+  {
+   "id": "after",
+   "kind": "list",
+   "prompt": "Same row: 3, 5, 5, 9. Now raise plots 2 and 3 by 1, giving 3, 6, 6, 9. What are the four steps now?",
+   "answer": [
+    3,
+    3,
+    0,
+    3
+   ],
+   "verify": "h = [3, 6, 6, 9]\nresult = [b - a for a, b in zip([0] + h, h)]",
+   "nudges": [
+    "Which steps involve a plot that changed and a plot that did not?"
+   ],
+   "showed": "3, 3, 0, 3. Two heights changed, but only two steps did: the one where the stretch begins went up by 1, the one just after it ends went down by 1.",
+   "ordered": true
+  },
+  {
+   "id": "rule",
+   "kind": "choice",
+   "prompt": "Raising the stretch from plot $l$ to plot $r$ by 1 does what to the steps?",
+   "options": [
+    "Step $l$ goes up by 1, step $r + 1$ goes down by 1 (if there is one), and nothing else changes",
+    "Every step from $l$ to $r$ goes up by 1",
+    "Step $l$ and step $r$ go up by 1",
+    "All steps stay the same"
+   ],
+   "answer": 0,
+   "nudges": [
+    "Inside the stretch, both neighbours rise together. What happens to their difference?"
+   ],
+   "showed": "A change to a whole stretch of heights is a change to just two steps. That is the reason to look at steps at all."
+  },
+  {
+   "id": "build",
+   "kind": "number",
+   "prompt": "A row of plots, all at height 0. One **day**: choose a stretch of neighbouring plots and raise every plot in it by 1.\n\nThe plots must end at heights 1, 3, 2, 2, 5. What is the smallest number of days?",
+   "answer": 6,
+   "verify": "from collections import deque\ndef bfs(start, goal, moves):\n    \"\"\"Fewest moves from start to goal; moves(state) lists the states one move away. None if unreachable.\"\"\"\n    dist, queue = {start: 0}, deque([start])\n    while queue:\n        s = queue.popleft()\n        if s == goal: return dist[s]\n        for t in moves(s):\n            if t not in dist: dist[t] = dist[s] + 1; queue.append(t)\n    return None\ndef days(h):\n    n = len(h)\n    def moves(s):\n        for l in range(n):\n            for r in range(l, n):\n                if all(s[i] < h[i] for i in range(l, r + 1)): yield s[:l] + tuple(x + 1 for x in s[l:r + 1]) + s[r + 1:]\n    return bfs((0,) * n, tuple(h), moves)\nresult = days((1, 3, 2, 2, 5))",
+   "nudges": [
+    "The steps of the target are 1, 2, -1, 0, 3. A day raises exactly one step by 1. How many days do the upward steps need at the very least?"
+   ],
+   "showed": "6: the upward steps are 1, 2 and 3. Each day raises only one step, so 6 days are needed, and 6 are enough."
+  },
+  {
+   "id": "build2",
+   "kind": "number",
+   "prompt": "Same rule, target heights 2, 0, 3, 1, 4, 1. Smallest number of days?",
+   "answer": 8,
+   "verify": "from collections import deque\ndef bfs(start, goal, moves):\n    \"\"\"Fewest moves from start to goal; moves(state) lists the states one move away. None if unreachable.\"\"\"\n    dist, queue = {start: 0}, deque([start])\n    while queue:\n        s = queue.popleft()\n        if s == goal: return dist[s]\n        for t in moves(s):\n            if t not in dist: dist[t] = dist[s] + 1; queue.append(t)\n    return None\ndef days(h):\n    n = len(h)\n    def moves(s):\n        for l in range(n):\n            for r in range(l, n):\n                if all(s[i] < h[i] for i in range(l, r + 1)): yield s[:l] + tuple(x + 1 for x in s[l:r + 1]) + s[r + 1:]\n    return bfs((0,) * n, tuple(h), moves)\nresult = days((2, 0, 3, 1, 4, 1))",
+   "nudges": [
+    "What are the steps of this target? Which of them go up?"
+   ],
+   "showed": "8: the steps are 2, -2, 3, -2, 3, -3 and the upward ones add to 8."
+  },
+  {
+   "id": "why",
+   "kind": "choice",
+   "prompt": "Why is the sum of the upward steps always enough, not only necessary?",
+   "options": [
+    "Each day can start at a plot whose step still has to rise and end just before a plot whose step still has to fall (or at the end of the row), so no day is wasted",
+    "Because the tallest plot needs that many days",
+    "Because every plot can be raised on its own",
+    "Because the heights add up to that number"
+   ],
+   "answer": 0,
+   "nudges": [
+    "A day lowers one step as well. Where would you like that lowering to land?"
+   ],
+   "showed": "The downward steps come for free as the right ends of the stretches. Lower bound and construction meet."
+  },
+  {
+   "id": "h-both",
+   "kind": "number",
+   "prompt": "Now a day may either **raise** a stretch by 1 or **lower** a stretch by 1, and heights may go below 0. Starting from all zeros, the targets are 3, -2, 4, -1. What is the smallest number of days?",
+   "answer": 10,
+   "verify": "from collections import deque\ndef bfs(start, goal, moves):\n    \"\"\"Fewest moves from start to goal; moves(state) lists the states one move away. None if unreachable.\"\"\"\n    dist, queue = {start: 0}, deque([start])\n    while queue:\n        s = queue.popleft()\n        if s == goal: return dist[s]\n        for t in moves(s):\n            if t not in dist: dist[t] = dist[s] + 1; queue.append(t)\n    return None\ndef both(t):\n    n = len(t); lo, hi = min(min(t), 0) - 1, max(max(t), 0) + 1\n    def moves(s):\n        for l in range(n):\n            for r in range(l, n):\n                for d in (1, -1):\n                    u = s[:l] + tuple(x + d for x in s[l:r + 1]) + s[r + 1:]\n                    if all(lo <= x <= hi for x in u): yield u\n    return bfs((0,) * n, tuple(t), moves)\nresult = both((3, -2, 4, -1))",
+   "nudges": [
+    "Write the steps of the target and add a fifth step: from the last plot back to 0. What do the five steps add up to?",
+    "A raising day adds 1 to one step and subtracts 1 from a later one. What does a lowering day do? How many units of upward step can one day settle?"
+   ],
+   "showed": "10. The steps are 3, -5, 6, -5 and the closing step is 1. One day moves one unit up at one step and one unit down at another, in either order. The upward steps total 3 + 6 + 1 = 10, and so do the downward ones, so 10 days pair them off.",
+   "tier": "hard"
+  },
+  {
+   "id": "h-suffix",
+   "kind": "number",
+   "prompt": "A different move: choose a plot, and add 1 to it **and every plot to its right**, or subtract 1 from it and every plot to its right. The heights are 2, 4, 1. What is the smallest number of moves that makes all three heights equal? (You may choose what the common height is.)",
+   "answer": 5,
+   "verify": "from collections import deque\ndef bfs(start, goal, moves):\n    \"\"\"Fewest moves from start to goal; moves(state) lists the states one move away. None if unreachable.\"\"\"\n    dist, queue = {start: 0}, deque([start])\n    while queue:\n        s = queue.popleft()\n        if s == goal: return dist[s]\n        for t in moves(s):\n            if t not in dist: dist[t] = dist[s] + 1; queue.append(t)\n    return None\ndef level(a):\n    n = len(a); lo, hi = min(a) - 1, max(a) + 1\n    best = None\n    for goal in range(lo, hi + 1):\n        def moves(s):\n            for i in range(n):\n                for d in (1, -1):\n                    u = s[:i] + tuple(x + d for x in s[i:])\n                    if all(lo - 3 <= x <= hi + 3 for x in u): yield u\n        r = bfs(tuple(a), (goal,) * n, moves)\n        if r is not None and (best is None or r < best): best = r\n    return best\nresult = level((2, 4, 1))",
+   "nudges": [
+    "Which steps does one such move change?",
+    "When all heights are equal, what are the steps from the second plot on?"
+   ],
+   "showed": "5. A move on plot $i$ and everything to its right changes only step $i$, by 1. In the end every step except the first must be 0, and the first is free. So the answer is $|4 - 2| + |1 - 4|$: the sizes of the steps after the first.",
+   "tier": "hard"
+  },
+  {
+   "id": "h-pass",
+   "kind": "number",
+   "prompt": "Another move, another view. Five people hold 5, 3, 0, 1, 1 coins. One **pass**: a person with at least one coin gives one coin to the neighbour on the right. What is the smallest number of passes after which everyone holds 2 coins?",
+   "answer": 10,
+   "verify": "from collections import deque\ndef bfs(start, goal, moves):\n    \"\"\"Fewest moves from start to goal; moves(state) lists the states one move away. None if unreachable.\"\"\"\n    dist, queue = {start: 0}, deque([start])\n    while queue:\n        s = queue.popleft()\n        if s == goal: return dist[s]\n        for t in moves(s):\n            if t not in dist: dist[t] = dist[s] + 1; queue.append(t)\n    return None\ndef passes(a, b):\n    n = len(a)\n    def moves(s):\n        for i in range(n - 1):\n            if s[i]: yield s[:i] + (s[i] - 1, s[i + 1] + 1) + s[i + 2:]\n    return bfs(tuple(a), tuple(b), moves)\nresult = passes((5, 3, 0, 1, 1), (2, 2, 2, 2, 2))",
+   "nudges": [
+    "Here steps do not help. Try running totals instead: coins held by the first person, the first two, the first three, and so on. What are they now, and what should they be?",
+    "Which running totals does one pass change?"
+   ],
+   "showed": "10. The running totals are 5, 8, 8, 9, 10 and should be 2, 4, 6, 8, 10. A pass from person $i$ lowers only the running total of the first $i$ people, by 1. So the passes needed are $3 + 4 + 2 + 1 + 0$. The lesson is the same: find the description of the row in which one move changes one number.",
+   "tier": "hard"
+  },
+  {
+   "id": "h-stuck",
+   "kind": "number",
+   "prompt": "Same passing rule. The people hold 1, 0, 4, 0 coins and should hold 2, 1, 1, 1. Enter the smallest number of passes, or 0 if it cannot be done.",
+   "answer": 0,
+   "verify": "from collections import deque\ndef bfs(start, goal, moves):\n    \"\"\"Fewest moves from start to goal; moves(state) lists the states one move away. None if unreachable.\"\"\"\n    dist, queue = {start: 0}, deque([start])\n    while queue:\n        s = queue.popleft()\n        if s == goal: return dist[s]\n        for t in moves(s):\n            if t not in dist: dist[t] = dist[s] + 1; queue.append(t)\n    return None\ndef passes(a, b):\n    n = len(a)\n    def moves(s):\n        for i in range(n - 1):\n            if s[i]: yield s[:i] + (s[i] - 1, s[i + 1] + 1) + s[i + 2:]\n    return bfs(tuple(a), tuple(b), moves)\nr = passes((1, 0, 4, 0), (2, 1, 1, 1))\nresult = 0 if r is None else r",
+   "nudges": [
+    "What are the running totals now, and what should they be? Can a pass ever raise a running total?"
+   ],
+   "showed": "0: it cannot be done. The first person has 1 coin and needs 2, and a running total can only go down. The new description gives the count when it is possible and the proof when it is not.",
+   "tier": "hard"
+  }
+ ],
+ "reveal": {
+  "name": "Describe the array so that one move changes one number",
+  "statement": "When a move changes a whole stretch, a suffix or two neighbours at once, stop looking at the values. Look at the steps between neighbours (a stretch move touches only two of them), or at the running totals (a transfer between neighbours touches only one). In the right description each move changes one or two numbers, and the count of moves, or the proof that it is impossible, can be read off.",
+  "remark": ""
+ }
+}

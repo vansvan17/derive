@@ -85,9 +85,9 @@
    "kind": "choice",
    "prompt": "A meeting changes the counts by $-1$, $-1$, $+2$. What does it do to the three remainders mod 3?",
    "options": [
-    "It subtracts 1 from each of them (mod 3), so three different remainders stay different",
-    "It leaves all three unchanged",
-    "It makes two of them equal"
+    "All three shift by the same amount, so different remainders stay different",
+    "None of them changes",
+    "Two of them become equal"
    ],
    "answer": 0,
    "nudges": [
@@ -154,14 +154,14 @@
   {
    "id": "h-cham",
    "kind": "number",
-   "prompt": "From here on nothing points at what to look for. An island has red, green and blue chameleons, 12 in all. When two of different colours meet, both turn into the third colour. For how many ordered triples (red, green, blue) of non-negative numbers adding up to 12 can the whole island end up one colour (triples that already are one colour count)?",
+   "prompt": "An island has red, green and blue chameleons, 12 in all. When two of different colours meet, both turn into the third colour. For how many ordered triples (red, green, blue) of non-negative numbers adding up to 12 can the whole island end up one colour (triples that already are one colour count)?",
    "answer": 31,
    "verify": "import functools, itertools, operator, sys\nsys.setrecursionlimit(100000)\ndef solver(moves):\n    @functools.lru_cache(None)\n    def win(s): return any(not win(t) for t in moves(s))\n    return win\ndef reach_set(start, moves):\n    seen, todo = {start}, [start]\n    while todo:\n        s = todo.pop()\n        for t in moves(s):\n            if t not in seen: seen.add(t); todo.append(t)\n    return seen\ndef cham(s):\n    for i in range(3):\n        for j in range(i + 1, 3):\n            if s[i] and s[j]:\n                t = list(s); t[i] -= 1; t[j] -= 1; t[3 - i - j] += 2; yield tuple(t)\nresult = sum(1 for a in range(13) for b in range(13 - a) if any(sorted(t)[1] == 0 for t in reach_set((a, b, 12 - a - b), cham)))",
    "nudges": [
     "Simulate a few meetings from a small start and write the three counts each time. What can you say about the gaps between the counts?",
     "For everyone to end up blue, which two counts must reach 0 together, and what does that require of their difference at the start?"
    ],
-   "showed": "A meeting changes each pairwise difference by 0 or 3. All one colour needs two counts to be equal mod 3 at the start; since the total is 12, that forces all three to be equal mod 3 or exactly two. Counting the triples with at least two equal residues gives 31, and each of them really works.",
+   "showed": "A meeting changes each pairwise difference by 0 or 3. All one colour needs two counts to be equal mod 3 at the start, and since the total 12 is a multiple of 3, the third count then matches them too. Counting the triples whose three counts have the same remainder mod 3 gives 31, and each of them really works.",
    "tier": "hard"
   },
   {
@@ -180,14 +180,14 @@
   {
    "id": "h-product",
    "kind": "number",
-   "prompt": "The numbers 1, 2, ..., 10 are on a board. A move erases two numbers a and b and writes a + b + ab. What is the last number?",
-   "answer": 39916799,
-   "verify": "import math\ns = list(range(1, 11))\nwhile len(s) > 1:\n    a, b = s.pop(), s.pop(0); s.append(a + b + a * b)\nresult = s[0]\nassert result == math.factorial(11) - 1",
+   "prompt": "The numbers 1, 2, ..., 6 are on a board. A move erases two numbers $a$ and $b$ and writes $a + b + 2ab$. What is the last number?",
+   "answer": 67567,
+   "verify": "from functools import lru_cache\n@lru_cache(None)\ndef f(t):\n    if len(t) == 1:\n        return frozenset([t[0]])\n    out = set()\n    for i in range(len(t)):\n        for j in range(i + 1, len(t)):\n            r = [t[k] for k in range(len(t)) if k not in (i, j)] + [t[i] + t[j] + 2 * t[i] * t[j]]\n            out |= f(tuple(sorted(r)))\n    return frozenset(out)\ns = f((1, 2, 3, 4, 5, 6))\nassert len(s) == 1\nresult = list(s)[0]",
    "nudges": [
     "Try it with 1, 2, 3 in two different orders. What do you notice?",
-    "Can you rewrite a + b + ab as something minus 1?"
+    "Earlier, adding 1 to each number turned a move into a plain product. What could you do to $a + b + 2ab$ to get a product out of it?"
    ],
-   "showed": "a + b + ab = (a + 1)(b + 1) - 1, so the product of (number + 1) over the board never changes. It is 2 x 3 x ... x 11 = 11!, and the last number is 11! - 1.",
+   "showed": "$2(a + b + 2ab) + 1 = (2a + 1)(2b + 1)$, so the product of $(2x + 1)$ over the board never changes. It starts at $3 \\cdot 5 \\cdot 7 \\cdot 9 \\cdot 11 \\cdot 13 = 135135$, so the last number is $(135135 - 1)/2 = 67567$.",
    "tier": "hard"
   }
  ],

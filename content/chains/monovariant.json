@@ -71,7 +71,7 @@
     "Split 4 stones in two different ways (2 and 2 first, or 1 and 3 first) and total the scores. What do you get?",
     "Try 5 and 6 stones too. What do the totals have in common, and what might explain it?"
    ],
-   "showed": "The sum of squares falls by exactly $2ab$ each time you score $ab$. It goes from 100 down to 10, so the score is always 45."
+   "showed": "45, whichever way you split. Try 4 stones and 5 stones: the total is the same for every order there too."
   },
   {
    "id": "houses",
@@ -79,8 +79,8 @@
    "prompt": "Ten people, some pairs of whom are enemies; nobody has more than three enemies. They are split between two houses. A move: someone with at least two enemies in their own house moves to the other house. Which quantity goes down with every move?",
    "options": [
     "The number of pairs of enemies living in the same house",
-    "The size of the larger house",
-    "The number of people who have never moved"
+    "The number of people living in the larger house",
+    "The number of pairs of enemies living in different houses"
    ],
    "answer": 0,
    "nudges": [
@@ -93,8 +93,8 @@
    "kind": "choice",
    "prompt": "Why does \"it goes down with every move\" prove that the moving stops?",
    "options": [
-    "Because the quantity is a whole number that cannot go below 0, and such a number can only go down finitely many times",
-    "Because anything that goes down reaches 0",
+    "It is a whole number and cannot go below 0",
+    "Anything that keeps going down must reach 0",
     "It does not prove it"
    ],
    "answer": 0,
@@ -137,7 +137,7 @@
    "answer": 29,
    "verify": "import itertools\nresult = sum(1 for p in itertools.permutations(range(6)) if sum(1 for i in range(6) for j in range(i + 1, 6) if p[i] > p[j]) == 3)",
    "nudges": [
-    "What quantity drops by exactly one with each swap?",
+    "Sort 3 1 2, then 2 3 1, then 3 2 1 by neighbour swaps. How many swaps does each take, and what does that depend on?",
     "How many rows of 6 have exactly 3 pairs out of order? Can you build the count from rows of 5?"
    ],
    "showed": "The number of swaps is the number of out-of-order pairs. Inserting the largest element into a row of k - 1 adds between 0 and k - 1 such pairs, which gives the table row by row: for 6 elements and 3 pairs, 29.",
@@ -159,14 +159,14 @@
   {
    "id": "h-score",
    "kind": "number",
-   "prompt": "A pile of 12 stones is split repeatedly; each split of a pile into piles of a and b stones scores a x b. When all piles are single stones, what is the largest possible total score?",
-   "answer": 66,
-   "verify": "import functools\n@functools.lru_cache(None)\ndef best(n): return 0 if n == 1 else max(a * (n - a) + best(a) + best(n - a) for a in range(1, n))\n@functools.lru_cache(None)\ndef worst(n): return 0 if n == 1 else min(a * (n - a) + worst(a) + worst(n - a) for a in range(1, n))\nassert best(12) == worst(12)\nresult = best(12)",
+   "prompt": "A pile of 13 stones is split repeatedly. A move splits one pile into three piles, none empty, and scores $ab + bc + ca$, where $a$, $b$, $c$ are the sizes of the three new piles. Play until all piles are single stones. What is the largest possible total score?",
+   "answer": 78,
+   "verify": "from functools import lru_cache\n@lru_cache(None)\ndef S(n):\n    \"\"\"All possible total scores for fully splitting one pile of n stones into single stones.\"\"\"\n    if n == 1:\n        return frozenset([0])\n    out = set()\n    for a in range(1, n):\n        for b in range(1, n - a):\n            c = n - a - b\n            if c < 1:\n                continue\n            for x in S(a):\n                for y in S(b):\n                    for z in S(c):\n                        out.add(a * b + b * c + a * c + x + y + z)\n    return frozenset(out)\nresult = max(S(13))",
    "nudges": [
-    "Try 4 stones in two different ways. What do you get?",
-    "Which pairs of stones end up being counted in the score, and when?"
+    "Do 7 stones two ways: split into 1, 1, 5 first, or into 1, 3, 3 first. Total the scores each time. What do you get?",
+    "Think of two particular stones. How many times can that pair be counted in the whole game?"
    ],
-   "showed": "Every pair of stones is separated by exactly one split, and that split counts the pair once. So the total is always the number of pairs, 12 x 11 / 2, and there is nothing to maximise.",
+   "showed": "78 = 13 x 12 / 2. Every pair of stones is separated by exactly one split, and that split counts the pair once, so there is nothing to maximise.",
    "tier": "hard"
   }
  ],

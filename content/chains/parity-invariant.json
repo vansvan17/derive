@@ -88,34 +88,12 @@
     "By hand or with a short program: for which $n$ from 1 to 8 can you reach 0?",
     "What did the last question say about whether the final number is odd or even, and when does that allow 0?"
    ],
-   "showed": "50: exactly the $n$ that leave remainder 0 or 3 when divided by 4. The total $1 + \\dots + n$ must be even, or the last number is odd. And when the total is even, 0 can really be reached: small cases show it, and it has to be checked, because a condition that rules things out does not by itself show that the rest is possible."
-  },
-  {
-   "id": "domino",
-   "kind": "number",
-   "prompt": "A chessboard, $8\\times8$, coloured in the usual way. A domino covers two squares that share a side. How many black squares does one domino cover?",
-   "answer": 1,
-   "verify": "result = (lambda s: s.pop() if len(s) == 1 else None)({sum((r + c) % 2 for r, c in cells) for cells in [((r, c), (r, c + 1)) for r in range(8) for c in range(7)] + [((r, c), (r + 1, c)) for r in range(7) for c in range(8)]})",
-   "nudges": [
-    "What colours are two squares that share a side?"
-   ],
-   "showed": "Always one black and one white."
-  },
-  {
-   "id": "corners",
-   "kind": "number",
-   "prompt": "Remove two opposite corner squares from the board. Among the 62 squares left, how many more are there of one colour than the other?",
-   "answer": 2,
-   "verify": "cells = [(r, c) for r in range(8) for c in range(8) if (r, c) not in ((0, 0), (7, 7))]\nresult = abs(sum(1 for r, c in cells if (r + c) % 2) - sum(1 for r, c in cells if (r + c) % 2 == 0))",
-   "nudges": [
-    "What colour is each of the two removed corners?"
-   ],
-   "showed": "The two removed corners have the same colour, leaving 32 of one colour and 30 of the other."
+   "showed": "50: exactly the $n$ that leave remainder 0 or 3 when divided by 4. When the total $1 + \\dots + n$ is odd, the last number is odd, so 0 is out. When it is even, small cases show 0 really can be reached."
   },
   {
    "id": "cover",
    "kind": "choice",
-   "prompt": "Can 31 dominoes cover those 62 squares?",
+   "prompt": "Two opposite corner squares are removed from an $8\\times8$ board. A domino covers two squares that share a side. Can 31 dominoes cover the 62 squares that are left?",
    "options": [
     "Yes",
     "No",
@@ -123,9 +101,10 @@
    ],
    "answer": 1,
    "nudges": [
-    "How many squares of each colour would 31 dominoes cover?"
+    "Try the same question on a $4\\times4$ board with two opposite corners removed. Can you cover the 14 squares? Which squares keep being left over?",
+    "Number rows and columns from 1. What can you say about row plus column for the two squares one domino covers, and for the two removed corners?"
    ],
-   "showed": "No: 31 dominoes cover 31 of each colour, and the board has 32 and 30."
+   "showed": "No. Every domino covers one square of each chessboard colour, so 31 dominoes cover 31 of each, but the two removed corners share a colour and the board has 32 and 30."
   },
   {
    "id": "argument",
@@ -146,7 +125,7 @@
    "tier": "hard",
    "id": "h-lamps",
    "kind": "list",
-   "prompt": "From here on nobody tells you what to look at. A row of $n$ lamps, all off. A move picks three lamps that stand directly next to one another (positions $i$, $i+1$, $i+2$) and switches all three: on becomes off, off becomes on. Each row length is its own puzzle: a row of exactly 3 lamps, a row of exactly 4 lamps, and so on up to 12. List every $n$ from 3 to 12 for which some sequence of moves ends with all $n$ lamps on.",
+   "prompt": "A row of $n$ lamps, all off. A move picks three lamps that stand directly next to one another (positions $i$, $i+1$, $i+2$) and switches all three: on becomes off, off becomes on. Each row length is its own puzzle: a row of exactly 3 lamps, a row of exactly 4 lamps, and so on up to 12. List every $n$ from 3 to 12 for which some sequence of moves ends with all $n$ lamps on.",
    "answer": [
     3,
     6,
@@ -155,10 +134,10 @@
    ],
    "verify": "def reach(n):\n    seen, todo = {(0,) * n}, [(0,) * n]\n    while todo:\n        s = todo.pop()\n        for i in range(n - 2):\n            t = s[:i] + tuple(1 - v for v in s[i:i + 3]) + s[i + 3:]\n            if t not in seen: seen.add(t); todo.append(t)\n    return seen\nresult = [n for n in range(3, 13) if (1,) * n in reach(n)]",
    "nudges": [
-    "One parity is not enough here. Can you split the lamps into several groups so that every move switches exactly one lamp of each group?",
-    "After $m$ moves, what is the parity of the number of lit lamps in each group, and what must it be at the end?"
+    "Find by hand or with a short program which of $n = 3, 4, 5, 6$ can be made all on. What do the lucky lengths have in common?",
+    "Take $n = 4$. Lamp 1 and lamp 4 are each touched by only one possible move. If both must end on, how often is lamp 2 switched in total?"
    ],
-   "showed": "Group the lamps by position mod 3. Every move switches one lamp in each group, so after $m$ moves each group has $m$ lit lamps mod 2. All on needs the three group sizes to have the same parity, which happens only when $n$ is a multiple of 3."
+   "showed": "Group the lamps by position mod 3. Every move switches one lamp in each group, so all on needs the three group sizes to have the same parity, which happens only when $n$ is a multiple of 3."
   },
   {
    "tier": "hard",
@@ -169,9 +148,9 @@
    "verify": "def reach(n):\n    seen, todo = {(0,) * n}, [(0,) * n]\n    while todo:\n        s = todo.pop()\n        for i in range(n - 2):\n            t = s[:i] + tuple(1 - v for v in s[i:i + 3]) + s[i + 3:]\n            if t not in seen: seen.add(t); todo.append(t)\n    return seen\nresult = len(reach(10))",
    "nudges": [
     "How many different moves are there, and does the order in which you make them matter?",
-    "Look at the leftmost lamp where two different sets of moves would differ. Can they give the same pattern?"
+    "Take two different sets of moves. Look at the leftmost move in which they differ: can they give the same pattern?"
    ],
-   "showed": "There are 8 moves; the order is irrelevant and doing a move twice cancels, so a pattern is decided by which subset of moves is used. Different subsets give different patterns (the leftmost differing move shows up in its first lamp), so $2^8 = 256$ of the 1024 patterns are reachable. Two independent parity conditions cut the total by 4."
+   "showed": "There are 8 moves. Order does not matter and a move done twice cancels, so a pattern is decided by which subset of moves is used. Different subsets give different patterns, so $2^8 = 256$ of the 1024 patterns are reachable."
   },
   {
    "tier": "hard",
@@ -182,9 +161,9 @@
    "verify": "def rc(s):\n    out = []\n    for k in range(3):\n        out.append(tuple(1 - v if i // 3 == k else v for i, v in enumerate(s)))\n        out.append(tuple(1 - v if i % 3 == k else v for i, v in enumerate(s)))\n    return out\nseen, todo = {(0,) * 9}, [(0,) * 9]\nwhile todo:\n    s = todo.pop()\n    for t in rc(s):\n        if t not in seen: seen.add(t); todo.append(t)\nresult = len(seen)",
    "nudges": [
     "There are six moves. Do all 64 subsets of them give different patterns?",
-    "What happens if you use all three rows and all three columns?"
+    "Find two different sets of moves that leave exactly the same pattern. What do they have in common?"
    ],
-   "showed": "Six moves give 64 subsets, but using all six switches every lamp twice and changes nothing, so subsets come in pairs with the same result: 32 patterns. The matching invariant: the four corners of any rectangle always contain an even number of lit lamps."
+   "showed": "Six moves give 64 subsets, but using all three rows and all three columns switches every lamp twice and changes nothing, so subsets come in pairs with the same result: 32 patterns."
   },
   {
    "tier": "hard",
@@ -194,10 +173,10 @@
    "answer": 60,
    "verify": "seen, todo = {(1, 2, 3, 4, 5)}, [(1, 2, 3, 4, 5)]\nwhile todo:\n    s = todo.pop()\n    for i in range(3):\n        t = s[:i] + (s[i + 1], s[i + 2], s[i]) + s[i + 3:]\n        if t not in seen: seen.add(t); todo.append(t)\nresult = len(seen)",
    "nudges": [
-    "How does one move change the number of pairs that are out of order?",
-    "Your invariant rules out half of the 120 rows. If you bring 1 to the front, then 2, then 3, what is left, and is everything else reachable?"
+    "Apply the move to 1 2 3 again and again. How many of the 6 orders of three numbers ever appear?",
+    "Guess how many of the 120 rows are out of reach. If you bring 1 to the front, then 2, then 3, what is left, and is everything else reachable?"
    ],
-   "showed": "The move is two swaps of neighbours, so the parity of the number of out-of-order pairs never changes: at most 60 rows. And all 60 are reachable, because the moves can put 1, 2 and 3 in place one after another, leaving the last two fixed by parity. An invariant gives an upper bound; you still have to show it is the only obstacle."
+   "showed": "The move is two swaps of neighbours, so the parity of the number of out-of-order pairs never changes: at most 60 rows. All 60 are reachable, because the moves can put 1, 2 and 3 in place one after another, which leaves the last two fixed by parity."
   },
   {
    "tier": "hard",
@@ -211,10 +190,10 @@
    ],
    "verify": "lit = {(2, 5)}\nfor x, y in [(2, 5), (3, 3), (1, 6), (2, 4)]:\n    lit ^= {(x, y), (x, y + 1), (x + 1, y - 1), (x + 1, y)}\nassert sorted(lit) == [(1, 6), (1, 7), (2, 4), (3, 4), (3, 5), (4, 2), (4, 3)]\nxs = [x for x in {p[0] for p in lit} if sum(1 for p in lit if p[0] == x) % 2]\nds = [c for c in {sum(p) for p in lit} if sum(1 for p in lit if sum(p) == c) % 2]\nresult = [xs[0], ds[0] - xs[0]] if len(xs) == 1 and len(ds) == 1 else None",
    "nudges": [
-    "The total number of lit lamps is odd for ever. Can you find a family of lines such that every move switches an even number of lamps on each line?",
-    "One family of lines gives you one coordinate. Which other family of lines does every move also meet in an even number of lamps?"
+    "Apply one move to an empty grid and write down how many lit lamps sit in each column (same $x$). What do you see?",
+    "Columns alone give one coordinate. Which other families of parallel lines (rows, the two kinds of diagonals) does one move always cross in an even number of lamps?"
    ],
-   "showed": "Each move switches two lamps on the vertical line $x$ and two on $x+1$, so every vertical line keeps its parity: the only vertical line with an odd count (here $x = 2$) is the treasure's. The same holds for the diagonals $x + y = c$: the odd one is $x + y = 7$. So the treasure is at $(2, 5)$. This is a 2000-rated contest problem."
+   "showed": "Each move switches two lamps on the vertical line $x$ and two on $x+1$, so every vertical line keeps its parity: the only vertical line with an odd count (here $x = 2$) is the treasure's. The same holds for the diagonals $x + y = c$: the odd one is $x + y = 7$. So the treasure is at $(2, 5)$."
   },
   {
    "tier": "hard",
@@ -224,7 +203,7 @@
    "answer": 64,
    "verify": "def tilings(cells):\n    cells = frozenset(cells)\n    if not cells: return 1\n    x, y = min(cells)\n    return sum(tilings(cells - {(x, y), n}) for n in ((x + 1, y), (x, y + 1)) if n in cells)\nfull = {(x, y) for x in range(4) for y in range(4)}\nresult = sum(1 for a in full for b in full if sum(a) % 2 == 0 and sum(b) % 2 == 1 and tilings(full - {a, b}))",
    "nudges": [
-    "The colour count no longer forbids anything. Does that mean a covering exists?",
+    "Try a few choices on paper. Does any choice fail?",
     "Can you draw one closed path through all 16 squares, each step to a neighbouring square? What does removing two squares do to it?"
    ],
    "showed": "All 64. A closed path through all 16 squares is cut by the two removed squares into two stretches; because the squares have different colours, each stretch has even length and can be covered by dominoes along the path. Here the parity condition turns out to be sufficient as well as necessary, but that needed a construction."

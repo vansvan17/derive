@@ -146,7 +146,7 @@ export async function renderProblem(ctx, id) {
     });
   }
   function done(r) {
-    toast(r.cold ? 'Accepted, cold. That is real evidence.' : r.before_open ? 'Accepted earlier, before it was opened here: counted as applied.' : 'Accepted.', 'success');
+    toast(r.cold ? 'Accepted, cold. That is real evidence.' : r.slow ? 'Accepted. It took more than three hours from opening, so it counts as applied, not as cold.' : r.before_open ? 'Accepted earlier, before it was opened here: counted as applied.' : 'Accepted.', 'success');
     if (r.band_raised_to) toast(`Seven cold solves in ten: you now work at ${r.band_raised_to}.`, 'success');
     ctx.sync();
     $('[data-after]').scrollIntoView({behavior: 'smooth'});

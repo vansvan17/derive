@@ -19,6 +19,7 @@ import unittest
 
 from derive import checks, content as content_module, evidence, grader, sync
 from derive.web import LocalServer, Service
+from derive import web as web_module
 
 REPO = Path(__file__).resolve().parents[1]
 PROBLEMS = [
@@ -126,6 +127,7 @@ class App(unittest.TestCase):
 
     def setUp(self):
         self.data = tempfile.mkdtemp(prefix='learner-', dir=self.tmp.name)
+        web_module.COLD_LIMIT = float('inf')              # most tests open a problem at a fixed past date; the time limit has its own test
         self.service = Service(self.root, self.data)
         with self.service.store() as store:               # most tests walk a chain from its first step: start with every cold opening put aside
             store.set('cold_aside', sorted(self.service.content.chains))
@@ -1175,6 +1177,19 @@ class App(unittest.TestCase):
 
     def commit(self, pid):
         self.post('/problem/commit', {'id': pid, 'approach': 'Reduce everything mod m because only the remainder matters.', 'cue': 'divisible by'})
+
+    def test_a_solve_that_took_longer_than_the_limit_is_accepted_but_not_cold(self):
+        with self.service.store() as store:
+            store.set('settings', {'cf_handle': 'someone'})
+        pid = self.open()
+        self.commit(pid)
+        web_module.COLD_LIMIT = 3 * 60 * 60
+        with self.service.store() as store:
+            store.run("UPDATE attempts SET opened_at='2026-01-01T00:00:00+00:00' WHERE problem=?", (pid,))    # opened long ago
+        self.accept(1, 'A')
+        reply = self.post('/problem/check', {'id': pid})[1]
+        self.assertTrue(reply['found'] and reply['solved'] and reply['slow'])
+        self.assertFalse(reply['cold'])
 
     def test_a_cold_solve_is_the_judges_word_with_no_help(self):
         with self.service.store() as store:

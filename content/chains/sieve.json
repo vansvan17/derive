@@ -3,9 +3,21 @@
  "opening": "A table of numbers, and a way to take every one of them apart almost for free.",
  "steps": [
   {
+   "id": "trial",
+   "kind": "number",
+   "prompt": "To test whether $n$ is prime by trial division, you divide by $d = 2, 3, 4, \\dots$ for as long as $d \\cdot d \\le n$, and stop early if some $d$ divides $n$. The number $n = 999983$ is prime, so nothing stops early. How many divisions do you make for this one number?",
+   "verify": "n = 999983\nd = 2\nresult = 0\nwhile d * d <= n:\n    assert n % d\n    result += 1\n    d += 1",
+   "nudges": [
+    "Which is the largest $d$ with $d \\cdot d \\le 999983$?",
+    "Does the count start at $d = 1$ or at $d = 2$?"
+   ],
+   "showed": "998 divisions for one number. A task wants this for every number up to $10^6$, and then wants it again for the next question. Is there something you could write down once and reuse?",
+   "answer": 998
+  },
+  {
    "id": "cross",
    "kind": "list",
-   "prompt": "Write the numbers 2 to 30. Cross out every multiple of 2 larger than 2, then every multiple of 3 larger than 3, then every multiple of 5 larger than 5. Which numbers are left?",
+   "prompt": "Find all primes up to 30 **without a single division**. Your only tool is counting: you may count up in steps from a number (for example 4, 6, 8, ... from 2), and everything you reach this way is crossed out. Which numbers from 2 to 30 are not crossed out in the end?",
    "answer": [
     2,
     3,
@@ -20,24 +32,22 @@
    ],
    "verify": "result = [n for n in range(2, 31) if all(n % d for d in range(2, n))]",
    "nudges": [
-    "Is 7 crossed out by any of the three passes? Is 21?"
+    "Counting in steps of 2 from 2 crosses out 4, 6, 8, ... What is the first number after 2 that is still not crossed out, and what happens if you count in steps of that number?"
    ],
-   "showed": "Exactly the primes up to 30, without a single division."
+   "showed": "Exactly the primes up to 30, without a single division: a number is never reached by counting from a smaller number if it has no smaller factor.",
+   "ordered": false
   },
   {
    "id": "stop",
-   "kind": "choice",
-   "prompt": "Why was it enough to stop after 5 for numbers up to 30?",
-   "options": [
-    "A number up to 30 that is not prime has a prime factor at most $\\sqrt{30} < 6$",
-    "Because 5 is the largest prime below 6",
-    "It was not enough; 7 should be used as well"
-   ],
-   "answer": 0,
+   "kind": "number",
+   "prompt": "You do the same counting-in-steps for all numbers up to 1000. You count in steps from the numbers 2, 3, 4, ... in turn, but you may stop as soon as every composite number up to 1000 is already crossed out. What is the largest prime from which you still have to count, because some composite number is crossed out for the first time by it?",
+   "answer": 31,
    "nudges": [
-    "If $n = a \\cdot b$ with both $a$ and $b$ larger than 5, how big is $n$?"
+    "Take a composite number such as 961 or 989. Which prime crosses it out first?",
+    "Could a composite number up to 1000 have all its prime factors above 31?"
    ],
-   "showed": "Two factors both above $\\sqrt{n}$ would multiply to more than $n$."
+   "showed": "31, because of $961 = 31 \\cdot 31$. A composite number has a prime factor no bigger than its square root.",
+   "verify": "def spf(n):\n    d = 2\n    while d * d <= n:\n        if n % d == 0: return d\n        d += 1\n    return n\nresult = max(spf(n) for n in range(4, 1001) if spf(n) != n)"
   },
   {
    "id": "first",

@@ -18,13 +18,14 @@
    "kind": "choice",
    "prompt": "In a string whose first and last letters are equal, is there a best solution that keeps both of them?",
    "options": [
-    "Yes: take any best solution; if it does not use both ends, its own outer letters can be replaced by the two ends without making it shorter",
-    "No, sometimes both must be crossed out",
+    "Yes: take any best solution; if it does not use both ends, replace its own outer letters by the two ends and it is no shorter",
+    "No: sometimes the best solution has to leave out one of the two equal ends",
+    "Only when the inside between the ends is itself a palindrome",
     "Only if the string has odd length"
    ],
    "answer": 0,
    "nudges": [
-    "If a solution skips the first letter, what is its own first letter, and what could you put there instead?"
+    "Take abca and list all its best solutions. Does every one of them keep both ends?"
    ],
    "showed": "Equal ends can always be taken: the answer is 2 plus the answer for the inside."
   },
@@ -33,9 +34,10 @@
    "kind": "choice",
    "prompt": "And if the first and last letters differ?",
    "options": [
-    "They cannot both be kept, so the answer is the better of: the string without its first letter, the string without its last letter",
-    "Both must be crossed out",
-    "The first must be crossed out"
+    "Both cannot be kept, so the answer is the better of: the string without its first letter, the string without its last letter",
+    "Both must be crossed out, then the answer is for the inside",
+    "The first must be crossed out, and the last is kept",
+    "It depends only on whether the length is odd"
    ],
    "answer": 0,
    "nudges": [
@@ -71,9 +73,10 @@
    "kind": "choice",
    "prompt": "Why do the two numbers agree in general?",
    "options": [
-    "A sequence that reads the same both ways and occurs in the string also occurs in the reversed string, so the common sequence is at least as long; and it can be shown never to be longer",
-    "Because the two strings have the same letters",
-    "It is a coincidence of this example"
+    "A sequence that reads the same both ways and occurs in the string also occurs in the reversed string, so the common sequence is at least as long; the other direction is not obvious",
+    "Because the two strings have the same letters, in the same quantities",
+    "It is a coincidence of this example",
+    "Because crossing out letters never changes the answer"
    ],
    "answer": 0,
    "nudges": [
@@ -114,7 +117,7 @@
    "answer": 2,
    "verify": "import itertools, functools\ndef pal(s): return s == s[::-1]\ndef lps(s): return max(k for k in range(len(s) + 1) for c in itertools.combinations(s, k) if pal(c))\ndef lcs(a, b):\n    @functools.lru_cache(None)\n    def f(i, j):\n        if i == len(a) or j == len(b): return 0\n        return 1 + f(i + 1, j + 1) if a[i] == b[j] else max(f(i + 1, j), f(i, j + 1))\n    return f(0, 0)\ndef ins(s):\n    seen = {s: 0}; todo = [s]\n    for t in todo:\n        if pal(t): return seen[t]\n        if seen[t] >= len(s): continue\n        for i in range(len(t) + 1):\n            for ch in set(s):\n                u = t[:i] + ch + t[i:]\n                if u not in seen: seen[u] = seen[t] + 1; todo.append(u)\nresult = 7 - lps(\"aebcbda\")",
    "nudges": [
-    "How is this number related to the largest number of letters that can be kept?"
+    "What is the longest selection of aebcbda that reads the same both ways, found by hand? How does its length compare with the 7 letters?"
    ],
    "showed": "Length minus the longest selection: the same table answers \"fewest deletions\" and \"fewest insertions\".",
    "tier": "hard"
@@ -151,8 +154,7 @@
    "answer": 6,
    "verify": "import itertools, functools\ndef pal(s): return s == s[::-1]\ndef lps(s): return max(k for k in range(len(s) + 1) for c in itertools.combinations(s, k) if pal(c))\ndef lcs(a, b):\n    @functools.lru_cache(None)\n    def f(i, j):\n        if i == len(a) or j == len(b): return 0\n        return 1 + f(i + 1, j + 1) if a[i] == b[j] else max(f(i + 1, j), f(i, j + 1))\n    return f(0, 0)\ndef ins(s):\n    seen = {s: 0}; todo = [s]\n    for t in todo:\n        if pal(t): return seen[t]\n        if seen[t] >= len(s): continue\n        for i in range(len(t) + 1):\n            for ch in set(s):\n                u = t[:i] + ch + t[i:]\n                if u not in seen: seen[u] = seen[t] + 1; todo.append(u)\ns = \"abcb\"\nresult = sum(1 for k in range(1, 5) for c in itertools.combinations(range(4), k) if pal([s[i] for i in c]))",
    "nudges": [
-    "Count the selections inside a stretch. How do the selections of a stretch relate to those of the stretch without its first letter and without its last?",
-    "Which selections are counted twice, and what is new when the two ends are equal?"
+    "Can you list the selections of aba and of abb by hand and sort them by whether they use the first letter and whether they use the last?"
    ],
    "showed": "Selections of a stretch: those avoiding the first letter, plus those avoiding the last, minus those avoiding both; and when the ends are equal, every selection of the inside can be wrapped in them, plus the two ends alone.",
    "tier": "hard"

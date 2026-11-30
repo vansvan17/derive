@@ -29,9 +29,9 @@
    "kind": "choice",
    "prompt": "Road lengths are never negative. C is the town nearest to A by a direct road (length 1). Could some roundabout route from A to C be shorter than 1?",
    "options": [
-    "No: any other route starts with a road of length at least 1 and can only grow from there",
+    "No: any other route starts with a road of length at least 1 and can only grow",
     "Yes, if it passes through enough towns",
-    "It depends on the map"
+    "Only if the map has a road of length 0"
    ],
    "answer": 0,
    "nudges": [
@@ -53,7 +53,7 @@
   {
    "id": "order",
    "kind": "list",
-   "prompt": "Keep going: always finish the unfinished town with the smallest provisional distance, then update its neighbours. Write the final distances in the order the towns are finished, starting with A at 0.",
+   "prompt": "Keep going until the distance of every town is certain. A town's distance is certain once no route you have not yet explored could possibly be shorter. Write the final distances in the order in which the towns become certain, starting with A at 0.",
    "answer": [
     0,
     1,
@@ -63,8 +63,8 @@
    ],
    "verify": "import heapq\nW = {(\"A\", \"B\"): 4, (\"A\", \"C\"): 1, (\"C\", \"B\"): 2, (\"B\", \"D\"): 5, (\"C\", \"D\"): 8, (\"D\", \"E\"): 3}\nadj = {}\nfor (a, b), w in W.items(): adj.setdefault(a, []).append((b, w)); adj.setdefault(b, []).append((a, w))\ndef dist(src):\n    d, order, pq = {}, [], [(0, src)]\n    while pq:\n        x, v = heapq.heappop(pq)\n        if v in d: continue\n        d[v] = x; order.append(x)\n        for u, w in adj[v]:\n            if u not in d: heapq.heappush(pq, (x + w, u))\n    return d, order\nresult = dist(\"A\")[1]",
    "nudges": [
-    "After A and C, which town has the smallest provisional distance?",
-    "When B is finished, what happens to the provisional distance of D?"
+    "After A and C, which unfinished town has the smallest distance found so far? Could any route not yet explored beat it?",
+    "When B becomes certain, what happens to the distance found for D?"
    ],
    "showed": "A, C, B, D, E. The 9 for D dropped to 8 once B was finished.",
    "ordered": true
@@ -74,9 +74,9 @@
    "kind": "choice",
    "prompt": "Why is the smallest provisional distance safe to finalise?",
    "options": [
-    "Any other route to that town must first leave the finished towns into some unfinished town whose provisional distance is at least as large, and the rest of the route cannot subtract anything",
-    "Because it was found first",
-    "Because every town is eventually visited"
+    "Any rival route has already used up at least that much by the time it leaves the finished towns",
+    "No rival route exists, because every road out of the finished towns has been used",
+    "Rival routes exist, but they pass through more towns and so are always longer"
    ],
    "answer": 0,
    "nudges": [

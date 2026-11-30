@@ -16,13 +16,14 @@
   {
    "id": "square",
    "kind": "number",
-   "prompt": "Instead, square what you have each time: $3 \\to 3^2 \\to 3^4 \\to \\dots$ How many multiplications until you hold $3^{16}$?",
-   "answer": 4,
-   "verify": "x, n = 1, 0\nwhile x < 16: x, n = x * 2, n + 1\nresult = n",
+   "prompt": "Every multiplication takes two numbers you already hold (they may be the same number twice) and gives you their product. You start with only the number 3. What is the smallest number of multiplications after which you hold $3^{64}$?",
+   "answer": 6,
+   "verify": "# shortest chain of exponents: start with {1}; each step adds the sum of two held exponents\ndef best(limit, target):\n    from itertools import count\n    def go(held, left):\n        if target in held: return True\n        if left == 0: return False\n        for a in held:\n            for b in held:\n                if a + b <= target and a + b not in held and go(held | {a + b}, left - 1): return True\n        return False\n    for steps in count(0):\n        if go(frozenset([1]), steps): return steps\nresult = best(0, 64)",
    "nudges": [
-    "What does squaring do to the exponent?"
+    "Take $3^8$. Which two numbers you could already hold give it, and how many multiplications did it take to hold those?",
+    "Is it ever cheaper to multiply two different numbers than to multiply a number by itself?"
    ],
-   "showed": "Squaring doubles the exponent: 1, 2, 4, 8, 16."
+   "showed": "6. Doubling the exponent every time wins: 1, 2, 4, 8, 16, 32, 64. Walking up one at a time would take 63."
   },
   {
    "id": "bits",
@@ -68,8 +69,8 @@
    "prompt": "Why is it allowed to reduce modulo 7 after every multiplication instead of only at the end?",
    "options": [
     "A product modulo 7 depends only on the remainders of its factors",
-    "Because 7 is prime",
-    "It is not always allowed; it happens to work here"
+    "Because 7 is prime, remainders always multiply correctly",
+    "It is not always allowed; it happens to work for 3 and 7"
    ],
    "answer": 0,
    "nudges": [

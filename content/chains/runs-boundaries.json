@@ -37,19 +37,27 @@
   },
   {
    "id": "ends",
-   "kind": "choice",
-   "prompt": "A substring is inverted (every 0 becomes 1 and every 1 becomes 0). Which places with differing neighbours can change?",
-   "options": [
-    "Only the two at the ends of the substring; places strictly inside it and outside it stay as they are",
-    "All places inside the substring",
-    "Any place in the string"
-   ],
-   "answer": 0,
+   "kind": "number",
+   "prompt": "A **change place** is a place where two neighbouring characters differ. The string 0011101 has 3. One **move** inverts a substring (every 0 becomes 1, every 1 becomes 0). There are 28 substrings you could choose. Try several moves and watch the number of change places. What is the largest amount by which a single move can change that number, up or down?",
+   "answer": 2,
    "nudges": [
-    "Two neighbours both inside the substring: if they differed before, do they differ after?",
-    "What about a neighbour pair with one inside and one outside?"
+    "Invert positions 1 to 2, then positions 3 to 5, then positions 4 to 4. Write each result and count its change places. What are the three changes?",
+    "Look at the places where the count changed. Where were they, compared with the substring you inverted?"
    ],
-   "showed": "Inside, both neighbours flip together and their relation is unchanged. Only the two edges of the substring can gain or lose a change: at most two per move."
+   "showed": "2. A move never changes it by more than two.",
+   "verify": "def ch(s): return sum(1 for a, b in zip(s, s[1:]) if a != b)\ndef inv(s, i, j): return s[:i] + ''.join('1' if c == '0' else '0' for c in s[i:j]) + s[j:]\ns = '0011101'\nresult = max(abs(ch(inv(s, i, j)) - ch(s)) for i in range(7) for j in range(i + 1, 8))"
+  },
+  {
+   "id": "stay",
+   "kind": "number",
+   "prompt": "Same string 0011101 and the same move. For how many of the 28 substrings does the number of change places stay exactly the same?",
+   "answer": 10,
+   "verify": "def ch(s): return sum(1 for a, b in zip(s, s[1:]) if a != b)\ndef inv(s, i, j): return s[:i] + ''.join('1' if c == '0' else '0' for c in s[i:j]) + s[j:]\ns = '0011101'\nresult = sum(1 for i in range(7) for j in range(i + 1, 8) if ch(inv(s, i, j)) == ch(s))",
+   "nudges": [
+    "Find one substring that leaves the count unchanged and one that changes it by two. Where do their ends sit, compared with the change places?",
+    "Does a substring that starts at the very first position, or ends at the very last, behave differently from one in the middle?"
+   ],
+   "showed": "Several of them. Compare which substrings keep the count with where their two ends sit."
   },
   {
    "id": "all",
@@ -58,10 +66,10 @@
    "answer": 3,
    "verify": "import itertools\ndef reach(start, moves):\n    seen = {start: 0}; todo = [start]\n    for s in todo:\n        for t in moves(s):\n            if t not in seen: seen[t] = seen[s] + 1; todo.append(t)\n    return seen\ndef flips(s): return [s[:l] + \"\".join(\"1\" if ch == \"0\" else \"0\" for ch in s[l:r]) + s[r:] for l in range(len(s)) for r in range(l + 1, len(s) + 1)]\ndef blocks(s): return 1 + sum(1 for a, b in zip(s, s[1:]) if a != b)\ndef adj(s): return [s[:i] + s[i + 1] + s[i] + s[i + 2:] for i in range(len(s) - 1)]\ndef inv(s): return sum(1 for i in range(len(s)) for j in range(i + 1, len(s)) if s[i] == \"1\" and s[j] == \"0\")\ndef pal(s): return s == s[::-1]\nresult = reach(\"0101010\", flips)[\"0000000\"]",
    "nudges": [
-    "How many separate groups of 1s are there?",
-    "Can one move remove two groups of 1s?"
+    "Try 0110 and then 0101. How many moves does each need?",
+    "Take 0101010 and make one move. What is the most you can achieve with it?"
    ],
-   "showed": "One move per group of 1s."
+   "showed": "3. Try to find a different way with fewer: none works."
   },
   {
    "id": "more",
@@ -75,6 +83,82 @@
    "showed": "Again the number of groups of 1s; their lengths do not matter."
   },
   {
+   "id": "build4",
+   "kind": "build",
+   "prompt": "Write a string of eight 0s and 1s that needs exactly 4 moves to become all 0s (a move inverts any substring). Type the string, for example 01100110.",
+   "accept": "def ok(v):\n    if len(v) != 8 or any(x not in (0, 1) for x in v): return 'Write 8 numbers, each 0 or 1.'\n    n = 8\n    start = sum(b << i for i, b in enumerate(v))\n    masks = [((1 << (j - i)) - 1) << i for i in range(n) for j in range(i + 1, n + 1)]\n    dist = {start: 0}; q = [start]\n    for x in q:\n        if x == 0: break\n        for m in masks:\n            y = x ^ m\n            if y not in dist: dist[y] = dist[x] + 1; q.append(y)\n    d = dist[0]\n    return '' if d == 4 else f'That string needs {d} moves, not 4.'\n",
+   "verify": {
+    "works": [
+     [
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0
+     ],
+     [
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1
+     ],
+     [
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      1
+     ]
+    ],
+    "fails": [
+     [
+      1,
+      1,
+      1,
+      1,
+      0,
+      0,
+      0,
+      0
+     ],
+     [
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      0,
+      0
+     ],
+     [
+      1,
+      0,
+      1
+     ]
+    ]
+   },
+   "nudges": [
+    "Check your string on a smaller case first: 101 needs how many moves, and 1001? What does the difference between them tell you?",
+    "How short can a string be and still need 4 moves?"
+   ],
+   "showed": "Several strings work, and all of them have the same thing in common.",
+   "symbols": {
+    "0": 0,
+    "1": 1
+   }
+  },
+  {
    "id": "why",
    "kind": "proof",
    "prompt": "One move inverts any substring of a string of 0s and 1s. Prove that the smallest number of moves needed to make every character 0 equals the number of maximal groups of 1s.",
@@ -85,8 +169,8 @@
     "Inverting one whole group of 1s removes it, so g moves suffice."
    ],
    "nudges": [
-    "What quantity is 0 exactly when the string is all 0s?",
-    "By how much can one move change it?"
+    "Try 0110 and 01010. For each, what does one move do to the number of change places?",
+    "What is that number for the all-0 string?"
    ],
    "showed": "Count edges between groups, not characters: a move touches at most two edges."
   },
@@ -109,8 +193,7 @@
    "answer": 168,
    "verify": "import itertools\ndef reach(start, moves):\n    seen = {start: 0}; todo = [start]\n    for s in todo:\n        for t in moves(s):\n            if t not in seen: seen[t] = seen[s] + 1; todo.append(t)\n    return seen\ndef flips(s): return [s[:l] + \"\".join(\"1\" if ch == \"0\" else \"0\" for ch in s[l:r]) + s[r:] for l in range(len(s)) for r in range(l + 1, len(s) + 1)]\ndef blocks(s): return 1 + sum(1 for a, b in zip(s, s[1:]) if a != b)\ndef adj(s): return [s[:i] + s[i + 1] + s[i] + s[i + 2:] for i in range(len(s) - 1)]\ndef inv(s): return sum(1 for i in range(len(s)) for j in range(i + 1, len(s)) if s[i] == \"1\" and s[j] == \"0\")\ndef pal(s): return s == s[::-1]\nresult = sum(1 for s in itertools.product(\"01\", repeat=10) if blocks(s) == 4)",
    "nudges": [
-    "A string is determined by its first character and what else?",
-    "Among the 9 places between neighbours, how many must be changes?"
+    "Write out every string of length 4 with exactly 2 groups. How many are there, and how would you describe each one by a few choices?"
    ],
    "showed": "Choose the first character (2 ways) and which 3 of the 9 gaps are changes.",
    "tier": "hard"
@@ -122,10 +205,10 @@
    "answer": 5,
    "verify": "import itertools\ndef reach(start, moves):\n    seen = {start: 0}; todo = [start]\n    for s in todo:\n        for t in moves(s):\n            if t not in seen: seen[t] = seen[s] + 1; todo.append(t)\n    return seen\ndef flips(s): return [s[:l] + \"\".join(\"1\" if ch == \"0\" else \"0\" for ch in s[l:r]) + s[r:] for l in range(len(s)) for r in range(l + 1, len(s) + 1)]\ndef blocks(s): return 1 + sum(1 for a, b in zip(s, s[1:]) if a != b)\ndef adj(s): return [s[:i] + s[i + 1] + s[i] + s[i + 2:] for i in range(len(s) - 1)]\ndef inv(s): return sum(1 for i in range(len(s)) for j in range(i + 1, len(s)) if s[i] == \"1\" and s[j] == \"0\")\ndef pal(s): return s == s[::-1]\ndef alt(s): return blocks(s)\nresult = max(alt(t) for t in flips(\"10000011\") + [\"10000011\"])",
    "nudges": [
-    "The longest such subsequence takes one character from each group. So what are you maximising?",
-    "By how much can one move raise the number of groups?"
+    "Take 0101 and 0011 and 0110. For each, find the longest subsequence in which neighbouring picked characters differ. What do you notice, compared with how the string is cut into groups?",
+    "Take 10000011 and invert a substring. How many groups can the result have at most?"
    ],
-   "showed": "The longest alternating subsequence has one character per group. One inversion adds at most two edges, so at most two groups, and it cannot exceed the length of the string.",
+   "showed": "5. The longest such subsequence takes one character from each group, and one move adds at most two groups.",
    "tier": "hard"
   },
   {

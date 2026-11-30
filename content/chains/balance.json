@@ -56,13 +56,79 @@
    "showed": "Below 0: a closing bracket with no partner. Ending above 0: opening brackets left unclosed."
   },
   {
+   "id": "dip",
+   "kind": "build",
+   "prompt": "Type six brackets, three \"(\" and three \")\", so that the walk goes down to exactly -2 at its lowest point and no lower.",
+   "accept": "def ok(v):\n    if len(v) != 6 or any(x not in (0, 1) for x in v): return 'Write 6 numbers, each 0 or 1.'\n    if sum(v) != 3: return 'Use three 1s and three 0s.'\n    h = 0; low = 0\n    for x in v:\n        h += 1 if x else -1; low = min(low, h)\n    return '' if low == -2 else f'Your walk goes down to {low} at its lowest, not -2.'\n",
+   "verify": {
+    "works": [
+     [
+      0,
+      0,
+      1,
+      1,
+      1,
+      0
+     ],
+     [
+      0,
+      0,
+      1,
+      1,
+      0,
+      1
+     ],
+     [
+      1,
+      0,
+      0,
+      0,
+      1,
+      1
+     ]
+    ],
+    "fails": [
+     [
+      1,
+      0,
+      1,
+      0,
+      1,
+      0
+     ],
+     [
+      0,
+      0,
+      0,
+      1,
+      1,
+      1
+     ],
+     [
+      0,
+      1,
+      1
+     ]
+    ]
+   },
+   "nudges": [
+    "Which character must come first for the walk to go below 0 at all?",
+    "Try 0 0 1 1 1 0 and 0 1 0 0 1 1. Where does each go lowest?"
+   ],
+   "showed": "Whatever you wrote, the walk ends at 0 yet dips below it, so the string is not correctly nested.",
+   "symbols": {
+    "(": 1,
+    ")": 0
+   }
+  },
+  {
    "id": "six",
    "kind": "number",
    "prompt": "Of the 20 strings with three \"(\" and three \")\", how many are correctly nested?",
    "answer": 5,
    "verify": "def h(s, up=\"(\"):\n    out = []; v = 0\n    for ch in s: v += 1 if ch == up else -1; out.append(v)\n    return out\ndef good(s):\n    hs = h(s); return (not hs) or (min(hs) >= 0 and hs[-1] == 0)\nimport itertools\nresult = sum(1 for c in itertools.combinations(range(6), 3) if good(\"\".join(\"(\" if i in c else \")\" for i in range(6))))",
    "nudges": [
-    "All 20 walks end at 0. Which ones must be thrown out?"
+    "Does any of the 20 strings that starts with \")\" qualify? How many of the 20 start with \"(\"?"
    ],
    "showed": "Five of the twenty never dip below 0."
   },
@@ -73,24 +139,33 @@
    "answer": 4,
    "verify": "def h(s, up=\"(\"):\n    out = []; v = 0\n    for ch in s: v += 1 if ch == up else -1; out.append(v)\n    return out\ndef good(s):\n    hs = h(s); return (not hs) or (min(hs) >= 0 and hs[-1] == 0)\ndef need(s):\n    open_ = extra = 0\n    for ch in s:\n        if ch == \"(\": open_ += 1\n        elif open_: open_ -= 1\n        else: extra += 1\n    return open_ + extra\nresult = need(\"))(()(\")",
    "nudges": [
-    "How low does the walk go? How high above its lowest point does it end?"
+    "Draw the walk of ))(()( . What happens to the walk if you add one \"(\" at the very front?",
+    "What does the walk look like if you add \")\" at the very end?"
    ],
-   "showed": "One \"(\" in front for each unit the walk dips below 0, and one \")\" at the end for each unit it then ends above 0."
+   "showed": "4: two \"(\" at the front and two \")\" at the end."
+  },
+  {
+   "id": "fix2",
+   "kind": "number",
+   "prompt": "Same question for )))((: what is the smallest number of brackets that must be inserted anywhere so that it becomes correctly nested?",
+   "answer": 5,
+   "verify": "def hs(s):\n    out = []; v = 0\n    for ch in s: v += 1 if ch == '(' else -1; out.append(v)\n    return out\ndef good(s):\n    h = hs(s); return min(h + [0]) >= 0 and (not h or h[-1] == 0)\nfrom itertools import product\ns = ')))(('\nresult = None\nfor k in range(0, 8):\n    for t in product('()', repeat=len(s) + k):\n        t = ''.join(t)\n        it = iter(t)\n        if all(c in it for c in s) and good(t):\n            result = k; break\n    if result is not None: break",
+   "nudges": [
+    "Draw the walk of )))(( . How low does it go, and where does it end?",
+    "Does adding brackets at the front, or at the end, change how the walk starts or finishes?"
+   ],
+   "showed": "5. Compare with the last one: here the walk both dips and ends away from 0."
   },
   {
    "id": "equal",
-   "kind": "choice",
-   "prompt": "A substring has equally many \"(\" and \")\" exactly when:",
-   "options": [
-    "the heights just before it and just after it are equal",
-    "the height after it is 0",
-    "it is correctly nested"
-   ],
-   "answer": 0,
+   "kind": "number",
+   "prompt": "How many non-empty substrings of (()()) contain equally many \"(\" and \")\"? (Substrings at different places count separately.)",
+   "answer": 5,
    "nudges": [
-    "By how much does the height change across the substring?"
+    "List them by length: how many of length 2? Of length 4? Of length 6?"
    ],
-   "showed": "Equal counts is a pair of equal heights; correct nesting additionally needs the walk in between to stay at or above that height."
+   "showed": "5.",
+   "verify": "s = '(()())'\nresult = sum(1 for i in range(6) for j in range(i + 1, 7) if s[i:j].count('(') == s[i:j].count(')'))"
   },
   {
    "id": "count",
@@ -99,9 +174,9 @@
    "answer": 6,
    "verify": "s = \"aabbab\"\nresult = sum(1 for l in range(6) for r in range(l + 1, 7) if s[l:r].count(\"a\") == s[l:r].count(\"b\"))",
    "nudges": [
-    "Walk up for a and down for b. Which heights occur, and how often?"
+    "List the substrings of aabbab with equally many a and b, by length. For each, write (a's minus b's) in the part before it and in the part up to its end. What do you see?"
    ],
-   "showed": "Pairs of equal heights, the starting height 0 included."
+   "showed": "6. Equal counts showed up as equal values of the running total at the two ends, the start included."
   },
   {
    "id": "why",
@@ -124,7 +199,7 @@
    "answer": 2,
    "verify": "def h(s, up=\"(\"):\n    out = []; v = 0\n    for ch in s: v += 1 if ch == up else -1; out.append(v)\n    return out\ndef good(s):\n    hs = h(s); return (not hs) or (min(hs) >= 0 and hs[-1] == 0)\ns = \")(()())(\"\nresult = sum(1 for k in range(8) if good(s[k:] + s[:k]))",
    "nudges": [
-    "The whole walk ends at 0. Starting the walk at a different place shifts all heights by the same amount. Where must you start so that nothing goes below the start?"
+    "Take the string ())( and its 4 cyclic shifts. Which are correctly nested, and where does the walk of ())( reach its lowest point?"
    ],
    "showed": "Start right after a place where the walk is at its lowest: then nothing is lower than the start. The answer is the number of times the lowest height is reached.",
    "tier": "hard"
@@ -136,8 +211,8 @@
    "answer": 2,
    "verify": "def h(s, up=\"(\"):\n    out = []; v = 0\n    for ch in s: v += 1 if ch == up else -1; out.append(v)\n    return out\ndef good(s):\n    hs = h(s); return (not hs) or (min(hs) >= 0 and hs[-1] == 0)\nimport itertools\ndef sw(s): return [s[:i] + s[j] + s[i + 1:j] + s[i] + s[j + 1:] for i in range(len(s)) for j in range(i + 1, len(s))]\nseen = {\"))))((((\": 0}; todo = [\"))))((((\"]\nfor s in todo:\n    for t in sw(s):\n        if t not in seen: seen[t] = seen[s] + 1; todo.append(t)\nresult = min(d for s, d in seen.items() if good(s))",
    "nudges": [
-    "How low does the walk go?",
-    "Swap the first \")\" with the last \"(\": by how much does the lowest point rise?"
+    "Take ))(( . After one swap of two characters, what is the lowest point of the walk? Which swap is best?",
+    "Now try ))))(((( : how low does it go, and how much can one swap lift it?"
    ],
    "showed": "The walk dips to -4. Swapping an early \")\" with a late \"(\" raises everything in between by 2, so each move repairs two units of the dip.",
    "tier": "hard"
@@ -149,10 +224,84 @@
    "answer": 8,
    "verify": "def h(s, up=\"(\"):\n    out = []; v = 0\n    for ch in s: v += 1 if ch == up else -1; out.append(v)\n    return out\ndef good(s):\n    hs = h(s); return (not hs) or (min(hs) >= 0 and hs[-1] == 0)\ns = \"()(())())(()\"\nresult = sum(1 for l in range(12) for r in range(l + 1, 13) if good(s[l:r]))",
    "nudges": [
-    "A correct substring is a pair of equal heights with what extra condition on the walk between them?"
+    "List the correct substrings of ()(()) . For each, what are the heights at its two ends and the lowest height inside it?"
    ],
-   "showed": "Equal heights at both ends, and no lower height in between. A stack of positions waiting at each height counts these in one pass.",
+   "showed": "Equal heights at both ends and nothing lower between them. A stack of positions at each height counts these in one pass.",
    "tier": "hard"
+  },
+  {
+   "id": "h-cyc",
+   "kind": "build",
+   "tier": "hard",
+   "prompt": "Type ten brackets, five \"(\" and five \")\", so that exactly 3 of its 10 cyclic shifts (moving some characters from the front to the back) are correctly nested.",
+   "accept": "def ok(v):\n    if len(v) != 10 or any(x not in (0, 1) for x in v): return 'Write 10 numbers, each 0 or 1.'\n    if sum(v) != 5: return 'Use five 1s and five 0s.'\n    c = 0\n    for r in range(10):\n        w = v[r:] + v[:r]; h = 0; good = True\n        for x in w:\n            h += 1 if x else -1\n            if h < 0: good = False; break\n        c += good\n    return '' if c == 3 else f'That string has {c} correctly nested shifts, not 3.'\n",
+   "verify": {
+    "works": [
+     [
+      0,
+      0,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      1,
+      1
+     ],
+     [
+      0,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      1,
+      1,
+      0
+     ]
+    ],
+    "fails": [
+     [
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0
+     ],
+     [
+      1,
+      1,
+      1,
+      1,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     [
+      1,
+      0
+     ]
+    ]
+   },
+   "nudges": [
+    "How many shifts of 1 0 1 0 1 0 1 0 1 0 are correct? How many of 1 1 1 1 1 0 0 0 0 0?",
+    "What do the shifts that work have in common in the walk of the original string?"
+   ],
+   "showed": "Several strings work. For each, count how often its walk touches its lowest point.",
+   "symbols": {
+    "(": 1,
+    ")": 0
+   }
   },
   {
    "id": "c-balanced",

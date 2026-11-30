@@ -14,6 +14,17 @@
    "showed": "{1, 2, 3, 4} and {5, 6}."
   },
   {
+   "id": "relabel",
+   "kind": "number",
+   "prompt": "Each person stores the name of their circle. Joining two circles means renaming everybody in one of them. 1000 people start alone. Friendship $i$ (for $i = 1, \\dots, 999$) joins person $i + 1$ to the circle of persons $1, \\dots, i$, and you rename the members of the circle $1, \\dots, i$ (the newcomer keeps their name). How many renamings in total?",
+   "verify": "result = sum(i for i in range(1, 1000))",
+   "nudges": [
+    "How many people are renamed by friendship 1? By friendship 2?"
+   ],
+   "showed": "499500 renamings for 1000 people. Renaming everybody on every join does not scale. What if only one person had to change when two circles join?",
+   "answer": 499500
+  },
+  {
    "id": "pointer",
    "kind": "number",
    "prompt": "Give every circle a leader, and let every person hold a pointer towards their leader (the leader points to nobody). Circle {1, 2} has leader 1 and circle {3, 4} has leader 3. To join the two circles, what is the smallest number of pointers you must change?",
@@ -37,29 +48,37 @@
   },
   {
    "id": "smaller",
-   "kind": "choice",
-   "prompt": "When two circles are joined, which leader should be pointed at which, to keep the walks short?",
-   "options": [
-    "The leader of the smaller circle points to the leader of the larger",
-    "The leader of the larger circle points to the leader of the smaller",
-    "It makes no difference"
-   ],
-   "answer": 0,
+   "kind": "number",
+   "prompt": "Pointers to a leader again. Friendships 1-2, 2-3, 3-4, ..., 7-8 arrive in this order. When two circles join, the leader of the **smaller** circle gets pointed at the leader of the larger (if the circles are the same size, the leader of the first-named person's circle is pointed at the other). After all seven friendships, what is the largest number of pointers anyone follows to reach their leader?",
+   "answer": 1,
    "nudges": [
-    "Whose walk gets one step longer when a leader is re-pointed, and how many such people are there in each case?"
+    "After 1-2 and 2-3, who points at whom?"
    ],
-   "showed": "Only the people in the re-pointed circle walk one step further, so make that the smaller circle."
+   "showed": "1. Compare with the earlier chain of 7 pointers: the same friendships, only the rule for which leader moves has changed.",
+   "verify": "parent = list(range(9)); size = [1] * 9\ndef find(v):\n    while parent[v] != v: v = parent[v]\n    return v\nfor a in range(1, 8):\n    x, y = find(a), find(a + 1)\n    if size[x] > size[y]: x, y = y, x\n    parent[x] = y; size[y] += size[x]\ndef walk(v):\n    n = 0\n    while parent[v] != v: v = parent[v]; n += 1\n    return n\nresult = max(walk(v) for v in range(1, 9))"
+  },
+  {
+   "id": "eight",
+   "kind": "number",
+   "prompt": "Same rule: the leader of the smaller circle points at the leader of the larger. Now **you** choose which friendships arrive, in any order, among 8 people. What is the largest number of pointers anybody can ever be made to follow?",
+   "verify": "# best[n] = tallest pointer tree possible for a circle of n people under the rule\nbest = {1: 0}\nfor n in range(2, 9):\n    b = 0\n    for a in range(1, n // 2 + 1):\n        b = max(b, best[n - a], best[a] + 1)\n    best[n] = b\nresult = best[8]",
+   "nudges": [
+    "Try to make someone follow 2 pointers with 4 people. What did you have to join?",
+    "With 8 people, what is the smallest circle size at which someone can have 3 pointers?"
+   ],
+   "showed": "3. To make a walk longer you must put your circle under another one, and the rule only allows that when yours is the smaller one.",
+   "answer": 3
   },
   {
    "id": "depth",
    "kind": "number",
-   "prompt": "With that rule, your walk gets one step longer only when your circle is the smaller one in a merge, so your circle at least doubles. Among 1,000,000 people, what is the largest number of steps anyone can ever need?",
+   "prompt": "Same rule. Among 1,000,000 people, what is the largest number of pointers anyone can ever be made to follow?",
    "answer": 19,
    "verify": "result = (10 ** 6).bit_length() - 1",
    "nudges": [
-    "How many times can a circle double before it would exceed a million people?"
+    "With 8 people the answer was 3. How many people do you need for 4? For 5?"
    ],
-   "showed": "$2^{19} \\le 10^6 < 2^{20}$: nineteen doublings at most."
+   "showed": "19: reaching a walk of length $h$ takes a circle of at least $2^h$ people, and $2^{19} \\le 10^6 < 2^{20}$."
   },
   {
    "id": "shortcut",
@@ -88,9 +107,9 @@
    "kind": "choice",
    "prompt": "A new friendship between $u$ and $v$ arrives, and $u$ and $v$ already have the same leader. What does that tell you?",
    "options": [
-    "They were already connected, so in the friendship graph this edge closes a cycle",
-    "One of them is the leader",
-    "The structure is broken"
+    "They were already connected, so this friendship closes a loop",
+    "One of the two is the leader of the circle",
+    "The structure is broken and must be rebuilt"
    ],
    "answer": 0,
    "nudges": [

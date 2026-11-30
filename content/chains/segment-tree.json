@@ -3,9 +3,20 @@
  "opening": "Totals over stretches of an array that keeps changing: neither running totals nor plain addition is fast enough.",
  "steps": [
   {
+   "id": "plain",
+   "kind": "number",
+   "prompt": "An array has 1000 numbers. You must handle 500 changes of one number and 500 questions \"total of positions 1 to 1000\", in any order. You keep just the plain array, so a change is one write and a question reads every number. How many numbers are read in total?",
+   "verify": "result = 500 * 1000",
+   "nudges": [
+    "How many numbers does one question read?"
+   ],
+   "showed": "500000 reads, and for $10^5$ numbers and $10^5$ operations about $10^{10}$. Running totals would make the questions fast, but each change can then cost a thousand corrections. You need stored sums that are cheap to read **and** cheap to fix.",
+   "answer": 500000
+  },
+  {
    "id": "blocks",
    "kind": "number",
-   "prompt": "Take 8 positions. Keep a stored answer for the whole array, for each half, for each quarter, and for each single position. How many stored blocks is that?",
+   "prompt": "One thing to try: store the total of the whole array, then the total of each half, then of each half of a half, and so on down to single positions. For 8 positions, how many stored totals is that?",
    "answer": 15,
    "verify": "result = 1 + 2 + 4 + 8",
    "nudges": [
@@ -107,9 +118,9 @@
    "kind": "choice",
    "prompt": "For which kinds of question does this block scheme work?",
    "options": [
-    "Any where the answer for a block can be combined from the answers of its two halves: sum, minimum, maximum, gcd",
-    "Only sums",
-    "Only questions where an element can be removed again"
+    "Any combining rule that works on two halves: sum, minimum, maximum, gcd",
+    "Only sums, because only sums can be split into parts",
+    "Only rules where a number can be taken out again, like sums and counts"
    ],
    "answer": 0,
    "nudges": [
@@ -170,6 +181,19 @@
    "tier": "hard"
   },
   {
+   "id": "h-cold",
+   "kind": "number",
+   "prompt": "An array has 4000 positions, with $a_i = (37 i) \\bmod 101$ at the start. Then for $t = 1, 2, \\dots, 3000$ in order: first set position $p = (13 t \\bmod 4000) + 1$ to the value $t \\bmod 97$, then write down the total of the numbers in positions $p$ to $\\min(p + 1999, 4000)$ as they are now. What is the sum of the 3000 numbers you wrote down?",
+   "verify": "a = [0] + [37 * i % 101 for i in range(1, 4001)]\nresult = 0\nfor t in range(1, 3001):\n    p = (13 * t) % 4000 + 1\n    a[p] = t % 97\n    result += sum(a[p:min(p + 1999, 4000) + 1])",
+   "nudges": [
+    "Over the whole task, how many numbers would you read if you added each stretch up from scratch?",
+    "Between two operations, how much of the array has actually changed?"
+   ],
+   "showed": "A direct program reads millions of numbers here; with stored sums over halves, quarters and so on, every change and every question touches only a few dozen of them.",
+   "tier": "hard",
+   "answer": 225517282
+  },
+  {
    "id": "c-min",
    "kind": "code",
    "task": "changing-minimum",
@@ -183,5 +207,6 @@
   "name": "Segment tree",
   "statement": "Store the answer for the whole array, its halves, their halves, and so on ($2n - 1$ blocks). Any range is the union of $O(\\log n)$ stored blocks, and a point change affects $O(\\log n)$ of them.",
   "remark": "Works for any combining operation (sum, min, max, gcd, even matrices). With a pending-change mark on each block it also handles changes to whole ranges."
- }
+ },
+ "cold": "h-cold"
 }

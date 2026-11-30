@@ -3,6 +3,17 @@
  "opening": "The array never changes, the questions are about minimums, and each one should take two look-ups.",
  "steps": [
   {
+   "id": "scan",
+   "kind": "number",
+   "prompt": "An array of 100000 numbers never changes. There are 100000 questions, each asking for the minimum of a stretch of 50000 positions. A question is answered by reading every number in its stretch. How many numbers are read in all?",
+   "verify": "result = 100000 * 50000",
+   "nudges": [
+    "How many numbers does one question read?"
+   ],
+   "showed": "$5 \\cdot 10^9$ reads. Because the array never changes you may prepare things in advance, but running totals cannot help with minimums: you cannot take a minimum out again. What could you prepare instead?",
+   "answer": 5000000000
+  },
+  {
    "id": "plain",
    "kind": "number",
    "prompt": "The array is 5, 3, 7, 9, 6, 4, 1, 2 (positions 1 to 8). What is the minimum of positions 2 to 5?",
@@ -42,7 +53,7 @@
    "options": [
     "$\\min\\big(M_{k-1}(i),\\ M_{k-1}(i + 2^{k-1})\\big)$",
     "$\\min\\big(M_{k-1}(i),\\ M_{k-1}(i + 1)\\big)$",
-    "$M_{k-1}(i) + M_{k-1}(i + 2^{k-1})$"
+    "$\\min\\big(M_{k-1}(i),\\ M_{k-1}(i + 2^{k})\\big)$"
    ],
    "answer": 0,
    "nudges": [
@@ -53,13 +64,13 @@
   {
    "id": "power",
    "kind": "number",
-   "prompt": "A question asks for the minimum of positions 2 to 7, a stretch of length 6. What is the largest power of two that is at most 6?",
+   "prompt": "A question asks for the minimum of positions 2 to 7, a stretch of 6. Suppose a table holds the minimum of every stretch whose length is a power of two (1, 2, 4, 8, ...). You answer by combining exactly two table entries, which may overlap each other but must stay inside positions 2 to 7. Which stretch length, a power of two, lets two such entries cover all of positions 2 to 7?",
    "answer": 4,
-   "verify": "result = 4",
+   "verify": "result = [L for L in (1, 2, 4, 8) if any(set(range(s, s + L)) | set(range(t, t + L)) == set(range(2, 8)) and s >= 2 and t >= 2 and s + L - 1 <= 7 and t + L - 1 <= 7 for s in range(1, 9) for t in range(1, 9))][0]",
    "nudges": [
-    "Which of 1, 2, 4, 8 fit inside 6?"
+    "Could two stretches of length 2 cover six positions? Of length 8?"
    ],
-   "showed": "So use stretches of length 4."
+   "showed": "4: two stretches of 4 reach from 2 to 5 and from 4 to 7. They overlap, which is allowed."
   },
   {
    "id": "overlap",
@@ -157,6 +168,19 @@
    "tier": "hard"
   },
   {
+   "id": "h-cold",
+   "kind": "number",
+   "prompt": "An array has 5000 positions with $a_i = (37 i^2 + 11 i) \\bmod 100003$. It never changes. For $t = 1, 2, \\dots, 4000$, let $l = (17 t \\bmod 4000) + 1$ and $r = l + (t \\bmod 900) + 100$, and write down the smallest number among positions $l$ to $r$. What is the sum of the 4000 numbers you wrote down?",
+   "verify": "a = [0] + [(37 * i * i + 11 * i) % 100003 for i in range(1, 5001)]\nresult = 0\nfor t in range(1, 4001):\n    l = (17 * t) % 4000 + 1\n    r = l + (t % 900) + 100\n    result += min(a[l:r + 1])",
+   "nudges": [
+    "The array never changes. What could you work out once, before the questions start, so that a question reads only a couple of numbers?",
+    "Two stretches of positions may overlap. Does that matter when you want a smallest value?"
+   ],
+   "showed": "Each question reads about 500 numbers by hand-written scanning: two million reads. With prepared minimums of stretches of 1, 2, 4, 8, ... positions, each question is two look-ups.",
+   "tier": "hard",
+   "answer": 1158729
+  },
+  {
    "id": "c-fixed",
    "kind": "code",
    "task": "fixed-minimum",
@@ -170,5 +194,6 @@
   "name": "Sparse table",
   "statement": "Precompute the answer for every stretch whose length is a power of two ($O(n \\log n)$ entries). For an operation where overlap is harmless (min, max, gcd), any range is answered from two overlapping stretches in $O(1)$.",
   "remark": "No updates are possible. It is the usual tool for range-minimum queries on a fixed array, including lowest common ancestors through an Euler tour."
- }
+ },
+ "cold": "h-cold"
 }

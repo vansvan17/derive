@@ -271,7 +271,13 @@ def check(step, raw):
         return bool(evaluate(step['property'], point, logic=True)), ''
     if kind == 'build':
         # She writes an arrangement (numbers in a row); the step's own test says whether it has the property asked for.
-        values = _numbers(raw)
+        if step.get('symbols'):                              # a string of characters, typed as it is written: 0110, or (()())
+            symbols, text_ = step['symbols'], ''.join(str(raw).split()).replace(',', '')
+            if not text_ or any(ch not in symbols for ch in text_):
+                raise CheckError('Use only these characters: ' + ' '.join(symbols) + '.')
+            values = [symbols[ch] for ch in text_]
+        else:
+            values = _numbers(raw)
         if not values:
             raise CheckError('Write the numbers, separated by commas or spaces.')
         scope = {}

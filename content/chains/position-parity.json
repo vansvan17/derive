@@ -39,7 +39,8 @@
    ],
    "answer": 0,
    "nudges": [
-    "By how many places does a move shift a character?"
+    "Follow the letter a in abcd through a few moves. Which places does it ever stand on?",
+    "Follow the letter b the same way. Which places does it visit?"
    ],
    "showed": "Moving by two never changes whether the position number is odd or even."
   },
@@ -50,8 +51,8 @@
    "answer": 36,
    "verify": "import itertools\ndef reach(start, moves):\n    seen = {start: 0}; todo = [start]\n    for s in todo:\n        for t in moves(s):\n            if t not in seen: seen[t] = seen[s] + 1; todo.append(t)\n    return seen\ndef flips(s): return [s[:l] + \"\".join(\"1\" if ch == \"0\" else \"0\" for ch in s[l:r]) + s[r:] for l in range(len(s)) for r in range(l + 1, len(s) + 1)]\ndef blocks(s): return 1 + sum(1 for a, b in zip(s, s[1:]) if a != b)\ndef adj(s): return [s[:i] + s[i + 1] + s[i] + s[i + 2:] for i in range(len(s) - 1)]\ndef inv(s): return sum(1 for i in range(len(s)) for j in range(i + 1, len(s)) if s[i] == \"1\" and s[j] == \"0\")\ndef pal(s): return s == s[::-1]\ndef far(s): return [s[:i] + s[i + 2] + s[i + 1] + s[i] + s[i + 3:] for i in range(len(s) - 2)]\ndef oddrev(s): return [s[:l] + s[l:r][::-1] + s[r:] for l in range(len(s)) for r in range(l + 3, len(s) + 1, 2)]\nresult = len(reach(\"abcdef\", far))",
    "nudges": [
-    "Which characters can trade places with each other?",
-    "How freely can the characters on the odd positions be rearranged among themselves?"
+    "Where can the letter a go in abcdef? Where can b go?",
+    "How many orders can the letters a, c, e take among the places 1, 3, 5?"
    ],
    "showed": "The three odd-position characters can be put in any of 6 orders, and independently the three even-position ones."
   },
@@ -66,8 +67,8 @@
    ],
    "answer": 0,
    "nudges": [
-    "What can a move never change?",
-    "Within the odd positions, which rearrangements are possible?"
+    "Is acbdef reachable from abcdef? Is cbadef?",
+    "Is abcdef reachable from a string that has the same letters but with b and c exchanged?"
    ],
    "showed": "The move never mixes the two classes of positions, and within a class it can do any rearrangement."
   },
@@ -78,9 +79,67 @@
    "answer": 9,
    "verify": "import itertools\ndef reach(start, moves):\n    seen = {start: 0}; todo = [start]\n    for s in todo:\n        for t in moves(s):\n            if t not in seen: seen[t] = seen[s] + 1; todo.append(t)\n    return seen\ndef flips(s): return [s[:l] + \"\".join(\"1\" if ch == \"0\" else \"0\" for ch in s[l:r]) + s[r:] for l in range(len(s)) for r in range(l + 1, len(s) + 1)]\ndef blocks(s): return 1 + sum(1 for a, b in zip(s, s[1:]) if a != b)\ndef adj(s): return [s[:i] + s[i + 1] + s[i] + s[i + 2:] for i in range(len(s) - 1)]\ndef inv(s): return sum(1 for i in range(len(s)) for j in range(i + 1, len(s)) if s[i] == \"1\" and s[j] == \"0\")\ndef pal(s): return s == s[::-1]\ndef far(s): return [s[:i] + s[i + 2] + s[i + 1] + s[i] + s[i + 3:] for i in range(len(s) - 2)]\ndef oddrev(s): return [s[:l] + s[l:r][::-1] + s[r:] for l in range(len(s)) for r in range(l + 3, len(s) + 1, 2)]\nresult = len(reach(\"110100\", far))",
    "nudges": [
-    "How many 1s are on odd positions, and how many on even positions?"
+    "Start from 110100 and make a few swaps two places apart. After each, how many 1s stand in positions 1, 3 and 5?"
    ],
    "showed": "One 1 among the three odd positions, two 1s among the three even ones: 3 times 3."
+  },
+  {
+   "id": "outside",
+   "kind": "build",
+   "prompt": "With the same move (swap two characters exactly two places apart), write a string of six characters, 0 or 1, with exactly three 1s, that can NOT be reached from 110100. Type the string, for example 010110.",
+   "accept": "def ok(v):\n    if len(v) != 6 or any(x not in (0, 1) for x in v): return 'Write 6 numbers, each 0 or 1.'\n    if sum(v) != 3: return 'Use exactly three 1s.'\n    start = (1, 1, 0, 1, 0, 0); seen = {start}; q = [start]\n    for x in q:\n        for i in range(4):\n            y = list(x); y[i], y[i + 2] = y[i + 2], y[i]; y = tuple(y)\n            if y not in seen: seen.add(y); q.append(y)\n    return '' if tuple(v) not in seen else 'That one can be reached. Follow what the moves do to it.'\n",
+   "verify": {
+    "works": [
+     [
+      1,
+      1,
+      1,
+      0,
+      0,
+      0
+     ],
+     [
+      0,
+      0,
+      1,
+      1,
+      1,
+      0
+     ]
+    ],
+    "fails": [
+     [
+      1,
+      1,
+      0,
+      1,
+      0,
+      0
+     ],
+     [
+      0,
+      1,
+      1,
+      0,
+      0,
+      1
+     ],
+     [
+      1,
+      1,
+      1
+     ]
+    ]
+   },
+   "nudges": [
+    "Make some moves from 110100 and list the strings you reach. What is the same in all of them?",
+    "Pick a string with three 1s and compare, place by place class, with 110100. Does it match?"
+   ],
+   "showed": "There are 20 strings with three 1s and only 9 can be reached. You found one of the others.",
+   "symbols": {
+    "0": 0,
+    "1": 1
+   }
   },
   {
    "id": "why",
@@ -104,10 +163,10 @@
    "answer": 144,
    "verify": "import itertools\ndef reach(start, moves):\n    seen = {start: 0}; todo = [start]\n    for s in todo:\n        for t in moves(s):\n            if t not in seen: seen[t] = seen[s] + 1; todo.append(t)\n    return seen\ndef flips(s): return [s[:l] + \"\".join(\"1\" if ch == \"0\" else \"0\" for ch in s[l:r]) + s[r:] for l in range(len(s)) for r in range(l + 1, len(s) + 1)]\ndef blocks(s): return 1 + sum(1 for a, b in zip(s, s[1:]) if a != b)\ndef adj(s): return [s[:i] + s[i + 1] + s[i] + s[i + 2:] for i in range(len(s) - 1)]\ndef inv(s): return sum(1 for i in range(len(s)) for j in range(i + 1, len(s)) if s[i] == \"1\" and s[j] == \"0\")\ndef pal(s): return s == s[::-1]\ndef far(s): return [s[:i] + s[i + 2] + s[i + 1] + s[i] + s[i + 3:] for i in range(len(s) - 2)]\ndef oddrev(s): return [s[:l] + s[l:r][::-1] + s[r:] for l in range(len(s)) for r in range(l + 3, len(s) + 1, 2)]\nresult = len(reach((1, 2, 3, 4, 5, 6, 7), lambda s: [s[:l] + s[l:r][::-1] + s[r:] for l in range(7) for r in range(l + 3, 8, 2)]))",
    "nudges": [
-    "A substring from position $l$ to position $r$ is reversed. Where does the element at position $i$ go?",
-    "If the length is odd, what can you say about $l + r$?"
+    "Reverse positions 2 to 4 of 1 2 3 4 5 6 7, then positions 3 to 7. Which elements stand on odd places after each?",
+    "Is every reversal of odd length really one of the moves of the first question, or a combination of them?"
    ],
-   "showed": "The element at position $i$ goes to position $l + r - i$, and $l + r$ is even when the length is odd: every element keeps the parity of its position. Reversals of length 3 are the old move, so everything else is reachable: 4! times 3!.",
+   "showed": "Reversing from $l$ to $r$ sends position $i$ to $l + r - i$, and for odd length $l + r$ is even, so every element keeps the parity of its place. Reversals of length 3 are the old move, so everything else is reachable: 4! times 3!.",
    "tier": "hard"
   },
   {
@@ -117,7 +176,7 @@
    "answer": 36,
    "verify": "import itertools\ndef reach(start, moves):\n    seen = {start: 0}; todo = [start]\n    for s in todo:\n        for t in moves(s):\n            if t not in seen: seen[t] = seen[s] + 1; todo.append(t)\n    return seen\ndef flips(s): return [s[:l] + \"\".join(\"1\" if ch == \"0\" else \"0\" for ch in s[l:r]) + s[r:] for l in range(len(s)) for r in range(l + 1, len(s) + 1)]\ndef blocks(s): return 1 + sum(1 for a, b in zip(s, s[1:]) if a != b)\ndef adj(s): return [s[:i] + s[i + 1] + s[i] + s[i + 2:] for i in range(len(s) - 1)]\ndef inv(s): return sum(1 for i in range(len(s)) for j in range(i + 1, len(s)) if s[i] == \"1\" and s[j] == \"0\")\ndef pal(s): return s == s[::-1]\ndef far(s): return [s[:i] + s[i + 2] + s[i + 1] + s[i] + s[i + 3:] for i in range(len(s) - 2)]\ndef oddrev(s): return [s[:l] + s[l:r][::-1] + s[r:] for l in range(len(s)) for r in range(l + 3, len(s) + 1, 2)]\nresult = len(reach(\"11110000\", far))",
    "nudges": [
-    "How many 1s stand on odd positions, and how many on even ones?"
+    "Start from 11110000 and swap two characters two places apart a few times. After each, how many 1s stand in positions 1, 3, 5, 7?"
    ],
    "showed": "Two 1s among four odd positions and two among four even positions: 6 times 6. Half of all the 70 arrangements are out of reach.",
    "tier": "hard"
@@ -129,8 +188,8 @@
    "answer": 7,
    "verify": "import itertools\ndef reach(start, moves):\n    seen = {start: 0}; todo = [start]\n    for s in todo:\n        for t in moves(s):\n            if t not in seen: seen[t] = seen[s] + 1; todo.append(t)\n    return seen\ndef flips(s): return [s[:l] + \"\".join(\"1\" if ch == \"0\" else \"0\" for ch in s[l:r]) + s[r:] for l in range(len(s)) for r in range(l + 1, len(s) + 1)]\ndef blocks(s): return 1 + sum(1 for a, b in zip(s, s[1:]) if a != b)\ndef adj(s): return [s[:i] + s[i + 1] + s[i] + s[i + 2:] for i in range(len(s) - 1)]\ndef inv(s): return sum(1 for i in range(len(s)) for j in range(i + 1, len(s)) if s[i] == \"1\" and s[j] == \"0\")\ndef pal(s): return s == s[::-1]\ndef far(s): return [s[:i] + s[i + 2] + s[i + 1] + s[i] + s[i + 3:] for i in range(len(s) - 2)]\ndef oddrev(s): return [s[:l] + s[l:r][::-1] + s[r:] for l in range(len(s)) for r in range(l + 3, len(s) + 1, 2)]\ndef jump(s):\n    out = []\n    for a in s:\n        for d in (1, -1):\n            if a + d in s and a + 2 * d not in s and 1 <= a + 2 * d <= 9: out.append(frozenset(s - {a} | {a + 2 * d}))\n    return out\nr = reach(frozenset({1, 2, 3}), jump)\nassert all(sum(c % 2 for c in s) == 2 for s in r)\nresult = len(r)",
    "nudges": [
-    "Each token moves by two cells at a time. What does that say about the cells a given token can ever stand on?",
-    "How many odd cells and how many even cells are occupied at the start?"
+    "Make a few jumps from cells 1, 2, 3. After each jump, how many of the occupied cells are odd-numbered?",
+    "Does the number of odd occupied cells ever change?"
    ],
    "showed": "Every position ever reached has two tokens on odd cells and one on an even cell, which rules out most of the 84 triples. The invariant gives the ceiling; whether every allowed triple is really reachable is a separate question that the search answers.",
    "tier": "hard"

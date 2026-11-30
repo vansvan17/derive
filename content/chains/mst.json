@@ -44,9 +44,9 @@
    "kind": "choice",
    "prompt": "Why did the rule skip the cable A-C of cost 3?",
    "options": [
-    "A and C were already connected through B, so it would only have closed a loop",
+    "A and C were already connected through B, so the cable would close a loop",
     "Because 3 is an odd number",
-    "Because A already had a cable"
+    "Because A already had a cable laid"
    ],
    "answer": 0,
    "nudges": [
@@ -67,18 +67,26 @@
   },
   {
    "id": "cut",
-   "kind": "choice",
-   "prompt": "Split the villages into any two camps. Let $e$ be the cheapest cable running between the camps. A plan that connects everything but does not use $e$ can be changed how?",
-   "options": [
-    "Add $e$, which closes a loop that crosses between the camps a second time on some cable $f$; removing $f$ keeps everything connected and does not raise the cost",
-    "It cannot be changed without disconnecting something",
-    "Replace its dearest cable by $e$"
-   ],
-   "answer": 0,
+   "kind": "number",
+   "prompt": "Six villages A to F. Cables: A-B 4, A-C 2, B-C 5, B-D 3, C-E 6, D-E 1, D-F 7, E-F 8. First find the cheapest set of cables that connects all six. Then take these three ways of splitting the villages into two camps: {A, B, C} against the rest; {A} against the rest; {A, B, D, E} against {C, F}. For each split, look at the cheapest cable that runs between the two camps. For how many of the three splits is that cable part of the cheapest set?",
+   "answer": 3,
    "nudges": [
-    "A loop that crosses from one camp to the other must do what before it closes?"
+    "Which cables does the cheapest set use? A plan of 6 villages has how many cables?",
+    "For the split {A, B, C} against the rest, which cables run between the camps, and which of them is cheapest?"
    ],
-   "showed": "A loop that leaves a camp must come back, so there is always a second crossing cable to trade away."
+   "showed": "All three. Whichever way the villages are split, the cheapest cable between the camps was in the cheapest set. Can you see why a plan that skips it could be improved?",
+   "verify": "from itertools import combinations\nE = [('A','B',4),('A','C',2),('B','C',5),('B','D',3),('C','E',6),('D','E',1),('D','F',7),('E','F',8)]\nV = 'ABCDEF'\ndef connected(sub):\n    comp = {v: v for v in V}\n    def f(v):\n        while comp[v] != v: v = comp[v]\n        return v\n    for a, b, c in sub: comp[f(a)] = f(b)\n    return len({f(v) for v in V}) == 1\nbest = min((sum(e[2] for e in s), s) for s in combinations(E, 5) if connected(s))\nplan = set(best[1])\nsplits = [set('ABC'), set('A'), set('ABDE')]\ndef cross(camp): return [e for e in E if (e[0] in camp) != (e[1] in camp)]\nresult = sum(1 for camp in splits if min(cross(camp), key=lambda e: e[2]) in plan)"
+  },
+  {
+   "id": "dearest",
+   "kind": "number",
+   "prompt": "Same map, same three splits. Now look at the **dearest** cable that runs between the two camps. For how many of the three splits is that cable part of the cheapest set?",
+   "verify": "from itertools import combinations\nE = [('A','B',4),('A','C',2),('B','C',5),('B','D',3),('C','E',6),('D','E',1),('D','F',7),('E','F',8)]\nV = 'ABCDEF'\ndef connected(sub):\n    comp = {v: v for v in V}\n    def f(v):\n        while comp[v] != v: v = comp[v]\n        return v\n    for a, b, c in sub: comp[f(a)] = f(b)\n    return len({f(v) for v in V}) == 1\nbest = min((sum(e[2] for e in s), s) for s in combinations(E, 5) if connected(s))\nplan = set(best[1])\nsplits = [set('ABC'), set('A'), set('ABDE')]\ndef cross(camp): return [e for e in E if (e[0] in camp) != (e[1] in camp)]\nresult = sum(1 for camp in splits if max(cross(camp), key=lambda e: e[2]) in plan)",
+   "nudges": [
+    "For {A, B, C} against the rest, which cable between the camps is dearest, and is it in the cheapest set?"
+   ],
+   "showed": "Only one of three. So it is not true of any crossing cable: the cheapest one has something special.",
+   "answer": 1
   },
   {
    "id": "six",

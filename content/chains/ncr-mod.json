@@ -36,24 +36,35 @@
    "showed": "Factorials modulo 13: 1, 2, 6, 11, 3, 5, 9, 7, 11, 6 for 1! to 10!."
   },
   {
+   "id": "search",
+   "kind": "number",
+   "prompt": "Modulo 13 you know $10! \\equiv 6$, and $3! \\cdot 7! \\equiv 6 \\cdot 9 \\equiv 2$. Then $\\binom{10}{3} = 10! / (3!\\,7!)$ must be a remainder $c$ with $c \\cdot 2 \\equiv 6$. Find the number $c$ from 0 to 12 for which $c \\cdot 2$ has remainder 6 modulo 13, by trying them. What is $c$?",
+   "verify": "result = [c for c in range(13) if (c * 2) % 13 == 6][0]",
+   "nudges": [
+    "What is $c \\cdot 2$ modulo 13 for $c = 1, 2, 3$?"
+   ],
+   "showed": "3, which agrees with 120 modulo 13. But you found it by trying all 13 numbers. With a modulus near $10^9$ that is a billion tries, for every single question.",
+   "answer": 3
+  },
+  {
    "id": "inv6",
    "kind": "number",
-   "prompt": "From that list $3! = 6$ and $7! = 9$ modulo 13. You cannot divide remainders, but you can multiply by an inverse. Which number from 1 to 12 gives 1 modulo 13 when multiplied by 6?",
+   "prompt": "Searching is far too slow. Instead you want one number $x$ that **undoes** multiplication by 6 modulo 13: for every remainder $y$, multiplying $y$ by 6 and then by $x$ gives $y$ back. Which $x$ from 1 to 12 does this?",
    "answer": 11,
-   "verify": "result = next(x for x in range(1, 13) if 6 * x % 13 == 1)",
+   "verify": "cands = [x for x in range(1, 13) if all((y * 6 * x) % 13 == y for y in range(13))]\nresult = cands[0]",
    "nudges": [
-    "Which multiple of 6 is one more than a multiple of 13?"
+    "Take $y = 1$. What must $6 \\cdot x$ be modulo 13?"
    ],
-   "showed": "$6 \\cdot 11 = 66 = 5 \\cdot 13 + 1$."
+   "showed": "$6 \\cdot 11 = 66 = 5 \\cdot 13 + 1$. Multiplying by 11 undoes multiplying by 6: 11 plays the role of dividing by 6."
   },
   {
    "id": "inv9",
    "kind": "number",
-   "prompt": "And which number from 1 to 12 is the inverse of 9 modulo 13?",
+   "prompt": "The same, for 9: which $x$ from 1 to 12 undoes multiplication by 9 modulo 13?",
    "answer": 3,
    "verify": "result = next(x for x in range(1, 13) if 9 * x % 13 == 1)",
    "nudges": [
-    "Which multiple of 9 is one more than a multiple of 13?"
+    "Take $y = 1$. What must $9 \\cdot x$ be modulo 13?"
    ],
    "showed": "$9 \\cdot 3 = 27 = 2 \\cdot 13 + 1$."
   },
@@ -80,24 +91,36 @@
    "showed": "Three look-ups, two multiplications."
   },
   {
+   "id": "walk",
+   "kind": "number",
+   "prompt": "Modulo 13, $5! = 120 \\equiv 3$ and its undoing number is 9 (since $3 \\cdot 9 = 27 \\equiv 1$). Without searching, use the 9 to find the undoing number of $4! = 24 \\equiv 11$, a number from 1 to 12. Which is it? (Remember $5! = 5 \\cdot 4!$.)",
+   "verify": "result = [x for x in range(1, 13) if (24 * x) % 13 == 1][0]",
+   "nudges": [
+    "If $5!$ is $5$ times $4!$, what does dividing by $5!$ do compared with dividing by $4!$?",
+    "What is $9 \\cdot 5$ modulo 13?"
+   ],
+   "showed": "6, which is $9 \\cdot 5 = 45 \\equiv 6$. One multiplication takes you from the undoing number of $5!$ to that of $4!$.",
+   "answer": 6
+  },
+  {
    "id": "oneinv",
    "kind": "number",
-   "prompt": "Finding one inverse costs about 60 multiplications. Suppose you know the inverse of $1000000!$. Multiplying it by 1000000 gives the inverse of $999999!$. How many expensive inversions are needed to fill the whole table of inverse factorials?",
+   "prompt": "Finding one undoing number from scratch costs about 60 multiplications. You need the undoing numbers of $0!, 1!, 2!, \\dots, 10^6!$, and you may use the step you just made. How many of them must be found from scratch?",
    "answer": 1,
    "verify": "result = 1",
    "nudges": [
-    "Once you have the inverse of $k!$, what does one multiplication by $k$ give you?"
+    "Once you hold the undoing number of $k!$, what does one multiplication give you?"
    ],
-   "showed": "One inversion at the top, then walk down with one multiplication per entry."
+   "showed": "One from scratch at the top, then one multiplication per entry on the way down."
   },
   {
    "id": "breaks",
    "kind": "choice",
    "prompt": "With modulus 13, the same method is asked for 3 out of 15. What goes wrong?",
    "options": [
-    "$15!$ is a multiple of 13, so it is 0 modulo 13 and has no inverse",
-    "Nothing: it works for every $n$",
-    "The answer is always 0 when $n \\ge 13$"
+    "$15!$ is a multiple of 13, so it is 0 modulo 13 and cannot be undone",
+    "Nothing goes wrong: the method works for every $n$",
+    "The answer is always 0 once $n$ reaches 13"
    ],
    "answer": 0,
    "nudges": [

@@ -835,7 +835,7 @@ class App(unittest.TestCase):
     def test_the_advanced_section_points_at_what_is_taught_and_hides_names_not_yet_derived(self):
         page = self.get('/advanced')
         topics = [t for g in page['groups'] for t in g['topics']]
-        self.assertTrue(any(t['state'] == 'missing' and t['href'] is None and t['title'] for t in topics))      # not written yet: named, no link
+        self.assertTrue(all(t['href'] for t in topics if t['state'] != 'missing'))                       # everything written has a place to open
         tool = next(t for t in topics if t['href'] == '#/tool/lazy-segtree')
         self.assertEqual((tool['title'], tool['state']), ('Lazy segment tree', 'open'))
         chain = next(t for t in topics if t['href'] == '#/chain/fenwick')

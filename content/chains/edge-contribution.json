@@ -152,13 +152,14 @@
   {
    "id": "h-spider",
    "kind": "number",
-   "prompt": "A centre with five legs, each a path of 3 further vertices (16 vertices in all). What is the sum of the distances over all pairs?",
-   "answer": 410,
-   "verify": "import itertools\ndef dists(n, E):\n    adj = {v: [] for v in range(1, n + 1)}\n    for a, b in E: adj[a].append(b); adj[b].append(a)\n    total = 0\n    for s in range(1, n + 1):\n        d, todo = {s: 0}, [s]\n        for v in todo:\n            for u in adj[v]:\n                if u not in d: d[u] = d[v] + 1; todo.append(u)\n        total += sum(d.values())\n    return total // 2\nE = []\nv = 1\nfor leg in range(5):\n    prev = 1\n    for k in range(3): v += 1; E.append((prev, v)); prev = v\nresult = dists(16, E)",
+   "prompt": "A centre with five legs, each a path of 3 further vertices (16 vertices in all). On each leg the road next to the centre has length 4, and the other two roads of the leg have length 1. What is the sum of the distances over all pairs of vertices?",
+   "answer": 995,
+   "verify": "INF = 10 ** 9\nn = 16\nD = [[0 if i == j else INF for j in range(n)] for i in range(n)]\nv = 0\nfor leg in range(5):\n    prev = 0\n    for k in range(3):\n        v += 1\n        w = 4 if k == 0 else 1\n        D[prev][v] = D[v][prev] = w\n        prev = v\nfor k in range(n):\n    for i in range(n):\n        for j in range(n):\n            D[i][j] = min(D[i][j], D[i][k] + D[k][j])\nresult = sum(D[i][j] for i in range(n) for j in range(i + 1, n))",
    "nudges": [
-    "Along one leg, what are the sizes of the far side for its three edges?"
+    "Along one leg, how many vertices are on the far side of each of its three roads, and how many on the near side?",
+    "What does a road of length 4 add for each pair that uses it, compared with a road of length 1?"
    ],
-   "showed": "Each leg has edges cutting off 3, 2 and 1 vertices: 3 x 13 + 2 x 14 + 1 x 15 per leg, times five.",
+   "showed": "Each leg has roads cutting off 3, 2 and 1 vertices, with lengths 4, 1 and 1: $(4 \\cdot 3 \\cdot 13 + 1 \\cdot 2 \\cdot 14 + 1 \\cdot 1 \\cdot 15)$ per leg, times five. A road counts once for every pair that uses it, times its length.",
    "tier": "hard"
   },
   {

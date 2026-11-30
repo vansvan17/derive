@@ -22,8 +22,8 @@
    "kind": "choice",
    "prompt": "A road lies on a cycle of roads. Can it be critical?",
    "options": [
-    "No: the rest of the cycle is a detour between its two ends",
-    "Yes, if the cycle is long",
+    "No: the rest of the cycle still joins its two ends",
+    "Yes, if the cycle is long enough",
     "Only if it is the last road of the cycle"
    ],
    "answer": 0,
@@ -37,9 +37,9 @@
    "kind": "choice",
    "prompt": "A road lies on no cycle at all. Is it critical?",
    "options": [
-    "Yes: any other route between its ends would form a cycle together with it",
-    "No",
-    "It depends on the rest of the map"
+    "Yes: any other route between its ends would make a cycle through it",
+    "No: closing a single road never cuts a town off",
+    "It depends on how many roads the map has"
    ],
    "answer": 0,
    "nudges": [
@@ -68,7 +68,7 @@
    "options": [
     "one of its own ancestors in the tree of walked roads",
     "a town in a different branch of the tree",
-    "any earlier town at all"
+    "a town that was visited earlier in the walk"
    ],
    "answer": 0,
    "nudges": [
@@ -81,9 +81,9 @@
    "kind": "choice",
    "prompt": "A walked road goes from town $p$ down to its child $v$. It is critical exactly when:",
    "options": [
-    "no unwalked road leads from $v$ or anything below $v$ to $p$ or anything above $p$",
-    "$v$ has no children",
-    "$p$ has only one child"
+    "no unwalked road leads from the branch of $v$ to $p$ or to something above $p$",
+    "$v$ has no children, so it is a leaf of the tree",
+    "$v$ was visited later than every other child of $p$"
    ],
    "answer": 0,
    "nudges": [
@@ -96,7 +96,7 @@
    "kind": "number",
    "prompt": "Number the towns in the order they were first visited (here that is just 1 to 7). The test above asks, for the road from town 4 to its child 5, whether an unwalked road leaves the branch of 5 (town 5 and everything below it) and lands on town 4 or higher up. Look at that branch. What is the smallest town number that an unwalked road starting inside the branch can reach? (If none leaves it, the answer is 5.)",
    "answer": 4,
-   "verify": "result = 4",
+   "verify": "R = [(1, 2), (2, 3), (3, 1), (3, 4), (4, 5), (5, 6), (6, 4), (6, 7)]\nseen, tree, par = {1}, set(), {1: 0}\ndef go(v):\n    for i, (a, b) in enumerate(R):\n        u = b if a == v else a if b == v else None\n        if u and u not in seen: seen.add(u); tree.add(i); par[u] = v; go(u)\ngo(1)\ndef below(v): return {v} | {w for w in par if par[w] and below_of(w, v)}\ndef below_of(w, v):\n    while w:\n        if w == v: return True\n        w = par[w]\n    return False\ndef low(v):\n    br = {w for w in par if below_of(w, v)}\n    best = v\n    for i, (a, b) in enumerate(R):\n        if i in tree: continue\n        for x, y in ((a, b), (b, a)):\n            if x in br and y not in br: best = min(best, y)\n    return best\nresult = low(5)",
    "nudges": [
     "Which towns are below 5 in the tree, and which unwalked road starts among them?"
    ],
@@ -107,7 +107,7 @@
    "kind": "number",
    "prompt": "Now the road from town 6 to its child 7. What is the smallest town number that an unwalked road starting inside the branch of 7 can reach? (If none leaves it, the answer is 7.)",
    "answer": 7,
-   "verify": "result = 7",
+   "verify": "R = [(1, 2), (2, 3), (3, 1), (3, 4), (4, 5), (5, 6), (6, 4), (6, 7)]\nseen, tree, par = {1}, set(), {1: 0}\ndef go(v):\n    for i, (a, b) in enumerate(R):\n        u = b if a == v else a if b == v else None\n        if u and u not in seen: seen.add(u); tree.add(i); par[u] = v; go(u)\ngo(1)\ndef below(v): return {v} | {w for w in par if par[w] and below_of(w, v)}\ndef below_of(w, v):\n    while w:\n        if w == v: return True\n        w = par[w]\n    return False\ndef low(v):\n    br = {w for w in par if below_of(w, v)}\n    best = v\n    for i, (a, b) in enumerate(R):\n        if i in tree: continue\n        for x, y in ((a, b), (b, a)):\n            if x in br and y not in br: best = min(best, y)\n    return best\nresult = low(7)",
    "nudges": [
     "Does any unwalked road touch town 7?"
    ],

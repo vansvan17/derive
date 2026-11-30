@@ -44,7 +44,7 @@ Nothing leaves your computer except the calls listed below, and there is no acco
 | Part | State |
 |---|---|
 | Map | 95 ideas in 13 areas, every one with a chain |
-| Chains | 119: 95 on the map, 23 for CSES dynamic programming, 1 way of thinking; each has a hard part |
+| Chains | 120: 96 on the map, 23 for CSES dynamic programming, 1 way of thinking; each has a hard part |
 | Puzzles | 203, in seven sets |
 | Real problems | 113 from Codeforces, rated 1600 to 2500, each read with its editorial before being added |
 | Toolbox | 37 standard techniques, each with a task you write against the local judge |

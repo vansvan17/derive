@@ -4514,5 +4514,61 @@
     "0"
    ]
   ]
+ },
+ {
+  "id": "gm-level",
+  "title": "Levelling the tanks",
+  "track": "core",
+  "needs": [
+   "global-move"
+  ],
+  "seconds": 1.0,
+  "statement": "There are $n$ tanks; tank $i$ holds $a_i$ litres. One **move**: you choose a whole number $x$, and **every** tank changes at once: a tank holding $a$ litres now holds $\\lfloor (a + x) / 2 \\rfloor$ litres (the half is rounded down).\n\nGive any sequence of at most 30 moves after which all tanks hold the same amount. It does not have to be the shortest.\n\n**Input.** The first line contains $n$ ($1 \\le n \\le 10^5$). The second line contains $a_1, \\dots, a_n$ ($0 \\le a_i \\le 10^{18}$). It is guaranteed that the largest and the smallest $a_i$ differ by at most $10^9$.\n\n**Output.** The number of moves $k$ ($0 \\le k \\le 30$), then a line with the $k$ chosen values of $x$ in order ($0 \\le x \\le 10^{18}$). Any valid answer is accepted.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\nBIG = 10 ** 18\ndef gen(rng, size):\n    n = rng.randint(1, 5) if size == 'small' else rng.randint(50, 300) if size == 'medium' else 100000\n    gap = rng.choice([0, 1, 2, 3, rng.randint(0, 40), 2 ** rng.randint(1, 29) - 1, 2 ** rng.randint(1, 29), 10 ** 9, rng.randint(0, 10 ** 9)])\n    lo = rng.choice([0, 1, BIG - gap, rng.randint(0, 50), rng.randint(0, BIG - gap)])\n    a = [lo + rng.randint(0, gap) for _ in range(n)]\n    if n >= 2: a[0], a[1] = lo, lo + gap\n    rng.shuffle(a)\n    return f\"{n}\\n{' '.join(map(str, a))}\\n\"\ndef solve(text):\n    v = ints(text); lo, hi, moves = min(v[1:]), max(v[1:]), []\n    while lo < hi:\n        moves.append(lo); hi = (hi + lo) // 2\n    return f\"{len(moves)}\\n{' '.join(map(str, moves))}\\n\"\ndef brute(text):\n    return solve(text)\ndef check(text, output, expected):\n    v = ints(text); lo, hi = min(v[1:]), max(v[1:]); toks = output.split()\n    if not toks: return 'Nothing was printed.'\n    k = int(toks[0])\n    if k < 0 or k > 30: return 'More than 30 moves.'\n    if len(toks) != 1 + k: return 'The number of moves printed does not match the first line.'\n    for i in range(k):\n        x = int(toks[1 + i])\n        if not 0 <= x <= BIG: return f'Move {i + 1}: x must be between 0 and 10^18.'\n        lo, hi = (lo + x) // 2, (hi + x) // 2      # the move keeps the order, so the two ends are enough\n    return '' if lo == hi else f'At the end the lowest level is {lo} and the highest is {hi}.'\n",
+  "hints": [
+   "Take two tanks holding 10 and 17. For a few values of $x$, write down what both hold after the move. What happens to the difference between them?",
+   "If $a \\le b$ before a move, then $a \\le b$ after it. So which two tanks decide whether all tanks are equal?",
+   "Follow only the smallest amount $lo$ and the largest $hi$. Choosing $x = lo$ keeps $lo$ where it is and brings $hi$ to $lo + \\lfloor (hi - lo)/2 \\rfloor$: the gap is halved, rounded down. A gap of at most $10^9 < 2^{30}$ reaches 0 within 30 moves. Thirty moves with $x = 0$ are not enough here, because the amounts themselves go up to $10^{18}$."
+  ],
+  "samples": [
+   [
+    "3\n10 17 12\n",
+    "3\n10 10 10\n"
+   ],
+   [
+    "1\n5\n",
+    "0\n\n"
+   ],
+   [
+    "2\n1000000000000000000 999999999000000000\n",
+    "30\n999999999000000000 999999999000000000 999999999000000000 999999999000000000 999999999000000000 999999999000000000 999999999000000000 999999999000000000 999999999000000000 999999999000000000 999999999000000000 999999999000000000 999999999000000000 999999999000000000 999999999000000000 999999999000000000 999999999000000000 999999999000000000 999999999000000000 999999999000000000 999999999000000000 999999999000000000 999999999000000000 999999999000000000 999999999000000000 999999999000000000 999999999000000000 999999999000000000 999999999000000000 999999999000000000\n"
+   ]
+  ]
+ },
+ {
+  "id": "gm-drain",
+  "title": "Draining the board",
+  "track": "core",
+  "needs": [
+   "global-move"
+  ],
+  "seconds": 1.0,
+  "statement": "There are $n$ numbers on a board. One **move**: you choose a whole number $x \\ge 1$, and **every** number that is at least $x$ loses $x$ at once. Numbers smaller than $x$ stay as they are.\n\nGive any sequence of at most 30 moves after which every number is 0. It does not have to be the shortest.\n\n**Input.** The first line contains $n$ ($1 \\le n \\le 1000$). The second line contains $a_1, \\dots, a_n$ ($1 \\le a_i \\le 10^9$).\n\n**Output.** The number of moves $k$ ($0 \\le k \\le 30$), then a line with the $k$ chosen values of $x$ in order ($1 \\le x \\le 10^9$). Any valid answer is accepted.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\ndef gen(rng, size):\n    n = rng.randint(1, 5) if size == 'small' else rng.randint(50, 300) if size == 'medium' else 1000\n    top = rng.choice([1, 2, 7, 8, 10 ** 9, 2 ** 29, 2 ** 29 - 1, rng.randint(1, 10 ** 9)])\n    a = [rng.randint(1, top) for _ in range(n)]\n    if size == 'large': a[:6] = [10 ** 9, 2 ** 29, 2 ** 29 - 1, 1, 536870913, 999999999]\n    return f\"{n}\\n{' '.join(map(str, a))}\\n\"\ndef solve(text):\n    moves = [2 ** k for k in range(29, -1, -1)]\n    return f\"{len(moves)}\\n{' '.join(map(str, moves))}\\n\"\ndef brute(text):\n    return solve(text)\ndef check(text, output, expected):\n    a = ints(text)[1:]; toks = output.split()\n    if not toks: return 'Nothing was printed.'\n    k = int(toks[0])\n    if k < 0 or k > 30: return 'More than 30 moves.'\n    if len(toks) != 1 + k: return 'The number of moves printed does not match the first line.'\n    for i in range(k):\n        x = int(toks[1 + i])\n        if not 1 <= x <= 10 ** 9: return f'Move {i + 1}: x must be between 1 and 10^9.'\n        a = [v - x if v >= x else v for v in a]\n    left = sum(1 for v in a if v)\n    return '' if not left else f'At the end {left} of the numbers are not 0.'\n",
+  "hints": [
+   "Suppose you only know that every number is smaller than 16. After the move $x = 8$, what do you know about every number?",
+   "You cannot follow a thousand numbers. What single fact about the whole board, true before a move, gives a stronger fact of the same kind after it?",
+   "Keep the fact \"every number is smaller than $2^k$\". The move $x = 2^{k-1}$ turns it into \"every number is smaller than $2^{k-1}$\": the big ones lose $2^{k-1}$, the small ones were already below it. Start from $2^{30} > 10^9$ and play $2^{29}, 2^{28}, \\dots, 2, 1$. After the last move every number is smaller than 1, so it is 0. The moves do not depend on the numbers at all."
+  ],
+  "samples": [
+   [
+    "3\n5 12 7\n",
+    "30\n536870912 268435456 134217728 67108864 33554432 16777216 8388608 4194304 2097152 1048576 524288 262144 131072 65536 32768 16384 8192 4096 2048 1024 512 256 128 64 32 16 8 4 2 1\n"
+   ],
+   [
+    "1\n1\n",
+    "30\n536870912 268435456 134217728 67108864 33554432 16777216 8388608 4194304 2097152 1048576 524288 262144 131072 65536 32768 16384 8192 4096 2048 1024 512 256 128 64 32 16 8 4 2 1\n"
+   ]
+  ]
  }
 ]

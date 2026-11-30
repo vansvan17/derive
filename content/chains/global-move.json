@@ -1,0 +1,159 @@
+{
+ "idea": "global-move",
+ "opening": "A board of numbers and a single dial that changes all of them at once.",
+ "steps": [
+  {
+   "id": "apply",
+   "kind": "number",
+   "prompt": "One **move**: you pick a whole number $x \\ge 0$, and **every** number $a$ on the board is replaced by $|a - x|$ (how far $a$ is from $x$).\n\nThe board is 3, 8, 12. You make one move with $x = 7$. What is the largest number on the board afterwards?",
+   "answer": 5,
+   "verify": "def move(board, x): return [abs(a - x) for a in board]\nresult = max(move([3, 8, 12], 7))",
+   "nudges": [
+    "How far is each of 3, 8 and 12 from 7?"
+   ],
+   "showed": "The board becomes 4, 1, 5. One move changed all three numbers."
+  },
+  {
+   "id": "ends",
+   "kind": "number",
+   "prompt": "A board holds ten numbers. The smallest is 4 and the largest is 20; you are not told the other eight. You make one move with $x = 9$. What is the largest number on the board afterwards?",
+   "answer": 11,
+   "verify": "def move(board, x): return [abs(a - x) for a in board]\nimport itertools\nvals = {max(move([4, 20, *mid], 9)) for mid in itertools.product(range(4, 21), repeat=2)}\nassert len(vals) == 1\nresult = vals.pop()",
+   "nudges": [
+    "Every number is between 4 and 20. Which of them is farthest from 9?"
+   ],
+   "showed": "It is 11, the distance from 9 to 20. The number farthest from $x$ is always the smallest or the largest one, so the other eight numbers never mattered."
+  },
+  {
+   "id": "middle",
+   "kind": "number",
+   "prompt": "Same board: smallest 4, largest 20. Which $x$ makes the largest number after the move as small as possible?",
+   "answer": 12,
+   "verify": "result = min(range(0, 41), key=lambda x: max(abs(4 - x), abs(20 - x)))",
+   "nudges": [
+    "After the move the largest number is the bigger of $x - 4$ and $20 - x$. When is the bigger of the two smallest?"
+   ],
+   "showed": "$x = 12$, the middle. Afterwards every number is between 0 and 8."
+  },
+  {
+   "id": "gap",
+   "kind": "number",
+   "prompt": "Another board: the smallest number is 100 and the largest is 164. You pick the best $x$ as before. Afterwards every number is between 0 and what?",
+   "answer": 32,
+   "verify": "result = min(max(abs(100 - x), abs(164 - x)) for x in range(0, 300))",
+   "nudges": [
+    "What is the middle of 100 and 164, and how far is it from both?"
+   ],
+   "showed": "32, half of the gap $164 - 100 = 64$. Where the numbers sat did not matter, only how far apart the two ends were."
+  },
+  {
+   "id": "summary",
+   "kind": "choice",
+   "prompt": "A board holds a million numbers. What do you need to know about it to choose that move?",
+   "options": [
+    "Only its smallest and its largest number",
+    "All the numbers, in sorted order",
+    "The average of the numbers",
+    "The number that appears most often"
+   ],
+   "answer": 0,
+   "nudges": [
+    "In the last three questions, which facts about the board did you actually use?"
+   ],
+   "showed": "Two numbers stand in for a million. When one move changes everything at once, you stop following single elements and follow a short description of the whole board."
+  },
+  {
+   "id": "count",
+   "kind": "number",
+   "prompt": "All you know about a board: every number is between 0 and 1000. You always pick the middle, $x = $ half of the current upper bound (rounded down if it is not whole). After the first move every number is between 0 and 500. After how many moves in total do you know for the first time that every number is 0 or 1?",
+   "answer": 10,
+   "verify": "b, n = 1000, 0\nwhile b > 1:\n    x = b // 2; b = max(x, b - x); n += 1\nresult = n",
+   "nudges": [
+    "Write the upper bound after each move: 1000, 500, 250, ... What comes after 125?"
+   ],
+   "showed": "1000, 500, 250, 125, 63, 32, 16, 8, 4, 2, 1: ten moves. The bound halves each time, so the count is about $\\log_2$ of the starting bound, not the number of elements."
+  },
+  {
+   "id": "limit",
+   "kind": "choice",
+   "prompt": "A statement has this move, numbers up to $10^9$, a board of $200\\,000$ numbers, and says \"use at most 40 moves\". What is the limit of 40 telling you?",
+   "options": [
+    "Each move must cut something about the whole board roughly in half ($2^{30} > 10^9$)",
+    "Each move should fix one element of the board",
+    "Each move should remove one distinct value",
+    "The limit is arbitrary and says nothing"
+   ],
+   "answer": 0,
+   "nudges": [
+    "One move per element would need how many moves? How many halvings take $10^9$ down to 1?"
+   ],
+   "showed": "A limit near 30 to 40 with values up to $10^9$ (or near 60 with $10^{18}$) is a strong sign of halving. A limit near $n$ points to one element per move. Reading the limit first tells you what kind of plan to look for."
+  },
+  {
+   "id": "h-stuck",
+   "kind": "number",
+   "prompt": "The board is 0, 1. You may make as many moves as you like, with any $x$ each time. What is the smallest value that the larger of the two numbers can ever have?",
+   "answer": 1,
+   "verify": "def move(board, x): return [abs(a - x) for a in board]\ndef best(start, top):\n    \"\"\"Every board reachable from start with moves 0..top, as sorted tuples.\"\"\"\n    seen, stack = {tuple(sorted(start))}, [tuple(sorted(start))]\n    while stack:\n        b = stack.pop()\n        for x in range(top + 1):\n            n = tuple(sorted(move(b, x)))\n            if n not in seen: seen.add(n); stack.append(n)\n    return seen\nresult = min(max(b) for b in best([0, 1], 6))",
+   "nudges": [
+    "Try $x = 1$, then $x = 0$, then $x = 2$. Which boards do you get?",
+    "Take two numbers whose difference is odd. After one move, is their difference odd or even?"
+   ],
+   "showed": "It stays 1 for ever. $|a - x|$ is odd exactly when $a - x$ is, so a move never changes whether two numbers differ by an odd amount. Numbers 0 and 1 can never become equal, so they can never both be 0.",
+   "tier": "hard"
+  },
+  {
+   "id": "h-which",
+   "kind": "number",
+   "prompt": "A board holds two numbers $a \\le b$, both between 0 and 6. For how many of these 28 boards is there a sequence of moves that makes both numbers 0?",
+   "answer": 16,
+   "verify": "def move(board, x): return [abs(a - x) for a in board]\ndef best(start, top):\n    \"\"\"Every board reachable from start with moves 0..top, as sorted tuples.\"\"\"\n    seen, stack = {tuple(sorted(start))}, [tuple(sorted(start))]\n    while stack:\n        b = stack.pop()\n        for x in range(top + 1):\n            n = tuple(sorted(move(b, x)))\n            if n not in seen: seen.add(n); stack.append(n)\n    return seen\nresult = sum(1 for a in range(7) for b in range(a, 7) if (0, 0) in best([a, b], 6))",
+   "nudges": [
+    "What did the last question say about two numbers that differ by an odd amount?",
+    "If the two numbers differ by an even amount, which single move makes them equal? What then?"
+   ],
+   "showed": "Exactly the boards whose two numbers are both even or both odd: 10 with two even numbers and 6 with two odd ones. For those, $x$ = the middle makes the numbers equal and one more move makes them 0. So: first ask what no move can change, then build.",
+   "tier": "hard"
+  },
+  {
+   "id": "h-walk",
+   "kind": "number",
+   "prompt": "A board holds many numbers, **all even**, the smallest is 0 and the largest is 600; you know nothing else. Before each move you know two things: the range the numbers lie in, and that they are all even or all odd (and which). You always pick $x$ = the middle of the smallest and the largest value a number could still have. For example, after $x = 300$ every number is even and between 0 and 300; after $x = 150$, even and between 0 and 150; after $x = 75$ every number is **odd**, so between 1 and 75. After how many moves in total is every number certainly 0?",
+   "answer": 10,
+   "verify": "def walk(lo, hi):\n    \"\"\"Numbers known to lie between lo and hi and to share one parity (lo and hi have it). x is the middle each time.\"\"\"\n    moves = 0\n    while (lo, hi) != (0, 0):\n        x = (lo + hi) // 2; far = max(x - lo, hi - x); moves += 1\n        par = (lo - x) % 2                       # the parity every number has after the move\n        lo, hi = (0 if par == 0 else 1), (far if far % 2 == par else far - 1)\n        if lo > hi: lo = hi\n    return moves\nresult = walk(0, 600)",
+   "nudges": [
+    "After $x = 75$ the numbers are odd and between 1 and 75. What is the middle of 1 and 75, and what do you know after that move?",
+    "Keep a small table: move, $x$, all even or all odd, smallest possible, largest possible. When the range is a single value $v$, which move finishes?"
+   ],
+   "showed": "Since all numbers share a parity, the two ends of the range do too, so the middle is a whole number and the range really halves. When the range has shrunk to one value, one last move with that value gives all zeros. Again about $\\log_2 600$ moves.",
+   "tier": "hard"
+  },
+  {
+   "id": "h-other",
+   "kind": "number",
+   "prompt": "The habit works for other moves too. New move: you pick a whole number $x$, and every number $a$ becomes $\\lfloor (a + x)/2 \\rfloor$ (rounded down). A board has smallest number 10 and largest number 17. You pick $x = 10$. What is the difference between the largest and the smallest number afterwards?",
+   "answer": 3,
+   "verify": "f = lambda a: (a + 10) // 2\nresult = f(17) - f(10)",
+   "nudges": [
+    "If $a \\le b$ before this move, can $a$ end up above $b$ after it?",
+    "What do 10 and 17 become?"
+   ],
+   "showed": "10 stays 10 and 17 becomes 13: the difference went from 7 to 3. The move keeps the order of the numbers, so the two ends still describe the board, and the gap is halved each time.",
+   "tier": "hard"
+  },
+  {
+   "id": "c-level",
+   "kind": "code",
+   "task": "gm-level",
+   "prompt": "Now make it run. Write a program for the task below; it is judged on large inputs, so the idea has to be in the code.",
+   "nudges": [],
+   "showed": "Read the numbers, keep only the smallest and the largest, and halve the gap between them with each move.",
+   "tier": "hard"
+  }
+ ],
+ "reveal": {
+  "name": "Follow the two ends of the board",
+  "statement": "When one move changes every element at once, do not follow the elements. Follow a short description of the whole array, most often its smallest and largest values, and choose the move that shrinks it fastest. A limit of about 30 or 60 moves says the description should halve each time. Before building, ask what no move can change: that decides when the goal can be reached at all.",
+  "remark": ""
+ }
+}

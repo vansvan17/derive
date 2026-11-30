@@ -247,8 +247,8 @@ class Service:
         derived = self.derived(store)
         done = self.done_steps(store, idea)
         steps = []
-        for step in chain['steps']:
-            steps.append(self.public_step(store, idea, step, done.get(step['id'])))
+        for step in self.ordered(store, idea):
+            steps.append({**self.public_step(store, idea, step, done.get(step['id'])), 'leap': self.is_cold(store, idea, step) and step['id'] not in done})
             if step['id'] not in done:
                 break                                  # later steps stay unseen until this one is right
         complete = idea in derived
@@ -298,17 +298,32 @@ class Service:
         """A code step is finished by the judge, not by a typed answer: once its task is accepted, the step is done."""
         while True:
             done = self.done_steps(store, idea)
-            current = next((s for s in chain['steps'] if s['id'] not in done), None)
+            current = next((s for s in self.ordered(store, idea) if s['id'] not in done), None)
             if not current or current['kind'] != 'code' or not store.one('SELECT 1 FROM tasks_done WHERE task=?', (current['task'],)):
                 return
             self.finish_step(store, idea, chain, current, 'accepted')
+
+    def ordered(self, store, idea):
+        """The steps of a chain in the order she meets them. A chain with a cold question shows it first, before any
+        lead-up, until she answers it or asks for the chain to be broken down."""
+        chain = self.content.chains[idea]
+        cold = chain.get('cold')
+        if not cold or idea in (store.get('cold_aside') or []):
+            return chain['steps']
+        done = self.done_steps(store, idea)
+        if cold in done or any(s['id'] in done for s in chain['steps']):
+            return chain['steps']
+        return [next(s for s in chain['steps'] if s['id'] == cold)] + [s for s in chain['steps'] if s['id'] != cold]
+
+    def is_cold(self, store, idea, step):
+        return bool(step.get('leap')) or self.ordered(store, idea)[0]['id'] == step['id'] != self.content.chains[idea]['steps'][0]['id']
 
     def current_step(self, store, idea, step_id):
         chain = self.content.chains.get(idea)
         if not chain:
             raise ApiError('No such chain.', 404)
         done = self.done_steps(store, idea)
-        current = next((s for s in chain['steps'] if s['id'] not in done), None)
+        current = next((s for s in self.ordered(store, idea) if s['id'] not in done), None)
         if not current or current['id'] != step_id:
             raise ApiError('That is not the step you are on.', 409)
         if not self.chain_open(idea, self.derived(store), bool(self.done_steps(store, idea))):
@@ -317,7 +332,7 @@ class Service:
 
     def finish_step(self, store, idea, chain, step, answer):
         store.run('INSERT OR IGNORE INTO steps_done VALUES(?,?,?,?)', (idea, step['id'], now(), answer))
-        complete = step['id'] == chain['steps'][-1]['id']
+        complete = all(s['id'] in self.done_steps(store, idea) for s in chain['steps'])
         if complete:
             store.run('INSERT OR IGNORE INTO discoveries VALUES(?,?)', (idea, now()))
         return complete
@@ -359,21 +374,25 @@ class Service:
         store.run('INSERT INTO step_attempts(at,idea,step,answer,correct) VALUES(?,?,?,?,?)', (now(), idea, step_id, str(raw)[:2000], int(correct)))
         if not correct:
             return {'correct': False, 'message': message}
+        cold = self.is_cold(store, idea, step)                   # asked before anything else, with nothing leading up to it
         complete = self.finish_step(store, idea, chain, step, str(raw)[:2000])
-        if step.get('leap'):                                     # she got the real question cold: the lead-up is not needed
+        if cold:                                     # she got the real question cold: the lead-up is not needed
             keep = self.unskippable(chain)
             for other in chain['steps']:
                 if other['id'] not in keep:
                     store.run('INSERT OR IGNORE INTO steps_done VALUES(?,?,?,?)', (idea, other['id'], now(), '(skipped)'))
-        return {'correct': True, 'showed': step['showed'], 'complete': complete, 'leapt': bool(step.get('leap'))}
+        return {'correct': True, 'showed': step['showed'], 'complete': complete, 'leapt': cold}
 
     def set_aside(self, store, data):
         """The opening challenge did not give way: put it aside and take the questions that lead up to it."""
         idea, step_id = data.get('idea'), data.get('step')
         chain, step = self.current_step(store, idea, step_id)
-        if not step.get('leap'):
+        if not self.is_cold(store, idea, step):
             raise ApiError('Only the opening challenge can be put aside.')
-        store.run('INSERT OR IGNORE INTO steps_done VALUES(?,?,?,?)', (idea, step['id'], now(), '(set aside)'))
+        if step.get('leap'):
+            store.run('INSERT OR IGNORE INTO steps_done VALUES(?,?,?,?)', (idea, step['id'], now(), '(set aside)'))
+        else:                                                    # a hard question shown early goes back to its place
+            store.set('cold_aside', sorted({*(store.get('cold_aside') or []), idea}))
         return self.chain(store, idea)
 
     def no_contest(self, store):
@@ -828,7 +847,7 @@ class Service:
                     prompt, _, _, _, _, secret = self.tutor_context(store, {'scope': 'chain', 'idea': stage['id']})
                 else:
                     done = self.done_steps(store, stage['id'])
-                    current = next(s for s in self.content.chains[stage['id']]['steps'] if s['id'] not in done)
+                    current = next(s for s in self.ordered(store, stage['id']) if s['id'] not in done)
                     prompt, _, _, _, _, secret = self.tutor_context(store, {'scope': 'chain', 'idea': stage['id'], 'step': current['id']})
                     reveal = self.content.chains[stage['id']]['reveal']
                     prompt += ('\n\nFOR YOUR EYES ONLY: where this chain ends. She has not been told and must not be, by name or by paraphrase, unless she passes the skip test.'

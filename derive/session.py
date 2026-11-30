@@ -299,7 +299,7 @@ def _signals(service, store, state, at):
     if stage['kind'] == 'chain':
         chain = service.content.chains[stage['id']]
         done = service.done_steps(store, stage['id'])
-        current = next((s for s in chain['steps'] if s['id'] not in done), None)
+        current = next((s for s in service.ordered(store, stage['id']) if s['id'] not in done), None)
         out['step'] = current['id'] if current else None
         tries = store.all('SELECT * FROM step_attempts WHERE idea=? AND step=? AND at>=? ORDER BY id', (stage['id'], current['id'], since)) if current else []
         out['wrong'] = sum(1 for r in tries if not r['correct'])
@@ -629,7 +629,7 @@ def position(service, store):
         return None
     if stage['kind'] == 'chain':
         done = service.done_steps(store, stage['id'])
-        return [stage['id'], next((s['id'] for s in service.content.chains[stage['id']]['steps'] if s['id'] not in done), None)]
+        return [stage['id'], next((s['id'] for s in service.ordered(store, stage['id']) if s['id'] not in done), None)]
     return [stage['id'], store.one('SELECT COUNT(*) FROM task_tries WHERE task=?', (_task_of(service, stage),))[0]]
 
 

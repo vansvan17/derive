@@ -191,6 +191,8 @@ def problems(content):
                 faults.append(f'{tag}: formula needs variable ranges')
             if kind == 'build' and not (step.get('accept') and isinstance(step.get('verify'), dict) and step['verify'].get('works') and step['verify'].get('fails')):
                 faults.append(f'{tag}: a build step needs its test and examples that pass and fail')
+            if chain.get('cold') == step.get('id') and (step.get('tier') != 'hard' or kind in ('code', 'proof', 'choice')):
+                faults.append(f'{tag}: the cold question must be a hard step answered with a number, a list, a formula or an arrangement')
             if step.get('leap') and (step is not chain['steps'][0] or step.get('tier') == 'hard' or kind in ('code', 'proof')):
                 faults.append(f'{tag}: the opening challenge is the first step and is answered directly')
             if kind == 'counterexample' and not (step.get('vars') and step.get('property') and step.get('bounds')):

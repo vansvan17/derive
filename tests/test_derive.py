@@ -117,6 +117,7 @@ class App(unittest.TestCase):
         plain = cls.root / 'content/chains/mult-permutes.json'
         chain = json.loads(plain.read_text())
         chain['steps'] = [s for s in chain['steps'] if s.get('tier') != 'hard']
+        chain.pop('cold', None)
         plain.write_text(json.dumps(chain))
 
     @classmethod
@@ -126,6 +127,8 @@ class App(unittest.TestCase):
     def setUp(self):
         self.data = tempfile.mkdtemp(prefix='learner-', dir=self.tmp.name)
         self.service = Service(self.root, self.data)
+        with self.service.store() as store:               # most tests walk a chain from its first step: start with every cold opening put aside
+            store.set('cold_aside', sorted(self.service.content.chains))
         self.judge = []                                   # recorded Codeforces submissions for the test
         self.service.fetch = lambda url: {'status': 'OK', 'result': list(self.judge)}
         self.server = LocalServer(('127.0.0.1', 0), self.service)
@@ -761,6 +764,8 @@ class App(unittest.TestCase):
         self.assertIn('you >    ! 3', job['result']['output'])
 
     def test_a_chain_can_open_with_its_real_question_and_she_builds_arrangements_herself(self):
+        with self.service.store() as store:
+            store.set('cold_aside', [])
         current = lambda idea: next(s['id'] for s in self.get('/chain/' + idea)['steps'] if not s['done'])
         self.assertEqual(current('pair-off'), 'cold')
         self.assertTrue(self.get('/chain/pair-off')['steps'][0]['leap'])
@@ -771,6 +776,16 @@ class App(unittest.TestCase):
         self.assertEqual(self.post('/chain/aside', {'idea': 'pair-off', 'step': 'h-worst'})[0], 400)       # only the opening can be put aside
         self.post('/chain/aside', {'idea': 'mex', 'step': 'cold'})
         self.assertEqual(current('mex'), 'first')                          # put aside: the questions that lead up to it follow
+        # a chain without a written opening shows one of its own hard questions first
+        fresh = self.get('/chain/prefix-sums')['steps']
+        self.assertEqual((len(fresh), fresh[0]['id'], fresh[0]['leap'], fresh[0]['hard']), (1, 'h-zero', True, True))
+        self.post('/chain/aside', {'idea': 'prefix-sums', 'step': 'h-zero'})
+        back = self.get('/chain/prefix-sums')['steps']
+        self.assertEqual((back[0]['id'], back[0]['leap']), (self.service.content.chains['prefix-sums']['steps'][0]['id'], False))
+        cold = self.get('/chain/xor-cancels')['steps'][0]
+        self.assertTrue(self.post('/chain/answer', {'idea': 'xor-cancels', 'step': cold['id'], 'answer': str(next(s['answer'] for s in self.service.content.chains['xor-cancels']['steps'] if s['id'] == cold['id']))})[1]['leapt'])
+        after = self.get('/chain/xor-cancels')['steps']
+        self.assertTrue(after[-1]['hard'] or after[-1]['kind'] in ('code', 'proof'))                 # the lead-up is skipped
         step = next(s for s in self.service.content.chains['pair-off']['steps'] if s['id'] == 'tight')
         self.assertEqual(checks.check(step, '1 2, 1 2, 1 3, 1 4')[0], True)
         wrong = checks.check(step, '1 2 1 3 2 4 1 1')

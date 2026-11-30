@@ -53,8 +53,6 @@ def text(value, name, limit, required=False):
     return value
 
 
-COLD_LIMIT = 3 * 60 * 60       # an accept counts as cold only within three hours of opening the problem
-
 class Service:
     def __init__(self, root=ROOT, data=None, static=STATIC):
         self.root = Path(root).resolve()
@@ -544,17 +542,14 @@ class Service:
     def finish(self, store, problem, row, source, submission=None, before_open=False):
         tutored = store.one("SELECT 1 FROM tutor_uses WHERE scope='problem' AND owner=? AND gated=1", (problem['id'],))
         helped = bool(self.nudges_open(store, 'problem', problem['id'], '-') or row['editorial_at'] or tutored)
-        # A solve that took most of a day is practice, not recognition: cold means within the time a contest would allow.
-        took = (datetime.now(timezone.utc) - datetime.fromisoformat(row['opened_at'])).total_seconds() if row['opened_at'] else 0
-        slow = took > COLD_LIMIT
-        cold = source == 'judge' and not helped and not before_open and not row['topic_known'] and not slow
+        cold = source == 'judge' and not helped and not before_open and not row['topic_known']    # however long it took: no help is no help
         store.run('UPDATE attempts SET solved_at=?, verdict_source=?, submission=?, cold=? WHERE problem=?',
                   (now(), source, submission, int(cold), problem['id']))
         if cold:
             evidence.settle_returns(store, problem)
         elif helped:
             evidence.schedule_returns(self.content, store, problem, 'solved with help')
-        return {'cold': cold, 'slow': bool(slow and source == 'judge' and not helped and not before_open and not row['topic_known']), 'band_raised_to': evidence.raise_band(self.content, store)}
+        return {'cold': cold, 'band_raised_to': evidence.raise_band(self.content, store)}
 
     def check_submissions(self, store, data):
         problem, row = self.attempt(store, data.get('id'))

@@ -723,6 +723,12 @@ class App(unittest.TestCase):
         whole = self.post('/session/plan', {'minutes': 120, 'goal': 'i want to finish derive for Numbers and  remainders today'})[1]
         self.assertEqual([p['id'] for p in whole['plan']], numbers)
         self.assertTrue(all(p['title'] == 'A chain in Numbers and remainders' for p in whole['plan']))
+        # "cses dp" means the CSES section: its chains in order, called by the task's title, and the tutor is shown them
+        cses = self.post('/session/plan', {'minutes': 120, 'goal': 'i want to do cses dp'})[1]
+        self.assertEqual([p['id'] for p in cses['plan']], [p['id'] for p in self.service.content.cses['problems'] if p['id'] in self.service.content.chains])
+        self.assertEqual(cses['plan'][0]['title'], 'CSES: Dice Combinations')
+        with self.service.store() as store:
+            self.assertIn('cses-dice-combinations | CSES DP section | chain for the CSES task "Dice Combinations"', session.catalogue(self.service, store)[0])
         going = self.post('/session/start', {'minutes': 120, 'goal': 'numbers and remainders', 'plan': whole['plan'], 'say': ''})[1]
         self.assertEqual((going['stage']['href'], len(going['plan'])), ('#/chain/' + numbers[0], len(numbers) - 1))
         self.derive(numbers[0])

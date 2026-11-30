@@ -760,6 +760,35 @@ class App(unittest.TestCase):
         self.assertEqual(job['result']['verdict'], 'OK')
         self.assertIn('you >    ! 3', job['result']['output'])
 
+    def test_todays_training_is_set_once_a_day_and_unfinished_work_is_owed_the_next_day(self):
+        from datetime import datetime
+        from derive import training
+        day1, day2 = datetime(2026, 12, 1, 10, 0), datetime(2026, 12, 2, 9, 0)
+        with self.service.store() as store:
+            first = training.status(self.service, store, day1)
+            self.assertEqual((first['date'], first['done'], first['streak']), ('2026-12-01', 0, 0))
+            kinds = [i['kind'] for i in first['items']]
+            self.assertEqual(kinds.count('chain'), 2)
+            self.assertEqual(kinds[-1], 'solve')
+            self.assertTrue(all(not i['owed'] for i in first['items']))
+            self.assertEqual(training.status(self.service, store, day1)['items'], first['items'])      # the same all day
+            chain = first['plan'][0]['id']
+            self.assertFalse(any(self.service.content.ideas[chain]['name'] == i['title'] for i in first['items']))   # not named before derived
+            store.run('INSERT OR IGNORE INTO discoveries VALUES(?,?)', (chain, '2026-12-01T12:00:00+00:00'))
+            self.assertEqual(training.status(self.service, store, day1)['done'], 1)
+            second = training.status(self.service, store, day2)
+            owed = [i for i in second['items'] if i['owed']]
+            self.assertEqual({i['owed'] for i in owed}, {'2026-12-01'})
+            self.assertEqual(len(owed), len(first['items']) - 2)                                       # all but the derived chain and the Solve line
+            self.assertEqual(second['items'][0]['owed'], '2026-12-01')                                 # owed work comes first
+            self.assertEqual((second['past'][0]['date'], second['past'][0]['done']), ('2026-12-01', 1))
+            self.assertIn('owed', second['say'])
+            self.assertNotIn(chain, [p['id'] for p in second['plan']])
+        self.assertEqual(self.post('/training/date', {'date': 'soon'})[0], 400)
+        saved = self.post('/training/date', {'date': '2099-01-01'})[1]
+        self.assertTrue(saved['days_left'] > 0)
+        self.assertEqual(self.get('/training')['regional_date'], '2099-01-01')
+
     def test_the_advanced_section_points_at_what_is_taught_and_hides_names_not_yet_derived(self):
         page = self.get('/advanced')
         topics = [t for g in page['groups'] for t in g['topics']]

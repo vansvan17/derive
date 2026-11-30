@@ -5403,5 +5403,127 @@
     "7"
    ]
   ]
+ },
+ {
+  "id": "mx-count",
+  "title": "Stretches that miss exactly k",
+  "track": "core",
+  "needs": [
+   "mex"
+  ],
+  "seconds": 2.0,
+  "statement": "The **first missing number** of a list is the smallest whole number $\\ge 0$ that does not appear in it. For example it is 2 for the list 3, 0, 1 and 0 for the list 1, 2.\n\nYou are given an array of $n$ numbers and a number $k$. Count the stretches of neighbouring elements (non-empty, given by their two ends) whose first missing number is exactly $k$.\n\n**Input.** The first line contains $n$ and $k$ ($1 \\le n \\le 2 \\cdot 10^5$, $0 \\le k \\le n$). The second line contains $a_1, \\dots, a_n$ ($0 \\le a_i \\le n$).\n\n**Output.** One number: the count of such stretches.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\ndef miss(a):\n    s = set(a); m = 0\n    while m in s: m += 1\n    return m\ndef gen(rng, size):\n    n = rng.randint(1, 7) if size == 'small' else rng.randint(100, 2000) if size == 'medium' else 200000\n    k = rng.randint(0, min(n, 3)) if size == 'small' else rng.choice([0, 1, 2, 3, 5, 50, n])\n    top = rng.choice([2, 3, n]) if size == 'small' else rng.choice([k, k + 1, k + 3, n])\n    a = [rng.randint(0, min(n, max(1, top))) for _ in range(n)]\n    return f\"{n} {k}\\n{' '.join(map(str, a))}\\n\"\ndef solve(text):\n    v = ints(text); n, k = v[0], v[1]; a = v[2:]; total = 0; i = 0\n    while i < n:                                     # maximal pieces without the value k\n        if a[i] == k: i += 1; continue\n        j = i\n        while j < n and a[j] != k: j += 1\n        m = j - i\n        if k == 0: total += m * (m + 1) // 2\n        else:                                        # stretches of this piece that contain all of 0..k-1\n            cnt = [0] * k; have = 0; left = i\n            for r in range(i, j):\n                x = a[r]\n                if x < k:\n                    cnt[x] += 1\n                    if cnt[x] == 1: have += 1\n                while have == k:\n                    y = a[left]\n                    if y < k:\n                        if cnt[y] == 1: break\n                        cnt[y] -= 1\n                    left += 1\n                if have == k: total += left - i + 1\n        i = j\n    return str(total)\ndef brute(text):\n    v = ints(text); n, k = v[0], v[1]; a = v[2:]\n    return str(sum(1 for i in range(n) for j in range(i, n) if miss(a[i:j + 1]) == k))\n",
+  "hints": [
+   "Say in plain words what a stretch must contain, and what it must not contain, for its first missing number to be exactly $k$.",
+   "It must contain every one of $0, 1, \\dots, k - 1$ and must not contain $k$. The second condition cuts the array into pieces at every $k$. Inside one piece, how do you count the stretches that contain all of $0 \\dots k - 1$?",
+   "Inside a piece, move a right end from left to right and keep counts of the values below $k$. Keep a left pointer at the last position from which the stretch still contains all of them (advance it while the element it stands on is not needed). Every start at or before that pointer works, so add the number of such starts. For $k = 0$ every stretch of a piece counts. The answer needs 64 bits."
+  ],
+  "samples": [
+   [
+    "6 2\n0 1 0 2 1 0\n",
+    "4"
+   ],
+   [
+    "3 0\n1 2 3\n",
+    "6"
+   ],
+   [
+    "4 1\n0 0 1 0\n",
+    "4"
+   ]
+  ]
+ },
+ {
+  "id": "mx-choose",
+  "title": "One number from each card",
+  "track": "core",
+  "needs": [
+   "mex",
+   "dsu"
+  ],
+  "seconds": 1.5,
+  "statement": "There are $n$ cards; card $i$ shows two different numbers $a_i$ and $b_i$. From each card you pick exactly one of its two numbers. Make the **first missing number** of the picked numbers (the smallest whole number $\\ge 0$ that was not picked) as large as possible.\n\n**Input.** The first line contains $n$ ($1 \\le n \\le 2 \\cdot 10^5$). Each of the next $n$ lines contains $a_i$ and $b_i$ ($0 \\le a_i, b_i \\le 2 \\cdot 10^5$, $a_i \\ne b_i$).\n\n**Output.** One number: the largest possible first missing number.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\ndef miss(a):\n    s = set(a); m = 0\n    while m in s: m += 1\n    return m\nimport itertools\ndef gen(rng, size):\n    n = rng.randint(1, 7) if size == 'small' else rng.randint(100, 2000) if size == 'medium' else 200000\n    top = rng.choice([3, 5, n]) if size == 'small' else rng.choice([n, n + n // 3, 200000, n // 2])\n    top = max(1, min(top, 200000)); cards = []\n    for _ in range(n):\n        a = rng.randint(0, top); b = rng.randint(0, top)\n        if size != 'small' and rng.random() < 0.5: b = min(top, a + rng.randint(1, 3))\n        while b == a: b = rng.randint(0, top)\n        cards.append((a, b))\n    return f\"{n}\\n\" + ''.join(f\"{a} {b}\\n\" for a, b in cards)\ndef solve(text):\n    v = ints(text); n = v[0]; top = 200001; par = list(range(top + 1)); nodes = [1] * (top + 1); edges = [0] * (top + 1); big = list(range(top + 1))\n    def find(x):\n        while par[x] != x: par[x] = par[par[x]]; x = par[x]\n        return x\n    seen = [False] * (top + 1)\n    for i in range(n):\n        a, b = find(v[1 + 2 * i]), find(v[2 + 2 * i]); seen[v[1 + 2 * i]] = seen[v[2 + 2 * i]] = True\n        if a == b: edges[a] += 1\n        else: par[a] = b; nodes[b] += nodes[a]; edges[b] += edges[a] + 1; big[b] = max(big[b], big[a])\n    for x in range(top + 1):\n        if not seen[x]: return str(x)\n        r = find(x)\n        if edges[r] == nodes[r] - 1 and big[r] == x: return str(x)     # a tree must give up one number: its largest\ndef brute(text):\n    v = ints(text); n = v[0]; cards = [(v[1 + 2 * i], v[2 + 2 * i]) for i in range(n)]\n    return str(max(miss(p) for p in itertools.product(*cards)))\n",
+  "hints": [
+   "Try the cards (0, 1), (1, 2), (0, 2). Then the cards (0, 1), (1, 2). In which case can all three numbers be picked?",
+   "Draw every number as a dot and every card as a line joining its two numbers. A card \"gives\" one of its two ends. Look at one connected group of dots: if it has as many lines as dots (or more), how many of its dots can be picked? And if it has one line fewer than dots?",
+   "A group whose lines form a tree has one line fewer than dots, so exactly one of its dots stays unpicked, and you may choose which: give up the largest. A group with at least as many lines as dots can pick all its dots. So the answer is the smallest number that either appears on no card, or is the largest number of a tree-shaped group. Keep, per group in a disjoint set union: number of dots, number of lines, largest number."
+  ],
+  "samples": [
+   [
+    "3\n0 1\n1 2\n0 2\n",
+    "3"
+   ],
+   [
+    "2\n0 1\n1 2\n",
+    "2"
+   ],
+   [
+    "1\n3 5\n",
+    "0"
+   ]
+  ]
+ },
+ {
+  "id": "po-left",
+  "title": "Cancelling different ones",
+  "track": "core",
+  "needs": [
+   "pair-off"
+  ],
+  "seconds": 1.0,
+  "statement": "You are given $n$ numbers. In one move you choose two of them with **different** values and remove both. Find the smallest number of numbers that can be left when no more moves are made by choice or by necessity.\n\n**Input.** The first line contains $n$ ($1 \\le n \\le 2 \\cdot 10^5$). The second line contains $a_1, \\dots, a_n$ ($1 \\le a_i \\le 10^9$).\n\n**Output.** One number: the smallest possible number of numbers left.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\nfrom collections import Counter\nfrom functools import lru_cache\ndef gen(rng, size):\n    n = rng.randint(1, 8) if size == 'small' else rng.randint(100, 2000) if size == 'medium' else 200000\n    kinds = rng.choice([1, 2, 3, 4]) if size == 'small' else rng.choice([1, 2, 3, 50, n])\n    heavy = rng.choice([0, 0.5, 0.7])\n    a = [1 if rng.random() < heavy else rng.randint(1, kinds) for _ in range(n)]\n    if size != 'small': a = [x * 999983 % 1000000007 + 1 for x in a]\n    return f\"{n}\\n{' '.join(map(str, a))}\\n\"\ndef solve(text):\n    a = ints(text)[1:]; n = len(a); f = max(Counter(a).values())\n    return str(max(n % 2, 2 * f - n))\ndef brute(text):\n    @lru_cache(None)\n    def best(counts):\n        out = sum(counts)\n        for i in range(len(counts)):\n            for j in range(i + 1, len(counts)):\n                if counts[i] and counts[j]:\n                    c = list(counts); c[i] -= 1; c[j] -= 1; out = min(out, best(tuple(sorted(c))))\n        return out\n    return str(best(tuple(sorted(Counter(ints(text)[1:]).values()))))\n",
+  "hints": [
+   "Try 1 1 2 3, then 1 1 1 2 3, then 1 1 1 1 2 3. Which value causes the trouble?",
+   "Only the most frequent value can get stuck. If it appears $f$ times among $n$ numbers, how many partners are there for it? And if it is not too frequent, can everything be paired?",
+   "If $f > n - f$, the other $n - f$ numbers can remove at most $n - f$ copies, leaving $2f - n$. Otherwise everything pairs up except one number when $n$ is odd: sort the numbers and pair position $i$ with position $i + \\lfloor n/2 \\rfloor$; they differ because no value fills more than half. Answer: $\\max(n \\bmod 2, \\; 2f - n)$."
+  ],
+  "samples": [
+   [
+    "4\n1 1 2 3\n",
+    "0"
+   ],
+   [
+    "6\n1 1 1 1 2 3\n",
+    "2"
+   ],
+   [
+    "5\n2 2 3 3 5\n",
+    "1"
+   ]
+  ]
+ },
+ {
+  "id": "po-teams",
+  "title": "Teams of different skills",
+  "track": "core",
+  "needs": [
+   "pair-off",
+   "search-answer"
+  ],
+  "seconds": 1.0,
+  "statement": "There are $n$ students; student $i$ has skill type $a_i$. A team has exactly $k$ students, **all with different skill types**. Each student joins at most one team. Find the largest number of teams.\n\n**Input.** The first line contains $n$ and $k$ ($1 \\le k \\le n \\le 2 \\cdot 10^5$). The second line contains $a_1, \\dots, a_n$ ($1 \\le a_i \\le 10^9$).\n\n**Output.** One number: the largest number of teams.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\nfrom collections import Counter\nfrom functools import lru_cache\nimport itertools\ndef gen(rng, size):\n    n = rng.randint(1, 8) if size == 'small' else rng.randint(100, 2000) if size == 'medium' else 200000\n    kinds = rng.choice([1, 2, 3, 4, 5]) if size == 'small' else rng.choice([3, 10, 50, 1000, n])\n    k = rng.randint(1, min(n, 4)) if size == 'small' else rng.choice([1, 2, 3, 5, min(n, kinds)])\n    heavy = rng.choice([0, 0.4, 0.7])\n    a = [1 if rng.random() < heavy else rng.randint(1, kinds) for _ in range(n)]\n    return f\"{n} {k}\\n{' '.join(map(str, a))}\\n\"\ndef solve(text):\n    v = ints(text); n, k = v[0], v[1]; c = list(Counter(v[2:]).values()); lo, hi = 0, n // k + 1\n    while hi - lo > 1:                               # lo teams can be formed, hi cannot\n        t = (lo + hi) // 2\n        if sum(min(x, t) for x in c) >= k * t: lo = t\n        else: hi = t\n    return str(lo)\ndef brute(text):\n    v = ints(text); n, k = v[0], v[1]\n    @lru_cache(None)\n    def best(counts):\n        out = 0; alive = [i for i, x in enumerate(counts) if x]\n        for team in itertools.combinations(alive, k):\n            c = list(counts)\n            for i in team: c[i] -= 1\n            out = max(out, 1 + best(tuple(sorted(c))))\n        return out\n    return str(best(tuple(sorted(Counter(v[2:]).values()))))\n",
+  "hints": [
+   "Suppose you want exactly $t$ teams. How many students of one skill type can be used at most?",
+   "At most $t$: one per team. So a type with $c$ students offers $\\min(c, t)$ useful students. What must the useful students add up to?",
+   "$t$ teams are possible exactly when $\\sum \\min(c_i, t) \\ge k \\cdot t$: deal the useful students out to the teams in a circle, type by type, and no team gets a type twice. If $t$ teams are possible then so are $t - 1$, so binary search on $t$ between 0 and $n / k$."
+  ],
+  "samples": [
+   [
+    "7 2\n1 1 1 1 1 2 3\n",
+    "2"
+   ],
+   [
+    "9 3\n1 1 1 1 1 1 2 2 3\n",
+    "1"
+   ],
+   [
+    "3 1\n5 5 5\n",
+    "3"
+   ]
+  ]
  }
 ]

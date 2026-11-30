@@ -1,0 +1,157 @@
+{
+ "idea": "pair-off",
+ "opening": "Four numbers, and a move that removes two of them when they differ.",
+ "steps": [
+  {
+   "id": "four",
+   "kind": "number",
+   "prompt": "One **move**: choose two numbers with **different** values and remove both.\n\nThe numbers are 1, 1, 2, 3. What is the smallest number of numbers that can be left?",
+   "answer": 0,
+   "verify": "from functools import lru_cache\n@lru_cache(None)\ndef left(counts):\n    out = sum(counts)\n    for i in range(len(counts)):\n        for j in range(i + 1, len(counts)):\n            if counts[i] and counts[j]:\n                c = list(counts); c[i] -= 1; c[j] -= 1; out = min(out, left(tuple(sorted(c))))\n    return out\nresult = left((1, 1, 2))",
+   "nudges": [
+    "Which number can each 1 be removed with?"
+   ],
+   "showed": "0: remove a 1 with the 2 and the other 1 with the 3."
+  },
+  {
+   "id": "five",
+   "kind": "number",
+   "prompt": "Same move. The numbers are 1, 1, 1, 2, 3. Smallest number left?",
+   "answer": 1,
+   "verify": "from functools import lru_cache\n@lru_cache(None)\ndef left(counts):\n    out = sum(counts)\n    for i in range(len(counts)):\n        for j in range(i + 1, len(counts)):\n            if counts[i] and counts[j]:\n                c = list(counts); c[i] -= 1; c[j] -= 1; out = min(out, left(tuple(sorted(c))))\n    return out\nresult = left((1, 1, 3))",
+   "nudges": [
+    "How many partners are there for the three 1s?"
+   ],
+   "showed": "1. Only two numbers are not 1, so at most two 1s can be removed."
+  },
+  {
+   "id": "six",
+   "kind": "number",
+   "prompt": "Same move. The numbers are 1, 1, 1, 1, 2, 3. Smallest number left?",
+   "answer": 2,
+   "verify": "from functools import lru_cache\n@lru_cache(None)\ndef left(counts):\n    out = sum(counts)\n    for i in range(len(counts)):\n        for j in range(i + 1, len(counts)):\n            if counts[i] and counts[j]:\n                c = list(counts); c[i] -= 1; c[j] -= 1; out = min(out, left(tuple(sorted(c))))\n    return out\nresult = left((1, 1, 4))",
+   "nudges": [
+    "Four 1s, two partners. What remains?"
+   ],
+   "showed": "2: the four 1s have only two partners."
+  },
+  {
+   "id": "odd",
+   "kind": "number",
+   "prompt": "Same move. The numbers are 2, 2, 3, 3, 5. Smallest number left?",
+   "answer": 1,
+   "verify": "from functools import lru_cache\n@lru_cache(None)\ndef left(counts):\n    out = sum(counts)\n    for i in range(len(counts)):\n        for j in range(i + 1, len(counts)):\n            if counts[i] and counts[j]:\n                c = list(counts); c[i] -= 1; c[j] -= 1; out = min(out, left(tuple(sorted(c))))\n    return out\nresult = left((1, 2, 2))",
+   "nudges": [
+    "No value is in the majority here. Can five numbers all be removed two at a time?"
+   ],
+   "showed": "1. Nothing is too frequent, but five is odd, so one number is always left over."
+  },
+  {
+   "id": "rule",
+   "kind": "choice",
+   "prompt": "There are $n$ numbers and the most frequent value appears $f$ times. What is the smallest number that can be left?",
+   "options": [
+    "The larger of $n \\bmod 2$ and $2f - n$",
+    "$n - f$",
+    "Always $n \\bmod 2$",
+    "$f$"
+   ],
+   "answer": 0,
+   "nudges": [
+    "In the last four questions, what were $n$, $f$ and the answer?"
+   ],
+   "showed": "Only the most frequent value can get stuck. If it has more copies than there are other numbers, $f - (n - f) = 2f - n$ copies stay. Otherwise everything pairs up, except one number when $n$ is odd."
+  },
+  {
+   "id": "why",
+   "kind": "choice",
+   "prompt": "Suppose no value appears more than $n/2$ times and $n$ is even. Why can everything be removed?",
+   "options": [
+    "Sort the numbers and pair the number at position $i$ with the one at position $i + n/2$: equal values sit together and none fills more than half, so the two are different",
+    "Because there are at least two different values",
+    "Because you can always remove the two smallest",
+    "Because the number of different values is even"
+   ],
+   "answer": 0,
+   "nudges": [
+    "Sorted, a value with at most $n/2$ copies occupies a block of at most $n/2$ positions. Can positions $i$ and $i + n/2$ be in the same block?"
+   ],
+   "showed": "A bound and a construction that reaches it: the shifted pairing is worth remembering, it shows up in many \"make neighbours or partners different\" problems."
+  },
+  {
+   "id": "big",
+   "kind": "number",
+   "prompt": "A value A appears 60 times, B appears 30 times and C appears 25 times. With the same move, what is the smallest number of numbers left?",
+   "answer": 5,
+   "verify": "n, f = 115, 60\nresult = max(n % 2, 2 * f - n)",
+   "nudges": [
+    "How many numbers are not A?"
+   ],
+   "showed": "5: there are 55 numbers that are not A, so 5 copies of A stay. With large counts you never simulate; the most frequent value alone decides."
+  },
+  {
+   "id": "vote",
+   "kind": "number",
+   "prompt": "A way to find a value that fills more than half of a list in one pass: keep a candidate and a counter. For each number: if the counter is 0, the number becomes the candidate with counter 1; else if it equals the candidate, add 1; else subtract 1. Run it on 3, 3, 4, 2, 4, 4, 2, 4, 4. Which candidate is left at the end?",
+   "answer": 4,
+   "verify": "cand, cnt = None, 0\nfor x in [3, 3, 4, 2, 4, 4, 2, 4, 4]:\n    if cnt == 0: cand, cnt = x, 1\n    elif x == cand: cnt += 1\n    else: cnt -= 1\nresult = cand",
+   "nudges": [
+    "After the first three numbers the counter is 1 with candidate 3. What happens at the 2?"
+   ],
+   "showed": "4. Subtracting 1 is a removal of two different values. A value that fills more than half cannot be removed completely, so it is what survives. (If no value fills more than half, the survivor means nothing: check it with a second pass.)"
+  },
+  {
+   "id": "h-string",
+   "kind": "number",
+   "prompt": "A row of bits: 0, 0, 1, 0, 1, 1, 1. One move: choose two **neighbouring** bits that are different and delete both; the row closes up. What is the smallest length the row can end with?",
+   "answer": 1,
+   "verify": "from functools import lru_cache\n@lru_cache(None)\ndef best(s):\n    out = len(s)\n    for i in range(len(s) - 1):\n        if s[i] != s[i + 1]: out = min(out, best(s[:i] + s[i + 2:]))\n    return out\nresult = best(\"0010111\")",
+   "nudges": [
+    "If the row still contains both a 0 and a 1, is there always a place where a 0 stands next to a 1?",
+    "So when does the process have to stop, and what is left then?"
+   ],
+   "showed": "1. As long as both kinds are present, somewhere a 0 touches a 1, so a move exists. It stops only when one kind is gone: $|3 - 4| = 1$ bit is left. Needing the pair to be neighbours changed nothing here, because there are only two values.",
+   "tier": "hard"
+  },
+  {
+   "id": "h-row",
+   "kind": "number",
+   "prompt": "You have 7 red beads, 2 blue beads and 1 green bead. You want to put all of them in a row with no two neighbouring beads of the same colour, and you may first add extra beads of brand-new colours (each extra bead a different new colour). What is the smallest number of extra beads you need?",
+   "answer": 3,
+   "verify": "n, f = 10, 7\nresult = next(x for x in range(20) if f <= (n + x + 1) // 2)",
+   "nudges": [
+    "In a row of $m$ beads with no two equal neighbours, how many red beads can there be at most?",
+    "With 10 beads, 7 red is too many. How long must the row be for 7 red beads to fit?"
+   ],
+   "showed": "3. A colour fits at most on every second place: $\\lceil m / 2 \\rceil$ beads in a row of $m$. Seven red beads need $m \\ge 13$. And whenever the most frequent colour fits, a row exists: fill the odd places first, starting with that colour, then the even places.",
+   "tier": "hard"
+  },
+  {
+   "id": "h-teams",
+   "kind": "number",
+   "prompt": "A club has students of four skill types: 6 of type A, 2 of type B, 2 of type C and 1 of type D. A team has exactly 3 students, all of different types. What is the largest number of teams?",
+   "answer": 2,
+   "verify": "from functools import lru_cache\nimport itertools\n@lru_cache(None)\ndef teams(counts):\n    out = 0; alive = [i for i, x in enumerate(counts) if x]\n    for team in itertools.combinations(alive, 3):\n        c = list(counts)\n        for i in team: c[i] -= 1\n        out = max(out, 1 + teams(tuple(sorted(c))))\n    return out\nresult = teams((1, 2, 2, 6))",
+   "nudges": [
+    "There are 11 students, enough for 3 teams by number alone. If there are 3 teams, how many type-A students can be used?",
+    "For $t$ teams, a type with $c$ students can supply at most $\\min(c, t)$. What must those supplies add up to?"
+   ],
+   "showed": "2. For 3 teams the types supply at most $3 + 2 + 2 + 1 = 8$ students, but 9 are needed. For 2 teams they supply $2 + 2 + 2 + 1 = 7 \\ge 6$. The test \"the supplies $\\min(c, t)$ add up to at least $3t$\" is exact, and it gets harder as $t$ grows, so you can binary search on $t$.",
+   "tier": "hard"
+  },
+  {
+   "id": "c-teams",
+   "kind": "code",
+   "task": "po-teams",
+   "prompt": "Now make it run. Write a program for the task below; it is judged on large inputs, so the idea has to be in the code.",
+   "nudges": [],
+   "showed": "Count each type, then binary search on the number of teams $t$ with the test $\\sum \\min(c_i, t) \\ge k t$.",
+   "tier": "hard"
+  }
+ ],
+ "reveal": {
+  "name": "The most frequent value decides",
+  "statement": "When items must be paired, grouped or placed next to different items, only the most frequent value can cause trouble. Removing pairs of different values leaves max(n mod 2, 2f - n). A row with no two equal neighbours exists exactly when f is at most half the length, rounded up. Teams of k different values: t teams are possible exactly when the supplies min(c, t) add up to at least k t. The construction is always a shifted or round-robin pairing of the sorted items.",
+  "remark": ""
+ }
+}

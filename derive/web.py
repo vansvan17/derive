@@ -22,7 +22,7 @@ from urllib.parse import parse_qs, unquote, urlparse
 import uuid
 import webbrowser
 
-from . import breaks, contest, evidence, grader, recognise, session, stars, sync, tasks, tutor
+from . import breaks, contest, evidence, grader, recognise, session, stars, sync, tasks, training, tutor
 from .checks import CheckError, check
 from .content import Content
 from .runner import Executable, JudgeError, same_output
@@ -202,7 +202,11 @@ class Service:
         return {'csrf': self.csrf, 'settings': self.settings(store), 'grader_available': grader.available(), 'tutor_available': tutor.available(),
                 'counts': self.counts(store), 'band': evidence.band(self.content, store),
                 'open_problem': evidence.open_problem(store), 'next_chain': self.next_chain(store), 'stars': stars.keys(store),
-                'session': session.status(self, store), 'voice': self.voice_on(store)}
+                'session': session.status(self, store), 'voice': self.voice_on(store), 'training': self.training_brief(store)}
+
+    def training_brief(self, store):
+        t = training.status(self, store)
+        return {'done': t['done'], 'total': t['total'], 'owed': sum(1 for i in t['items'] if i['owed'] and not i['done']), 'days_left': t['days_left']}
 
     # ---------- chains ----------
     def nudges_open(self, store, scope, owner, step):
@@ -1254,6 +1258,8 @@ class Service:
                 return self.proof_prompt(store, path[7:])
             if path == '/mastery':
                 return self.mastery(store)
+            if path == '/training':
+                return training.status(self, store)
             if path == '/advanced':
                 return self.advanced_page(store)
             if path == '/cses':
@@ -1327,6 +1333,11 @@ class Service:
                 return stars.toggle(self, store, data, ApiError)
             if path in ('/contest/start', '/contest/refresh', '/contest/end', '/contest/label', '/contest/stall', '/contest/lesson'):
                 return getattr(contest, path[9:])(self, store, data, ApiError)
+            if path == '/training/date':
+                try:
+                    return training.set_date(self, store, data.get('date'))
+                except ValueError:
+                    raise ApiError('Give the date as year-month-day, like 2026-12-28.', 400)
             if path == '/practice':
                 known = {t['url'] for tasks in self.content.practice.values() for t in tasks} | {p['url'] for p in self.content.parked.values()}
                 if data.get('url') not in known:

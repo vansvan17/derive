@@ -1,0 +1,150 @@
+{
+ "idea": "mex",
+ "opening": "A list of numbers, and the smallest one that is not there.",
+ "steps": [
+  {
+   "id": "first",
+   "kind": "number",
+   "prompt": "The **first missing number** of a list is the smallest whole number $\\ge 0$ that does not appear in it. What is the first missing number of the list 3, 0, 1, 5, 1?",
+   "answer": 2,
+   "verify": "def miss(a):\n    s = set(a); m = 0\n    while m in s: m += 1\n    return m\nresult = miss([3, 0, 1, 5, 1])",
+   "nudges": [
+    "Is 0 in the list? Is 1? Is 2?"
+   ],
+   "showed": "2. The numbers 0 and 1 are there; 2 is the first one that is not. The 5 plays no part."
+  },
+  {
+   "id": "zero",
+   "kind": "number",
+   "prompt": "What is the first missing number of the list 1, 2, 3?",
+   "answer": 0,
+   "verify": "def miss(a):\n    s = set(a); m = 0\n    while m in s: m += 1\n    return m\nresult = miss([1, 2, 3])",
+   "nudges": [
+    "Which is the smallest whole number that is at least 0?"
+   ],
+   "showed": "0. Without a 0 in the list, nothing else matters."
+  },
+  {
+   "id": "atleast",
+   "kind": "choice",
+   "prompt": "The first missing number of a list is at least $k$ exactly when:",
+   "options": [
+    "every one of $0, 1, \\dots, k - 1$ appears in the list",
+    "the list has at least $k$ elements",
+    "the largest element is at least $k - 1$",
+    "the number $k$ does not appear in the list"
+   ],
+   "answer": 0,
+   "nudges": [
+    "For the first missing number to be at least 3, which numbers must be present?"
+   ],
+   "showed": "This is the form to use in problems: \"the first missing number is at least $k$\" means \"the list contains all of $0 \\dots k - 1$\". And it is exactly $k$ when, in addition, $k$ itself is absent."
+  },
+  {
+   "id": "limit",
+   "kind": "number",
+   "prompt": "A list has 6 elements. What is the largest value its first missing number can have?",
+   "answer": 6,
+   "verify": "import itertools\nresult = max((lambda s: next(m for m in range(8) if m not in s))(set(p)) for p in itertools.product(range(7), repeat=6))",
+   "nudges": [
+    "Which numbers would the list have to contain for the first missing number to be 7?"
+   ],
+   "showed": "6, for the list 0, 1, 2, 3, 4, 5. A list of $n$ elements has first missing number at most $n$, so values larger than $n$ can be ignored and counts fit in an array of size $n + 1$."
+  },
+  {
+   "id": "prefix",
+   "kind": "list",
+   "prompt": "The array is 1, 0, 2, 2, 4, 3. Give the first missing number of each prefix: of the first element alone, of the first two, and so on (six numbers).",
+   "answer": [
+    0,
+    2,
+    3,
+    3,
+    3,
+    5
+   ],
+   "verify": "def miss(a):\n    s = set(a); m = 0\n    while m in s: m += 1\n    return m\na = [1, 0, 2, 2, 4, 3]\nresult = [miss(a[:i]) for i in range(1, 7)]",
+   "nudges": [
+    "The first prefix is just 1. Does it contain 0?"
+   ],
+   "showed": "0, 2, 3, 3, 3, 5. Adding elements can only keep the first missing number or raise it, so along the prefixes it never goes down. A pointer that only moves forward computes all of them in linear time.",
+   "ordered": true
+  },
+  {
+   "id": "delete",
+   "kind": "number",
+   "prompt": "The array is 0, 1, 2, 0, 3, 1; its first missing number is 4. For how many of the six positions is it true that deleting just that one element leaves the first missing number at 4?",
+   "answer": 4,
+   "verify": "def miss(a):\n    s = set(a); m = 0\n    while m in s: m += 1\n    return m\na = [0, 1, 2, 0, 3, 1]\nresult = sum(1 for i in range(6) if miss(a[:i] + a[i + 1:]) == 4)",
+   "nudges": [
+    "Deleting the 2 removes the only 2. What does the first missing number become?",
+    "Which values appear more than once?"
+   ],
+   "showed": "4: the two 0s and the two 1s. A value below the first missing number can be spared only if it has a spare copy. Problems about \"remove elements, keep it the same\" are about counts of each small value."
+  },
+  {
+   "id": "change",
+   "kind": "number",
+   "prompt": "The array is 0, 1, 1, 3, 4, 7. You may replace one element by any whole number $\\ge 0$. What is the largest first missing number you can reach?",
+   "answer": 5,
+   "verify": "def miss(a):\n    s = set(a); m = 0\n    while m in s: m += 1\n    return m\na = [0, 1, 1, 3, 4, 7]\nresult = max(miss(a[:i] + [x] + a[i + 1:]) for i in range(6) for x in range(9))",
+   "nudges": [
+    "Which number is missing now? Which element can you give up without losing anything?"
+   ],
+   "showed": "5. The hole is at 2. Fill it with an element you do not need: the spare 1 or the 7. Then 0 to 4 are present. Spare copies and elements above the hole are free material."
+  },
+  {
+   "id": "h-count",
+   "kind": "number",
+   "prompt": "The array is 0, 1, 0, 2, 1, 0. Count the stretches of neighbouring elements (non-empty; there are 21) whose first missing number is exactly 2.",
+   "answer": 4,
+   "verify": "def miss(a):\n    s = set(a); m = 0\n    while m in s: m += 1\n    return m\na = [0, 1, 0, 2, 1, 0]\nresult = sum(1 for i in range(6) for j in range(i, 6) if miss(a[i:j + 1]) == 2)",
+   "nudges": [
+    "What must such a stretch contain, and what must it avoid?",
+    "The 2 cuts the array into two pieces. In each piece, how many stretches contain both a 0 and a 1?"
+   ],
+   "showed": "Exactly 2 means: contains 0 and 1, does not contain 2. The 2 splits the array into 0, 1, 0 and 1, 0. In the first piece three stretches contain both (0 1, 1 0, 0 1 0); in the second, one. Total 4.",
+   "tier": "hard"
+  },
+  {
+   "id": "h-order",
+   "kind": "number",
+   "prompt": "You may put the numbers 0, 0, 1, 1, 2, 3, 5 in any order. Then you add up the first missing numbers of all seven prefixes. What is the largest total you can get?",
+   "answer": 22,
+   "verify": "def miss(a):\n    s = set(a); m = 0\n    while m in s: m += 1\n    return m\nimport itertools\nresult = max(sum(miss(p[:i]) for i in range(1, 8)) for p in set(itertools.permutations([0, 0, 1, 1, 2, 3, 5])))",
+   "nudges": [
+    "Which element should come first so that the very first prefix already scores?",
+    "After 0, 1, 2, 3 are placed, does the order of the rest matter?"
+   ],
+   "showed": "22. Put one copy of 0, 1, 2, 3 first: the prefixes score 1, 2, 3, 4. Nothing can raise it further (4 is missing for good), so the last three prefixes score 4 each. To push the first missing number up as fast as possible, feed it exactly the number it is waiting for.",
+   "tier": "hard"
+  },
+  {
+   "id": "h-cards",
+   "kind": "number",
+   "prompt": "Five cards show two numbers each: (0, 1), (1, 2), (0, 2), (4, 3), (4, 5). From each card you pick one of its two numbers. What is the largest possible first missing number of the five picked numbers?",
+   "answer": 5,
+   "verify": "def miss(a):\n    s = set(a); m = 0\n    while m in s: m += 1\n    return m\nimport itertools\nresult = max(miss(p) for p in itertools.product((0, 1), (1, 2), (0, 2), (4, 3), (4, 5)))",
+   "nudges": [
+    "Draw the numbers as dots and each card as a line between its two numbers. Which groups of dots are joined?",
+    "The group 0, 1, 2 has three lines for three dots. The group 3, 4, 5 has two lines for three dots. How many dots can each group have picked?"
+   ],
+   "showed": "5. A card can supply only one of its two ends. The group {0, 1, 2} has as many cards as numbers, so all three can be picked. The group {3, 4, 5} has only two cards: one number must go without, and you choose 5. So 0 to 4 are picked. In general: a group shaped like a tree gives up one number, and you make it the largest.",
+   "tier": "hard"
+  },
+  {
+   "id": "c-count",
+   "kind": "code",
+   "task": "mx-count",
+   "prompt": "Now make it run. Write a program for the task below; it is judged on large inputs, so the idea has to be in the code.",
+   "nudges": [],
+   "showed": "Cut the array at every $k$; inside each piece count the stretches that contain all of $0 \\dots k - 1$ with two pointers.",
+   "tier": "hard"
+  }
+ ],
+ "reveal": {
+  "name": "MEX, the minimum excluded value",
+  "statement": "The MEX of a list is the smallest whole number from 0 up that is missing. It is at least k exactly when 0 to k - 1 are all present, and it is at most the length of the list. Along prefixes it never decreases. Values below it matter through their counts (a spare copy can be removed or reused); values above it are free material. When each item offers one of two numbers, draw items as edges: a tree-shaped group must leave out one number.",
+  "remark": ""
+ }
+}

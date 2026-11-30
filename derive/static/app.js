@@ -11,6 +11,7 @@ import {renderTasks, renderTask, renderPredictions, renderLadder} from './tasks.
 import {renderTools, renderTool} from './tools.js';
 import {renderCses} from './cses.js';
 import {renderAdvanced} from './advanced.js';
+import {renderToday, todayBanner} from './today.js';
 import {renderBreaks, renderBreak} from './breaks.js';
 import {renderNotebook} from './notebook.js';
 import {renderRecognise} from './recognise.js';
@@ -39,6 +40,7 @@ const ICONS = {
   bulb: '<path d="M9.5 17.5h5M10.5 20.5h3"/><path d="M8.5 14.5a6 6 0 117 0c-.6.5-1 1.2-1 2h-5c0-.8-.4-1.5-1-2z"/>',
   bolt: '<path d="M13 3L5 13.5h6L10 21l8-10.5h-6z"/>',
   peak: '<path d="M3 19l6-11 4 6 2.5-3.5L21 19z"/>',
+  flag: '<path d="M6 21V4"/><path d="M6 4h11l-2 4 2 4H6"/>',
   eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>',
   clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
   compass: '<circle cx="12" cy="12" r="8.5"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',
@@ -137,7 +139,7 @@ export function dialog({title, body = '', html = '', confirm = 'Continue', cance
 export const MOD = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl+';
 /* The sidebar, in groups. Each entry: route, icon, label. */
 const NAV = [
-  ['', [['', 'map', 'The map'], ['session', 'person', 'Sit with a tutor']]],
+  ['', [['today', 'flag', 'Today'], ['', 'map', 'The map'], ['session', 'person', 'Sit with a tutor']]],
   ['Learn', [['derive', 'chain', 'Derive'], ['tools', 'box', 'Toolbox'], ['cses', 'layers', 'CSES DP'], ['advanced', 'peak', 'Advanced']]],
   ['Practise', [['solve', 'target', 'Solve'], ['code', 'code', 'Code'], ['puzzles', 'question', 'Puzzles'], ['think', 'bulb', 'Think it up'], ['break', 'bolt', 'Break it'], ['recognise', 'eye', 'Recognise']]],
   ['Contest', [['contest', 'clock', 'Contest'], ['predictions', 'compass', 'Predictions']]],
@@ -155,7 +157,7 @@ function paintNav() {
   const here = section(), c = state.boot?.counts;
   const stars = state.boot?.stars ? Object.keys(state.boot.stars).length : 0;
   const keep = host.scrollTop;
-  host.innerHTML = NAV.map(([title, items]) => `<div class="nav-group">${title ? `<p class="nav-label">${title}</p>` : ''}${items.map(([name, glyph, label]) => `<a class="nav-link" href="#/${name}" ${name === here ? 'aria-current="page"' : ''}>${icon(glyph)}<span>${label}</span>${name === 'revise' && stars ? `<span class="nav-count">${stars}</span>` : ''}</a>`).join('')}</div>`).join('');
+  host.innerHTML = NAV.map(([title, items]) => `<div class="nav-group">${title ? `<p class="nav-label">${title}</p>` : ''}${items.map(([name, glyph, label]) => `<a class="nav-link" href="#/${name}" ${name === here ? 'aria-current="page"' : ''}>${icon(glyph)}<span>${label}</span>${name === 'revise' && stars ? `<span class="nav-count">${stars}</span>` : ''}${name === 'today' && state.boot?.training && state.boot.training.total > state.boot.training.done ? `<span class="nav-count">${state.boot.training.total - state.boot.training.done}</span>` : ''}</a>`).join('')}</div>`).join('');
   host.scrollTop = keep;
   const count = document.querySelector('[data-side-count]');
   if (count) count.innerHTML = c ? `${c.derived} of ${c.chains} chains derived<br>${c.cold} cold solves · working at ${state.boot.band.band}` : '';
@@ -261,7 +263,8 @@ async function route() {
   try {
     await sync();
     if (token !== state.token) return;
-    if (name === '') await renderMap(ctx);
+    if (name === '') { await renderMap(ctx); todayBanner(ctx, state.boot.training); }
+    else if (name === 'today') await renderToday(ctx);
     else if (name === 'derive') {
       // "Derive" goes to the chain in progress, or the next one that is open.
       if (state.boot.next_chain) return navigate('#/chain/' + state.boot.next_chain);

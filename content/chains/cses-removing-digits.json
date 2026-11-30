@@ -30,18 +30,38 @@
   },
   {
    "id": "rule",
-   "kind": "choice",
-   "prompt": "Let need($v$) be the fewest steps from $v$ to 0. Then for $v > 0$:",
-   "options": [
-    "need($v$) = 1 + the smallest of need($v - d$) over the non-zero digits $d$ of $v$",
-    "need($v$) = 1 + need($v - 9$)",
-    "need($v$) = the number of digits of $v$"
+   "kind": "list",
+   "prompt": "A move subtracts one non-zero digit of the current number from it (from 27 you may subtract 2 or 7). For each number from 20 to 29, write the smallest number of moves that takes it to 0. Give ten numbers.",
+   "answer": [
+    4,
+    4,
+    5,
+    5,
+    5,
+    5,
+    5,
+    5,
+    5,
+    5
    ],
-   "answer": 0,
    "nudges": [
-    "Why are zero digits left out?"
+    "Start with 20: its only non-zero digit is 2. Where does the move land, and what do you know about that number?",
+    "Is 21 any harder than 20? Which two numbers can it move to?"
    ],
-   "showed": "Every move leads to a smaller number, so filling the table upwards from 0 always finds the values it needs."
+   "showed": "Each entry was one more than an entry for a smaller number.",
+   "ordered": true,
+   "verify": "def steps(n):\n    d = [0] * (n + 1)\n    for v in range(1, n + 1): d[v] = 1 + min(d[v - int(ch)] for ch in str(v) if ch != \"0\")\n    return d\nresult = steps(29)[20:30]"
+  },
+  {
+   "id": "thirtyeight",
+   "kind": "number",
+   "prompt": "Using the same move, what is the smallest number of moves that takes 38 to 0?",
+   "answer": 7,
+   "verify": "def steps(n):\n    d = [0] * (n + 1)\n    for v in range(1, n + 1): d[v] = 1 + min(d[v - int(ch)] for ch in str(v) if ch != \"0\")\n    return d\nresult = steps(38)[38]",
+   "nudges": [
+    "The first move from 38 goes to 35 or to 30. Which numbers have you already worked out that could help?"
+   ],
+   "showed": "7. Everything you needed was an answer for a smaller number."
   },
   {
    "id": "size",
@@ -64,7 +84,7 @@
    ],
    "answer": 0,
    "nudges": [
-    "Is need($v$) ever larger for a smaller $v$?"
+    "Test the rule on 27 and on 38: what does the largest digit give, and what is the true answer?"
    ],
    "showed": "It is, because the table turns out to be non-decreasing: getting lower never hurts. But the table did not need that insight, and for a slightly different move rule the insight could be false.",
    "verify": "def steps(n):\n    d = [0] * (n + 1)\n    for v in range(1, n + 1): d[v] = 1 + min(d[v - int(ch)] for ch in str(v) if ch != \"0\")\n    return d\ndef greedy(n):\n    k = 0\n    while n: n -= max(map(int, str(n))); k += 1\n    return k\nd = steps(10000)\nresult = 0 if all(d[v] == greedy(v) for v in range(1, 10001)) else 1"
@@ -84,11 +104,12 @@
   {
    "id": "h-twenty",
    "kind": "number",
-   "prompt": "What is the smallest number that needs exactly 20 steps?",
+   "prompt": "A move subtracts one non-zero digit of the current number from it (from 27 you may subtract 2 or 7). The goal is to reach 0 in as few moves as possible. What is the smallest number that needs exactly 20 moves?",
    "answer": 111,
    "verify": "def steps(n):\n    d = [0] * (n + 1)\n    for v in range(1, n + 1): d[v] = 1 + min(d[v - int(ch)] for ch in str(v) if ch != \"0\")\n    return d\ndef greedy(n):\n    k = 0\n    while n: n -= max(map(int, str(n))); k += 1\n    return k\nd = steps(2000)\nresult = next(v for v in range(1, 2001) if d[v] == 20)",
    "nudges": [
-    "With the table filled, how do you answer this?"
+    "Find the smallest number that needs 2 moves, then 3, then 4. How quickly do they grow?",
+    "Is the answer for a number ever smaller than for a smaller number?"
    ],
    "showed": "A filled table answers questions the original task never asked.",
    "tier": "hard"
@@ -98,5 +119,6 @@
   "name": "The number itself is the state",
   "statement": "The state does not have to be an index into the input: here it is the current number, and the moves are read off its digits.",
   "remark": "Subtracting the largest digit happens to be optimal here, but the table needs no such insight and costs almost nothing."
- }
+ },
+ "cold": "h-twenty"
 }

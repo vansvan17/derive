@@ -14,6 +14,28 @@
    "showed": "Six."
   },
   {
+   "id": "table",
+   "kind": "list",
+   "ordered": true,
+   "prompt": "Still the 3 by 3 grid with no traps. For each cell, count the routes from the upper-left cell to it (moves right or down only). Give the nine numbers, row by row from the top.",
+   "answer": [
+    1,
+    1,
+    1,
+    1,
+    2,
+    3,
+    1,
+    3,
+    6
+   ],
+   "verify": "import itertools\ndef to(grid, tr, tc):\n    n = len(grid); r, c = tr, tc\n    if grid[0][0] == '*' or grid[r][c] == '*': return 0\n    total = 0\n    for downs in itertools.combinations(range(r + c), r):\n        y = x = 0; ok = True\n        for i in range(r + c):\n            if i in downs: y += 1\n            else: x += 1\n            if grid[y][x] == '*': ok = False\n        total += ok\n    return total\ng = ['...', '...', '...']\nresult = [to(g, r, c) for r in range(3) for c in range(3)]",
+   "nudges": [
+    "Count the first row and the first column first. Then the cell in the middle: which cells can the last move into it come from?"
+   ],
+   "showed": "Row by row: 1 1 1 / 1 2 3 / 1 3 6."
+  },
+  {
    "id": "centre",
    "kind": "number",
    "prompt": "Now the centre cell is a trap. How many routes are left?",
@@ -26,18 +48,19 @@
   },
   {
    "id": "rule",
-   "kind": "choice",
-   "prompt": "How is the number of routes into a free cell found?",
-   "options": [
-    "Add the numbers for the cell above and the cell to the left",
-    "Multiply the numbers for the cell above and the cell to the left",
-    "Take the larger of the two"
+   "kind": "list",
+   "prompt": "Back to the 3 by 3 grid where only the centre is a trap. The lower-right goal has 2 routes. How many routes lead to the cell just above the goal (row 2, column 3), and how many to the cell just left of it (row 3, column 2)? Give the two numbers in that order.",
+   "answer": [
+    1,
+    1
    ],
-   "answer": 0,
    "nudges": [
-    "From where can the last move into the cell come?"
+    "List the routes to the cell above the goal. Does any of them pass through the centre?",
+    "How do your two numbers relate to the 2 routes to the goal?"
    ],
-   "showed": "The last move comes from above or from the left; those two groups of routes do not overlap. A trap holds 0."
+   "showed": "1 and 1. Every route to the goal enters it from one of these two cells.",
+   "ordered": true,
+   "verify": "import itertools\ndef to(grid, tr, tc):\n    n = len(grid); r, c = tr, tc\n    if grid[0][0] == '*' or grid[r][c] == '*': return 0\n    total = 0\n    for downs in itertools.combinations(range(r + c), r):\n        y = x = 0; ok = True\n        for i in range(r + c):\n            if i in downs: y += 1\n            else: x += 1\n            if grid[y][x] == '*': ok = False\n        total += ok\n    return total\ng = ['...', '.*.', '...']\nassert to(g, 2, 2) == 2\nresult = [to(g, 1, 2), to(g, 2, 1)]"
   },
   {
    "id": "four",
@@ -80,12 +103,12 @@
   {
    "id": "h-wall",
    "kind": "number",
-   "prompt": "A 5 by 5 grid in which the whole anti-diagonal (the five cells from the lower-left corner to the upper-right corner) consists of traps, except for its middle cell. How many routes?",
+   "prompt": "A walker starts in the upper-left cell of a 5 by 5 grid and must reach the lower-right cell, moving one cell right or down at a time. The five cells on the anti-diagonal (from the lower-left corner to the upper-right corner) are traps, except for the middle one of those five. How many routes are there?",
    "answer": 36,
    "verify": "def routes(grid):\n    n = len(grid); w = [[0] * n for _ in range(n)]\n    for r in range(n):\n        for c in range(n):\n            if grid[r][c] == \"*\": continue\n            w[r][c] = 1 if r == c == 0 else (w[r - 1][c] if r else 0) + (w[r][c - 1] if c else 0)\n    return w[n - 1][n - 1]\nimport itertools\ndef slow(grid):\n    n = len(grid); total = 0\n    for downs in itertools.combinations(range(2 * n - 2), n - 1):\n        r = c = 0; ok = grid[0][0] != \"*\"\n        for i in range(2 * n - 2):\n            if i in downs: r += 1\n            else: c += 1\n            if grid[r][c] == \"*\": ok = False\n        total += ok\n    return total\ng = [\"\".join(\"*\" if r + c == 4 and r != 2 else \".\" for c in range(5)) for r in range(5)]\nassert routes(g) == slow(g)\nresult = routes(g)",
    "nudges": [
-    "Through which cell must every route pass?",
-    "How many ways to reach it, and how many ways on from it?"
+    "Every route has 8 moves. After 4 moves, which cells can the walker be standing on?",
+    "How many of those cells are traps?"
    ],
    "showed": "Every route goes through the centre: 6 ways there times 6 ways on.",
    "tier": "hard"
@@ -95,5 +118,6 @@
   "name": "A cell from its two predecessors",
   "statement": "The number of routes into a cell is the sum over the cells that can step into it; a blocked cell has none.",
   "remark": "Check the start cell too: if it is blocked the answer is zero."
- }
+ },
+ "cold": "h-wall"
 }

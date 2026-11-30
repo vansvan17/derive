@@ -25,24 +25,36 @@
    "showed": "Zero, one or two twos."
   },
   {
+   "id": "perm",
+   "kind": "number",
+   "prompt": "Coins 2, 3 and 5. If order mattered, 9 could be paid in 8 ways. How many of those 8 ordered ways use exactly the coins 2, 2 and 5 (in any order, counting 2+2+5 itself)?",
+   "answer": 3,
+   "verify": "import itertools\nresult = sum(1 for L in range(1, 10) for t in itertools.product((2, 3, 5), repeat=L) if sum(t) == 9 and sorted(t) == [2, 2, 5])",
+   "nudges": [
+    "Where can the 5 stand among the three coins?"
+   ],
+   "showed": "Three orders, but only one collection of coins. That is why the unordered count is smaller."
+  },
+  {
    "id": "fix",
    "kind": "choice",
-   "prompt": "To count each collection of coins once, you can insist that:",
+   "prompt": "You want every collection of coins to be counted exactly once, even though the same collection can be written in many orders. Which way of choosing one written form per collection works?",
    "options": [
-    "the coins are used in a fixed order: first all the coins of the first kind, then all of the second kind, and so on",
-    "no coin is used twice",
-    "the largest coin is used first"
+    "Only count sequences in which all coins of one kind come together, in a fixed order of kinds (2,2,5 is counted; 2,5,2 is not)",
+    "Only count sequences in which no coin kind repeats (2,5 is counted; 2,2,5 is not)",
+    "Only count sequences that start with the largest coin (5,2,2 is counted; 2,2,5 is not)"
    ],
    "answer": 0,
    "nudges": [
-    "How would you write 2+5+2 so that it has only one form?"
+    "Write 2+5+2 in the form your rule picks. Does every collection, such as 5+5+2+2+2 and 2+2+2+5+5, get exactly one form?",
+    "Does your rule still allow a coin kind to be used several times?"
    ],
-   "showed": "Every collection has exactly one sorted form. Count sorted forms."
+   "showed": "Every collection has exactly one such sorted form. Count the sorted forms."
   },
   {
    "id": "two",
    "kind": "list",
-   "prompt": "Start with ways(0) = 1 and all other entries 0. Process the coin 2 alone: for $s = 2, 3, \\dots, 6$ in increasing order, add ways($s - 2$) to ways($s$). Give ways(0), ..., ways(6).",
+   "prompt": "Only the coin 2 is available. For each total from 0 to 6, in how many ways can it be paid, with order irrelevant? (The total 0 is paid in one way, by paying nothing.) Give seven numbers.",
    "answer": [
     1,
     0,
@@ -54,15 +66,30 @@
    ],
    "verify": "import itertools\ndef ordered(coins, x):\n    w = [1] + [0] * x\n    for s in range(1, x + 1): w[s] = sum(w[s - c] for c in coins if c <= s)\n    return w\ndef unordered(coins, x):\n    w = [1] + [0] * x\n    for c in coins:\n        for s in range(c, x + 1): w[s] += w[s - c]\n    return w\ndef slow_ordered(coins, x): return sum(1 for L in range(1, x + 1) for t in itertools.product(coins, repeat=L) if sum(t) == x)\ndef slow_unordered(coins, x): return sum(1 for L in range(1, x + 1) for t in itertools.combinations_with_replacement(coins, L) if sum(t) == x)\nresult = unordered((2,), 6)",
    "nudges": [
-    "What is ways(4) after the step for $s = 2$ has been done?"
+    "Which totals can be made from 2s alone, and how many 2s does each need?"
    ],
-   "showed": "One way for each even sum: some number of twos. Going upwards lets the same coin be used again.",
+   "showed": "One way for each even total: some number of twos. This is the table once only the coin 2 has been used.",
    "ordered": true
+  },
+  {
+   "id": "ab",
+   "kind": "list",
+   "ordered": true,
+   "prompt": "The coins are 1 and 2 and the total is 4. Program A starts with ways[0] = 1 and the rest 0. For each $s$ from 1 to 4, for each coin $c$ not larger than $s$: ways[$s$] += ways[$s - c$]. Program B starts the same way. For each coin $c$ (1 first, then 2), for each $s$ from $c$ to 4: ways[$s$] += ways[$s - c$]. Give ways[4] at the end of A, then at the end of B.",
+   "answer": [
+    5,
+    3
+   ],
+   "verify": "a = [1, 0, 0, 0, 0]\nfor s in range(1, 5):\n    for c in (1, 2):\n        if c <= s: a[s] += a[s - c]\nb = [1, 0, 0, 0, 0]\nfor c in (1, 2):\n    for s in range(c, 5): b[s] += b[s - c]\nresult = [a[4], b[4]]",
+   "nudges": [
+    "For B, do the coin 1 completely before the coin 2. What is the table after the coin 1?"
+   ],
+   "showed": "5 and 3. Paying 4 with coins 1 and 2 takes 5 ordered ways, or 3 unordered ones: 1+1+1+1, 1+1+2 and 2+2."
   },
   {
    "id": "loops",
    "kind": "choice",
-   "prompt": "Which arrangement of the loops counts unordered ways?",
+   "prompt": "Which arrangement of the two loops counts the unordered ways (the answer 3 above)?",
    "options": [
     "For each coin: for each sum from the coin to $x$: add ways(sum - coin)",
     "For each sum: for each coin: add ways(sum - coin)",
@@ -70,21 +97,21 @@
    ],
    "answer": 0,
    "nudges": [
-    "After the first coin has been fully processed, what does the table describe?",
-    "When the second coin is processed, can a coin of the first kind still be added after it?"
+    "List the unordered ways to pay 4 with coins 1 and 2 by hand. Which of the two programs gave that number?",
+    "In program B, after the coin 1 has been fully processed, can a coin 1 still be added after a 2?"
    ],
    "showed": "Coins outside: after a coin has been processed it is never added again, so the kinds appear in a fixed order. Swapping the loops turns this task into the ordered one."
   },
   {
    "id": "h-ten",
    "kind": "number",
-   "prompt": "Coins 1, 2 and 5. In how many unordered ways can 10 be paid?",
+   "prompt": "You have coins of value 1, 2 and 5, as many of each as you like. The order of the coins does not matter: 2+5 and 5+2 are the same way. In how many ways can the total 10 be paid?",
    "answer": 10,
    "verify": "import itertools\ndef ordered(coins, x):\n    w = [1] + [0] * x\n    for s in range(1, x + 1): w[s] = sum(w[s - c] for c in coins if c <= s)\n    return w\ndef unordered(coins, x):\n    w = [1] + [0] * x\n    for c in coins:\n        for s in range(c, x + 1): w[s] += w[s - c]\n    return w\ndef slow_ordered(coins, x): return sum(1 for L in range(1, x + 1) for t in itertools.product(coins, repeat=L) if sum(t) == x)\ndef slow_unordered(coins, x): return sum(1 for L in range(1, x + 1) for t in itertools.combinations_with_replacement(coins, L) if sum(t) == x)\nassert unordered((1, 2, 5), 10)[10] == slow_unordered((1, 2, 5), 10)\nresult = unordered((1, 2, 5), 10)[10]",
    "nudges": [
-    "How many ways use no five, one five, two fives?"
+    "Fix how many fives are used (0, 1 or 2). What is left to pay with 1s and 2s only, and in how many ways?"
    ],
-   "showed": "Six, three and one.",
+   "showed": "Six, three and one ways for no five, one five and two fives.",
    "tier": "hard"
   },
   {
@@ -116,5 +143,6 @@
   "name": "Unordered sums: coins outside, total inside",
   "statement": "When order does not matter, fix an order in which coins may be used. Processing one coin at a time over all totals counts every multiset exactly once.",
   "remark": "Swapping the two loops is the entire difference between the two coin-counting problems."
- }
+ },
+ "cold": "h-ten"
 }

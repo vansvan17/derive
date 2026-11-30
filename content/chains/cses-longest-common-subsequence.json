@@ -14,19 +14,53 @@
    "showed": "For example 1, 2, 4 or 1, 3, 4."
   },
   {
+   "id": "eq",
+   "kind": "list",
+   "ordered": true,
+   "prompt": "A common sequence of two arrays is what remains of each after crossing out some elements (the order is kept). Let $L$ be the length of the longest one. For the arrays $P$ = 1, 1 and $Q$ = 1 give $L$ in this order: (1) $P$ and $Q$; (2) $P$ and $Q$ each without its last element; (3) $P$ without its last element, and $Q$; (4) $P$, and $Q$ without its last element.",
+   "answer": [
+    1,
+    0,
+    1,
+    0
+   ],
+   "verify": "import itertools\ndef inside(s, big):\n    it = iter(big); return all(x in it for x in s)\ndef L(a, b): return max(k for k in range(len(a) + 1) if any(inside(c, b) for c in itertools.combinations(a, k)))\nP = (1, 1); Qq = (1,)\nresult = [L(P, Qq), L(P[:-1], Qq[:-1]), L(P[:-1], Qq), L(P, Qq[:-1])]",
+   "nudges": [
+    "Which elements can be kept in (1)? Then what is left in (2)?"
+   ],
+   "showed": "1, 0, 1, 0. Keep these numbers."
+  },
+  {
+   "id": "ne",
+   "kind": "list",
+   "ordered": true,
+   "prompt": "Same idea. The arrays are $P$ = 1, 2, 3 and $Q$ = 2, 3, 1, whose last elements differ. Give $L$ in this order: (1) $P$ and $Q$; (2) $P$ without its last element, and $Q$; (3) $P$, and $Q$ without its last element.",
+   "answer": [
+    2,
+    1,
+    2
+   ],
+   "verify": "import itertools\ndef inside(s, big):\n    it = iter(big); return all(x in it for x in s)\ndef L(a, b): return max(k for k in range(len(a) + 1) if any(inside(c, b) for c in itertools.combinations(a, k)))\nP = (1, 2, 3); Qq = (2, 3, 1)\nresult = [L(P, Qq), L(P[:-1], Qq), L(P, Qq[:-1])]",
+   "nudges": [
+    "Which common sequences of length 2 can you find for (1)? Do they use the last element of $P$?"
+   ],
+   "showed": "2, 1, 2."
+  },
+  {
    "id": "rule",
    "kind": "choice",
-   "prompt": "Let L($i$, $j$) be the answer for the first $i$ elements of one array and the first $j$ of the other. If the two last elements are equal, L($i$, $j$) is:",
+   "prompt": "Let L($i$, $j$) be the answer for the first $i$ elements of one array and the first $j$ of the other. Which rule fits all the numbers you just found?",
    "options": [
-    "L($i-1$, $j-1$) + 1",
-    "L($i-1$, $j$) + 1",
-    "the larger of L($i-1$, $j$) and L($i$, $j-1$)"
+    "If the last two elements are equal, L($i$, $j$) = L($i-1$, $j-1$) + 1. If not, it is the larger of L($i-1$, $j$) and L($i$, $j-1$)",
+    "If the last two elements are equal, L($i$, $j$) = L($i-1$, $j-1$) + 1. If not, it is L($i-1$, $j-1$)",
+    "It is the larger of L($i-1$, $j$) and L($i$, $j-1$), plus 1 if the last two elements are equal"
    ],
    "answer": 0,
    "nudges": [
-    "Is there ever a reason not to pair two equal last elements?"
+    "Test each rule on your numbers for $P$ = 1, 1 and $Q$ = 1. Which rules survive?",
+    "Then test the survivors on $P$ = 1, 2, 3 and $Q$ = 2, 3, 1. Which one is left?"
    ],
-   "showed": "Equal last elements can always be paired. If they differ, one of them is not used: take the larger of L($i-1$, $j$) and L($i$, $j-1$)."
+   "showed": "When the last elements are equal they can always be paired. When they differ, at least one of them is not used."
   },
   {
    "id": "cell",
@@ -44,9 +78,9 @@
    "kind": "choice",
    "prompt": "The task also asks you to print one such sequence. The table of lengths is full. How do you get a sequence out of it?",
    "options": [
-    "Start at the last cell. If the two elements there are equal, output it and step diagonally; otherwise step to whichever neighbour (up or left) has the same value. Reverse what was output.",
-    "Store a whole sequence in every cell while filling",
-    "Take the common elements in the order they appear in the first array"
+    "Start at the last cell. If the two elements there are equal, output the element and step diagonally; otherwise step to a neighbour (up or left) with the same value. Reverse what was output.",
+    "Start at the first cell and move right or down towards the last cell, outputting an element each time the two elements there are equal. Output them in the order visited.",
+    "Look in the last row and the last column for the cell holding the largest value, then output the elements of the first array that lie before that position."
    ],
    "answer": 0,
    "nudges": [
@@ -72,11 +106,11 @@
   {
    "id": "h-shuffle",
    "kind": "number",
-   "prompt": "What is the length for 1, 2, 3, 4, 5, 6, 7, 8 and 2, 4, 6, 8, 1, 3, 5, 7?",
+   "prompt": "A common sequence of two arrays is what remains of each after crossing out some elements (the order is kept). What is the length of the longest common sequence of 1, 2, 3, 4, 5, 6, 7, 8 and 2, 4, 6, 8, 1, 3, 5, 7?",
    "answer": 4,
    "verify": "import functools, itertools\ndef lcs(a, b):\n    @functools.lru_cache(None)\n    def f(i, j):\n        if i == len(a) or j == len(b): return 0\n        return 1 + f(i + 1, j + 1) if a[i] == b[j] else max(f(i + 1, j), f(i, j + 1))\n    return f(0, 0)\ndef inside(s, big):\n    it = iter(big); return all(x in it for x in s)\ndef slow(a, b): return max(k for k in range(len(a) + 1) if any(inside(c, b) for c in itertools.combinations(a, k)))\nA = (3, 1, 3, 2, 7, 4, 8, 2); B = (6, 5, 1, 2, 3, 4)\na = (1, 2, 3, 4, 5, 6, 7, 8); b = (2, 4, 6, 8, 1, 3, 5, 7)\nassert lcs(a, b) == slow(a, b)\nresult = lcs(a, b)",
    "nudges": [
-    "The first array is sorted. What must a common sequence look like inside the second array?"
+    "Write down a few common sequences of length 3. Look at the numbers inside each: is there a pattern?"
    ],
    "showed": "When one array is sorted and has distinct values, a common sequence is an increasing run inside the other: a different, faster problem hiding inside this one.",
    "tier": "hard"
@@ -98,5 +132,6 @@
   "name": "Walk the table back",
   "statement": "The table of lengths already contains an answer. Start at the final cell and repeatedly step to a cell that explains its value.",
   "remark": "To walk back, the whole table must be kept."
- }
+ },
+ "cold": "h-shuffle"
 }

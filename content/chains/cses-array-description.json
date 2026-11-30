@@ -37,33 +37,31 @@
   },
   {
    "id": "state",
-   "kind": "choice",
-   "prompt": "You fill the array from left to right. What must be known about the part already filled in order to continue?",
-   "options": [
-    "Only the value in the last filled position",
-    "All the values filled so far",
-    "How many positions are filled"
+   "kind": "list",
+   "prompt": "Values are from 1 to 5 and neighbouring values differ by at most 1. Three arrays of length 4 have an unknown last entry. Their first three entries are: (1, 2, 1), (3, 2, 1) and (1, 2, 3). For each array, in how many ways can the last entry be filled in? Give three numbers.",
+   "answer": [
+    2,
+    2,
+    3
    ],
-   "answer": 0,
    "nudges": [
-    "Which earlier values does the rule compare the next value with?"
+    "The first two arrays differ only in their first entry. Does that change the choices for the last entry?",
+    "Which earlier entry does the rule compare the last entry with?"
    ],
-   "showed": "The state is (position, value there): at most $n \\cdot m$ of them."
+   "showed": "2, 2 and 3: the earlier entries made no difference, only the entry just before the gap.",
+   "ordered": true,
+   "verify": "import itertools\ndef count(m, xs):\n    return sum(1 for a in itertools.product(range(1, m + 1), repeat=len(xs)) if all(x == 0 or x == v for x, v in zip(xs, a)) and all(abs(p - q) <= 1 for p, q in zip(a, a[1:])))\nresult = [count(5, t + (0,)) for t in ((1, 2, 1), (3, 2, 1), (1, 2, 3))]"
   },
   {
    "id": "known",
-   "kind": "choice",
-   "prompt": "How does a known entry enter the table?",
-   "options": [
-    "At that position, only the state with that value is allowed; all others get 0",
-    "It is skipped",
-    "It doubles the count"
-   ],
-   "answer": 0,
+   "kind": "number",
+   "prompt": "Values are from 1 to 5 and neighbouring values differ by at most 1. The array is ?, 3, ?. In how many ways can it be completed?",
+   "answer": 9,
    "nudges": [
-    "How many values can a known entry take?"
+    "What can the first entry be, given the 3 next to it? And the last entry?"
    ],
-   "showed": "Known and unknown positions are handled by the same loop; a known one just has a single allowed value."
+   "showed": "9: the known 3 leaves exactly one possible value at its position, and the unknown entries each choose among the values within 1 of it.",
+   "verify": "import itertools\ndef count(m, xs):\n    return sum(1 for a in itertools.product(range(1, m + 1), repeat=len(xs)) if all(x == 0 or x == v for x, v in zip(xs, a)) and all(abs(p - q) <= 1 for p, q in zip(a, a[1:])))\nresult = count(5, (0, 3, 0))"
   },
   {
    "id": "work",
@@ -91,14 +89,14 @@
   {
    "id": "h-return",
    "kind": "number",
-   "prompt": "Values from 1 to 100. The array has 7 entries; the first and the last are 1 and the five in between are unknown. In how many ways can it be completed?",
+   "prompt": "An array has 7 entries. Every entry is a whole number from 1 to 100, and neighbouring entries differ by at most 1. The first and the last entry are both 1; the five entries in between are unknown. In how many ways can the array be completed?",
    "answer": 51,
    "verify": "import itertools\ndef fast(m, xs):\n    w = [0] * (m + 2)\n    for v in range(1, m + 1): w[v] = 1 if xs[0] in (0, v) else 0\n    for x in xs[1:]:\n        w = [0] + [(w[v - 1] + w[v] + w[v + 1]) if x in (0, v) else 0 for v in range(1, m + 1)] + [0]\n    return sum(w)\ndef count(m, xs): return sum(1 for a in itertools.product(range(1, m + 1), repeat=len(xs)) if all(x == 0 or x == v for x, v in zip(xs, a)) and all(abs(p - q) <= 1 for p, q in zip(a, a[1:])))\nassert fast(4, (1, 0, 0, 0, 1)) == count(4, (1, 0, 0, 0, 1)) and fast(5, (1, 0, 0, 0, 0, 1)) == count(5, (1, 0, 0, 0, 0, 1))\nresult = fast(100, (1, 0, 0, 0, 0, 0, 1))",
    "nudges": [
-    "Does the upper limit 100 matter here? How high can the array climb and still get back?",
-    "Which limit does matter?"
+    "Does the upper limit 100 matter here? How high can the array climb and still get back to 1 in time?",
+    "Try limits 3, 4 and 5 on the same array. Does the count change?"
    ],
-   "showed": "The upper limit is out of reach, but the lower limit is not: the array may never go below 1. Walks that start and end at the floor and move by at most one each step.",
+   "showed": "The upper limit is out of reach, but the lower limit is not: the array may never go below 1.",
    "tier": "hard"
   }
  ],
@@ -106,5 +104,6 @@
   "name": "Position and the last value",
   "statement": "When the rule links neighbours, the state is the position together with the value placed there.",
   "remark": "A known value simply has one allowed state at its position."
- }
+ },
+ "cold": "h-return"
 }

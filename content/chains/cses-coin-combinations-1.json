@@ -9,35 +9,44 @@
    "answer": 8,
    "verify": "import itertools\ndef ordered(coins, x):\n    w = [1] + [0] * x\n    for s in range(1, x + 1): w[s] = sum(w[s - c] for c in coins if c <= s)\n    return w\ndef unordered(coins, x):\n    w = [1] + [0] * x\n    for c in coins:\n        for s in range(c, x + 1): w[s] += w[s - c]\n    return w\ndef slow_ordered(coins, x): return sum(1 for L in range(1, x + 1) for t in itertools.product(coins, repeat=L) if sum(t) == x)\ndef slow_unordered(coins, x): return sum(1 for L in range(1, x + 1) for t in itertools.combinations_with_replacement(coins, L) if sum(t) == x)\nresult = slow_ordered((2, 3, 5), 9)",
    "nudges": [
-    "What can the last coin be?"
+    "List them systematically: first the ways with no coin 5, then the ways with one 5. Do 2+3+... and 3+2+... count separately?"
    ],
    "showed": "Eight ordered ways."
   },
   {
    "id": "five",
-   "kind": "number",
-   "prompt": "Coins 1 and 2. In how many ordered ways can 5 be paid?",
-   "answer": 8,
-   "verify": "import itertools\ndef ordered(coins, x):\n    w = [1] + [0] * x\n    for s in range(1, x + 1): w[s] = sum(w[s - c] for c in coins if c <= s)\n    return w\ndef unordered(coins, x):\n    w = [1] + [0] * x\n    for c in coins:\n        for s in range(c, x + 1): w[s] += w[s - c]\n    return w\ndef slow_ordered(coins, x): return sum(1 for L in range(1, x + 1) for t in itertools.product(coins, repeat=L) if sum(t) == x)\ndef slow_unordered(coins, x): return sum(1 for L in range(1, x + 1) for t in itertools.combinations_with_replacement(coins, L) if sum(t) == x)\nresult = slow_ordered((1, 2), 5)",
-   "nudges": [
-    "What are the answers for 3 and for 4?"
+   "kind": "list",
+   "prompt": "Coins 1 and 2, order matters. For each total from 1 to 5, write the number of ways to pay it. Give five numbers.",
+   "answer": [
+    1,
+    2,
+    3,
+    5,
+    8
    ],
-   "showed": "The answers for 3 and 4 added together."
+   "verify": "import itertools\ndef so(coins, x): return sum(1 for L in range(1, x + 1) for t in itertools.product(coins, repeat=L) if sum(t) == x)\nresult = [so((1, 2), s) for s in range(1, 6)]",
+   "nudges": [
+    "For the total 3 the ways are 1+1+1, 1+2 and 2+1. What are the ways for 4?"
+   ],
+   "showed": "1, 2, 3, 5, 8.",
+   "ordered": true
   },
   {
    "id": "rule",
-   "kind": "choice",
-   "prompt": "With order mattering, ways($s$) equals:",
-   "options": [
-    "the sum of ways($s - c$) over all coins $c \\le s$",
-    "the product of ways($s - c$) over all coins",
-    "ways($s - 1$) plus the number of coins"
+   "kind": "list",
+   "prompt": "Coins 2, 3 and 5, order matters. Of the 8 ways to pay 9, how many end with a coin 2, how many with a coin 3, how many with a coin 5? Give three numbers in that order.",
+   "answer": [
+    5,
+    2,
+    1
    ],
-   "answer": 0,
    "nudges": [
-    "What happens if you group the ways by their last coin?"
+    "Take the ways that end in a 5 and cover that last coin. What is left?",
+    "Compare each of your three numbers with the number of ways to pay a smaller total. Which total goes with which?"
    ],
-   "showed": "A way is its last coin plus an ordered way to pay the rest. It is the dice count with the coin values as faces."
+   "showed": "5, 2 and 1: each group is as large as the number of ways for the total left after the last coin.",
+   "ordered": true,
+   "verify": "import itertools\ndef so(coins, x): return sum(1 for L in range(1, x + 1) for t in itertools.product(coins, repeat=L) if sum(t) == x)\nresult = [sum(1 for L in range(1, 10) for t in itertools.product((2, 3, 5), repeat=L) if sum(t) == 9 and t[-1] == c) for c in (2, 3, 5)]"
   },
   {
    "id": "seven",
@@ -46,14 +55,25 @@
    "answer": 3,
    "verify": "import itertools\ndef ordered(coins, x):\n    w = [1] + [0] * x\n    for s in range(1, x + 1): w[s] = sum(w[s - c] for c in coins if c <= s)\n    return w\ndef unordered(coins, x):\n    w = [1] + [0] * x\n    for c in coins:\n        for s in range(c, x + 1): w[s] += w[s - c]\n    return w\ndef slow_ordered(coins, x): return sum(1 for L in range(1, x + 1) for t in itertools.product(coins, repeat=L) if sum(t) == x)\ndef slow_unordered(coins, x): return sum(1 for L in range(1, x + 1) for t in itertools.combinations_with_replacement(coins, L) if sum(t) == x)\nassert ordered((2, 3), 7)[7] == slow_ordered((2, 3), 7)\nresult = ordered((2, 3), 7)[7]",
    "nudges": [
-    "What are ways(5) and ways(4)?"
+    "Which numbers of 2s and 3s add up to 7, and in how many orders can each mix be arranged?"
    ],
-   "showed": "ways(5) + ways(4)."
+   "showed": "2+2+3 in its three orders."
+  },
+  {
+   "id": "swap",
+   "kind": "number",
+   "prompt": "A program starts with ways[0] = 1 and ways[1], ways[2], ways[3] = 0. The coins are 1 and 2. It runs: for each coin $c$ (first 1, then 2), for each $s$ from $c$ up to 3, do ways[$s$] += ways[$s - c$]. What is ways[3] at the end?",
+   "answer": 2,
+   "verify": "ways = [1, 0, 0, 0]\nfor c in (1, 2):\n    for s in range(c, 4): ways[s] += ways[s - c]\nresult = ways[3]",
+   "nudges": [
+    "Do the coin 1 completely first. What is the table after it, and then after the coin 2?"
+   ],
+   "showed": "2, but with order mattering there are three ways to pay 3: 1+1+1, 1+2 and 2+1. This arrangement misses one."
   },
   {
    "id": "loops",
    "kind": "choice",
-   "prompt": "Which arrangement of the two loops computes this count?",
+   "prompt": "With order mattering, the true count for total 3 with coins 1 and 2 is 3. Which arrangement of the two loops computes this count in general?",
    "options": [
     "For each sum from 1 to $x$: for each coin: add ways(sum - coin)",
     "For each coin: for each sum from the coin to $x$: add ways(sum - coin)",
@@ -61,7 +81,7 @@
    ],
    "answer": 0,
    "nudges": [
-    "When ways($s$) is being computed, which coins must be allowed as the last one?"
+    "Run both arrangements by hand on total 3 with coins 1 and 2. Which one gives 3?"
    ],
    "showed": "Sum outside, coins inside: every coin gets its turn as the last coin of every sum."
   },
@@ -80,11 +100,12 @@
   {
    "id": "h-fifteen",
    "kind": "number",
-   "prompt": "Coins 1, 2 and 3. In how many ordered ways can 15 be paid?",
+   "prompt": "You have coins of value 1, 2 and 3, as many of each as you like. The order of the coins matters: paying 1 then 2 is a different way from paying 2 then 1. In how many ways can the total 15 be paid?",
    "answer": 5768,
    "verify": "import itertools\ndef ordered(coins, x):\n    w = [1] + [0] * x\n    for s in range(1, x + 1): w[s] = sum(w[s - c] for c in coins if c <= s)\n    return w\ndef unordered(coins, x):\n    w = [1] + [0] * x\n    for c in coins:\n        for s in range(c, x + 1): w[s] += w[s - c]\n    return w\ndef slow_ordered(coins, x): return sum(1 for L in range(1, x + 1) for t in itertools.product(coins, repeat=L) if sum(t) == x)\ndef slow_unordered(coins, x): return sum(1 for L in range(1, x + 1) for t in itertools.combinations_with_replacement(coins, L) if sum(t) == x)\nassert all(ordered((1, 2, 3), s)[s] == slow_ordered((1, 2, 3), s) for s in range(1, 9))\nresult = ordered((1, 2, 3), 15)[15]",
    "nudges": [
-    "How is each value made from the three before it?"
+    "Count the ways for the totals 1, 2, 3 and 4 first. Do you get 1, 2, 4 and 7?",
+    "Which earlier totals can the last coin leave?"
    ],
    "showed": "Each value is the sum of the three before it.",
    "tier": "hard"
@@ -107,5 +128,6 @@
   "name": "Ordered sums: total outside, coins inside",
   "statement": "When different orders count as different ways, a way is determined by its last coin and what came before: for each total, add over all coins.",
   "remark": "It is the dice problem with arbitrary faces."
- }
+ },
+ "cold": "h-fifteen"
 }

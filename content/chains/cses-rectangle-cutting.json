@@ -5,28 +5,25 @@
   {
    "id": "small",
    "kind": "number",
-   "prompt": "A cut divides one rectangle into two rectangles with whole-number sides. What is the smallest number of cuts that turns a 3 by 5 rectangle into squares only?",
+   "prompt": "A cut goes straight across a rectangle along grid lines and divides it into two rectangles with whole-number sides. Pieces may be cut again. What is the smallest number of cuts that turns a 3 by 5 rectangle into squares only?",
    "answer": 3,
    "verify": "import functools\n@functools.lru_cache(None)\ndef cut(a, b):\n    if a == b: return 0\n    return 1 + min([cut(i, b) + cut(a - i, b) for i in range(1, a // 2 + 1)] + [cut(a, j) + cut(a, b - j) for j in range(1, b // 2 + 1)])\ndef greedy(a, b):\n    k = 0\n    while a != b:\n        if a < b: a, b = b, a\n        a -= b; k += 1\n    return k\nresult = cut(3, 5)",
    "nudges": [
-    "What squares could the pieces be?"
+    "Which squares could the pieces be? What if you cut a square off first and look at what is left?"
    ],
    "showed": "A 3 by 3 square, a 2 by 2 square and two unit squares."
   },
   {
    "id": "state",
-   "kind": "choice",
-   "prompt": "After the first cut there are two rectangles. What do you need to know to finish the job as cheaply as possible?",
-   "options": [
-    "Only the side lengths of each piece; the pieces are finished independently",
-    "Where in the original rectangle each piece came from",
-    "The order in which the pieces will be cut"
-   ],
-   "answer": 0,
+   "kind": "number",
+   "prompt": "The first cut divides a 5 by 6 rectangle into a 5 by 2 piece and a 5 by 4 piece. Each piece is then turned into squares with as few cuts as possible. How many cuts in total, counting the first one?",
+   "answer": 8,
    "nudges": [
-    "Does cutting one piece affect the other?"
+    "Find the fewest cuts for the 5 by 2 piece on its own. Does the 5 by 4 piece change that?",
+    "What is the fewest for the 5 by 4 piece on its own?"
    ],
-   "showed": "So the state is a pair (width, height), and the answer for a rectangle is 1 + the best sum over all first cuts."
+   "showed": "8. Each piece was finished on its own, and the totals simply added.",
+   "verify": "import functools\n@functools.lru_cache(None)\ndef cut(a, b):\n    if a == b: return 0\n    return 1 + min([cut(i, b) + cut(a - i, b) for i in range(1, a // 2 + 1)] + [cut(a, j) + cut(a, b - j) for j in range(1, b // 2 + 1)])\nresult = 1 + cut(5, 2) + cut(5, 4)"
   },
   {
    "id": "square",
@@ -57,7 +54,7 @@
    "answer": 4,
    "verify": "import functools\n@functools.lru_cache(None)\ndef cut(a, b):\n    if a == b: return 0\n    return 1 + min([cut(i, b) + cut(a - i, b) for i in range(1, a // 2 + 1)] + [cut(a, j) + cut(a, b - j) for j in range(1, b // 2 + 1)])\ndef greedy(a, b):\n    k = 0\n    while a != b:\n        if a < b: a, b = b, a\n        a -= b; k += 1\n    return k\nresult = cut(5, 6)",
    "nudges": [
-    "What if the first cut does not produce a square at all?"
+    "Look at all the possible first cuts of the 5 by 6 rectangle. For each, what do the two pieces cost? Is there one that beats the greedy cut?"
    ],
    "showed": "Fewer than the greedy rule: a first cut that produces no square can be the right one."
   },
@@ -76,11 +73,12 @@
   {
    "id": "h-prime",
    "kind": "number",
-   "prompt": "What is the smallest number of cuts for an 11 by 13 rectangle?",
+   "prompt": "A cut goes straight across a rectangle along grid lines and divides it into two rectangles with whole-number sides. Pieces may be cut again. What is the smallest number of cuts that turns an 11 by 13 rectangle into squares only (the squares may have different sizes)?",
    "answer": 7,
    "verify": "import functools\n@functools.lru_cache(None)\ndef cut(a, b):\n    if a == b: return 0\n    return 1 + min([cut(i, b) + cut(a - i, b) for i in range(1, a // 2 + 1)] + [cut(a, j) + cut(a, b - j) for j in range(1, b // 2 + 1)])\ndef greedy(a, b):\n    k = 0\n    while a != b:\n        if a < b: a, b = b, a\n        a -= b; k += 1\n    return k\nresult = cut(11, 13)",
    "nudges": [
-    "How many first cuts are there to try?"
+    "Try the smaller rectangles first: what do 11 by 3 and 11 by 4 cost?",
+    "How many different first cuts does an 11 by 13 rectangle have?"
    ],
    "showed": "Trying all first cuts, with the smaller answers already in the table.",
    "tier": "hard"
@@ -102,5 +100,6 @@
   "name": "Try every first cut",
   "statement": "The state is the pair of side lengths; the first cut splits it into two smaller rectangles that are solved independently.",
   "remark": "Cutting off the largest square each time is not optimal."
- }
+ },
+ "cold": "h-prime"
 }

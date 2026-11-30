@@ -20,24 +20,26 @@
    "answer": 8,
    "verify": "import functools\ndef brute(n):\n    full = (1 << 2 * n) - 1\n    @functools.lru_cache(None)\n    def go(mask):\n        if mask == full: return 1\n        cell = next(i for i in range(2 * n) if not mask >> i & 1); r, c = divmod(cell, 2); total = 0\n        for w in range(1, 3 - c):\n            for h in range(1, n - r + 1):\n                block = sum(1 << (rr * 2 + cc) for rr in range(r, r + h) for cc in range(c, c + w))\n                if mask & block: break\n                total += go(mask | block)\n        return total\n    return go(0)\ndef shapes(n):\n    wide = split = 1\n    for _ in range(n - 1): wide, split = 2 * wide + split, wide + 4 * split\n    return wide, split\nresult = brute(2)",
    "nudges": [
-    "Start from each tower of height 1. What can be done on top of it?"
+    "Start from each tower of height 1 and add a second row. What choices do you have for each block that reaches the top?"
    ],
    "showed": "Eight."
   },
   {
    "id": "top",
-   "kind": "choice",
-   "prompt": "A tower is built upwards. To know how it can be continued, what do you need to know about it?",
-   "options": [
-    "Only what its top row looks like: one block across, or two separate blocks",
-    "Its whole structure",
-    "Only its height"
+   "kind": "list",
+   "prompt": "To **cut** a tower means to remove its top row: a block that reaches the top row becomes one row shorter. Three towers of height 2 are given (bottom row first).\n\nA: two unit squares in the bottom row, one block across (2 wide, 1 high) on top.\nB: a single 2 by 2 block.\nD: one block across in the bottom row, two unit squares on top.\n\nFor each of A, B and D, count the towers of height 3 that become exactly this tower when cut. Give three numbers, for A, B, D.",
+   "answer": [
+    3,
+    3,
+    5
    ],
-   "answer": 0,
    "nudges": [
-    "Which blocks can still grow when a row is added?"
+    "For B, can the 2 by 2 block grow into a 2 by 3 block? What else can sit on top of it?",
+    "For D, what can happen above the left square? Above the right square? Can one block cover both?"
    ],
-   "showed": "Only the blocks reaching the top can be extended, and there are just two shapes the top can have."
+   "showed": "3, 3 and 5. A and B look different below the top row, yet they allow the same number of continuations. D, whose top is two separate blocks, allows more.",
+   "ordered": true,
+   "verify": "def tilings(H):\n    filled = [[False, False] for _ in range(H)]\n    res = []\n    def go(rects):\n        pos = next(((r, c) for r in range(H) for c in range(2) if not filled[r][c]), None)\n        if pos is None:\n            res.append(frozenset(rects)); return\n        r, c = pos\n        for w in (1, 2):\n            if c + w > 2: continue\n            for h in range(1, H - r + 1):\n                cells = [(r + i, c + j) for i in range(h) for j in range(w)]\n                if any(filled[y][x] for y, x in cells): continue\n                for y, x in cells: filled[y][x] = True\n                go(rects + [(r, c, h, w)])\n                for y, x in cells: filled[y][x] = False\n    go([])\n    return res\ndef cut(t, H):\n    return frozenset((r, c, min(h, H - 1 - r), w) for (r, c, h, w) in t if r < H - 1)\nA = frozenset([(0, 0, 1, 1), (0, 1, 1, 1), (1, 0, 1, 2)])\nB = frozenset([(0, 0, 2, 2)])\nD = frozenset([(0, 0, 1, 2), (1, 0, 1, 1), (1, 1, 1, 1)])\nassert A in tilings(2) and B in tilings(2) and D in tilings(2) and len(tilings(2)) == 8\nt3 = tilings(3)\nresult = [sum(1 for t in t3 if cut(t, 3) == X) for X in (A, B, D)]"
   },
   {
    "id": "fromwide",
@@ -71,9 +73,10 @@
    ],
    "verify": "import functools\ndef brute(n):\n    full = (1 << 2 * n) - 1\n    @functools.lru_cache(None)\n    def go(mask):\n        if mask == full: return 1\n        cell = next(i for i in range(2 * n) if not mask >> i & 1); r, c = divmod(cell, 2); total = 0\n        for w in range(1, 3 - c):\n            for h in range(1, n - r + 1):\n                block = sum(1 << (rr * 2 + cc) for rr in range(r, r + h) for cc in range(c, c + w))\n                if mask & block: break\n                total += go(mask | block)\n        return total\n    return go(0)\ndef shapes(n):\n    wide = split = 1\n    for _ in range(n - 1): wide, split = 2 * wide + split, wide + 4 * split\n    return wide, split\nresult = list(shapes(2))",
    "nudges": [
-    "wide(2) = 2 wide(1) + ?"
+    "Start from the height-1 tower with one block across. How many of its continuations have one block across the top, and how many have two blocks?",
+    "Same question for the height-1 tower with two unit squares: what do you get?"
    ],
-   "showed": "wide($n+1$) = 2 wide($n$) + split($n$) and split($n+1$) = wide($n$) + 4 split($n$).",
+   "showed": "3 and 5: together the 8 towers of height 2.",
    "ordered": true
   },
   {
@@ -90,11 +93,12 @@
   {
    "id": "h-six",
    "kind": "number",
-   "prompt": "How many different towers of height 6 are there?",
+   "prompt": "A tower is a rectangle 2 units wide and $n$ units high, cut into rectangular blocks whose sides are whole numbers of units (single squares, wide, tall or large blocks). Two towers are different if some two cells share a block in one and not in the other. For $n = 1$ there are 2 towers and for $n = 2$ there are 8. How many towers are there for $n = 6$?",
    "answer": 2864,
    "verify": "import functools\ndef brute(n):\n    full = (1 << 2 * n) - 1\n    @functools.lru_cache(None)\n    def go(mask):\n        if mask == full: return 1\n        cell = next(i for i in range(2 * n) if not mask >> i & 1); r, c = divmod(cell, 2); total = 0\n        for w in range(1, 3 - c):\n            for h in range(1, n - r + 1):\n                block = sum(1 << (rr * 2 + cc) for rr in range(r, r + h) for cc in range(c, c + w))\n                if mask & block: break\n                total += go(mask | block)\n        return total\n    return go(0)\ndef shapes(n):\n    wide = split = 1\n    for _ in range(n - 1): wide, split = 2 * wide + split, wide + 4 * split\n    return wide, split\nassert all(sum(shapes(n)) == brute(n) for n in range(1, 6))\nresult = sum(shapes(6))",
    "nudges": [
-    "How many pairs do you need to compute?"
+    "Count the towers of height 3 by taking each of the 8 towers of height 2 and putting a new row on top. Does every height-2 tower allow the same number of additions?",
+    "What do the height-2 towers have in common that decides how many additions they allow?"
    ],
    "showed": "Five applications of the two rules.",
    "tier": "hard"
@@ -116,5 +120,6 @@
   "name": "The state is the shape of the top",
   "statement": "Build upwards and remember only what the top edge looks like: one wide block or two separate ones. Count the ways each shape leads to each shape.",
   "remark": "With many queries, fill the table once up to the largest height."
- }
+ },
+ "cold": "h-six"
 }

@@ -59,9 +59,9 @@
    "prompt": "Position 3 holds height 5 and was not on your list. Why can it never be the answer for anyone who arrives later?",
    "options": [
     "Position 4 holds 6: anyone shorter than 5 is also shorter than 6, and position 4 is nearer",
-    "Because 5 is not the largest height",
-    "Because position 3 is too far to the left",
-    "Because position 2 holds a larger height"
+    "Because 5 is not the largest height in the row, so someone else always answers instead",
+    "Because position 3 is too far to the left of the newcomer to be reached by walking",
+    "Because position 2 holds a larger height, 7, which stands in front of it"
    ],
    "nudges": [
     "If the newcomer is shorter than the person at position 3, whom do they meet first when walking left?"
@@ -115,7 +115,7 @@
    "kind": "choice",
    "prompt": "The removal loop sits inside the loop over positions. For $n$ heights, the total number of removals during the whole sweep is at most:",
    "options": [
-    "$n$: every position is added once and can be removed only once",
+    "$n$",
     "$n^2 / 2$",
     "$n \\log n$"
    ],
@@ -123,7 +123,7 @@
    "nudges": [
     "Can the same position be removed twice?"
    ],
-   "showed": "A loop inside a loop, but the inner one runs at most $n$ times in total over the whole sweep. This list, changed only at its end, is a stack."
+   "showed": "Every position is added once and can be removed only once, so $n$. A loop inside a loop, but the inner one runs at most $n$ times in total over the whole sweep. This list, changed only at its end, is a stack."
   },
   {
    "id": "why",
@@ -143,11 +143,11 @@
   {
    "id": "h-far",
    "kind": "number",
-   "prompt": "No walking from here. Let $a_i = (7i^2 + 3i) \\bmod 23$ for $i = 1, \\dots, 300$; values repeat. For each position $i$ let $L$ be the position of the nearest strictly greater value to its left, or 0 if there is none. Add up $i - L$ over all 300 positions.",
+   "prompt": "Let $a_i = (7i^2 + 3i) \\bmod 23$ for $i = 1, \\dots, 300$; values repeat. For each position $i$ let $L$ be the position of the nearest strictly greater value to its left, or 0 if there is none. Add up $i - L$ over all 300 positions.",
    "answer": 4842,
    "verify": "a = [(7 * i * i + 3 * i) % 23 for i in range(1, 301)]\nresult = sum(i + 1 - next((j + 1 for j in range(i - 1, -1, -1) if a[j] > a[i]), 0) for i in range(300))",
    "nudges": [
-    "Which positions are still worth remembering when position $i$ arrives, and which of them answers for $i$?"
+    "Work out $L$ for the first ten positions. How far back did you look for each, and which earlier positions did you never look at again?"
    ],
    "showed": "One sweep with the stack; the top after popping is $L$.",
    "tier": "hard"
@@ -164,6 +164,19 @@
    ],
    "showed": "Sweep with the stack. Every person popped because they are strictly shorter than the newcomer is seen by the newcomer; so is the first person left who is at least as tall. A person of equal height is seen and blocks everyone behind them, so equal heights need care: pop on strictly shorter, then count one more if the stack is not empty, then pop an equal one before pushing.",
    "tier": "hard"
+  },
+  {
+   "id": "h-double",
+   "kind": "number",
+   "tier": "hard",
+   "prompt": "The same 300 values $a_i = (7i^2 + 3i) \\bmod 23$. For each position $i$ let $M$ be the position of the nearest value to its left that is at least twice $a_i$ (0 if there is none). Add up $i - M$ over all 300 positions.",
+   "answer": 14447,
+   "verify": "a = [(7 * i * i + 3 * i) % 23 for i in range(1, 301)]\ntotal = 0\nfor i in range(300):\n    m = 0\n    for j in range(i - 1, -1, -1):\n        if a[j] >= 2 * a[i]:\n            m = j + 1\n            break\n    total += i + 1 - m\nresult = total",
+   "nudges": [
+    "Take a position $p$ and a later position $q$ with $a_q \\ge a_p$. Can $p$ still be the answer for anyone arriving after $q$, whatever threshold they use?",
+    "The positions that can still answer: how do their values run from left to right? What does that let you do to find the first one that is big enough?"
+   ],
+   "showed": "A position is finished once a later position is at least as large, because the later one is nearer and passes every threshold it passes. The survivors decrease from left to right, so the nearest one that is at least $2a_i$ is found by searching down that list from the top, for example by binary search."
   },
   {
    "id": "c-taller",

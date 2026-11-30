@@ -12,7 +12,7 @@ export async function renderAdvanced(ctx) {
   const read = t => t.guide ? `<a class="muted small" href="${e(t.guide.url)}" target="_blank" rel="noopener noreferrer">Read more: USACO Guide, ${e(t.guide.title)}</a>` : '';
   const row = t => {
     const name = t.title ? inline(t.title) : inline(t.when);
-    const main = t.href ? `<a class="row-title" href="${e(t.href)}">${name}</a>` : `<span class="row-title">${name}</span>`;
+    const main = t.href && t.state !== 'locked' ? `<a class="row-title" href="${e(t.href)}">${name}</a>` : `<span class="row-title">${name}</span>`;
     const when = t.title ? `<span class="row-when">Reach for it when you see: ${inline(t.when)}</span>` : '<span class="row-when">Its name appears once you have derived it.</span>';
     return `<li class="row"><span class="row-mark${t.state === 'done' ? ' is-done' : ''}">${t.state === 'done' ? tick : ''}</span><span class="row-main">${main} ${badge(t)}${when}
       <span class="muted small">${t.where ? e(t.where) : ''}${t.where && t.guide ? ' · ' : ''}</span>${read(t)}</span></li>`;

@@ -43,9 +43,54 @@
    "verify": "import itertools\ndef orders(h, w, garage):\n    \"\"\"How many orders of filling the garage cells work: each cell, when its turn comes, can be reached from a cell\n    outside the garage by steps up, down, left or right through cells that are not filled yet.\"\"\"\n    garage = list(garage); outside = [(r, c) for r in range(1, h + 1) for c in range(1, w + 1) if (r, c) not in garage]\n    def reach(t, filled):\n        seen, stack = {t}, [t]\n        while stack:\n            r, c = stack.pop()\n            if (r, c) in outside: return True\n            for n in ((r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)):\n                if 1 <= n[0] <= h and 1 <= n[1] <= w and n not in seen and n not in filled: seen.add(n); stack.append(n)\n        return False\n    good = []\n    for p in itertools.permutations(garage):\n        filled, ok = set(), True\n        for t in p:\n            if not reach(t, filled): ok = False; break\n            filled.add(t)\n        if ok: good.append(p)\n    return good\nresult = len(orders(2, 3, [(1, 1), (1, 2), (1, 3), (2, 1)]))",
    "nudges": [
     "Which garage cell can only be reached through other garage cells?",
-    "The bottom-left cell is entered from the cell above it or the cell to its right. What must not happen before it is filled?"
+    "Try filling the cell above the bottom-left corner first, and then the cell to the right of the corner. Can any cart still reach the corner?"
    ],
    "showed": "The bottom-left corner is the far end here: it must be filled before BOTH of its neighbours are, otherwise it is sealed off. Counting the orders that respect that gives the answer."
+  },
+  {
+   "id": "corner-order",
+   "kind": "build",
+   "prompt": "In that same yard, find an order in which all four garage cells can be filled. Number the garage cells: the bottom row from left to right is 1, 2, 3, and the top-left cell is 4. Write the four numbers in the order you fill them.",
+   "accept": "def ok(v):\n    cells = {1: (1, 1), 2: (1, 2), 3: (1, 3), 4: (2, 1)}\n    if sorted(v) != [1, 2, 3, 4]: return 'Write each of the garage cells 1, 2, 3, 4 exactly once.'\n    garage = set(cells.values())\n    outside = [(r, c) for r in (1, 2) for c in (1, 2, 3) if (r, c) not in garage]\n    filled = set()\n    for k in v:\n        t = cells[k]; seen = {t}; stack = [t]; found = False\n        while stack:\n            r, c = stack.pop()\n            if (r, c) in outside: found = True; break\n            for n in ((r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)):\n                if 1 <= n[0] <= 2 and 1 <= n[1] <= 3 and n not in seen and n not in filled: seen.add(n); stack.append(n)\n        if not found: return f'When cell {k} is filled, no cart can still reach it.'\n        filled.add(t)\n    return ''\n",
+   "verify": {
+    "works": [
+     [
+      1,
+      2,
+      3,
+      4
+     ],
+     [
+      1,
+      4,
+      3,
+      2
+     ]
+    ],
+    "fails": [
+     [
+      2,
+      3,
+      4,
+      1
+     ],
+     [
+      3,
+      2,
+      4,
+      1
+     ],
+     [
+      1,
+      2,
+      3
+     ]
+    ]
+   },
+   "nudges": [
+    "Which garage cell is the hardest to reach? Try putting it first, and then try putting it last. What happens?"
+   ],
+   "showed": "Many orders work (16 of the 24). What they share is that the cell that is hard to reach is filled while a way in still exists."
   },
   {
    "id": "rule",
@@ -53,9 +98,9 @@
    "prompt": "What is the general rule behind the corridor and the corner?",
    "options": [
     "Fill a cell while it can still be reached from the open part; the cells deepest inside go first",
-    "Fill the cells nearest to the carts first, to save moves",
-    "Fill the cells in any order, then repair the ones that got blocked",
-    "Always fill from left to right"
+    "Fill the cells nearest to the carts first, so that each cart walks as little as possible",
+    "Fill the cells in any order, then move the carts that got blocked out of the way",
+    "Always fill the cells from left to right, row by row from the top"
    ],
    "answer": 0,
    "nudges": [
@@ -93,7 +138,7 @@
    "verify": "import itertools\ndef orders(h, w, garage):\n    \"\"\"How many orders of filling the garage cells work: each cell, when its turn comes, can be reached from a cell\n    outside the garage by steps up, down, left or right through cells that are not filled yet.\"\"\"\n    garage = list(garage); outside = [(r, c) for r in range(1, h + 1) for c in range(1, w + 1) if (r, c) not in garage]\n    def reach(t, filled):\n        seen, stack = {t}, [t]\n        while stack:\n            r, c = stack.pop()\n            if (r, c) in outside: return True\n            for n in ((r + 1, c), (r - 1, c), (r, c + 1), (r, c - 1)):\n                if 1 <= n[0] <= h and 1 <= n[1] <= w and n not in seen and n not in filled: seen.add(n); stack.append(n)\n        return False\n    good = []\n    for p in itertools.permutations(garage):\n        filled, ok = set(), True\n        for t in p:\n            if not reach(t, filled): ok = False; break\n            filled.add(t)\n        if ok: good.append(p)\n    return good\nresult = len(orders(3, 3, [(1, 1), (1, 2), (1, 3), (2, 1), (2, 2)]))",
    "nudges": [
     "Which garage cells touch an open cell directly, so that they can be filled at any time?",
-    "Each of the other garage cells must be filled before ALL of its neighbours are. Which neighbours does each of them have?"
+    "Take the bottom-left corner. Try an order where it comes after both of its garage neighbours. What happens?"
    ],
    "showed": "Cells that touch the open part are free to go at any time. The bottom-left corner and the bottom-middle cell are the deep ones: each must be filled while at least one of its neighbours is still empty. Counting the orders that respect both conditions gives the answer.",
    "tier": "hard"
@@ -104,9 +149,9 @@
    "prompt": "In a yard of any size, the garage is the first $k$ cells in reading order: row 1 from left to right, then row 2 from left to right, and so on. Filling them in exactly that order always works. Why?",
    "options": [
     "When a cell's turn comes, the cell above it (or, in the top row, the cell to its right) is not parked yet, so it is still joined to the open part",
-    "Because the bottom row is nearest to the carts",
-    "Because every cell is filled before all of its neighbours",
-    "Because carts can jump over one parked cart"
+    "Because the bottom row is the nearest to the carts, so every cart walks the shortest way",
+    "Because every cell is filled while at least one of its neighbours is empty, which keeps carts from jumping",
+    "Because carts can step over one parked cart at a time"
    ],
    "answer": 0,
    "nudges": [

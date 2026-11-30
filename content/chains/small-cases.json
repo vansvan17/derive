@@ -159,44 +159,100 @@
   },
   {
    "id": "pattern",
-   "kind": "choice",
-   "prompt": "Look at 2, 4, 1, 3 and 2, 4, 1, 3, 5. Which rule produces a valid order for every $n \\ge 4$?",
-   "options": [
-    "All the even numbers in increasing order, then all the odd numbers in increasing order",
-    "The numbers in decreasing order",
-    "Alternately the smallest and the largest remaining number"
-   ],
-   "answer": 0,
+   "kind": "build",
+   "prompt": "You have valid orders for 4 numbers (2, 4, 1, 3) and for 5 numbers (2, 4, 1, 3, 5). Now do 12 numbers: write the numbers 1 to 12 in a row so that no two neighbours differ by exactly 1.",
    "nudges": [
-    "Within the even numbers, by how much do neighbours differ? Within the odd numbers?"
+    "Look at how 2, 4, 1, 3 is built: which numbers are next to each other, and by how much do they differ? Can you make a row of six from this idea?"
    ],
-   "showed": "Inside each half neighbours differ by 2."
+   "showed": "Many orders work. A common one lists all even numbers, then all odd numbers: inside each half neighbours differ by 2.",
+   "accept": "def ok(v):\n    if sorted(v) != list(range(1, 13)): return 'Write each of the numbers 1 to 12 exactly once.'\n    for i in range(11):\n        if abs(v[i] - v[i + 1]) == 1: return f'The neighbours {v[i]} and {v[i + 1]} differ by 1.'\n    return ''\n",
+   "verify": {
+    "works": [
+     [
+      2,
+      4,
+      6,
+      8,
+      10,
+      12,
+      1,
+      3,
+      5,
+      7,
+      9,
+      11
+     ],
+     [
+      11,
+      9,
+      7,
+      5,
+      3,
+      1,
+      12,
+      10,
+      8,
+      6,
+      4,
+      2
+     ]
+    ],
+    "fails": [
+     [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12
+     ],
+     [
+      2,
+      4,
+      1,
+      3
+     ],
+     [
+      2,
+      4,
+      6,
+      8,
+      10,
+      12,
+      11,
+      9,
+      7,
+      5,
+      3,
+      1
+     ]
+    ]
+   }
   },
   {
    "id": "junction",
-   "kind": "choice",
-   "prompt": "With that rule, what is the only place where two neighbours might differ by 1, and so the only thing left to check?",
-   "options": [
-    "Where the last even number meets 1",
-    "Between 2 and 4",
-    "At the very end of the row"
+   "kind": "list",
+   "ordered": false,
+   "prompt": "Take the order that lists all the even numbers from 1 to $n$ in increasing order, then all the odd numbers in increasing order (for $n = 5$: 2, 4, 1, 3, 5). For which $n$ from 2 to 9 does it have no two neighbours differing by exactly 1? List them.",
+   "answer": [
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
    ],
-   "answer": 0,
+   "verify": "result = []\nfor n in range(2, 10):\n    p = [x for x in range(1, n + 1) if x % 2 == 0] + [x for x in range(1, n + 1) if x % 2 == 1]\n    if all(abs(p[i] - p[i + 1]) != 1 for i in range(n - 1)): result.append(n)",
    "nudges": [
-    "Which two neighbours do not belong to the same half?"
+    "Write the order for $n = 3$ and for $n = 4$. Which pair of neighbours causes the trouble for $n = 3$?"
    ],
-   "showed": "The last even number is at least 4, and it stands next to 1: a difference of at least 3. That is why the rule needs $n \\ge 4$."
-  },
-  {
-   "id": "tenth",
-   "kind": "number",
-   "prompt": "Using the rule for $n = 10$, which number stands in the sixth place?",
-   "answer": 1,
-   "verify": "n = 10\nrow = [x for x in range(1, n + 1) if x % 2 == 0] + [x for x in range(1, n + 1) if x % 2]\nresult = row[5]",
-   "nudges": [
-    "How many even numbers are there up to 10?"
-   ],
-   "showed": "2, 4, 6, 8, 10, then 1, 3, 5, 7, 9."
+   "showed": "From 4 on. The only neighbours that come from different halves are the last even number and 1, and from $n = 4$ on the last even number is at least 4."
   },
   {
    "id": "halves",
@@ -210,25 +266,100 @@
    ],
    "verify": "import itertools\nresult = [n for n in range(1, 9) if any(2 * sum(c) == n * (n + 1) // 2 for k in range(n + 1) for c in itertools.combinations(range(1, n + 1), k))]",
    "nudges": [
-    "What must be true of the total $1 + 2 + \\dots + n$ for a split to exist?",
-    "Try $n = 3$ and $n = 4$ by hand. What about 5 and 6?"
+    "Write the answer for $n = 1, 2, 3, 4$. What do the failing values have in common?",
+    "Try $n = 5$ and $n = 6$. How do they fail?"
    ],
    "showed": "Exactly 3, 4, 7 and 8: the pattern repeats every four."
   },
   {
    "id": "step",
-   "kind": "choice",
-   "prompt": "Suppose $1, \\dots, n$ is split into two groups with equal sums. How can you turn that into a split of $1, \\dots, n + 4$?",
-   "options": [
-    "Put $n+1$ and $n+4$ in one group and $n+2$ and $n+3$ in the other",
-    "Put all four new numbers in the smaller group",
-    "Put $n+1$ and $n+2$ in one group and $n+3$ and $n+4$ in the other"
-   ],
-   "answer": 0,
+   "kind": "build",
+   "prompt": "Here is a split of $1, \\dots, 7$ into two groups with equal sums: group 1 holds 1, 6, 7 and group 2 holds 2, 3, 4, 5 (both add up to 14). Extend it to a split of $1, \\dots, 11$ with equal sums, keeping the first seven numbers where they are. Write 11 numbers, one for each of $1, \\dots, 11$ in order: 1 if that number is in group 1, 2 if it is in group 2.",
    "nudges": [
-    "Which two pairs among the four new numbers have the same sum?"
+    "The first seven are balanced. Which choices for the new numbers 8, 9, 10, 11 keep the groups balanced? What happens if you put all four in one group, and what if you put two and two?"
    ],
-   "showed": "Both pairs add up to $2n + 5$, so the balance is kept. From the answers for 3 and 4 this reaches 7, 8, 11, 12, ..."
+   "showed": "8 and 11 together, 9 and 10 together: both pairs add up to 19, so the balance is kept. The same works from any $n$, with the pairs $n+1, n+4$ and $n+2, n+3$.",
+   "accept": "def ok(v):\n    if len(v) != 11 or any(x not in (1, 2) for x in v): return 'Write 11 entries, each 1 or 2.'\n    if list(v[:7]) != [1, 2, 2, 2, 2, 1, 1]: return 'Keep the first seven numbers in the groups given.'\n    a = sum(k + 1 for k in range(11) if v[k] == 1); b = sum(k + 1 for k in range(11) if v[k] == 2)\n    if a != b: return f'The groups add up to {a} and {b}.'\n    return ''\n",
+   "verify": {
+    "works": [
+     [
+      1,
+      2,
+      2,
+      2,
+      2,
+      1,
+      1,
+      1,
+      2,
+      2,
+      1
+     ],
+     [
+      1,
+      2,
+      2,
+      2,
+      2,
+      1,
+      1,
+      2,
+      1,
+      1,
+      2
+     ]
+    ],
+    "fails": [
+     [
+      1,
+      2,
+      2,
+      2,
+      2,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1
+     ],
+     [
+      1,
+      2,
+      2,
+      2,
+      2,
+      1,
+      1,
+      1,
+      1,
+      2,
+      2
+     ],
+     [
+      1,
+      2,
+      2,
+      2,
+      2,
+      1,
+      1
+     ],
+     [
+      2,
+      1,
+      2,
+      2,
+      2,
+      1,
+      1,
+      1,
+      2,
+      2,
+      1
+     ]
+    ]
+   }
   },
   {
    "id": "habit",
@@ -274,10 +405,10 @@
    ],
    "verify": "import itertools\ndef ok(n):\n    total = n * (n + 1) // 2\n    if total % 3: return False\n    return any(sum(k + 1 for k in range(n) if c[k] == g) == total // 3 for c in itertools.product(range(3), repeat=n) for g in (0,) if all(sum(k + 1 for k in range(n) if c[k] == h) == total // 3 for h in (1, 2)))\nresult = [n for n in range(1, 13) if ok(n)]",
    "nudges": [
-    "What must the total be divisible by, and which n satisfy that?",
-    "Which of those small n fail anyway, and why?"
+    "For $n = 5$ the total is 15: can you make three groups of 5? For $n = 4$ the total is 10: what goes wrong?",
+    "Try $n = 2, 3, 5, 6$ by hand. Which fail, and what do the successful ones have in common?"
    ],
-   "showed": "The total n(n+1)/2 must be a multiple of 3, so n is 0 or 2 mod 3. The cases 2 and 3 fail because the largest number is already too big for one group; from 5 on it always works. Brute force finds this in seconds; a proof then extends a split for n to one for n + 3 after fixing the first few cases by hand.",
+   "showed": "The total $n(n+1)/2$ must be a multiple of 3, so $n$ is 0 or 2 mod 3, and $n = 2, 3$ fail because the largest number is too big for one group. Brute force finds this in seconds; a proof then extends a split for $n$ to one for $n + 3$.",
    "tier": "hard"
   },
   {

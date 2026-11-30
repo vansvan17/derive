@@ -4,18 +4,14 @@
  "steps": [
   {
    "id": "circle",
-   "kind": "choice",
-   "prompt": "People of different heights stand in a circle. Someone claims there is always a person taller than both neighbours. Who is certainly such a person?",
-   "options": [
-    "The tallest person",
-    "The person of median height",
-    "There need not be one"
-   ],
-   "answer": 0,
+   "kind": "number",
+   "prompt": "Six people of different heights stand in a circle. Over all the ways they could be arranged, what is the smallest possible number of people who are taller than both of their neighbours?",
+   "answer": 1,
    "nudges": [
-    "Is there anyone whose neighbours cannot possibly be taller?"
+    "Stand the heights 1, 2, 3, 4, 5, 6 in a circle in that order. Who is taller than both neighbours? Can you rearrange them so that nobody is?"
    ],
-   "showed": "The tallest has nobody taller at all. The claim needed no case analysis, only the right person to look at."
+   "showed": "1: it can be one, and you will have found it is never zero. Who is the person that always counts?",
+   "verify": "import itertools\nresult = min(sum(1 for i in range(6) if p[i] > p[i - 1] and p[i] > p[(i + 1) % 6]) for p in itertools.permutations(range(6)))"
   },
   {
    "id": "peaks",
@@ -31,58 +27,68 @@
   {
    "id": "always",
    "kind": "choice",
-   "prompt": "Does every non-empty row of different numbers contain such a number?",
+   "prompt": "In every circle there is at least one person taller than both neighbours, and in every row of different numbers there is at least one number larger than all its neighbours. Which one is certain to be such a number, whatever the row is?",
    "options": [
-    "Yes: the largest number in the row is one",
-    "No: an increasing row has none",
-    "Only if the row has odd length"
+    "The largest number in the row",
+    "The smallest number in the row",
+    "The first number in the row",
+    "The number in the middle of the row"
    ],
    "answer": 0,
    "nudges": [
-    "In the increasing row 1, 2, 3, 4, what about the 4?"
+    "Check each candidate (largest, smallest, first, middle) in the rows 3, 8, 2, 9, 4, 7 and 1, 2, 3, 4, 5. Which candidate works in both?"
    ],
-   "showed": "Existence proofs are often one line once you name an extreme object."
+   "showed": "The largest number has no larger neighbour, whatever the row. No case analysis was needed, only the right number to look at."
+  },
+  {
+   "id": "walk",
+   "kind": "number",
+   "prompt": "A graph has edges 1-2, 1-3, 2-3, 3-4, 4-5, 4-6, 5-6; every vertex has at least two neighbours. A **walk** starts at vertex 1 and moves along edges, never visiting a vertex twice. It stops only when it is **stuck**: no edge leads to a vertex not yet visited. The vertex where it stops is its end. Try different walks. Over all walks that end stuck, what is the smallest number of neighbours of the end vertex that lie on the walk?",
+   "answer": 2,
+   "verify": "E = [(1, 2), (1, 3), (2, 3), (3, 4), (4, 5), (4, 6), (5, 6)]\nnb = {v: set() for v in range(1, 7)}\nfor a, b in E:\n    nb[a].add(b); nb[b].add(a)\nbest = []\ndef go(w):\n    nxt = [u for u in nb[w[-1]] if u not in w]\n    if not nxt:\n        best.append(len(nb[w[-1]] & set(w)))\n    for u in nxt:\n        go(w + [u])\ngo([1])\nresult = min(best)",
+   "nudges": [
+    "Walk 1, 2, 3, 4, 5, 6 and see where you are stuck. Which of the end vertex's neighbours are on the walk?",
+    "Now walk 1, 3, 2. Are you stuck? What are the neighbours of the end vertex?"
+   ],
+   "showed": "2. In every stuck walk, the end vertex has all of its neighbours behind it on the walk."
   },
   {
    "id": "path",
    "kind": "choice",
-   "prompt": "In a finite graph every vertex has at least two neighbours. Take a longest possible path $v_1, v_2, \\dots, v_k$ that repeats no vertex. Where are the neighbours of $v_1$?",
+   "prompt": "Now a graph you cannot see, in which every vertex has at least two neighbours. You want a walk that is certain to be stuck at its end, whatever the graph looks like. Which walk is that?",
    "options": [
-    "All of them are on the path, because otherwise the path could be made longer",
-    "At least one is off the path",
-    "Nothing can be said"
+    "A walk with the most vertices of any walk in the graph",
+    "A walk that starts at a vertex with the most neighbours",
+    "A walk that ends at a vertex with the fewest neighbours",
+    "A walk that visits exactly half of the vertices"
    ],
    "answer": 0,
    "nudges": [
-    "Suppose $v_1$ had a neighbour $w$ not on the path. What path could you write down?"
+    "In the graph above, 1, 3, 2 is stuck but 1, 3, 4, 5, 6 is longer. If a walk could still be extended by one more vertex, what would you know about it compared with the extended walk?"
    ],
-   "showed": "A neighbour off the path would extend it at the front, contradicting \"longest\"."
+   "showed": "A walk that can still be extended is not the longest. So the longest walk is always stuck at its end."
   },
   {
    "id": "cycle",
-   "kind": "choice",
-   "prompt": "So $v_1$ has at least two neighbours, all on the path, and one of them is $v_2$. What does the other one give you?",
-   "options": [
-    "A cycle: from $v_1$ along the path to that neighbour and straight back",
-    "A longer path",
-    "Nothing useful"
-   ],
-   "answer": 0,
+   "kind": "number",
+   "prompt": "In the same graph, the walk 1, 3, 4, 5, 6 is stuck at 6. Vertex 6 has a neighbour on the walk other than 5, the vertex just before it. Follow the walk from that neighbour to 6, and close the loop with the edge from 6 back to that neighbour. How many vertices are on this loop?",
+   "answer": 3,
    "nudges": [
-    "If $v_1$ is joined to $v_j$ with $j \\ge 3$, what do $v_1, v_2, \\dots, v_j$ form?"
+    "Which vertices of the walk are neighbours of 6? Which one is not 5?"
    ],
-   "showed": "So a graph in which every vertex has two or more neighbours contains a cycle. The longest path was never computed; merely considering it was enough."
+   "showed": "4, 5, 6: a cycle. The stuck end and the stretch of walk behind it close up.",
+   "verify": "walk = [1, 3, 4, 5, 6]\nE = {(4, 5), (5, 6), (4, 6), (3, 4), (1, 3)}\nother = [u for u in walk[:-2] if (u, 6) in E or (6, u) in E]\nresult = len(walk) - walk.index(other[0])"
   },
   {
    "id": "leaves",
    "kind": "number",
-   "prompt": "Turn that around: a tree has no cycle, so some vertex must have fewer than two neighbours. In the tree with edges 1-2, 2-3, 2-4, 4-5, 4-6, how many vertices have exactly one neighbour?",
+   "prompt": "A **tree** is a graph that has no cycle. In the tree with edges 1-2, 2-3, 2-4, 4-5, 4-6, how many vertices have exactly one neighbour?",
    "answer": 4,
    "verify": "E = [(1, 2), (2, 3), (2, 4), (4, 5), (4, 6)]\nresult = sum(1 for v in range(1, 7) if sum(v in e for e in E) == 1)",
    "nudges": [
     "Which vertices appear in only one edge?"
    ],
-   "showed": "Vertices 1, 3, 5 and 6. Both ends of a longest path in a tree are always such vertices."
+   "showed": "Vertices 1, 3, 5 and 6. A graph where every vertex has two neighbours must contain a cycle, so a tree always has at least one such vertex."
   },
   {
    "id": "meetings",
@@ -91,7 +97,8 @@
    "answer": 4,
    "verify": "I = [(1, 4), (3, 5), (0, 6), (5, 7), (3, 9), (5, 9), (6, 10), (8, 11), (8, 12), (2, 14), (12, 16)]\nimport itertools\nresult = max(k for k in range(1, 6) for c in itertools.combinations(sorted(I), k) if all(c[i][1] <= c[i + 1][0] for i in range(k - 1)))",
    "nudges": [
-    "Which single meeting is the safest one to hold first?"
+    "Try holding the shortest meeting first, then the one that starts earliest, and count what each choice leaves you. Does either reach 4?",
+    "If you hold (1,4) first, which meetings can still happen?"
    ],
    "showed": "For example (1,4), (5,7), (8,11), (12,16)."
   },
@@ -106,7 +113,7 @@
    ],
    "answer": 0,
    "nudges": [
-    "Take any best schedule and look at its first meeting. Can you replace it with the meeting that ends earliest of all?"
+    "Take the schedule (3,5), (5,7), (8,11), (12,16). Can you swap its first meeting for (1,4) without breaking anything? Would that still work if (1,4) were replaced by (2,14)?"
    ],
    "showed": "It ends no later than the first meeting of any schedule, so it can replace that meeting without disturbing the rest."
   },
@@ -117,7 +124,7 @@
    "answer": 4,
    "verify": "result = 5 - 1",
    "nudges": [
-    "Could the closest pair have another point between them?"
+    "Take the pair of points at 1 and 9. Which pair of these points is certainly closer?"
    ],
    "showed": "Only neighbours in sorted order: if a point lay between the two, it would be closer to each of them."
   },
@@ -145,8 +152,8 @@
    "answer": 11,
    "verify": "result = max(bin(m).count('1') for m in range(1 << 20) if not m & (m >> 3))",
    "nudges": [
-    "Which numbers interact with each other at all?",
-    "Along the chain 1, 4, 7, 10, 13, 16, 19, how many can you take?"
+    "Which numbers conflict with 10? With 1? Do the conflicts link the numbers into rows?",
+    "Take just 1 to 6 and write who conflicts with whom. How many numbers can you keep?"
    ],
    "showed": "The numbers split into three chains by remainder mod 3 (of lengths 7, 7 and 6), and only neighbours in a chain conflict. From a chain of length L take every other one starting from the end: 4 + 4 + 3.",
    "tier": "hard"
@@ -158,8 +165,8 @@
    "answer": 7,
    "verify": "import itertools\nsums = {sum(c) for k in range(7) for c in itertools.combinations((1, 2, 3, 8, 20, 40), k)}\nresult = next(x for x in range(1, 100) if x not in sums)",
    "nudges": [
-    "Take the coins from smallest to largest. If every amount up to R is payable and the next coin is c, what is payable afterwards?",
-    "What happens when the next coin is larger than R + 1?"
+    "Sort the coins. Which amounts can you pay with just 1 and 2? With 1, 2 and 3?",
+    "Now add the coin 8. Which amounts become payable, and what is the smallest amount that is still not?"
    ],
    "showed": "With 1, 2, 3 every amount up to 6 is payable. The next coin, 8, is larger than 6 + 1, so 7 is left out for good: the first gap in the sorted order is the answer.",
    "tier": "hard"
@@ -171,8 +178,7 @@
    "answer": 4,
    "verify": "result = min(bin(m).count('1') for m in range(1 << 12) if not m & (m >> 1) and all((m >> i & 1) or (i > 0 and m >> (i - 1) & 1) or (i < 11 and m >> (i + 1) & 1) for i in range(12)))",
    "nudges": [
-    "How many seats can one person block at most?",
-    "Is the resulting bound achievable?"
+    "Find any seating of this kind and count the people. Then try to find one with fewer. What stops you?"
    ],
    "showed": "One person blocks at most three seats (their own and one on each side), so at least 12 / 3 = 4 are needed, and seats 2, 5, 8, 11 do it.",
    "tier": "hard"

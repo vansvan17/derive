@@ -4858,5 +4858,132 @@
     "1"
    ]
   ]
+ },
+ {
+  "id": "best-partner",
+  "title": "The best XOR partner",
+  "seconds": 1.5,
+  "statement": "You are given $n$ numbers. Then come $q$ questions; each gives a number $x$ and asks for the largest value of $a_i \\text{ XOR } x$ over all $i$.\n\n**Input.** The first line contains $n$ and $q$ ($1 \\le n \\le 2 \\cdot 10^5$, $1 \\le q \\le 5 \\cdot 10^5$). The second line contains $a_1, \\dots, a_n$ and the third line the $q$ values of $x$ (all numbers are at least 0 and below $2^{30}$).\n\n**Output.** $q$ numbers, one per line.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\ndef gen(rng, size):\n    n, q = (rng.randint(1, 6), rng.randint(1, 6)) if size == 'small' else (rng.randint(100, 2000), rng.randint(100, 2000)) if size == 'medium' else (200000, 500000)\n    top = rng.choice([7, 31]) if size == 'small' else 2 ** 30 - 1\n    return f\"{n} {q}\\n{' '.join(str(rng.randint(0, top)) for _ in range(n))}\\n{' '.join(str(rng.randint(0, top)) for _ in range(q))}\\n\"\ndef solve(text):\n    v = ints(text); n, q = v[0], v[1]; a, xs = v[2:2 + n], v[2 + n:]\n    kids = [[-1, -1]]\n    for x in a:\n        node = 0\n        for b in range(29, -1, -1):\n            c = x >> b & 1\n            if kids[node][c] < 0: kids[node][c] = len(kids); kids.append([-1, -1])\n            node = kids[node][c]\n    out = []\n    for x in xs:\n        node, got = 0, 0\n        for b in range(29, -1, -1):\n            c = x >> b & 1\n            if kids[node][1 - c] >= 0: got |= 1 << b; node = kids[node][1 - c]\n            else: node = kids[node][c]\n        out.append(got)\n    return '\\n'.join(map(str, out))\ndef brute(text):\n    v = ints(text); n = v[0]; a, xs = v[2:2 + n], v[2 + n:]\n    return '\\n'.join(str(max(y ^ x for y in a)) for x in xs)\n",
+  "hints": [
+   "To make $a \\text{ XOR } x$ large, which binary place of $a$ matters most, and what do you want it to be?",
+   "Decide the places from the highest down. At each place you want $a$ to differ from $x$, but only if some number that fits all your earlier choices does. What structure tells you \"is there a number that starts with these bits\"?",
+   "Put every $a_i$ into a tree by its 30 bits, highest first: each node has a 0-child and a 1-child. For a question, walk down from the root; at each level take the child opposite to the bit of $x$ if it exists (that place of the answer becomes 1), otherwise the other child."
+  ],
+  "track": "toolbox",
+  "samples": [
+   [
+    "3 2\n5 9 12\n3 8\n",
+    "15\n13"
+   ],
+   [
+    "1 1\n7\n7\n",
+    "0"
+   ]
+  ]
+ },
+ {
+  "id": "subtree-sums",
+  "title": "Sums over subtrees",
+  "seconds": 2.0,
+  "statement": "A tree has $n$ vertices; vertex 1 is the root. Vertex $i$ holds a value $v_i$. Process $q$ requests of two kinds:\n\n- `1 s x`: the value of vertex $s$ becomes $x$;\n- `2 s`: print the sum of the values in the subtree of $s$ (the vertex $s$ and everything below it).\n\n**Input.** The first line contains $n$ and $q$ ($1 \\le n, q \\le 2 \\cdot 10^5$). The second line contains $v_1, \\dots, v_n$ ($1 \\le v_i \\le 10^9$). The third line contains $p_2, \\dots, p_n$: the parent of each vertex from 2 to $n$ (this line is empty when $n = 1$). Then $q$ lines follow, each a request; $1 \\le x \\le 10^9$.\n\n**Output.** One line for every request of the second kind.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\ndef gen(rng, size):\n    n, q = (rng.randint(1, 6), rng.randint(1, 7)) if size == 'small' else (rng.randint(100, 2000), rng.randint(100, 2000)) if size == 'medium' else (200000, 200000)\n    shape = rng.choice(['random', 'path', 'star', 'random'])\n    par = [1 if shape == 'star' else i - 1 if shape == 'path' else rng.randint(max(1, i - 3 if rng.random() < 0.5 else 1), i - 1) for i in range(2, n + 1)]\n    top = 9 if size == 'small' else 10 ** 9\n    lines = [f\"{n} {q}\", ' '.join(str(rng.randint(1, top)) for _ in range(n)), ' '.join(map(str, par))]\n    for _ in range(q):\n        lines.append(f\"1 {rng.randint(1, n)} {rng.randint(1, top)}\" if rng.random() < 0.5 else f\"2 {rng.randint(1, n)}\")\n    if all(l[0] == '1' for l in lines[3:]): lines[-1] = \"2 1\"\n    return '\\n'.join(lines) + '\\n'\ndef read(text):\n    lines = text.split('\\n'); n, q = map(int, lines[0].split())\n    val = [0] + list(map(int, lines[1].split())); par = [0, 0] + list(map(int, lines[2].split()))\n    return n, val, par, [list(map(int, l.split())) for l in lines[3:3 + q]]\ndef solve(text):\n    n, val, par, reqs = read(text)\n    kids = [[] for _ in range(n + 1)]\n    for i in range(2, n + 1): kids[par[i]].append(i)\n    tin, tout, t, stack = [0] * (n + 1), [0] * (n + 1), 0, [(1, 0)]\n    while stack:\n        s, k = stack.pop()\n        if k == 0: t += 1; tin[s] = t\n        if k < len(kids[s]): stack.append((s, k + 1)); stack.append((kids[s][k], 0))\n        else: tout[s] = t\n    fw = [0] * (n + 1)\n    def add(i, d):\n        while i <= n: fw[i] += d; i += i & -i\n    def pre(i):\n        r = 0\n        while i > 0: r += fw[i]; i -= i & -i\n        return r\n    for s in range(1, n + 1): add(tin[s], val[s])\n    out = []\n    for r in reqs:\n        if r[0] == 1: add(tin[r[1]], r[2] - val[r[1]]); val[r[1]] = r[2]\n        else: out.append(pre(tout[r[1]]) - pre(tin[r[1]] - 1))\n    return '\\n'.join(map(str, out))\ndef brute(text):\n    n, val, par, reqs = read(text); out = []\n    for r in reqs:\n        if r[0] == 1: val[r[1]] = r[2]\n        else:\n            total = 0\n            for s in range(1, n + 1):\n                x = s\n                while x and x != r[1]: x = par[x]\n                if x == r[1]: total += val[s]\n            out.append(total)\n    return '\\n'.join(map(str, out))\n",
+  "hints": [
+   "Walk the tree depth first from the root and write the vertices down in the order you first reach them. Where in that list do the vertices of one subtree stand?",
+   "They stand next to each other: the subtree of $s$ is exactly the stretch from the moment you enter $s$ to the moment you leave it. So a subtree sum is a sum over a stretch of an array. Which structure gives stretch sums with point changes?",
+   "Record tin[s] (a counter when you enter $s$) and tout[s] (the counter when you leave it). Put the value of $s$ at position tin[s] of a Fenwick tree. A change is a point update at tin[s]; a subtree sum is the sum of positions tin[s] to tout[s]. Use an explicit stack for the walk: a path of $2 \\cdot 10^5$ vertices overflows recursion. Sums need 64 bits."
+  ],
+  "track": "toolbox",
+  "samples": [
+   [
+    "5 4\n1 2 3 4 5\n1 1 2 2\n2 2\n1 4 10\n2 2\n2 1\n",
+    "11\n17\n21"
+   ],
+   [
+    "1 1\n7\n\n2 1\n",
+    "7"
+   ]
+  ]
+ },
+ {
+  "id": "prefix-echo",
+  "title": "Echoes of the beginning",
+  "seconds": 1.0,
+  "statement": "You are given a string $s$ of $n$ lowercase letters. For every position $i$ from 2 to $n$, find the length of the longest stretch that starts at position $i$ and is equal to a prefix of $s$ (0 if even the first letter differs).\n\n**Input.** One line with the string $s$ ($1 \\le n \\le 10^6$).\n\n**Output.** One line with $n - 1$ numbers: the answers for positions $2, 3, \\dots, n$. If $n = 1$, print an empty line.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\ndef gen(rng, size):\n    n = rng.randint(1, 8) if size == 'small' else rng.randint(100, 3000) if size == 'medium' else 1000000\n    kind = rng.choice(['ab', 'a', 'period', 'abc'])\n    if kind == 'a': s = 'a' * n\n    elif kind == 'period':\n        p = ''.join(rng.choice('ab') for _ in range(rng.randint(1, 4))); s = (p * (n // len(p) + 1))[:n]\n        if n > 3 and rng.random() < 0.5: s = s[:-1] + 'c'\n    else: s = ''.join(rng.choice(kind) for _ in range(n))\n    return s + \"\\n\"\ndef solve(text):\n    s = text.strip(); n = len(s); z = [0] * n; l = r = 0\n    for i in range(1, n):\n        if i < r: z[i] = min(r - i, z[i - l])\n        while i + z[i] < n and s[z[i]] == s[i + z[i]]: z[i] += 1\n        if i + z[i] > r: l, r = i, i + z[i]\n    return ' '.join(map(str, z[1:]))\ndef brute(text):\n    s = text.strip(); n = len(s); out = []\n    for i in range(1, n):\n        k = 0\n        while i + k < n and s[k] == s[i + k]: k += 1\n        out.append(k)\n    return ' '.join(map(str, out))\n",
+  "hints": [
+   "Comparing letter by letter from every position takes $n^2$ steps on a string like `aaaa...a`. What do you already know about the letters at a position that lies inside an earlier match?",
+   "Suppose the stretch from $l$ to $r - 1$ is known to equal the prefix of the same length, and $i$ lies inside it. Then the letters from $i$ on are a copy of the letters from $i - l$ on, at least up to $r$. Which answer can you reuse?",
+   "Keep the match $[l, r)$ that reaches furthest right. For a new $i < r$, start with the smaller of $r - i$ and the answer at $i - l$; then extend letter by letter, and if you pass $r$, this becomes the new furthest match. The right end only ever moves forward, so the whole thing is linear."
+  ],
+  "track": "toolbox",
+  "samples": [
+   [
+    "aabaab\n",
+    "1 0 3 1 0"
+   ],
+   [
+    "aaaa\n",
+    "3 2 1"
+   ],
+   [
+    "abc\n",
+    "0 0"
+   ]
+  ]
+ },
+ {
+  "id": "refund-routes",
+  "title": "Routes with refunds",
+  "seconds": 2.0,
+  "statement": "There are $n$ cities and $m$ one-way flights. Flight $i$ goes from $a_i$ to $b_i$ and costs $c_i$; a negative cost means you are paid for taking it. You start in city 1 and want to reach city $n$, and you may take any flights any number of times.\n\nPrint the smallest total cost of a trip from city 1 to city $n$. If city $n$ cannot be reached, print `unreachable`. If the total can be made as low as you like, print `unbounded`.\n\n**Input.** The first line contains $n$ and $m$ ($1 \\le n \\le 2500$, $0 \\le m \\le 5000$). Each of the next $m$ lines contains $a_i$, $b_i$, $c_i$ ($1 \\le a_i, b_i \\le n$, $-10^9 \\le c_i \\le 10^9$).\n\n**Output.** One line: the smallest cost, `unreachable` or `unbounded`.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\ndef gen(rng, size):\n    n = rng.randint(1, 5) if size == 'small' else rng.randint(20, 200) if size == 'medium' else 2500\n    m = rng.randint(0, 8) if size == 'small' else rng.randint(n, 2 * n) if size == 'medium' else 5000\n    lo = rng.choice([-3, -1, 1, -9]) if size == 'small' else rng.choice([-10 ** 9, -5, 1, -1])\n    hi = 9 if size == 'small' else 10 ** 9\n    edges = []\n    if size == 'large' and rng.random() < 0.6:\n        edges = [(i, i + 1, rng.randint(1, 10)) for i in range(1, n)]          # a long chain, given in the worst order\n        edges.reverse()\n        if rng.random() < 0.5: edges.append((n // 2, n // 2 - 1, -30))\n    while len(edges) < m:\n        edges.append((rng.randint(1, n), rng.randint(1, n), rng.randint(lo, hi)))\n    if n >= 3 and rng.random() < 0.4:                                      # a paying loop in a dead end: it must not count\n        k = rng.randint(2, n - 1); edges = [e for e in edges if e[0] != k][:max(0, m - 3)] + [(1, k, 1), (k, k, -1), (1, n, 5)]\n        rng.shuffle(edges)\n    return f\"{n} {len(edges)}\\n\" + ''.join(f\"{a} {b} {c}\\n\" for a, b, c in edges)\ndef read(text):\n    v = ints(text); n, m = v[0], v[1]\n    return n, [(v[2 + 3 * i], v[3 + 3 * i], v[4 + 3 * i]) for i in range(m)]\ndef solve(text):\n    n, edges = read(text); INF = float('inf'); d = [INF] * (n + 1); d[1] = 0\n    for _ in range(n - 1):\n        changed = False\n        for a, b, c in edges:\n            if d[a] + c < d[b]: d[b] = d[a] + c; changed = True\n        if not changed: break\n    if d[n] == INF: return 'unreachable'\n    bad = {b for a, b, c in edges if d[a] != INF and d[a] + c < d[b]}      # still improving: on or behind a negative loop\n    out = [[] for _ in range(n + 1)]\n    for a, b, c in edges: out[a].append(b)\n    stack = list(bad); seen = set(bad)\n    while stack:\n        s = stack.pop()\n        for t in out[s]:\n            if t not in seen: seen.add(t); stack.append(t)\n    return 'unbounded' if n in seen else str(d[n])\ndef brute(text):\n    n, edges = read(text); INF = float('inf')\n    best = [INF] * (n + 1); best[1] = 0; first = None\n    for k in range(1, 4 * n + 1):                                          # cheapest walk with at most k flights\n        nxt = best[:]\n        for a, b, c in edges:\n            if best[a] + c < nxt[b]: nxt[b] = best[a] + c\n        best = nxt\n        if k == max(1, n - 1): first = best[n]\n    if n == 1: first = min(0, first) if first is not None else 0\n    if best[n] == INF: return 'unreachable'\n    return 'unbounded' if best[n] < first else str(first)\n",
+  "hints": [
+   "Settling the nearest city first (Dijkstra) relies on \"a longer trip is never cheaper\". Which flights break that?",
+   "Go through all flights and improve wherever you can; repeat. After $k$ rounds every cheapest trip with at most $k$ flights is found. How many flights does a cheapest trip need if no loop pays you?",
+   "Do $n - 1$ rounds. If some flight can still improve a city afterwards, that city lies on or behind a loop with negative total. The answer is `unbounded` only if city $n$ can be reached from such a city, so mark those cities and search forward from them. Stop early when a round changes nothing. Distances need 64 bits."
+  ],
+  "track": "toolbox",
+  "samples": [
+   [
+    "4 4\n1 2 5\n2 3 -2\n3 4 1\n1 4 6\n",
+    "4"
+   ],
+   [
+    "3 3\n1 2 1\n2 2 -1\n2 3 1\n",
+    "unbounded"
+   ],
+   [
+    "3 1\n2 3 4\n",
+    "unreachable"
+   ]
+  ]
+ },
+ {
+  "id": "meeting-point",
+  "title": "The meeting point",
+  "seconds": 1.0,
+  "statement": "$n$ friends live on a long street; friend $i$ lives at position $p_i$ and needs $w_i$ minutes to walk one unit. They want to meet at a whole-number position $x$. The meeting starts when the last friend arrives, so its start time is the largest value of $w_i \\cdot |x - p_i|$.\n\nPrint the earliest possible start time.\n\n**Input.** The first line contains $n$ ($1 \\le n \\le 10^5$). Each of the next $n$ lines contains $p_i$ and $w_i$ ($0 \\le p_i \\le 10^9$, $1 \\le w_i \\le 10^9$).\n\n**Output.** One number: the smallest possible value of the largest $w_i \\cdot |x - p_i|$, over whole numbers $x$.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\ndef gen(rng, size):\n    n = rng.randint(1, 5) if size == 'small' else rng.randint(100, 2000) if size == 'medium' else 100000\n    top = rng.choice([10, 30]) if size == 'small' else 10 ** 9\n    wt = rng.choice([1, 3, 6]) if size == 'small' else rng.choice([1, 10 ** 9, 1000])\n    rows = [(rng.randint(0, top), rng.randint(1, wt)) for _ in range(n)]\n    if size != 'small' and n >= 2: rows[0] = (0, rng.randint(1, wt)); rows[1] = (10 ** 9, rng.randint(1, wt))\n    return f\"{n}\\n\" + ''.join(f\"{p} {w}\\n\" for p, w in rows)\ndef cost(rows, x): return max(w * abs(x - p) for p, w in rows)\ndef read(text):\n    v = ints(text); return [(v[1 + 2 * i], v[2 + 2 * i]) for i in range(v[0])]\ndef solve(text):\n    rows = read(text); lo, hi = min(p for p, w in rows), max(p for p, w in rows)\n    while hi - lo > 2:\n        a, b = lo + (hi - lo) // 3, hi - (hi - lo) // 3\n        if cost(rows, a) <= cost(rows, b): hi = b\n        else: lo = a\n    return str(min(cost(rows, x) for x in range(lo, hi + 1)))\ndef brute(text):\n    rows = read(text)\n    return str(min(cost(rows, x) for x in range(min(p for p, w in rows), max(p for p, w in rows) + 1)))\n",
+  "hints": [
+   "Take two friends at 0 and 10, both with $w = 1$. Plot the start time for $x = 0, 1, \\dots, 10$. What shape is it?",
+   "The start time first goes down and then goes up as $x$ moves from left to right: each friend's own cost is a V, and the largest of several V shapes still has one valley. How can you throw away a third of the range by looking at two points?",
+   "Keep a range $[lo, hi]$. Take $a$ one third in and $b$ two thirds in. If the cost at $a$ is at most the cost at $b$, the valley is not to the right of $b$: set $hi = b$. Otherwise set $lo = a$. Stop when at most three points are left and try them all. Each cost is one pass over the friends, and about 50 rounds are needed. The cost can reach $10^{18}$: use 64 bits."
+  ],
+  "track": "toolbox",
+  "samples": [
+   [
+    "2\n0 1\n10 1\n",
+    "5"
+   ],
+   [
+    "3\n0 1\n10 4\n4 1\n",
+    "8"
+   ],
+   [
+    "1\n7 3\n",
+    "0"
+   ]
+  ]
  }
 ]

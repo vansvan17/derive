@@ -1488,5 +1488,85 @@
   "example": "// rnk[i] = rank of suffix i, sa = positions in sorted order\nfor (int k = 1;; k *= 2) {\n    auto key = [&](int i) { return make_pair(rnk[i], i + k < n ? rnk[i + k] : -1); };\n    sort(sa.begin(), sa.end(), [&](int a, int b) { return key(a) < key(b); });\n    tmp[sa[0]] = 0;\n    for (int i = 1; i < n; i++) tmp[sa[i]] = tmp[sa[i - 1]] + (key(sa[i - 1]) < key(sa[i]));\n    rnk = tmp;\n    if (rnk[sa[n - 1]] == n - 1) break;\n}\n// Kasai: h = length shared with the sorted neighbour before suffix i\nint h = 0;\nfor (int i = 0; i < n; i++) {\n    if (rnk[i] > 0) {\n        int j = sa[rnk[i] - 1];\n        while (i + h < n && j + h < n && s[i + h] == s[j + h]) h++;\n        total -= h;                  // total starts as n(n+1)/2\n        if (h) h--;\n    } else h = 0;\n}",
   "task": "different-pieces",
   "reference": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    string s;\n    cin >> s;\n    int n = s.size();\n    vector<int> sa(n), rnk(n), tmp(n);\n    iota(sa.begin(), sa.end(), 0);\n    for (int i = 0; i < n; i++) rnk[i] = s[i];\n    // doubling: sort suffixes by their first k letters, then by 2k, 4k, ...\n    for (int k = 1;; k *= 2) {\n        auto key = [&](int i) { return make_pair(rnk[i], i + k < n ? rnk[i + k] : -1); };\n        sort(sa.begin(), sa.end(), [&](int a, int b) { return key(a) < key(b); });\n        tmp[sa[0]] = 0;\n        for (int i = 1; i < n; i++) tmp[sa[i]] = tmp[sa[i - 1]] + (key(sa[i - 1]) < key(sa[i]));\n        rnk = tmp;\n        if (rnk[sa[n - 1]] == n - 1) break;       // all suffixes are told apart\n    }\n    // Kasai: lcp of each suffix with the one just before it in sorted order\n    long long total = (long long)n * (n + 1) / 2;\n    int h = 0;\n    for (int i = 0; i < n; i++) {\n        if (rnk[i] > 0) {\n            int j = sa[rnk[i] - 1];\n            while (i + h < n && j + h < n && s[i + h] == s[j + h]) h++;\n            total -= h;                            // these h pieces were already seen at the previous suffix\n            if (h) h--;\n        } else h = 0;\n    }\n    printf(\"%lld\\n\", total);\n}\n"
+ },
+ {
+  "id": "cut-vertices",
+  "title": "Towns whose loss splits the map",
+  "marks": [
+   "standard"
+  ],
+  "needs": [
+   "graph-walk",
+   "bridges"
+  ],
+  "when": [
+   "Two-way roads, and the question is which single town, if it is closed, cuts the map into pieces",
+   "Finding the weak points of a network: switches, junctions, cities that everything passes through",
+   "You already know the bridge idea (lowest reachable time) and now need it for towns instead of roads"
+  ],
+  "idea": "**The question:** a connected map of towns and two-way roads. A town is **weak** if closing it (and every road at it) leaves two other towns that cannot reach each other. Find the weak towns.\n\n**Why the obvious way is too slow:** close each town in turn and walk the rest. That is one walk per town: about $n \\cdot (n + m)$ steps. For $n = 2 \\cdot 10^5$ that is far too many.\n\n**The trick (one walk):**\n\n- Walk depth-first from town 1. Give each town an arrival number tin.\n- For every town $x$ keep low[$x$]: the smallest arrival number you can reach from the subtree of $x$ by going down the walk and then taking one road back up.\n- Take a town $p$ and a child $c$ of $p$ in the walk. If low[$c$] $\\ge$ tin[$p$], the subtree of $c$ cannot get above $p$. Close $p$ and that subtree is cut off. So $p$ is weak.\n\n**How it differs from bridges:** for a road $p$-$c$ to be a bridge you need low[$c$] $>$ tin[$p$]: the subtree must not even get back to $p$. For a town you only need that it cannot get **above** $p$, so equal is enough. Also, for towns you do not need to skip the road to the parent: it can only give tin[$p$], and that still passes the test $\\ge$.\n\n**The root is special:** every child $c$ of the root has low[$c$] $\\ge$ tin[root] (nothing is older than the root). So the test would call the root weak always. The root is weak only if it has **two or more** children in the walk. With one child, everything hangs below that child and the rest stays connected.\n\n**A tiny example:** roads 1-2, 2-3, 3-1, 3-4. Walk from 1: 1, 2, 3, 4 get arrival numbers 1, 2, 3, 4.\n\n- Town 4: low = 4. Its parent is 3 and $4 \\ge$ tin[3] = 3, so 3 is weak. Indeed closing 3 cuts off 4.\n- Town 3: the road 3-1 gives low[3] = 1. Its parent is 2 and $1 < 2$, so 2 is not weak.\n- Town 1 (root) has one child, so it is not weak.\n\n**Cost:** one walk, $O(n + m)$.",
+  "traps": [
+   "Bridges use low[child] > tin[parent]. For towns it is >=. Using > misses weak towns that sit on a cycle.",
+   "The root needs its own rule: weak only with two or more children in the walk. Without it you always call the root weak.",
+   "Counting the towns at the ends of bridges does not work: a town can be weak with no bridge anywhere near it (two triangles sharing one corner).",
+   "A path of 200000 towns recurses 200000 deep: use your own stack.",
+   "Repeated roads do not matter for towns, so there is no need to track road numbers."
+  ],
+  "example": "// tin[] = arrival number, low[] = lowest arrival number reachable; kids = children of the root\nwhile (!st.empty()) {                       // the walk, with our own stack\n    int v = st.back();\n    if (it[v] < (int)adj[v].size()) {\n        int u = adj[v][it[v]++];\n        if (!tin[u]) { tin[u] = low[u] = ++timer; st.push_back(u); }\n        else low[v] = min(low[v], tin[u]);  // a road back to an older town\n    } else {\n        st.pop_back();\n        if (st.empty()) break;\n        int p = st.back();                  // v is a child of p\n        low[p] = min(low[p], low[v]);\n        if (p == 1) kids++;                 // the root has its own rule\n        else if (low[v] >= tin[p]) cut[p] = 1;\n    }\n}\nif (kids >= 2) cut[1] = 1;",
+  "task": "weak-towns",
+  "reference": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    int n, m;\n    scanf(\"%d %d\", &n, &m);\n    vector<vector<int>> adj(n + 1);\n    for (int i = 0; i < m; i++) {\n        int a, b;\n        scanf(\"%d %d\", &a, &b);\n        adj[a].push_back(b);\n        adj[b].push_back(a);\n    }\n    vector<int> tin(n + 1, 0), low(n + 1, 0), it(n + 1, 0), st;\n    vector<char> cut(n + 1, 0);\n    int timer = 1, kids = 0;                    // kids: children of the root in the walk\n    tin[1] = low[1] = 1;\n    st.push_back(1);\n    while (!st.empty()) {                       // the walk, with our own stack\n        int v = st.back();\n        if (it[v] < (int)adj[v].size()) {\n            int u = adj[v][it[v]++];\n            if (!tin[u]) { tin[u] = low[u] = ++timer; st.push_back(u); }\n            else low[v] = min(low[v], tin[u]);  // a road back to an older town\n        } else {\n            st.pop_back();\n            if (st.empty()) break;\n            int p = st.back();                  // v is a child of p\n            low[p] = min(low[p], low[v]);\n            if (p == 1) kids++;                 // the root has its own rule\n            else if (low[v] >= tin[p]) cut[p] = 1;   // v's side cannot get above p\n        }\n    }\n    if (kids >= 2) cut[1] = 1;                  // the root is weak only with two or more children\n    int ans = 0;\n    for (int i = 1; i <= n; i++) ans += cut[i];\n    printf(\"%d\\n\", ans);\n}\n"
+ },
+ {
+  "id": "euler-path",
+  "title": "Walking every road exactly once",
+  "marks": [
+   "standard"
+  ],
+  "needs": [
+   "graph-walk"
+  ],
+  "when": [
+   "A walk that must use every road (or every link) exactly once: drawing a figure without lifting the pen, a delivery round",
+   "\"Print the order\" of edges where each is used once, such as chaining dominoes or words end to end",
+   "A question that first needs a yes/no from the degrees"
+  ],
+  "idea": "**The question:** two-way roads between towns (repeated roads and loops are allowed). Is there a walk that uses every road exactly once? If yes, print one.\n\n**Existence:**\n\n- Count the roads at each town (a loop counts twice). A town with an odd count is **odd**.\n- A walk can start at one town and end at another. Every town in the middle is entered and left equally often, so it is even. Only the start and end can be odd.\n- So you need 0 odd towns (the walk is a closed round) or exactly 2 (the walk must start at one of them).\n- All towns that have a road must be connected to each other. Isolated towns with no road do not matter.\n\n**Why the obvious way is too slow:** try walks and back up (exponential), or walk and each time check whether the road you take is a bridge of what is left (Fleury: $O(m^2)$).\n\n**The trick (Hierholzer):**\n\n- Keep a stack of towns, starting with the start town.\n- Look at the top town. If it has an unused road, mark it used and push the town at the other end.\n- If it has none, it is stuck: pop it and write it to the answer list.\n- The answer list read backwards is the walk. (For two-way roads, reversed is also a valid walk.)\n- If the list does not hold $m + 1$ towns, some road was never reached, so the map was not connected: no walk.\n\n**A tiny example:** roads 1-2, 2-3, 3-1, 3-4. Towns 3 and 4 are odd, so start at 3.\n\n- Stack 3. Take 3-1, push 1. Take 1-2, push 2. Take 2-3, push 3. Town 3 still has the road 3-4: push 4.\n- 4 is stuck: write 4. Then 3, 2, 1, 3 are all stuck in turn: write them.\n- List 4 3 2 1 3 has 5 = 4 + 1 towns. It is a valid walk.\n\n**Cost:** each road is used once, so $O(n + m)$. A pointer per town stops us from rescanning used roads.",
+  "traps": [
+   "The count of odd towns is not enough: two separate rings have no odd town, but no walk covers both. Check that all $m + 1$ towns came out.",
+   "With two odd towns you must start at one of them. Starting anywhere else gets stuck early and gives a wrong answer.",
+   "A loop appears twice in that town's list; mark the road used by its number, not by the town pair.",
+   "Repeated roads are different roads: use each as many times as it appears.",
+   "Recursion can be $m$ deep: use an explicit stack."
+  ],
+  "example": "// a[e], b[e] = ends of road e; adj[v] = road numbers at v (a loop appears twice)\nvector<char> used(m, 0);\nvector<int> ptr(n + 1, 0), st = {start}, res;\nwhile (!st.empty()) {\n    int v = st.back();\n    while (ptr[v] < (int)adj[v].size() && used[adj[v][ptr[v]]]) ptr[v]++;\n    if (ptr[v] == (int)adj[v].size()) { res.push_back(v); st.pop_back(); }   // stuck: goes to the answer\n    else {\n        int e = adj[v][ptr[v]];\n        used[e] = 1;\n        st.push_back(a[e] ^ b[e] ^ v);          // the other end of the road\n    }\n}\n// res.size() == m + 1  means every road was used; res is the walk (backwards is fine)",
+  "task": "postman-round",
+  "reference": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    int n, m;\n    scanf(\"%d %d\", &n, &m);\n    vector<int> a(m), b(m), deg(n + 1, 0);\n    vector<vector<int>> adj(n + 1);                // road numbers at each town (a loop appears twice)\n    for (int i = 0; i < m; i++) {\n        scanf(\"%d %d\", &a[i], &b[i]);\n        adj[a[i]].push_back(i);\n        adj[b[i]].push_back(i);\n        deg[a[i]]++; deg[b[i]]++;\n    }\n    vector<int> odd;\n    for (int v = 1; v <= n; v++) if (deg[v] % 2) odd.push_back(v);\n    if (odd.size() != 0 && odd.size() != 2) { puts(\"-1\"); return 0; }\n    int start = odd.empty() ? a[0] : odd[0];       // with two odd towns the walk must start at one of them\n    vector<char> used(m, 0);\n    vector<int> ptr(n + 1, 0), st = {start}, res;\n    while (!st.empty()) {                          // Hierholzer with our own stack\n        int v = st.back();\n        while (ptr[v] < (int)adj[v].size() && used[adj[v][ptr[v]]]) ptr[v]++;\n        if (ptr[v] == (int)adj[v].size()) {        // town v is stuck: it goes to the answer\n            res.push_back(v);\n            st.pop_back();\n        } else {\n            int e = adj[v][ptr[v]];\n            used[e] = 1;\n            st.push_back(a[e] ^ b[e] ^ v);         // the other end of the road\n        }\n    }\n    if ((int)res.size() != m + 1) { puts(\"-1\"); return 0; }   // some roads were never reached: not connected\n    for (int i = 0; i <= m; i++) printf(\"%d%c\", res[i], i == m ? '\\n' : ' ');\n}\n"
+ },
+ {
+  "id": "functional-graph",
+  "title": "Everyone points at one other",
+  "marks": [
+   "standard"
+  ],
+  "needs": [
+   "graph-walk",
+   "perm-cycles"
+  ],
+  "when": [
+   "Every item has exactly one \"next\" (a pointer, a rule, a function from the set to itself)",
+   "\"Keep applying the rule\": how many steps until it repeats, what is the total, how many different values are visited",
+   "A permutation-like structure, but some items are pointed at by several others"
+  ],
+  "idea": "**The question:** each vertex $i$ points at exactly one vertex $f(i)$ (it may be itself). For every vertex, how many different vertices are visited if you start there and keep following the pointers?\n\n**What the picture looks like:** from any vertex you walk until you repeat. So every piece of the graph is **one cycle with trees hanging into it**, all arrows pointing towards the cycle.\n\n**Why the obvious way is too slow:** walk from every vertex until it repeats. A long tail leading into a small cycle costs about $n$ steps per vertex: $n^2$ in total.\n\n**The trick:**\n\n- Find each cycle once. Walk from an unvisited vertex, marking the vertices as \"in this walk\". If you step onto a vertex marked in this very walk, the part from there on is a cycle.\n- Every vertex on a cycle of length $L$ visits exactly $L$ vertices.\n- A vertex $v$ not on a cycle visits itself plus everything its pointer visits: answer[$v$] = answer[$f(v)$] + 1.\n- Fill the tails backwards, from the vertex nearest the cycle to the farthest. If the walk ran into a vertex that was already finished by an earlier walk, the tail is filled the same way from that vertex.\n\n**A tiny example:** $f$: 1 to 2, 2 to 3, 3 to 4, 4 to 2, 5 to 3.\n\n- Walk from 1: 1, 2, 3, 4, then 2 again: the cycle is 2, 3, 4, length 3. Those three get 3.\n- Vertex 1 points at 2: 3 + 1 = 4 (visits 1, 2, 3, 4).\n- Walk from 5: it steps on 3, already finished. Vertex 5 gets 3 + 1 = 4.\n\n**Cost:** each vertex is put on a walk once: $O(n)$.",
+  "traps": [
+   "Do not simply give every vertex answer[next] + 1: on a cycle that never ends. The cycle vertices must get the cycle length first.",
+   "Counting only the vertices that a walk has not seen before gives the wrong number when the walk runs into an old tail: the old vertices count too.",
+   "Use three states (not seen, in this walk, finished). Two states cannot tell a new cycle from an old finished tail.",
+   "A vertex that points at itself is a cycle of length 1.",
+   "Recursion up to $n$ deep: keep the walk in an array."
+  ],
+  "example": "// state: 0 new, 1 in this walk, 2 finished\nfor (int s = 1; s <= n; s++) {\n    if (state[s]) continue;\n    path.clear();\n    int x = s;\n    while (state[x] == 0) { state[x] = 1; path.push_back(x); x = f[x]; }\n    int stop = path.size();                    // path[0..stop) is a tail\n    if (state[x] == 1) {                       // back into this walk: a new cycle\n        int i = find(path.begin(), path.end(), x) - path.begin();\n        int len = path.size() - i;\n        for (int j = i; j < (int)path.size(); j++) { ans[path[j]] = len; state[path[j]] = 2; }\n        stop = i;\n    }\n    for (int j = stop - 1; j >= 0; j--) { ans[path[j]] = ans[f[path[j]]] + 1; state[path[j]] = 2; }\n}",
+  "task": "rumour-length",
+  "reference": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    int n;\n    scanf(\"%d\", &n);\n    vector<int> f(n + 1), state(n + 1, 0), ans(n + 1, 0), path;\n    for (int i = 1; i <= n; i++) scanf(\"%d\", &f[i]);\n    for (int s = 1; s <= n; s++) {\n        if (state[s]) continue;\n        path.clear();\n        int x = s;\n        while (state[x] == 0) { state[x] = 1; path.push_back(x); x = f[x]; }   // walk until something known\n        int stop = path.size();                    // path[0..stop) is a tail, unless a new cycle is found\n        if (state[x] == 1) {                       // we came back into this very walk: a new cycle\n            int i = find(path.begin(), path.end(), x) - path.begin();\n            int len = path.size() - i;\n            for (int j = i; j < (int)path.size(); j++) { ans[path[j]] = len; state[path[j]] = 2; }\n            stop = i;\n        }\n        for (int j = stop - 1; j >= 0; j--) {      // tail: one more than the vertex it points at\n            ans[path[j]] = ans[f[path[j]]] + 1;\n            state[path[j]] = 2;\n        }\n    }\n    for (int i = 1; i <= n; i++) printf(\"%d%c\", ans[i], i == n ? '\\n' : ' ');\n}\n"
  }
 ]

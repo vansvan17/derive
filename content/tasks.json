@@ -6852,5 +6852,97 @@
     "168"
    ]
   ]
+ },
+ {
+  "id": "weak-towns",
+  "title": "Weak towns",
+  "track": "toolbox",
+  "seconds": 1.0,
+  "needs": [
+   "graph-walk",
+   "bridges"
+  ],
+  "statement": "A region has $n$ towns and $m$ two-way roads, and you can get from any town to any other by roads. A storm can close one town: the town and every road that touches it are then gone. Call a town **weak** if, after it is closed, there are two of the other towns that can no longer reach each other. Count the weak towns.\n\n**Input.** The first line contains $n$ and $m$ ($1 \\le n \\le 2 \\cdot 10^5$, $0 \\le m \\le 2 \\cdot 10^5$). Each of the next $m$ lines contains two different towns $a$ and $b$ joined by a road. The same pair may appear more than once. The towns are numbered from 1.\n\n**Output.** One number: how many towns are weak.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\ndef gen(rng, size):\n    kind = rng.choice(['tree', 'path', 'cycle', 'blocks', 'random', 'star', 'random'])\n    if size == 'small':\n        n = rng.randint(1, 8)\n    elif size == 'medium':\n        n = 3000\n    else:\n        n = 200000\n    edges = []\n    if kind == 'path':\n        edges = [(i, i + 1) for i in range(1, n)]\n    elif kind == 'star':\n        edges = [(1, i) for i in range(2, n + 1)]\n    elif kind == 'cycle' and n >= 3:\n        edges = [(i, i % n + 1) for i in range(1, n + 1)]\n    elif kind == 'blocks' and n >= 3:\n        if size == 'large':\n            n = 130000\n        edges = []\n        v = 1\n        nxt = 2\n        while nxt + 1 <= n:\n            edges += [(v, nxt), (nxt, nxt + 1), (nxt + 1, v)]\n            v = nxt + 1 if rng.random() < 0.8 else v\n            nxt += 2\n        if nxt <= n:\n            edges.append((v, nxt))\n            nxt += 1\n        n = nxt - 1\n    else:\n        if size == 'large':\n            n = 100000\n        edges = [(rng.randint(max(1, i - 3), i - 1) if kind != 'random' or rng.random() < 0.7 else rng.randint(1, i - 1), i) for i in range(2, n + 1)]\n        if kind == 'random' and n >= 3:\n            extra = rng.randint(0, max(1, n // 3)) if size != 'large' else rng.randint(1, 60000)\n            for _ in range(extra):\n                a = rng.randint(1, n)\n                b = rng.randint(1, n)\n                if a != b:\n                    edges.append((a, b))\n    perm = list(range(1, n + 1))\n    rng.shuffle(perm)\n    edges = [(perm[a - 1], perm[b - 1]) for a, b in edges]\n    rng.shuffle(edges)\n    edges = [(a, b) if rng.random() < 0.5 else (b, a) for a, b in edges]\n    return f\"{n} {len(edges)}\\n\" + ''.join(f\"{a} {b}\\n\" for a, b in edges)\n\ndef solve(text):\n    v = ints(text)\n    n, m = v[0], v[1]\n    adj = [[] for _ in range(n + 1)]\n    for i in range(m):\n        a, b = v[2 + 2 * i], v[3 + 2 * i]\n        adj[a].append(b)\n        adj[b].append(a)\n    tin = [0] * (n + 1)\n    low = [0] * (n + 1)\n    it = [0] * (n + 1)\n    cut = [0] * (n + 1)\n    tin[1] = low[1] = 1\n    timer = 1\n    kids = 0\n    st = [1]\n    while st:\n        x = st[-1]\n        if it[x] < len(adj[x]):\n            u = adj[x][it[x]]\n            it[x] += 1\n            if tin[u] == 0:\n                timer += 1\n                tin[u] = low[u] = timer\n                st.append(u)\n            else:\n                low[x] = min(low[x], tin[u])\n        else:\n            st.pop()\n            if st:\n                p = st[-1]\n                low[p] = min(low[p], low[x])\n                if p == 1:\n                    kids += 1\n                elif low[x] >= tin[p]:\n                    cut[p] = 1\n    if kids >= 2:\n        cut[1] = 1\n    return str(sum(cut))\n\ndef brute(text):\n    v = ints(text)\n    n, m = v[0], v[1]\n    edges = [(v[2 + 2 * i], v[3 + 2 * i]) for i in range(m)]\n    count = 0\n    for gone in range(1, n + 1):\n        left = [x for x in range(1, n + 1) if x != gone]\n        if not left:\n            continue\n        seen = {left[0]}\n        grow = True\n        while grow:\n            grow = False\n            for a, b in edges:\n                if a != gone and b != gone and ((a in seen) != (b in seen)):\n                    seen.add(a)\n                    seen.add(b)\n                    grow = True\n        if len(seen) < len(left):\n            count += 1\n    return str(count)\n",
+  "hints": [
+   "Draw a path of 5 towns, then a ring of 5 towns, then a triangle with one extra town hanging off a corner. In each picture, which towns are weak? Does the ring have any?",
+   "Walk the map depth first and number the towns in the order you arrive. Take a town $p$ and one child $c$ of it in the walk. From the part of the walk below $c$, what is the smallest arrival number you can get back to using a single road that goes up? What would that number have to be for closing $p$ to cut $c$'s part off?",
+   "For every town keep low: the smallest arrival number reachable from its part of the walk with at most one road going back up. A town $p$ is weak when some child $c$ has low[$c$] at least the arrival number of $p$. The first town of the walk is different: nothing is older than it, so it is weak only if it has at least two children. Use your own stack, a path can be 200000 towns long."
+  ],
+  "samples": [
+   [
+    "4 4\n1 2\n2 3\n3 1\n3 4\n",
+    "1"
+   ],
+   [
+    "5 4\n1 2\n2 3\n3 4\n4 5\n",
+    "3"
+   ],
+   [
+    "7 8\n1 2\n2 3\n3 1\n3 4\n4 5\n5 3\n5 6\n6 7\n",
+    "3"
+   ]
+  ]
+ },
+ {
+  "id": "postman-round",
+  "title": "The postman's round",
+  "track": "toolbox",
+  "seconds": 1.0,
+  "needs": [
+   "graph-walk"
+  ],
+  "statement": "A postman must deliver along every road of a district exactly once. There are $n$ junctions and $m$ two-way roads. A road may join a junction to itself, and several roads may join the same two junctions; each such road must be walked separately. The postman may start at any junction and end at any junction. Print a walk that uses every road exactly once, or report that there is none.\n\n**Input.** The first line contains $n$ and $m$ ($1 \\le n \\le 2 \\cdot 10^5$, $1 \\le m \\le 2 \\cdot 10^5$). Each of the next $m$ lines contains $a$ and $b$ ($1 \\le a, b \\le n$): a road between junctions $a$ and $b$. Junctions that have no road may exist.\n\n**Output.** If no such walk exists, print `-1`. Otherwise print $m + 1$ numbers on one line: the junctions in the order the postman visits them. Every two neighbouring numbers must be the two ends of a road, and every road must be used exactly once. Any valid walk is accepted.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\nimport random\nfrom collections import Counter\n\ndef gen(rng, size):\n    mode = rng.choice(['walk', 'walk', 'ring', 'path', 'twocycles', 'extra', 'pool'])\n    if size == 'small':\n        m = rng.randint(1, 8)\n        pool = rng.randint(1, 5)\n    elif size == 'medium':\n        m = 3000\n        pool = rng.choice([3, 50, 3000])\n    else:\n        m = 200000\n        pool = rng.choice([40, 1000, 200000])\n    n = pool\n    edges = []\n    if mode == 'ring' and size != 'small':\n        n = m\n        edges = [(i, i % n + 1) for i in range(1, n + 1)]\n    elif mode == 'path' and size != 'small':\n        n = m + 1\n        edges = [(i, i + 1) for i in range(1, m + 1)]\n    elif mode == 'twocycles' and m >= 6:\n        half = m // 2\n        a = rng.randint(3, max(3, half))\n        n = m + 2\n        cyc1 = list(range(1, a + 1))\n        cyc2 = list(range(a + 1, m + 1))\n        edges = [(cyc1[i], cyc1[(i + 1) % len(cyc1)]) for i in range(len(cyc1))]\n        edges += [(cyc2[i], cyc2[(i + 1) % len(cyc2)]) for i in range(len(cyc2))]\n        edges = edges[:m]\n    else:\n        n = max(n, 1)\n        cur = rng.randint(1, n)\n        for _ in range(m):\n            nxt = rng.randint(1, n)\n            edges.append((cur, nxt))\n            cur = nxt\n        if mode == 'extra':\n            edges[-1] = (rng.randint(1, n), rng.randint(1, n))\n            if rng.random() < 0.5:\n                edges.append((rng.randint(1, n), rng.randint(1, n)))\n    m = len(edges)\n    n = max(n, max(max(a, b) for a, b in edges))\n    perm = list(range(1, n + 1))\n    rng.shuffle(perm)\n    edges = [(perm[a - 1], perm[b - 1]) for a, b in edges]\n    rng.shuffle(edges)\n    edges = [(a, b) if rng.random() < 0.5 else (b, a) for a, b in edges]\n    return f\"{n} {m}\\n\" + ''.join(f\"{a} {b}\\n\" for a, b in edges)\n\ndef solve(text):\n    v = ints(text)\n    n, m = v[0], v[1]\n    ea = [v[2 + 2 * i] for i in range(m)]\n    eb = [v[3 + 2 * i] for i in range(m)]\n    adj = [[] for _ in range(n + 1)]\n    deg = [0] * (n + 1)\n    for i in range(m):\n        adj[ea[i]].append(i)\n        adj[eb[i]].append(i)\n        deg[ea[i]] += 1\n        deg[eb[i]] += 1\n    odd = [x for x in range(1, n + 1) if deg[x] % 2]\n    if len(odd) not in (0, 2):\n        return \"-1\"\n    start = odd[0] if odd else ea[0]\n    used = [False] * m\n    ptr = [0] * (n + 1)\n    st = [start]\n    res = []\n    while st:\n        x = st[-1]\n        while ptr[x] < len(adj[x]) and used[adj[x][ptr[x]]]:\n            ptr[x] += 1\n        if ptr[x] == len(adj[x]):\n            res.append(x)\n            st.pop()\n        else:\n            e = adj[x][ptr[x]]\n            used[e] = True\n            st.append(ea[e] ^ eb[e] ^ x)\n    if len(res) != m + 1:\n        return \"-1\"\n    return ' '.join(map(str, res))\n\ndef brute(text):\n    v = ints(text)\n    n, m = v[0], v[1]\n    edges = [(v[2 + 2 * i], v[3 + 2 * i]) for i in range(m)]\n    def go(cur, used, path):\n        if len(path) == m + 1:\n            return path\n        for i, (a, b) in enumerate(edges):\n            if used >> i & 1:\n                continue\n            for x, y in ((a, b), (b, a)):\n                if x == cur:\n                    r = go(y, used | 1 << i, path + [y])\n                    if r:\n                        return r\n        return None\n    for s in range(1, n + 1):\n        r = go(s, 0, [s])\n        if r:\n            return ' '.join(map(str, r))\n    return \"-1\"\n\ndef check(text, out, expected):\n    v = ints(text)\n    n, m = v[0], v[1]\n    toks = out.split()\n    if expected.split() == ['-1']:\n        return '' if toks == ['-1'] else 'Whether a walk exists is decided wrongly.'\n    if toks == ['-1']:\n        return 'Whether a walk exists is decided wrongly.'\n    try:\n        w = [int(t) for t in toks]\n    except ValueError:\n        return 'The output must be numbers.'\n    if len(w) != m + 1:\n        return 'A walk over every road once has the wrong number of towns.'\n    if any(x < 1 or x > n for x in w):\n        return 'A town number is out of range.'\n    need = Counter(tuple(sorted((v[2 + 2 * i], v[3 + 2 * i]))) for i in range(m))\n    got = Counter(tuple(sorted((w[i], w[i + 1]))) for i in range(m))\n    if got != need:\n        return 'Some step uses a road that does not exist, or the roads are not each used exactly once.'\n    return ''\n",
+  "hints": [
+   "Try these on paper: a triangle; a triangle with one extra road hanging off a corner; two triangles that share no junction; a square with both diagonals. For each, can you draw it without lifting the pen? Write the number of roads at each junction next to the answer.",
+   "Look at a junction in the middle of a walk: it is entered and left. What does that say about its number of roads? Which junctions can differ, and how many of them at most? What else does the whole picture need, apart from the counts?",
+   "A walk exists exactly when all roads lie in one connected piece and the number of junctions with an odd number of roads is 0 or 2 (a loop counts twice). To build it: keep a stack, start at an odd junction if there is one. Take any unused road from the top junction and push the far end. When the top has no unused road, pop it into the answer. The answer read backwards is the walk. If it has fewer than $m + 1$ junctions, the roads were not connected."
+  ],
+  "samples": [
+   [
+    "4 4\n1 2\n2 3\n3 1\n3 4\n",
+    "4 3 1 2 3"
+   ],
+   [
+    "6 6\n1 2\n2 3\n3 1\n4 5\n5 6\n6 4\n",
+    "-1"
+   ],
+   [
+    "3 4\n1 2\n1 2\n2 2\n2 3\n",
+    "3 2 2 1 2"
+   ]
+  ]
+ },
+ {
+  "id": "rumour-length",
+  "title": "How far the rumour goes",
+  "track": "toolbox",
+  "seconds": 1.0,
+  "needs": [
+   "graph-walk",
+   "perm-cycles"
+  ],
+  "statement": "In a village of $n$ people, numbered from 1, every person $i$ passes any rumour they hear on to exactly one person $f_i$ (possibly themselves). A rumour starts with person $s$, who tells $f_s$, who tells $f_{f_s}$, and so on forever. For every person $s$, find how many different people hear the rumour (the starter counts as one of them).\n\n**Input.** The first line contains $n$ ($1 \\le n \\le 2 \\cdot 10^5$). The second line contains $f_1, \\dots, f_n$ ($1 \\le f_i \\le n$).\n\n**Output.** $n$ numbers on one line: the answers for $s = 1, \\dots, n$.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\ndef gen(rng, size):\n    mode = rng.choice(['random', 'tail', 'cycle', 'loops', 'star', 'multi', 'tail'])\n    if size == 'small':\n        n = rng.randint(1, 8)\n    elif size == 'medium':\n        n = 3000\n    else:\n        n = 200000\n    f = [0] * (n + 1)\n    if mode == 'tail' and n >= 2:\n        c = rng.choice([1, 2, 3, 5]) if size != 'small' else rng.randint(1, n)\n        c = min(c, n)\n        t = n - c\n        for i in range(1, t + 1):\n            f[i] = i + 1\n        for i in range(t + 1, n + 1):\n            f[i] = i + 1 if i < n else t + 1\n    elif mode == 'cycle':\n        for i in range(1, n + 1):\n            f[i] = i % n + 1\n    elif mode == 'loops':\n        for i in range(1, n + 1):\n            f[i] = i if rng.random() < 0.7 else rng.randint(1, n)\n    elif mode == 'star':\n        r = rng.randint(1, n)\n        for i in range(1, n + 1):\n            f[i] = r\n    elif mode == 'multi':\n        k = rng.randint(1, max(1, n // 50 + 1)) if size != 'small' else rng.randint(1, 3)\n        for i in range(1, n + 1):\n            f[i] = i if i <= k else rng.randint(max(1, i - 5), i - 1)\n    else:\n        for i in range(1, n + 1):\n            f[i] = rng.randint(1, n)\n    perm = list(range(1, n + 1))\n    rng.shuffle(perm)\n    g = [0] * (n + 1)\n    for i in range(1, n + 1):\n        g[perm[i - 1]] = perm[f[i] - 1]\n    return f\"{n}\\n\" + ' '.join(map(str, g[1:])) + \"\\n\"\n\ndef solve(text):\n    v = ints(text)\n    n = v[0]\n    f = [0] + v[1:n + 1]\n    state = [0] * (n + 1)\n    ans = [0] * (n + 1)\n    for s in range(1, n + 1):\n        if state[s]:\n            continue\n        path = []\n        x = s\n        while state[x] == 0:\n            state[x] = 1\n            path.append(x)\n            x = f[x]\n        rest = path\n        if state[x] == 1:\n            i = path.index(x)\n            cyc = path[i:]\n            for y in cyc:\n                ans[y] = len(cyc)\n                state[y] = 2\n            rest = path[:i]\n        for y in reversed(rest):\n            ans[y] = ans[f[y]] + 1\n            state[y] = 2\n    return ' '.join(map(str, ans[1:]))\n\ndef brute(text):\n    v = ints(text)\n    n = v[0]\n    f = [0] + v[1:n + 1]\n    out = []\n    for i in range(1, n + 1):\n        seen = set()\n        x = i\n        while x not in seen:\n            seen.add(x)\n            x = f[x]\n        out.append(len(seen))\n    return ' '.join(map(str, out))\n",
+  "hints": [
+   "Take $n = 5$ with $f = (2, 3, 4, 2, 3)$. For every start $s$ write the people who hear it. Which starts give the same set size, and why?",
+   "Follow the pointers from a start until a person repeats. What shape do you always end in? Which people get the same answer as each other, and how does the answer of a person not on that shape relate to the answer of the person they pass the rumour to?",
+   "Every start ends in a cycle. Everyone on a cycle of length $L$ gets $L$. Someone off the cycle gets one more than the person they point at. Find each cycle once: walk from an unvisited person marking them as in this walk; if you step on a person marked in this walk, the cycle is the part from there. Then fill the tail of the walk backwards. If the walk steps on someone already finished, just fill the tail backwards from them."
+  ],
+  "samples": [
+   [
+    "5\n2 3 4 2 3\n",
+    "4 3 3 3 4"
+   ],
+   [
+    "4\n2 1 4 3\n",
+    "2 2 2 2"
+   ],
+   [
+    "6\n1 1 2 3 6 5\n",
+    "1 2 3 4 2 2"
+   ]
+  ]
  }
 ]

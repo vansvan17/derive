@@ -19,8 +19,8 @@
    "prompt": "Why can it not be done in fewer than 11 moves, and why does every way of breaking take exactly 11?",
    "options": [
     "Each move raises the number of pieces by exactly one, and the count must go from 1 to 12",
-    "Because the bar has 11 internal lines",
-    "Because 3 + 4 + 4 = 11"
+    "Each move uses up one of the 11 internal lines of the bar, and all of them must be used",
+    "A move can break at most one more piece than the previous move did, so 11 is the least"
    ],
    "answer": 0,
    "nudges": [
@@ -35,8 +35,8 @@
    "answer": 4,
    "verify": "def sw(s): return [s[:i] + (s[i + 1], s[i]) + s[i + 2:] for i in range(len(s) - 1)]\nseen = {(4, 1, 3, 2): 0}; todo = [(4, 1, 3, 2)]\nfor s in todo:\n    for t in sw(s):\n        if t not in seen: seen[t] = seen[s] + 1; todo.append(t)\nresult = seen[(1, 2, 3, 4)]",
    "nudges": [
-    "How many pairs are in the wrong order?",
-    "How many wrong pairs can one swap of neighbours fix?"
+    "Sort 2, 1 and then 3, 2, 1 with swaps of neighbours. How many swaps does each need?",
+    "Sort 4, 1, 3, 2 in two different ways. Can you ever do it in fewer than your best, and why not?"
    ],
    "showed": "Four pairs are in the wrong order, and one swap of neighbours fixes at most one."
   },
@@ -62,7 +62,7 @@
    "answer": 36,
    "verify": "n = 37; m = 0\nwhile n > 1: m += n // 2; n -= n // 2\nresult = m",
    "nudges": [
-    "How many players must be eliminated?"
+    "Play it with 4 players and then 5. How many matches each time, and who is left at the end?"
    ],
    "showed": "One player leaves per match, and 36 must leave."
   },
@@ -73,7 +73,7 @@
    "answer": 4,
    "verify": "import functools, itertools\n@functools.lru_cache(None)\ndef moves(t):\n    t = sorted(t, reverse=True)\n    best = 0\n    for i in range(len(t)):\n        for j in range(i + 1, len(t)):\n            if t[i] > 0 and t[j] > 0:\n                u = list(t); u[i] -= 1; u[j] -= 1; best = max(best, 1 + moves(tuple(sorted(u))))\n    return best\ndef drops(a): return sum(max(0, a[i] - a[i + 1]) for i in range(len(a) - 1))\ndef raise_brute(a):\n    start = tuple(a); top = max(a); seen = {start: 0}; todo = [start]\n    for s in todo:\n        if all(s[i] <= s[i + 1] for i in range(len(s) - 1)): return seen[s]\n        for l in range(len(s)):\n            for r in range(l, len(s)):\n                t = s[:l] + tuple(v + 1 for v in s[l:r + 1]) + s[r + 1:]\n                if max(t) <= top and t not in seen: seen[t] = seen[s] + 1; todo.append(t)\nresult = moves((3, 3, 3))",
    "nudges": [
-    "How many stones does a move remove? How many are there?"
+    "Play it through once. Then try to find a play with more moves. What stops you?"
    ],
    "showed": "Each move removes two stones, so at most half of all the stones, rounded down; and here that can be reached."
   },
@@ -84,8 +84,7 @@
    "answer": 3,
    "verify": "import functools, itertools\n@functools.lru_cache(None)\ndef moves(t):\n    t = sorted(t, reverse=True)\n    best = 0\n    for i in range(len(t)):\n        for j in range(i + 1, len(t)):\n            if t[i] > 0 and t[j] > 0:\n                u = list(t); u[i] -= 1; u[j] -= 1; best = max(best, 1 + moves(tuple(sorted(u))))\n    return best\ndef drops(a): return sum(max(0, a[i] - a[i + 1]) for i in range(len(a) - 1))\ndef raise_brute(a):\n    start = tuple(a); top = max(a); seen = {start: 0}; todo = [start]\n    for s in todo:\n        if all(s[i] <= s[i + 1] for i in range(len(s) - 1)): return seen[s]\n        for l in range(len(s)):\n            for r in range(l, len(s)):\n                t = s[:l] + tuple(v + 1 for v in s[l:r + 1]) + s[r + 1:]\n                if max(t) <= top and t not in seen: seen[t] = seen[s] + 1; todo.append(t)\nresult = moves((1, 2, 10))",
    "nudges": [
-    "The bound \"half of all stones\" gives 6. Why can 6 not be reached?",
-    "Every move must use a stone from where?"
+    "Play piles 1, 2, 10 to the end. Which pile is left with stones, and why can you not use them?"
    ],
    "showed": "A second bound: every move takes a stone from outside the largest pile, and there are only 3 such stones. The answer is the smaller of the two bounds."
   },
@@ -125,8 +124,7 @@
    "answer": 9,
    "verify": "import functools, itertools\n@functools.lru_cache(None)\ndef moves(t):\n    t = sorted(t, reverse=True)\n    best = 0\n    for i in range(len(t)):\n        for j in range(i + 1, len(t)):\n            if t[i] > 0 and t[j] > 0:\n                u = list(t); u[i] -= 1; u[j] -= 1; best = max(best, 1 + moves(tuple(sorted(u))))\n    return best\ndef drops(a): return sum(max(0, a[i] - a[i + 1]) for i in range(len(a) - 1))\ndef raise_brute(a):\n    start = tuple(a); top = max(a); seen = {start: 0}; todo = [start]\n    for s in todo:\n        if all(s[i] <= s[i + 1] for i in range(len(s) - 1)): return seen[s]\n        for l in range(len(s)):\n            for r in range(l, len(s)):\n                t = s[:l] + tuple(v + 1 for v in s[l:r + 1]) + s[r + 1:]\n                if max(t) <= top and t not in seen: seen[t] = seen[s] + 1; todo.append(t)\nassert all(raise_brute(a) == drops(a) for a in [(2, 1), (3, 1, 2), (2, 3, 1), (3, 2, 1), (1, 3, 2, 1), (2, 1, 2, 1)])\nresult = drops((5, 2, 7, 1, 4))",
    "nudges": [
-    "Look at a place where the row steps down. What can one move do to the size of that step?",
-    "Can one move shrink two different steps down at once?"
+    "Find the smallest number of moves for 2, 1 and then for 3, 1 and then for 3, 1, 2. What do the answers have in common?"
    ],
    "showed": "A move shrinks at most one downward step, by one (the step just before where the stretch begins). So the sum of the downward steps, 3 + 6, is a bound; raising everything from the step to the end reaches it.",
    "tier": "hard"
@@ -138,7 +136,7 @@
    "answer": 5,
    "verify": "import itertools\ncells = [(r, c) for r in range(5) for c in range(5)]\ndef covers(ps): rows = {r for r, _ in ps}; cols = {c for _, c in ps}; return all(r in rows or c in cols for r, c in cells)\nassert not any(covers(ps) for ps in itertools.combinations(cells, 4))\nresult = 5 if covers([(i, i) for i in range(5)]) else -1",
    "nudges": [
-    "With 4 rooks, some row has no rook. What must then be true of every column?"
+    "Place 4 rooks on the board in the way you think best. Which cells are left unattacked?"
    ],
    "showed": "With four rooks some row is empty, so each of its five cells needs a rook in its column: five columns, four rooks. And five rooks on a diagonal do it.",
    "tier": "hard"

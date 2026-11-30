@@ -13,7 +13,7 @@
    "answer": 0,
    "verify": "import functools\n@functools.lru_cache(None)\ndef nim(s): return any(not nim(tuple(sorted(s[:i] + (p - k,) + s[i + 1:]))) for i, p in enumerate(s) for k in range(1, p + 1))\nresult = 1 if nim((4, 4)) else 0",
    "nudges": [
-    "Whatever the first player takes from one pile, what can the second player do to the other?"
+    "Play 2 and 2 as the first player: list your possible moves and the best reply to each. Can you win?"
    ],
    "showed": "The second player takes the same amount from the other pile, every time."
   },
@@ -22,9 +22,9 @@
    "kind": "choice",
    "prompt": "Why is the second player's copying move always available?",
    "options": [
-    "After each of the second player's moves the piles are equal, so whatever the first player takes from one pile is still there to take from the other",
-    "Because the piles are small",
-    "It is not always available"
+    "After each of the second player's moves the piles are equal, so whatever the first player takes from one pile is still there in the other",
+    "The second player can always take one stone from either pile, whatever the first player did",
+    "The first player is never allowed to empty a pile, so the other pile always has stones left"
    ],
    "answer": 0,
    "nudges": [
@@ -43,18 +43,18 @@
    "answer": 0,
    "verify": "import functools\n@functools.lru_cache(None)\ndef w(segs):\n    nxt = []\n    for i, s in enumerate(segs):\n        for k in (1, 2):\n            for a in range(s - k + 1):\n                nxt.append(tuple(sorted(x for x in segs[:i] + (a, s - k - a) + segs[i + 1:] if x)))\n    return any(not w(n) for n in nxt)\nresult = 0 if w((7,)) else 1",
    "nudges": [
-    "Is there a first move that leaves two identical groups of coins?"
+    "Try rows of 1, 2 and 3 coins first: who wins each? In the row of 3, which coin does the first player take?"
    ],
    "showed": "The first player removes the middle coin, leaving two separate rows of three, and from then on copies every move in the other row."
   },
   {
    "id": "row8",
    "kind": "number",
-   "prompt": "Now eight coins in a row, same rules. How many coins should the first player remove on the first move so as to leave two identical groups?",
+   "prompt": "Now eight coins in a row, same rules. How many coins should the first player remove on the first move to be sure of winning?",
    "answer": 2,
-   "verify": "import functools\n@functools.lru_cache(None)\ndef w(segs):\n    nxt = []\n    for i, s in enumerate(segs):\n        for k in (1, 2):\n            for a in range(s - k + 1):\n                nxt.append(tuple(sorted(x for x in segs[:i] + (a, s - k - a) + segs[i + 1:] if x)))\n    return any(not w(n) for n in nxt)\nresult = next(k for k in (1, 2) if (8 - k) % 2 == 0 and not w(((8 - k) // 2, (8 - k) // 2)))",
+   "verify": "import functools\n@functools.lru_cache(None)\ndef w(segs):\n    nxt = []\n    for i, s in enumerate(segs):\n        for k in (1, 2):\n            for a in range(s - k + 1):\n                nxt.append(tuple(sorted(x for x in segs[:i] + (a, s - k - a) + segs[i + 1:] if x)))\n    return any(not w(n) for n in nxt)\nwins = [k for k in (1, 2) if any(not w(tuple(sorted(x for x in (a, 8 - k - a) if x))) for a in range(8 - k + 1))]\nassert wins == [2]\nresult = wins[0]",
    "nudges": [
-    "Where is the middle of a row of eight?"
+    "Which first move wins, removing one coin or removing two? What worked for seven coins, and does it still fit here?"
    ],
    "showed": "The two middle coins, leaving three and three. The first player wins every row length this way."
   },
@@ -64,8 +64,8 @@
    "prompt": "In the coin rows the first player could not simply copy from the start. What had to be dealt with first?",
    "options": [
     "The middle, which is its own mirror image: a move there has no separate copy",
-    "The two ends of the row",
-    "Nothing; copying works immediately"
+    "The two ends of the row, which are mirror images of each other, so a move at one end cannot be copied at the other",
+    "Nothing: any first move can be copied, so copying works from the start"
    ],
    "answer": 0,
    "nudges": [
@@ -84,7 +84,7 @@
    "answer": 0,
    "verify": "import functools\ndoms = [(1 << (4 * x + y)) | (1 << (4 * x + y + 1)) for x in range(4) for y in range(3)] + [(1 << (4 * x + y)) | (1 << (4 * (x + 1) + y)) for x in range(3) for y in range(4)]\n@functools.lru_cache(None)\ndef win(m): return any(not win(m | d) for d in doms if not m & d)\nresult = 1 if win(0) else 0",
    "nudges": [
-    "Rotate the board half a turn about its centre. Can a domino ever land on itself?"
+    "Try a 2 by 2 board, then a 2 by 4 board. Who wins each, and what does the second player answer?"
    ],
    "showed": "The second player answers each domino with the one obtained by a half-turn about the centre. On a 4 by 4 board no domino is its own half-turn image, so the reply is always free."
   },
@@ -94,12 +94,12 @@
    "prompt": "Two players take turns putting identical round coins flat on a round table, without overlapping. The player who cannot place a coin loses. How does the first player win?",
    "options": [
     "Put the first coin exactly in the centre, then always place the mirror image through the centre of the opponent's coin",
-    "Always place a coin touching the opponent's last coin",
-    "Place coins round the edge first"
+    "Always place a coin touching the opponent's last coin, so that the free space closes up from the middle",
+    "Place coins round the edge first, so that the centre is left for last"
    ],
    "answer": 0,
    "nudges": [
-    "Which spot on the table is its own mirror image?"
+    "If the opponent's first coin were on the centre of the table, could you place a mirror image of it?"
    ],
    "showed": "The centre is the only self-symmetric spot. Take it, and every later move by the opponent has a free mirror image."
   },
@@ -114,7 +114,7 @@
    "answer": 0,
    "verify": "import functools\n@functools.lru_cache(None)\ndef nim(s): return any(not nim(tuple(sorted(s[:i] + (p - k,) + s[i + 1:]))) for i, p in enumerate(s) for k in range(1, p + 1))\nresult = 1 if nim((3, 3, 5, 5)) else 0",
    "nudges": [
-    "Can the piles be grouped into twins?"
+    "If the first player takes 2 from a pile of 3, what can the second player do, and what about a move in a pile of 5?"
    ],
    "showed": "Each pile has a twin; the second player copies in the twin."
   },
@@ -123,9 +123,9 @@
    "kind": "choice",
    "prompt": "A game position has a symmetry. What is the plan?",
    "options": [
-    "If no move is its own mirror image, be the second player and copy; if exactly one is, play it first and then copy",
-    "Always go first",
-    "Avoid symmetric positions"
+    "Find the symmetry, then check whether some move is its own mirror image; that decides who gets to copy",
+    "Always go first and take the middle of the position",
+    "Avoid symmetric positions, because they give the opponent the copy"
    ],
    "answer": 0,
    "nudges": [
@@ -156,8 +156,7 @@
    "answer": 30,
    "verify": "import functools\n@functools.lru_cache(None)\ndef g(n):\n    seen = {g(a) ^ g(n - k - a) for k in (1, 2) for a in range(n - k + 1)}\n    return next(x for x in range(len(seen) + 1) if x not in seen)\nresult = sum(1 for n in range(1, 31) if g(n) != 0)",
    "nudges": [
-    "Is there a first move that leaves two identical halves?",
-    "Does that work for odd lengths as well as even ones?"
+    "Try row lengths 4, 5 and 6 by hand. For each, find a first move that wins. What does the position look like after it?"
    ],
    "showed": "All thirty. Remove the middle coin (odd length) or the middle two (even length), then answer every move with its mirror image in the other half.",
    "tier": "hard"
@@ -169,8 +168,8 @@
    "answer": 90,
    "verify": "import functools, itertools, operator, sys\nsys.setrecursionlimit(100000)\ndef solver(moves):\n    @functools.lru_cache(None)\n    def win(s): return any(not win(t) for t in moves(s))\n    return win\ndef reach_set(start, moves):\n    seen, todo = {start}, [start]\n    while todo:\n        s = todo.pop()\n        for t in moves(s):\n            if t not in seen: seen.add(t); todo.append(t)\n    return seen\nnim = solver(lambda s: tuple(tuple(sorted(s[:i] + (p - k,) + s[i + 1:])) for i, p in enumerate(s) for k in range(1, p + 1)))\nresult = sum(1 for a in range(1, 11) for b in range(1, 11) if nim(tuple(sorted((a, b)))))",
    "nudges": [
-    "Which positions can the second player win by copying?",
-    "From any other position, what should the first player do?"
+    "Tabulate the winner for all pairs with a, b up to 4. Which cells are second-player wins?",
+    "Pick an unequal pair, say (2, 4). What first move wins, and what does the position look like afterwards?"
    ],
    "showed": "Equal piles are lost for the mover (the opponent copies); from unequal piles the mover equalises them and becomes the copier. Only the 10 equal pairs lose.",
    "tier": "hard"

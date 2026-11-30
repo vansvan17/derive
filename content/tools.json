@@ -1280,5 +1280,135 @@
   "task": "exact-totals",
   "reference": "#include <bits/stdc++.h>\nusing namespace std;\n\nbitset<6000001> reach;                 // reach[t] is 1 if the total t can be paid; the sum is at most 3000 * 2000\n\nint main() {\n    int n;\n    scanf(\"%d\", &n);\n    reach[0] = 1;                      // paying nothing\n    for (int i = 0; i < n; i++) {\n        int a;\n        scanf(\"%d\", &a);\n        reach |= reach << a;           // every payable total, and every payable total plus this coin\n    }\n    printf(\"%d\\n\", (int)reach.count() - 1);   // do not count the empty total 0\n}\n",
   "example": "bitset<MAXSUM + 1> reach;              // the size must be a constant known when compiling\nreach[0] = 1;\nfor (int a : coins) reach |= reach << a;   // 64 totals per machine step\nint payable = reach.count() - 1;           // without the empty total\n\n// other useful operations: reach & other, reach ^ other, reach >> k, reach.any(), reach._Find_first()"
+ },
+ {
+  "id": "hld",
+  "title": "Heavy-light decomposition: paths as a few stretches",
+  "marks": [
+   "standard"
+  ],
+  "needs": [
+   "graph-walk",
+   "segment-tree",
+   "lca-lifting"
+  ],
+  "when": [
+   "Values on the vertices or edges of a tree change, and questions ask about whole paths (sum, maximum, minimum)",
+   "\"Add to every vertex on the path from $a$ to $b$\"",
+   "A segment tree would solve it if the tree were a single line"
+  ],
+  "idea": "**The question:** values on the vertices of a tree. They change, and you are asked for the largest value on the path between two vertices, again and again.\n\n**If the tree were a line**, a segment tree would do it. A tree is not a line, but it can be cut into a few lines.\n\n**Cutting the tree:**\n\n- For every vertex, call the child with the biggest subtree its **heavy** child. The other children are light.\n- Start at a vertex and keep following heavy children: that is one **chain**.\n- Every vertex lies on exactly one chain.\n\n**Why that is good:** going up from any vertex to the root, each time you leave a chain you step through a light edge. A light child has at most half of its parent's subtree, so the subtree you are in at least doubles. That can happen only about $\\log n$ times. So a path to the root crosses at most about $\\log n$ chains.\n\n**Laying it out:** give the vertices positions chain by chain, so each chain is one stretch of an array. Put one segment tree on that array.\n\n**A path question** from $a$ to $b$:\n\n- If $a$ and $b$ are on different chains, take the one whose chain starts deeper. Ask the segment tree for the stretch from the top of that chain down to the vertex. Then jump to the parent of the top of the chain.\n- Repeat until both are on the same chain. Ask for the stretch between them.\n\n**Cost:** about $\\log n$ stretches, each $\\log n$ in the segment tree.\n\n**A tiny example:** root 1 with children 2 and 3; vertex 3 has children 4 and 5. Subtree of 3 is bigger than that of 2, so 3 is the heavy child of 1. Chains: 1–3–4, then 2, then 5. The path from 2 to 5: chain of 2 (just 2), jump to 1; chain of 5 (just 5), jump to 3; now 1 and 3 are on one chain: the stretch 1–3.",
+  "traps": [
+   "Compare the depths of the chain heads, not of the vertices themselves, when deciding which side climbs.",
+   "The segment tree is indexed by position, not by vertex number: always go through pos.",
+   "Compute sizes and heavy children without deep recursion; a path of 50000 vertices overflows the stack.",
+   "For values on edges, store each edge at its lower end, and leave out the top vertex in the last step."
+  ],
+  "task": "path-max",
+  "reference": "#include <bits/stdc++.h>\nusing namespace std;\n\nconst int MAXN = 50005;\nint n, q;\nvector<int> adj[MAXN];\nint par[MAXN], depth_[MAXN], sz[MAXN], heavy[MAXN], head[MAXN], pos[MAXN];\nlong long val[MAXN], seg[2 * MAXN];\n\nlong long ask(int l, int r) {                 // largest value at positions l..r of the laid-out array\n    long long best = 0;\n    for (l += n, r += n + 1; l < r; l >>= 1, r >>= 1) {\n        if (l & 1) best = max(best, seg[l++]);\n        if (r & 1) best = max(best, seg[--r]);\n    }\n    return best;\n}\nvoid put(int i, long long x) {\n    for (seg[i += n] = x, i >>= 1; i; i >>= 1) seg[i] = max(seg[2 * i], seg[2 * i + 1]);\n}\n\nint main() {\n    scanf(\"%d %d\", &n, &q);\n    for (int i = 1; i <= n; i++) scanf(\"%lld\", &val[i]);\n    for (int i = 1; i < n; i++) { int a, b; scanf(\"%d %d\", &a, &b); adj[a].push_back(b); adj[b].push_back(a); }\n    // parents and depths, in an order where a parent comes before its children\n    vector<int> order = {1};\n    for (int i = 0; i < (int)order.size(); i++) {\n        int s = order[i];\n        for (int t : adj[s]) if (t != par[s]) { par[t] = s; depth_[t] = depth_[s] + 1; order.push_back(t); }\n    }\n    // subtree sizes and the heavy child (the child with the largest subtree)\n    for (int i = n - 1; i >= 0; i--) {\n        int s = order[i];\n        sz[s] += 1;\n        if (par[s]) {\n            sz[par[s]] += sz[s];\n            if (!heavy[par[s]] || sz[s] > sz[heavy[par[s]]]) heavy[par[s]] = s;\n        }\n    }\n    // lay out each chain as one stretch of positions\n    int t = 0;\n    for (int s : order)\n        if (!par[s] || heavy[par[s]] != s)                  // s starts a chain\n            for (int x = s; x; x = heavy[x]) { head[x] = s; pos[x] = t++; }\n    for (int i = 1; i <= n; i++) seg[n + pos[i]] = val[i];\n    for (int i = n - 1; i >= 1; i--) seg[i] = max(seg[2 * i], seg[2 * i + 1]);\n\n    while (q--) {\n        int type, a, b;\n        scanf(\"%d %d %d\", &type, &a, &b);\n        if (type == 1) { put(pos[a], b); continue; }\n        long long best = 0;\n        while (head[a] != head[b]) {                        // climb from the end whose chain starts deeper\n            if (depth_[head[a]] < depth_[head[b]]) swap(a, b);\n            best = max(best, ask(pos[head[a]], pos[a]));\n            a = par[head[a]];\n        }\n        best = max(best, ask(min(pos[a], pos[b]), max(pos[a], pos[b])));\n        printf(\"%lld\\n\", best);\n    }\n}\n",
+  "example": "// after computing par, depth, heavy (child with the largest subtree), head (top of the chain) and pos\nlong long path_max(int a, int b) {\n    long long best = 0;\n    while (head[a] != head[b]) {                 // different chains: climb from the deeper chain head\n        if (depth_[head[a]] < depth_[head[b]]) swap(a, b);\n        best = max(best, ask(pos[head[a]], pos[a]));\n        a = par[head[a]];\n    }\n    return max(best, ask(min(pos[a], pos[b]), max(pos[a], pos[b])));\n}\n// laying out the chains:\n// for every chain start s (the root, or a vertex that is not its parent's heavy child):\n//     for (x = s; x; x = heavy[x]) { head[x] = s; pos[x] = t++; }"
+ },
+ {
+  "id": "centroid",
+  "title": "Centroid decomposition: split the tree at its middle",
+  "marks": [
+   "standard"
+  ],
+  "needs": [
+   "graph-walk"
+  ],
+  "when": [
+   "Counting pairs of vertices or paths in a tree with a property of the path (\"length exactly $k$\", \"sum at most $s$\")",
+   "A divide-and-conquer idea that would work on an array (\"paths through the middle\"), wanted on a tree",
+   "\"Nearest marked vertex\" with marks that change"
+  ],
+  "idea": "**The question:** count the paths in a tree that have some property, for example \"exactly $k$ edges\".\n\n**Divide and conquer:** pick a vertex $c$. Every path either goes through $c$, or lies completely inside one of the pieces that remain when $c$ is taken out.\n\n- Count the paths through $c$ directly.\n- Remove $c$ and do the same in every piece.\n\n**Which $c$?** If you pick badly (the end of a long path), the pieces barely shrink and the work is $n^2$. Pick the **centroid**: a vertex whose removal leaves pieces of at most half the size. Every tree has one.\n\n**Finding it:** compute subtree sizes from any vertex. Then walk: while some neighbouring piece has more than half the vertices, step into it. Where you stop is the centroid.\n\n**Why it is fast:** pieces halve each time, so there are at most about $\\log n$ levels. Each vertex is looked at once per level: $n \\log n$ in total.\n\n**Counting paths through $c$ with exactly $k$ edges:**\n\n- Keep cnt[d] = how many vertices at depth $d$ have been seen in the branches handled so far. Start with cnt[0] = 1 for $c$ itself.\n- Take the next branch. For each of its vertices at depth $i$, add cnt[$k - i$] to the answer.\n- Only then add the branch's depths into cnt.\n\n**A tiny example:** a path 1–2–3–4–5 and $k = 2$. The centroid is 3. Branch {2, 1}: depths 1 and 2; the vertex at depth 2 pairs with $c$: 1 pair. Add to cnt. Branch {4, 5}: depth 1 pairs with depth 1 (vertex 2): 1 pair; depth 2 pairs with $c$: 1 pair. Total 3: the pairs (1,3), (2,4), (3,5).",
+  "traps": [
+   "Pair a branch with the earlier branches first, and add it to the counts afterwards. Otherwise two vertices of the same branch get paired, and their path does not go through the centroid.",
+   "After removing the centroid, recompute sizes inside each piece; the old sizes are wrong there.",
+   "Clear only the counts you used. Clearing an array of size $n$ at every centroid makes it $n^2$.",
+   "Stop collecting depths beyond $k$: they cannot be part of any counted path."
+  ],
+  "task": "exact-distance",
+  "reference": "#include <bits/stdc++.h>\nusing namespace std;\n\nconst int MAXN = 50005;\nint n, k;\nvector<int> adj[MAXN];\nbool dead_[MAXN];\nint sz[MAXN];\nlong long total = 0;\nvector<long long> cnt;                        // cnt[d]: vertices at depth d in the branches handled so far\n\nint sizes(int s, int p) {\n    sz[s] = 1;\n    for (int t : adj[s]) if (t != p && !dead_[t]) sz[s] += sizes(t, s);\n    return sz[s];\n}\nint centroid(int s, int p, int whole) {       // walk towards any piece bigger than half\n    for (int t : adj[s]) if (t != p && !dead_[t] && sz[t] * 2 > whole) return centroid(t, s, whole);\n    return s;\n}\nvoid collect(int s, int p, int d, vector<int> &depths) {\n    if (d > k) return;\n    if ((int)depths.size() <= d) depths.push_back(0);\n    depths[d]++;\n    for (int t : adj[s]) if (t != p && !dead_[t]) collect(t, s, d + 1, depths);\n}\nvoid solve(int start) {\n    int whole = sizes(start, 0);\n    int c = centroid(start, 0, whole);\n    cnt.assign(min(k, whole) + 2, 0);\n    cnt[0] = 1;                               // the centroid itself\n    for (int b : adj[c]) {\n        if (dead_[b]) continue;\n        vector<int> depths = {0};\n        collect(b, c, 1, depths);\n        for (int i = 1; i < (int)depths.size(); i++)          // pair this branch with everything before it\n            if (k - i >= 0 && k - i < (int)cnt.size()) total += (long long)depths[i] * cnt[k - i];\n        for (int i = 1; i < (int)depths.size(); i++)\n            if (i < (int)cnt.size()) cnt[i] += depths[i];\n    }\n    dead_[c] = true;\n    for (int t : adj[c]) if (!dead_[t]) solve(t);\n}\n\nint main() {\n    scanf(\"%d %d\", &n, &k);\n    for (int i = 1; i < n; i++) { int a, b; scanf(\"%d %d\", &a, &b); adj[a].push_back(b); adj[b].push_back(a); }\n    solve(1);\n    printf(\"%lld\\n\", total);\n}\n",
+  "example": "int sizes(int s, int p) {\n    sz[s] = 1;\n    for (int t : adj[s]) if (t != p && !dead_[t]) sz[s] += sizes(t, s);\n    return sz[s];\n}\nint centroid(int s, int p, int whole) {\n    for (int t : adj[s]) if (t != p && !dead_[t] && sz[t] * 2 > whole) return centroid(t, s, whole);\n    return s;\n}\nvoid solve(int start) {\n    int c = centroid(start, 0, sizes(start, 0));\n    // ... count every path that goes through c, branch by branch ...\n    dead_[c] = true;                          // c is never visited again\n    for (int t : adj[c]) if (!dead_[t]) solve(t);\n}"
+ },
+ {
+  "id": "cht",
+  "title": "Convex hull trick: the lowest of many lines",
+  "marks": [
+   "standard"
+  ],
+  "needs": [
+   "dp-state",
+   "prefix-sums"
+  ],
+  "when": [
+   "A table step of the form $dp_i = \\min_j (\\text{something of } j) \\cdot (\\text{something of } i) + (\\text{something of } j)$, plus parts that depend on $i$ only",
+   "Costs with a square of a difference or of a range sum: $(P_i - P_j)^2$",
+   "$n$ around $10^5$ or more, where trying every $j$ for every $i$ is too slow"
+  ],
+  "idea": "**The question:** a table where $dp_i$ is the best over all earlier $j$, and trying every $j$ is $n^2$.\n\n**The standard example:** split a row into groups; a group with total $W$ costs $W^2 + c$. With prefix totals $P$:\n\n$dp_i = \\min_j \\; dp_j + (P_i - P_j)^2 + c$\n\n**Open the square** and sort the parts:\n\n- only $i$: $P_i^2 + c$. Take it outside the minimum.\n- only $j$: $dp_j + P_j^2$.\n- both: $-2 P_j \\cdot P_i$.\n\nSo $dp_i = P_i^2 + c + \\min_j \\big( (-2P_j) \\cdot x + (dp_j + P_j^2) \\big)$ at $x = P_i$.\n\n**Read that as geometry:** each finished $j$ is a straight line with slope $-2P_j$ and height $dp_j + P_j^2$. The step asks: which line is lowest at $x = P_i$?\n\n**The lowest lines form a hull.** Drawn together, the lowest parts of the lines make a bent curve. A line that is never the lowest can be thrown away for good.\n\n**Here it is even simpler**, because slopes only decrease and questions only move right:\n\n- Keep the useful lines in a deque, in order of slope.\n- **New line:** while the last line in the deque is no longer the lowest anywhere (the new line overtakes it before it overtakes the one before), remove it. Then append.\n- **Question at $x$:** while the second line is at least as low as the first at $x$, drop the first. The answer is the first line at $x$.\n\nEvery line is appended once and removed at most once: linear time.\n\n**A tiny example:** lines $y = 0$, $y = -2x + 3$, $y = -4x + 10$. At $x = 1$ the lowest is $0$. At $x = 2$: $0$, $-1$, $2$, so the second. At $x = 4$: $0$, $-5$, $-6$, so the third. As $x$ grows, the best line only moves forward.",
+  "traps": [
+   "The comparison of crossing points multiplies two differences: with values near $10^{18}$ and slopes near $10^9$ that overflows 64 bits. Use `__int128` or keep the numbers small.",
+   "This simple deque version needs slopes in sorted order AND questions in sorted order. If either fails, use binary search on the hull or a Li Chao tree.",
+   "Do not forget the line of $j = 0$ (the empty start).",
+   "For a maximum instead of a minimum, flip the signs or flip the comparisons, and test on a small case."
+  ],
+  "task": "crate-groups",
+  "reference": "#include <bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\ntypedef __int128 big;\n\nstruct Line { ll m, b; ll at(ll x) const { return m * x + b; } };\n\n// with slopes a.m > b.m > c.m: is the middle line b never the lowest one?\nbool useless(const Line &a, const Line &b, const Line &c) {\n    return (big)(b.b - a.b) * (b.m - c.m) >= (big)(c.b - b.b) * (a.m - b.m);\n}\n\nint main() {\n    int n;\n    ll c;\n    scanf(\"%d %lld\", &n, &c);\n    vector<Line> hull = {{0, 0}};             // the line of j = 0: slope -2*P_0 = 0, height dp_0 + P_0^2 = 0\n    size_t head = 0;\n    ll p = 0, dp = 0;\n    for (int i = 0; i < n; i++) {\n        ll w;\n        scanf(\"%lld\", &w);\n        p += w;\n        while (head + 1 < hull.size() && hull[head + 1].at(p) <= hull[head].at(p)) head++;   // questions only move right\n        dp = hull[head].at(p) + p * p + c;\n        Line mine = {-2 * p, dp + p * p};\n        while (hull.size() - head >= 2 && useless(hull[hull.size() - 2], hull.back(), mine)) hull.pop_back();\n        hull.push_back(mine);\n    }\n    printf(\"%lld\\n\", dp);\n}\n",
+  "example": "struct Line { ll m, b; ll at(ll x) const { return m * x + b; } };\n// slopes a.m > b.m > c.m: the middle line b is never the lowest\nbool useless(const Line &a, const Line &b, const Line &c) {\n    return (__int128)(b.b - a.b) * (b.m - c.m) >= (__int128)(c.b - b.b) * (a.m - b.m);\n}\n// lines arrive with decreasing slope, questions with increasing x\nvoid add(Line l) {\n    while (hull.size() - head >= 2 && useless(hull[hull.size() - 2], hull.back(), l)) hull.pop_back();\n    hull.push_back(l);\n}\nll lowest(ll x) {\n    while (head + 1 < hull.size() && hull[head + 1].at(x) <= hull[head].at(x)) head++;\n    return hull[head].at(x);\n}"
+ },
+ {
+  "id": "dc-dp",
+  "title": "Divide and conquer optimisation: the best split only moves right",
+  "marks": [
+   "standard"
+  ],
+  "needs": [
+   "dp-state",
+   "prefix-sums"
+  ],
+  "when": [
+   "\"Split the row into exactly $k$ groups\" with a cost per group, where $k \\cdot n^2$ is too slow",
+   "The best place for the last cut never moves left when the row gets longer",
+   "The cost of a group is not a neat formula (so lines do not help), but it can be computed quickly"
+  ],
+  "idea": "**The question:** split a row of $n$ items into exactly $k$ groups, each group has a cost, minimise the total.\n\n**The table:** $dp[g][i]$ = best cost for the first $i$ items in $g$ groups.\n\n$dp[g][i] = \\min_{j < i} \\; dp[g-1][j] + cost(j+1 \\dots i)$\n\nTrying every $j$ for every $i$ in every layer is $k \\cdot n^2$.\n\n**The observation:** call $opt(i)$ the best $j$ for position $i$. For many natural costs, when $i$ grows, $opt(i)$ never moves to the left. A longer row never wants its last cut earlier.\n\n**Using it, one layer at a time:**\n\n- Compute the **middle** position by trying all its allowed $j$. Remember the best one, $m$.\n- Every position to the left of the middle has its best $j$ at most $m$.\n- Every position to the right has its best $j$ at least $m$.\n- Recurse on both halves with those narrower ranges.\n\n**Why it is fast:** on each level of the recursion, the ranges of $j$ that are tried sit side by side and add up to about $n$. There are $\\log n$ levels. So one layer costs $n \\log n$ instead of $n^2$.\n\n**A tiny example:** weights 1, 2, 3, 4 into 2 groups, cost = (sum) squared.\n\n- Cut after 1: $1 + 81 = 82$. After 2: $9 + 49 = 58$. After 3: $36 + 16 = 52$. Best: after 3.\n- For the shorter row 1, 2, 3 the best cut is after 2 ($9 + 9 = 18$): not further right than for the longer row.\n\n**When is it allowed?** When $opt$ is monotone. If you cannot prove it, test it: compute $opt$ with the slow table on random small inputs and check that it never moves left.",
+  "traps": [
+   "The loop over $j$ must stop at both `opthi` and `mid - 1`: the last group cannot be empty.",
+   "If several $j$ tie, any of them works, but be consistent (keep the first).",
+   "Positions that cannot be reached in the previous layer hold \"infinity\": do not add to it.",
+   "The recursion depth is only $\\log n$, but it runs once per layer: keep `cost` fast."
+  ],
+  "task": "k-shipments",
+  "reference": "#include <bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\n\nint n, k;\nvector<ll> p, prev_, cur;\nconst ll INF = LLONG_MAX / 4;\n\nll cost(int j, int i) { ll w = p[i] - p[j]; return w * w; }   // the group of crates j+1 .. i\n\n// fill cur[i] for i in [lo, hi]; the best j for these lies in [optlo, opthi]\nvoid solve(int lo, int hi, int optlo, int opthi) {\n    if (lo > hi) return;\n    int mid = (lo + hi) / 2;\n    ll best = INF;\n    int where = optlo;\n    for (int j = optlo; j <= min(mid - 1, opthi); j++) {\n        if (prev_[j] >= INF) continue;\n        ll c = prev_[j] + cost(j, mid);\n        if (c < best) { best = c; where = j; }\n    }\n    cur[mid] = best;\n    solve(lo, mid - 1, optlo, where);        // to the left the best j is not further right\n    solve(mid + 1, hi, where, opthi);        // to the right it is not further left\n}\n\nint main() {\n    scanf(\"%d %d\", &n, &k);\n    p.assign(n + 1, 0);\n    for (int i = 1; i <= n; i++) { ll w; scanf(\"%lld\", &w); p[i] = p[i - 1] + w; }\n    prev_.assign(n + 1, INF);\n    prev_[0] = 0;                            // zero groups cover zero crates\n    for (int g = 1; g <= k; g++) {\n        cur.assign(n + 1, INF);\n        solve(g, n, g - 1, n - 1);\n        prev_ = cur;\n    }\n    printf(\"%lld\\n\", prev_[n]);\n}\n",
+  "example": "// one layer: cur[i] = min over j < i of prev_[j] + cost(j, i), where the best j never moves left as i grows\nvoid solve(int lo, int hi, int optlo, int opthi) {\n    if (lo > hi) return;\n    int mid = (lo + hi) / 2;\n    ll best = INF; int where = optlo;\n    for (int j = optlo; j <= min(mid - 1, opthi); j++) {\n        ll c = prev_[j] + cost(j, mid);\n        if (c < best) { best = c; where = j; }\n    }\n    cur[mid] = best;\n    solve(lo, mid - 1, optlo, where);\n    solve(mid + 1, hi, where, opthi);\n}"
+ },
+ {
+  "id": "max-flow",
+  "title": "Maximum flow, and the cut that limits it",
+  "marks": [
+   "standard"
+  ],
+  "needs": [
+   "graph-walk"
+  ],
+  "when": [
+   "Capacities on edges and \"how much can get from here to there\"",
+   "\"The cheapest set of edges to remove so that A cannot reach B\" (the answer is the same number)",
+   "Assignments with limits: each worker takes at most 2 jobs, each job needs 1 worker; many disjoint routes"
+  ],
+  "idea": "**The question:** pipes with capacities, a source and a sink. How much can flow from the source to the sink?\n\n**First try:** find any route with room, send as much as fits, repeat. This can get stuck below the best, because an early route may block better ones.\n\n**The fix: allow undoing.** For every pipe $a \\to b$ add a reverse pipe $b \\to a$ with room 0. When $f$ units go through a pipe:\n\n- the pipe's room goes down by $f$;\n- the reverse pipe's room goes up by $f$.\n\nA later route may use the reverse pipe. That means \"send $f$ less through the original pipe\", and the earlier water is rerouted.\n\n**The method:** while there is a route from source to sink through pipes with room (reverse pipes included), send as much as fits along it. When no route is left, the flow is the largest possible.\n\n**Making it fast (Dinic):**\n\n- Breadth-first search gives every junction a **level**: its distance from the source through pipes with room.\n- Send water only along pipes that go from one level to the next.\n- In each junction remember which pipe to try next, so a pipe that led nowhere is not tried again in this round.\n- When nothing more fits, recompute the levels. Stop when the sink has no level.\n\n**The cut:** at the end, the junctions still reachable from the source form one side. The pipes leaving that side are all full, and their total capacity equals the flow. So the largest flow equals the cheapest cut, and you get both from one run.\n\n**A tiny example:** pipes $1 \\to 2$ (3), $1 \\to 3$ (2), $2 \\to 3$ (2), $2 \\to 4$ (2), $3 \\to 4$ (3). Send 2 along 1–2–4, 2 along 1–3–4, 1 along 1–2–3–4. Total 5. The cut: the two pipes into 4, capacity $2 + 3 = 5$.",
+  "traps": [
+   "Store a pipe and its reverse next to each other (indices $e$ and $e$ XOR 1) so the reverse is found without searching.",
+   "For a two-way pipe, give both directions the full capacity instead of adding a reverse of 0.",
+   "The \"next pipe to try\" pointer must be reset after every new set of levels.",
+   "Total flow can exceed 32 bits.",
+   "To split a junction's own capacity, replace it by two junctions joined by a pipe."
+  ],
+  "task": "pipe-network",
+  "reference": "#include <bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\n\nint n, m;\nvector<int> to_, adj[505];\nvector<ll> cap;                          // room left in each pipe; pipe e and its reverse are e and e ^ 1\nint level_[505], it_[505];\n\nvoid add_pipe(int a, int b, ll c) {\n    adj[a].push_back(to_.size()); to_.push_back(b); cap.push_back(c);\n    adj[b].push_back(to_.size()); to_.push_back(a); cap.push_back(0);   // the reverse pipe starts with no room\n}\nbool levels() {                          // breadth-first search through pipes that still have room\n    fill(level_, level_ + n + 1, -1);\n    level_[1] = 0;\n    queue<int> q;\n    q.push(1);\n    while (!q.empty()) {\n        int s = q.front(); q.pop();\n        for (int e : adj[s]) if (cap[e] > 0 && level_[to_[e]] < 0) { level_[to_[e]] = level_[s] + 1; q.push(to_[e]); }\n    }\n    return level_[n] >= 0;\n}\nll push(int s, ll limit) {               // send up to limit from s towards n, only going one level deeper each step\n    if (s == n) return limit;\n    for (int &i = it_[s]; i < (int)adj[s].size(); i++) {\n        int e = adj[s][i];\n        if (cap[e] > 0 && level_[to_[e]] == level_[s] + 1) {\n            ll got = push(to_[e], min(limit, cap[e]));\n            if (got > 0) { cap[e] -= got; cap[e ^ 1] += got; return got; }\n        }\n    }\n    return 0;\n}\n\nint main() {\n    scanf(\"%d %d\", &n, &m);\n    for (int i = 0; i < m; i++) { int a, b; ll c; scanf(\"%d %d %lld\", &a, &b, &c); add_pipe(a, b, c); }\n    ll flow = 0;\n    while (levels()) {\n        fill(it_, it_ + n + 1, 0);\n        while (ll got = push(1, LLONG_MAX)) flow += got;\n    }\n    printf(\"%lld\\n\", flow);\n}\n",
+  "example": "void add_pipe(int a, int b, ll c) {      // pipe e and its reverse are e and e ^ 1\n    adj[a].push_back(to_.size()); to_.push_back(b); cap.push_back(c);\n    adj[b].push_back(to_.size()); to_.push_back(a); cap.push_back(0);\n}\n// levels(): breadth-first search from the source through pipes with room; false if the sink is cut off\nll push(int s, ll limit) {\n    if (s == sink) return limit;\n    for (int &i = it_[s]; i < (int)adj[s].size(); i++) {    // &i: a pipe that failed is never tried again this round\n        int e = adj[s][i];\n        if (cap[e] > 0 && level_[to_[e]] == level_[s] + 1) {\n            ll got = push(to_[e], min(limit, cap[e]));\n            if (got > 0) { cap[e] -= got; cap[e ^ 1] += got; return got; }\n        }\n    }\n    return 0;\n}\n// while (levels()) { reset it_; while (ll got = push(source, INF)) flow += got; }"
  }
 ]

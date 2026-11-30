@@ -5104,5 +5104,136 @@
     "1"
    ]
   ]
+ },
+ {
+  "id": "path-max",
+  "title": "The largest on a path",
+  "seconds": 1.0,
+  "statement": "A tree has $n$ vertices; vertex $i$ holds a value $v_i$. Process $q$ requests of two kinds:\n\n- `1 s x`: the value of vertex $s$ becomes $x$;\n- `2 a b`: print the largest value on the path from $a$ to $b$ (both ends included).\n\n**Input.** The first line contains $n$ and $q$ ($1 \\le n, q \\le 5 \\cdot 10^4$). The second line contains $v_1, \\dots, v_n$ ($1 \\le v_i \\le 10^9$). Each of the next $n - 1$ lines contains two vertices joined by an edge. Then $q$ lines follow, each a request; $1 \\le x \\le 10^9$.\n\n**Output.** One line for every request of the second kind.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\ndef tree(rng, n, size):\n    shape = rng.choice(['random', 'path', 'star', 'comb', 'random'])\n    if shape == 'path': par = list(range(1, n))\n    elif shape == 'star': par = [1] * (n - 1)\n    elif shape == 'comb': par = [max(1, i - 2) if i % 2 else i - 1 for i in range(2, n + 1)]\n    else: par = [rng.randint(max(1, i - 4), i - 1) if rng.random() < 0.6 else rng.randint(1, i - 1) for i in range(2, n + 1)]\n    edges = [(par[i - 2], i) for i in range(2, n + 1)]\n    perm = list(range(1, n + 1)); rng.shuffle(perm)                 # hide the order the tree was built in\n    edges = [(perm[a - 1], perm[b - 1]) if rng.random() < 0.5 else (perm[b - 1], perm[a - 1]) for a, b in edges]\n    rng.shuffle(edges)\n    return edges\ndef gen(rng, size):\n    n, q = (rng.randint(1, 7), rng.randint(1, 8)) if size == 'small' else (rng.randint(100, 1500), rng.randint(100, 1500)) if size == 'medium' else (50000, 50000)\n    top = 9 if size == 'small' else 10 ** 9\n    lines = [f\"{n} {q}\", ' '.join(str(rng.randint(1, top)) for _ in range(n))] + [f\"{a} {b}\" for a, b in tree(rng, n, size)]\n    for _ in range(q):\n        lines.append(f\"1 {rng.randint(1, n)} {rng.randint(1, top)}\" if rng.random() < 0.4 else f\"2 {rng.randint(1, n)} {rng.randint(1, n)}\")\n    if all(l[0] == '1' for l in lines[1 + n:]): lines[-1] = f\"2 1 {n}\"\n    return '\\n'.join(lines) + '\\n'\ndef read(text):\n    v = ints(text); n, q = v[0], v[1]; val = [0] + v[2:2 + n]; adj = [[] for _ in range(n + 1)]; p = 2 + n\n    for _ in range(n - 1):\n        adj[v[p]].append(v[p + 1]); adj[v[p + 1]].append(v[p]); p += 2\n    reqs = []\n    for _ in range(q):\n        reqs.append((v[p], v[p + 1], v[p + 2])); p += 3\n    return n, val, adj, reqs\ndef solve(text):\n    n, val, adj, reqs = read(text)\n    par, depth, order = [0] * (n + 1), [0] * (n + 1), []\n    seen = [False] * (n + 1); seen[1] = True; stack = [1]\n    while stack:\n        s = stack.pop(); order.append(s)\n        for t in adj[s]:\n            if not seen[t]: seen[t] = True; par[t] = s; depth[t] = depth[s] + 1; stack.append(t)\n    size = [1] * (n + 1); heavy = [0] * (n + 1)\n    for s in reversed(order):\n        if par[s]: size[par[s]] += size[s]\n    for s in reversed(order):\n        p = par[s]\n        if p and (heavy[p] == 0 or size[s] > size[heavy[p]]): heavy[p] = s\n    head, pos, t = [0] * (n + 1), [0] * (n + 1), 0\n    for s in order:                                   # every chain is laid out as one stretch\n        if par[s] == 0 or heavy[par[s]] != s:\n            x = s\n            while x: head[x] = s; pos[x] = t; t += 1; x = heavy[x]\n    seg = [0] * (2 * n)\n    for s in range(1, n + 1): seg[n + pos[s]] = val[s]\n    for i in range(n - 1, 0, -1): seg[i] = max(seg[2 * i], seg[2 * i + 1])\n    out = []\n    for kind, a, b in reqs:\n        if kind == 1:\n            i = n + pos[a]; seg[i] = b; i >>= 1\n            while i: seg[i] = max(seg[2 * i], seg[2 * i + 1]); i >>= 1\n            continue\n        best = 0\n        while True:\n            if head[a] == head[b]:\n                l, r = (pos[a], pos[b]) if pos[a] <= pos[b] else (pos[b], pos[a]); done = True\n            else:\n                if depth[head[a]] < depth[head[b]]: a, b = b, a\n                l, r = pos[head[a]], pos[a]; a = par[head[a]]; done = False\n            l += n; r += n + 1\n            while l < r:\n                if l & 1:\n                    if seg[l] > best: best = seg[l]\n                    l += 1\n                if r & 1:\n                    r -= 1\n                    if seg[r] > best: best = seg[r]\n                l >>= 1; r >>= 1\n            if done: break\n        out.append(best)\n    return '\\n'.join(map(str, out))\ndef brute(text):\n    n, val, adj, reqs = read(text); out = []\n    for kind, a, b in reqs:\n        if kind == 1: val[a] = b; continue\n        prev = {a: 0}; stack = [a]\n        while stack:\n            s = stack.pop()\n            for t in adj[s]:\n                if t not in prev: prev[t] = s; stack.append(t)\n        best, x = val[b], b\n        while x != a: x = prev[x]; best = max(best, val[x])\n        out.append(best)\n    return '\\n'.join(map(str, out))\n",
+  "hints": [
+   "On a tree that is one long path, the task is a segment tree with point updates and range maximum. What goes wrong on a general tree?",
+   "A path in a tree is not a stretch of any one array. But suppose every vertex chooses its child with the biggest subtree as its \"heavy\" child, and you follow heavy children down: that splits the tree into chains. How many chains can a path from a vertex up to the root cross?",
+   "Each time you leave a chain upwards through a light edge, the subtree you are in at least doubles, so at most about $\\log n$ chains. Lay the chains out one after another in one array (give positions chain by chain) and put a segment tree on it. For a query, repeat: take the end whose chain head is deeper, ask the stretch from the head to that end, and jump to the parent of the head. When both ends are on one chain, ask the stretch between them."
+  ],
+  "track": "toolbox",
+  "samples": [
+   [
+    "5 4\n2 9 4 1 7\n1 2\n1 3\n3 4\n3 5\n2 4 5\n2 2 4\n1 3 10\n2 4 5\n",
+    "7\n9\n10"
+   ],
+   [
+    "1 1\n5\n2 1 1\n",
+    "5"
+   ]
+  ]
+ },
+ {
+  "id": "exact-distance",
+  "title": "Pairs at an exact distance",
+  "seconds": 2.0,
+  "statement": "A tree has $n$ vertices. Count the pairs of different vertices whose distance (the number of edges on the path between them) is exactly $k$. The pair $(a, b)$ is the same as $(b, a)$.\n\n**Input.** The first line contains $n$ and $k$ ($1 \\le k \\le n \\le 5 \\cdot 10^4$). Each of the next $n - 1$ lines contains two vertices joined by an edge.\n\n**Output.** One number: the count of such pairs.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\ndef tree(rng, n, size):\n    shape = rng.choice(['random', 'path', 'star', 'comb', 'random'])\n    if shape == 'path': par = list(range(1, n))\n    elif shape == 'star': par = [1] * (n - 1)\n    elif shape == 'comb': par = [max(1, i - 2) if i % 2 else i - 1 for i in range(2, n + 1)]\n    else: par = [rng.randint(max(1, i - 4), i - 1) if rng.random() < 0.6 else rng.randint(1, i - 1) for i in range(2, n + 1)]\n    edges = [(par[i - 2], i) for i in range(2, n + 1)]\n    perm = list(range(1, n + 1)); rng.shuffle(perm)                 # hide the order the tree was built in\n    edges = [(perm[a - 1], perm[b - 1]) if rng.random() < 0.5 else (perm[b - 1], perm[a - 1]) for a, b in edges]\n    rng.shuffle(edges)\n    return edges\ndef gen(rng, size):\n    n = rng.randint(1, 8) if size == 'small' else rng.randint(100, 1500) if size == 'medium' else 50000\n    edges = tree(rng, n, size)\n    k = rng.randint(1, n) if size == 'small' else rng.choice([1, 2, 5, 40, n // 3, n // 2 + 1, rng.randint(1, n)])\n    return f\"{n} {max(1, min(k, n))}\\n\" + ''.join(f\"{a} {b}\\n\" for a, b in edges)\ndef read(text):\n    v = ints(text); n, k = v[0], v[1]; adj = [[] for _ in range(n + 1)]\n    for i in range(n - 1):\n        a, b = v[2 + 2 * i], v[3 + 2 * i]; adj[a].append(b); adj[b].append(a)\n    return n, k, adj\ndef solve(text):\n    n, k, adj = read(text); dead = [False] * (n + 1); total = 0\n    size = [0] * (n + 1); todo = [1]\n    while todo:\n        root = todo.pop()\n        # the piece that contains root: sizes, then its centroid\n        order, parent = [root], {root: 0}\n        for s in order:\n            for t in adj[s]:\n                if not dead[t] and t != parent[s]: parent[t] = s; order.append(t)\n        for s in reversed(order):\n            size[s] = 1 + sum(size[t] for t in adj[s] if not dead[t] and parent.get(t) == s)\n        m, c = len(order), root\n        while True:\n            nxt = next((t for t in adj[c] if not dead[t] and parent.get(t) == c and size[t] * 2 > m), 0)\n            if not nxt: break\n            c = nxt\n        # paths through c: count by depth, one branch at a time\n        cnt = [0] * (min(k, m) + 2); cnt[0] = 1\n        for b in adj[c]:\n            if dead[b]: continue\n            depths, layer, prev, d = [], [b], {b: c}, 1\n            while layer and d <= k:\n                depths.append(len(layer)); new = []\n                for s in layer:\n                    for t in adj[s]:\n                        if not dead[t] and t != prev[s]: prev[t] = s; new.append(t)\n                layer = new; d += 1\n            for i, amount in enumerate(depths, 1):\n                if k - i < len(cnt): total += amount * cnt[k - i]\n            for i, amount in enumerate(depths, 1):\n                if i < len(cnt): cnt[i] += amount\n        dead[c] = True\n        todo.extend(t for t in adj[c] if not dead[t])\n    return str(total)\ndef brute(text):\n    n, k, adj = read(text); total = 0\n    for a in range(1, n + 1):\n        dist = {a: 0}; queue = [a]\n        for s in queue:\n            for t in adj[s]:\n                if t not in dist: dist[t] = dist[s] + 1; queue.append(t)\n        total += sum(1 for b in dist if b > a and dist[b] == k)\n    return str(total)\n",
+  "hints": [
+   "Pick any vertex $c$. The pairs split into two kinds: those whose path goes through $c$, and those that lie entirely inside one of the pieces left when $c$ is removed. How would you count the first kind?",
+   "For paths through $c$: for each branch at $c$, count how many vertices are at each depth. A vertex at depth $i$ in one branch pairs with a vertex at depth $k - i$ in an earlier branch (or with $c$ itself when $i = k$). Then recurse into the pieces. Which $c$ keeps the recursion shallow?",
+   "Choose $c$ so that every piece has at most half the vertices: the centroid. Walk from any vertex towards the child whose piece is larger than half, until there is none. Then every vertex is handled in at most about $\\log n$ levels, so the total is about $n \\log n$. Mark $c$ as removed and repeat in each piece. Only count depths up to $k$, and add a branch to the depth counts only after it has been paired with the earlier ones."
+  ],
+  "track": "toolbox",
+  "samples": [
+   [
+    "5 2\n1 2\n1 3\n3 4\n3 5\n",
+    "4"
+   ],
+   [
+    "4 3\n1 2\n2 3\n3 4\n",
+    "1"
+   ],
+   [
+    "1 1\n",
+    "0"
+   ]
+  ]
+ },
+ {
+  "id": "crate-groups",
+  "title": "Packing crates in order",
+  "seconds": 1.0,
+  "statement": "$n$ crates stand in a row; crate $i$ weighs $w_i$. They must be loaded in order, split into consecutive groups. A group with total weight $W$ costs $W^2 + c$, where $c$ is a fixed fee per group. Find the smallest total cost.\n\n**Input.** The first line contains $n$ and $c$ ($1 \\le n \\le 2 \\cdot 10^5$, $0 \\le c \\le 10^{12}$). The second line contains $w_1, \\dots, w_n$ ($1 \\le w_i \\le 1000$).\n\n**Output.** One number: the smallest total cost.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\ndef gen(rng, size):\n    n = rng.randint(1, 8) if size == 'small' else rng.randint(100, 2000) if size == 'medium' else 200000\n    top = rng.choice([3, 9]) if size == 'small' else rng.choice([1000, 1000, 5])\n    c = rng.choice([0, 1, 5, 20, 100]) if size == 'small' else rng.choice([0, 10 ** 12, 10 ** 6, 10 ** 9, rng.randint(0, 10 ** 8)])\n    return f\"{n} {c}\\n{' '.join(str(rng.randint(1, top)) for _ in range(n))}\\n\"\ndef solve(text):\n    v = ints(text); n, c = v[0], v[1]; p = 0\n    ms, bs, head = [0], [0], 0                       # lines y = m x + b; slopes go down, queries go up\n    dp = 0\n    for w in v[2:]:\n        p += w\n        while head + 1 < len(ms) and ms[head + 1] * p + bs[head + 1] <= ms[head] * p + bs[head]: head += 1\n        dp = ms[head] * p + bs[head] + p * p + c\n        m, b = -2 * p, dp + p * p\n        while len(ms) - head >= 2 and (bs[-1] - bs[-2]) * (ms[-1] - m) >= (b - bs[-1]) * (ms[-2] - ms[-1]): ms.pop(); bs.pop()\n        ms.append(m); bs.append(b)\n    return str(dp)\ndef brute(text):\n    v = ints(text); n, c = v[0], v[1]; p = [0]\n    for w in v[2:]: p.append(p[-1] + w)\n    dp = [0] + [None] * n\n    for i in range(1, n + 1): dp[i] = min(dp[j] + (p[i] - p[j]) ** 2 + c for j in range(i))\n    return str(dp[n])\n",
+  "hints": [
+   "Let $P_i$ be the total weight of the first $i$ crates and $dp_i$ the best cost for them. Write $dp_i$ as a minimum over the place $j$ where the last group starts. Expand the square: which parts depend only on $i$, which only on $j$, and which on both?",
+   "$dp_i = P_i^2 + c + \\min_j (dp_j + P_j^2 - 2 P_j P_i)$. For a fixed $j$, the bracket is a straight line in $x = P_i$, with slope $-2P_j$ and height $dp_j + P_j^2$. So each finished $j$ gives a line, and $dp_i$ asks: which line is lowest at $x = P_i$?",
+   "The slopes only decrease (because $P_j$ grows) and the questions $x = P_i$ only increase. Keep the useful lines in a deque. Before adding a line, pop lines from the back that are never the lowest any more (compare where lines cross, by cross-multiplying). For a question, pop from the front while the second line is at least as low. Every line enters and leaves once: linear time. The products in the comparison overflow 64 bits: use `__int128` there."
+  ],
+  "track": "toolbox",
+  "samples": [
+   [
+    "4 5\n1 2 3 4\n",
+    "49"
+   ],
+   [
+    "3 0\n2 2 2\n",
+    "12"
+   ],
+   [
+    "1 7\n3\n",
+    "16"
+   ]
+  ]
+ },
+ {
+  "id": "k-shipments",
+  "title": "Exactly k shipments",
+  "seconds": 2.0,
+  "statement": "$n$ crates stand in a row; crate $i$ weighs $w_i$. Split the row into **exactly** $k$ consecutive non-empty groups. A group with total weight $W$ costs $W^2$. Find the smallest total cost.\n\n**Input.** The first line contains $n$ and $k$ ($1 \\le k \\le \\min(n, 20)$, $1 \\le n \\le 2 \\cdot 10^4$). The second line contains $w_1, \\dots, w_n$ ($1 \\le w_i \\le 1000$).\n\n**Output.** One number: the smallest total cost.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\ndef gen(rng, size):\n    n = rng.randint(1, 8) if size == 'small' else rng.randint(100, 1500) if size == 'medium' else 20000\n    k = rng.randint(1, min(n, 20)) if size != 'large' else rng.choice([20, 20, 19, 2])\n    top = rng.choice([3, 9]) if size == 'small' else rng.choice([1000, 1000, 2])\n    return f\"{n} {k}\\n{' '.join(str(rng.randint(1, top)) for _ in range(n))}\\n\"\ndef solve(text):\n    v = ints(text); n, k = v[0], v[1]; p = [0]\n    for w in v[2:]: p.append(p[-1] + w)\n    INF = float('inf'); prev = [0] + [INF] * n\n    for g in range(1, k + 1):                         # layer by layer; inside a layer, the lowest of lines\n        cur = [INF] * (n + 1); ms, bs, head = [], [], 0\n        for i in range(g, n + 1):\n            j = i - 1\n            if prev[j] < INF:\n                m, b = -2 * p[j], prev[j] + p[j] * p[j]\n                while len(ms) - head >= 2 and (bs[-1] - bs[-2]) * (ms[-1] - m) >= (b - bs[-1]) * (ms[-2] - ms[-1]): ms.pop(); bs.pop()\n                ms.append(m); bs.append(b)\n            x = p[i]\n            while head + 1 < len(ms) and ms[head + 1] * x + bs[head + 1] <= ms[head] * x + bs[head]: head += 1\n            cur[i] = ms[head] * x + bs[head] + x * x\n        prev = cur\n    return str(prev[n])\ndef brute(text):\n    v = ints(text); n, k = v[0], v[1]; p = [0]\n    for w in v[2:]: p.append(p[-1] + w)\n    INF = float('inf'); prev = [0] + [INF] * n\n    for g in range(1, k + 1):\n        prev = [INF if i < g else min(prev[j] + (p[i] - p[j]) ** 2 for j in range(g - 1, i)) for i in range(n + 1)]\n    return str(prev[n])\n",
+  "hints": [
+   "Let $dp[g][i]$ be the best cost of splitting the first $i$ crates into $g$ groups. Write the step as a minimum over the place $j$ where the last group starts. How many steps is that in total?",
+   "About $k \\cdot n^2$: too many. Call $opt(i)$ the best $j$ for position $i$ in the current layer. Try small cases: when $i$ moves right, in which direction can $opt(i)$ move?",
+   "Never to the left: $opt(i) \\le opt(i + 1)$. So compute the middle position first by trying every allowed $j$; its best $j$ splits the work. Positions to the left of the middle only need $j$ up to that best one, positions to the right only need $j$ from it. Recursing gives $n \\log n$ per layer. Function: `solve(lo, hi, optlo, opthi)` computes $dp[g][i]$ for $i$ in $[lo, hi]$ knowing the best $j$ lies in $[optlo, opthi]$."
+  ],
+  "track": "toolbox",
+  "samples": [
+   [
+    "4 2\n1 2 3 4\n",
+    "52"
+   ],
+   [
+    "3 3\n2 2 2\n",
+    "12"
+   ],
+   [
+    "5 1\n1 1 1 1 1\n",
+    "25"
+   ]
+  ]
+ },
+ {
+  "id": "pipe-network",
+  "title": "Water through the pipes",
+  "seconds": 2.0,
+  "statement": "A network has $n$ junctions and $m$ one-way pipes. Pipe $i$ goes from junction $a_i$ to junction $b_i$ and can carry at most $c_i$ litres per second. Water enters at junction 1 and leaves at junction $n$; at every other junction, what flows in must flow out.\n\nFind the largest amount of water per second that can go from junction 1 to junction $n$.\n\n**Input.** The first line contains $n$ and $m$ ($2 \\le n \\le 500$, $0 \\le m \\le 5000$). Each of the next $m$ lines contains $a_i$, $b_i$, $c_i$ ($1 \\le a_i, b_i \\le n$, $a_i \\ne b_i$, $1 \\le c_i \\le 10^9$). There may be several pipes between the same junctions.\n\n**Output.** One number: the largest flow.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\nimport itertools\ndef gen(rng, size):\n    n = rng.randint(2, 6) if size == 'small' else rng.randint(20, 120) if size == 'medium' else 500\n    m = rng.randint(0, 10) if size == 'small' else rng.randint(n, 6 * n) if size == 'medium' else 5000\n    top = rng.choice([3, 9]) if size == 'small' else rng.choice([10 ** 9, 20, 1])\n    edges = []\n    if size == 'large' and rng.random() < 0.5:                    # layers: many short routes that share pipes\n        width = 22; layers = [[1]] + [list(range(2 + i * width, 2 + (i + 1) * width)) for i in range((n - 2) // width)] + [[n]]\n        for x, y in zip(layers, layers[1:]):\n            for a in x:\n                for b in rng.sample(y, min(len(y), 4)): edges.append((a, b, rng.randint(1, top)))\n        edges = edges[:m]\n    while len(edges) < m:\n        a, b = rng.randint(1, n), rng.randint(1, n)\n        if a != b: edges.append((a, b, rng.randint(1, top)))\n    rng.shuffle(edges)\n    return f\"{n} {len(edges)}\\n\" + ''.join(f\"{a} {b} {c}\\n\" for a, b, c in edges)\ndef read(text):\n    v = ints(text); return v[0], [(v[2 + 3 * i], v[3 + 3 * i], v[4 + 3 * i]) for i in range(v[1])]\ndef solve(text):\n    n, edges = read(text); to, cap, adj = [], [], [[] for _ in range(n + 1)]\n    for a, b, c in edges:\n        adj[a].append(len(to)); to.append(b); cap.append(c); adj[b].append(len(to)); to.append(a); cap.append(0)\n    flow = 0\n    while True:\n        level = [-1] * (n + 1); level[1] = 0; queue = [1]\n        for s in queue:\n            for e in adj[s]:\n                if cap[e] > 0 and level[to[e]] < 0: level[to[e]] = level[s] + 1; queue.append(to[e])\n        if level[n] < 0: return str(flow)\n        it = [0] * (n + 1)\n        while True:                                               # one route at a time along the levels, with our own stack\n            path, s = [], 1\n            while s != n:\n                while it[s] < len(adj[s]):\n                    e = adj[s][it[s]]\n                    if cap[e] > 0 and level[to[e]] == level[s] + 1: break\n                    it[s] += 1\n                if it[s] == len(adj[s]):\n                    if not path: break\n                    e = path.pop(); s = to[e ^ 1]; it[s] += 1; continue\n                path.append(e); s = to[e]\n            if s != n: break\n            push = min(cap[e] for e in path)\n            for e in path: cap[e] -= push; cap[e ^ 1] += push\n            flow += push\ndef brute(text):\n    n, edges = read(text); best = None                           # the smallest cut, trying every side for every junction\n    for mask in range(1 << (n - 2)):\n        side = {1} | {i + 2 for i in range(n - 2) if mask >> i & 1}\n        cut = sum(c for a, b, c in edges if a in side and b not in side)\n        best = cut if best is None else min(best, cut)\n    return str(best)\n",
+  "hints": [
+   "Send water along any route from 1 to $n$ that still has room, as much as fits, and repeat. Find a small network where this gets stuck below the true best. What would you need to be allowed to do to fix it?",
+   "To take back a bad earlier choice. For every pipe $a \\to b$ keep a reverse pipe $b \\to a$ with capacity 0. When you send $f$ through a pipe, lower its room by $f$ and raise the room of its reverse by $f$. Sending water along the reverse pipe later means \"undo that much\". Now repeat \"find a route with room\" until none exists. How do you keep the number of searches small?",
+   "Dinic: do a breadth-first search from 1 to give every junction a level (distance through pipes with room). Then send flow only along pipes that go from a level to the next level, by depth-first search, and remember for each junction which pipe to try next so that dead pipes are never tried twice. When no more flow fits, recompute the levels. Stop when $n$ cannot be reached. Store pipe $i$ and its reverse at indices $2i$ and $2i + 1$, so the reverse of $e$ is `e ^ 1`. The answer needs 64 bits."
+  ],
+  "track": "toolbox",
+  "samples": [
+   [
+    "4 5\n1 2 3\n1 3 2\n2 3 2\n2 4 2\n3 4 3\n",
+    "5"
+   ],
+   [
+    "3 1\n2 3 5\n",
+    "0"
+   ],
+   [
+    "2 2\n1 2 4\n1 2 6\n",
+    "10"
+   ]
+  ]
  }
 ]

@@ -1,0 +1,171 @@
+{
+ "idea": "sum-of-products",
+ "opening": "Nine pairs of numbers, and a sum nobody wants to write out.",
+ "steps": [
+  {
+   "id": "pairs",
+   "kind": "number",
+   "prompt": "Take every ordered pair $(a, b)$ with $a$ and $b$ from 1 to 3: nine pairs. Add up $a \\cdot b$ over all nine. What do you get?",
+   "answer": 36,
+   "verify": "result = sum(a * b for a in (1, 2, 3) for b in (1, 2, 3))",
+   "nudges": [
+    "Group the nine pairs by $a$. What is the total of the three pairs with $a = 2$?"
+   ],
+   "showed": "36, which is $(1 + 2 + 3) \\cdot (1 + 2 + 3)$."
+  },
+  {
+   "id": "triples",
+   "kind": "number",
+   "prompt": "Now every triple $(a, b, c)$ with entries from 1 to 4: 64 triples. Add up $a \\cdot b \\cdot c$ over all of them.",
+   "answer": 1000,
+   "verify": "import itertools\nresult = sum(a * b * c for a, b, c in itertools.product(range(1, 5), repeat=3))",
+   "nudges": [
+    "What was the shortcut for pairs? What is $1 + 2 + 3 + 4$?"
+   ],
+   "showed": "$10 \\cdot 10 \\cdot 10 = 1000$."
+  },
+  {
+   "id": "why",
+   "kind": "choice",
+   "prompt": "Why does the shortcut work?",
+   "options": [
+    "Multiplying out $(1+2+3)(1+2+3)$ picks one number from each bracket in every possible way, so each pair's product appears exactly once",
+    "Because the average of the products is the product of the averages, and there are nine pairs",
+    "Because multiplication can be done in any order",
+    "It only works when both entries come from the same range"
+   ],
+   "answer": 0,
+   "nudges": [
+    "Multiply out $(1 + 2)(1 + 2)$ by hand without simplifying. Which four products appear?"
+   ],
+   "showed": "A sum over all arrays of a product of one factor per position is the product of the per-position sums. Nobody lists the arrays."
+  },
+  {
+   "id": "power",
+   "kind": "number",
+   "prompt": "Arrays of length 5 with entries from 1 to 10: there are 100000 of them. Add up the product of the five entries over all arrays.",
+   "answer": 503284375,
+   "verify": "result = 55 ** 5",
+   "nudges": [
+    "What is the sum for one position?"
+   ],
+   "showed": "$55^5 = 503284375$."
+  },
+  {
+   "id": "weights",
+   "kind": "number",
+   "prompt": "Triples $(a, b, c)$ with entries from 1 to 3. Add up $a \\cdot b^2 \\cdot c$ over all 27 triples.",
+   "answer": 504,
+   "verify": "result = sum(a * b * b * c for a in (1, 2, 3) for b in (1, 2, 3) for c in (1, 2, 3))",
+   "nudges": [
+    "Each position still has its own factor. What is $1^2 + 2^2 + 3^2$?"
+   ],
+   "showed": "$6 \\cdot 14 \\cdot 6 = 504$. Each position may have its own factor, as long as a factor looks at one position only."
+  },
+  {
+   "id": "linked",
+   "kind": "number",
+   "prompt": "Now the factors are **linked**: each looks at two neighbours. Triples $(a, b, c)$ with entries from 1 to 3. Add up $(ab + 1)(bc + 1)$ over all 27 triples.",
+   "answer": 747,
+   "verify": "import itertools\ndef g(a):\n    out = 1\n    for u, v in zip(a, a[1:]): out *= u * v + 1\n    return out\ndef arrays(n, m=3): return itertools.product(range(1, m + 1), repeat=n)\nresult = sum(g(a) for a in arrays(3))",
+   "nudges": [
+    "The two brackets share $b$. Fix $b = 2$: what is the sum of $(2a + 1)$ over $a = 1, 2, 3$?",
+    "With $b$ fixed, the choices of $a$ and $c$ no longer affect each other. What does the sum over the nine triples with that $b$ become?"
+   ],
+   "showed": "Fix the shared entry $b$. Then the sum over $a$ of $(ab + 1)$ is $6b + 3$, and the same for $c$, so the triples with that $b$ add up to $(6b + 3)^2$. Over $b = 1, 2, 3$: $81 + 225 + 441 = 747$."
+  },
+  {
+   "id": "last",
+   "kind": "number",
+   "prompt": "Same triples and the same $(ab + 1)(bc + 1)$. Add it up over only the nine triples whose **last** entry is $c = 2$.",
+   "answer": 249,
+   "verify": "import itertools\ndef g(a):\n    out = 1\n    for u, v in zip(a, a[1:]): out *= u * v + 1\n    return out\ndef arrays(n, m=3): return itertools.product(range(1, m + 1), repeat=n)\nresult = sum(g(a) for a in arrays(3) if a[-1] == 2)",
+   "nudges": [
+    "For pairs $(a, b)$, what is the sum of $(ab + 1)$ over the three pairs with $b = 1$? With $b = 2$? With $b = 3$?",
+    "Each of those three totals gets multiplied by $(b \\cdot 2 + 1)$. What is the sum?"
+   ],
+   "showed": "Call $T(v)$ the total over arrays that end in $v$. For pairs, $T(1), T(2), T(3) = 9, 15, 21$. One more entry $w$: the new $T(w) = \\sum_v T(v)(vw + 1)$. For $w = 2$: $9 \\cdot 3 + 15 \\cdot 5 + 21 \\cdot 7 = 249$. One total per last value is all you ever carry."
+  },
+  {
+   "id": "four",
+   "kind": "number",
+   "prompt": "Arrays $(a, b, c, d)$ with entries from 1 to 3: 81 arrays. Add up $(ab + 1)(bc + 1)(cd + 1)$ over all of them.",
+   "answer": 12429,
+   "verify": "import itertools\ndef g(a):\n    out = 1\n    for u, v in zip(a, a[1:]): out *= u * v + 1\n    return out\ndef arrays(n, m=3): return itertools.product(range(1, m + 1), repeat=n)\nresult = sum(g(a) for a in arrays(4))",
+   "nudges": [
+    "You found $T(2)$ for triples in the last question. What are $T(1)$ and $T(3)$?",
+    "How do you get the totals for length 4 from them, and then the final answer?"
+   ],
+   "showed": "Extend the three totals once more with the same rule, then add them. The work per step is (number of values) squared, whatever the length."
+  },
+  {
+   "id": "h-shape",
+   "kind": "choice",
+   "prompt": "When entries go up to $10^9$ you cannot keep one total per last value. Look at the rule again: new $T(w) = \\sum_v T(v)(vw + 1)$. As a function of $w$, what is the new $T$?",
+   "options": [
+    "A straight line: $w \\cdot Y + X$, where $X = \\sum_v T(v)$ and $Y = \\sum_v v \\cdot T(v)$",
+    "A constant: it does not depend on $w$",
+    "A parabola in $w$",
+    "It has no simple shape; all the values $T(v)$ are needed"
+   ],
+   "answer": 0,
+   "nudges": [
+    "Split $(vw + 1)$ into its two parts and sum each part separately. Which part contains $w$?"
+   ],
+   "showed": "Two numbers, $X$ and $Y$, describe all the totals at once, however many values there are.",
+   "tier": "hard"
+  },
+  {
+   "id": "h-weighted",
+   "kind": "number",
+   "prompt": "Entries from 1 to 3 again. Over all 27 triples $(a, b, c)$, add up $(ab + 1)(bc + 1) \\cdot c$: the same product, **weighted by the last entry**. (This is $Y$ for length 3.)",
+   "answer": 1698,
+   "verify": "import itertools\ndef g(a):\n    out = 1\n    for u, v in zip(a, a[1:]): out *= u * v + 1\n    return out\ndef arrays(n, m=3): return itertools.product(range(1, m + 1), repeat=n)\nresult = sum(g(a) * a[-1] for a in arrays(3))",
+   "nudges": [
+    "For pairs, $X = 9 + 15 + 21 = 45$ and $Y = 1 \\cdot 9 + 2 \\cdot 15 + 3 \\cdot 21 = 102$. The totals for triples are $T(w) = 102w + 45$. What is the sum of $w \\cdot T(w)$?"
+   ],
+   "showed": "New $X = S_1 Y + m X$ and new $Y = S_2 Y + S_1 X$, where $S_1 = 1 + \\dots + m$ and $S_2 = 1^2 + \\dots + m^2$. With $m = 3$: $Y = 14 \\cdot 102 + 6 \\cdot 45$. Each step is a fixed small calculation.",
+   "tier": "hard"
+  },
+  {
+   "id": "h-squares",
+   "kind": "number",
+   "prompt": "The step needs $S_2 = 1^2 + 2^2 + \\dots + m^2$ for $m = 10^9$. What is $S_2$ modulo $998244353$?",
+   "answer": 773724973,
+   "verify": "m = 10 ** 9\nresult = (m * (m + 1) * (2 * m + 1) // 6) % 998244353",
+   "nudges": [
+    "The closed form is $m(m+1)(2m+1)/6$. Under a prime modulus, how do you divide by 6?",
+    "Is $10^9$ itself already reduced modulo $998244353$?"
+   ],
+   "showed": "Reduce $m$ modulo the prime first, multiply the three factors, then multiply by the inverse of 6 (which is $6^{p-2}$ modulo the prime $p$). Dividing the reduced product by 6 in the ordinary way would be wrong.",
+   "tier": "hard"
+  },
+  {
+   "id": "h-big",
+   "kind": "number",
+   "prompt": "Entries from 1 to $10^9$. Add up $(ab + 1)(bc + 1)$ over all triples $(a, b, c)$ and give the result modulo $998244353$.",
+   "answer": 948166537,
+   "verify": "m = 10 ** 9\ns1, s2 = m * (m + 1) // 2, m * (m + 1) * (2 * m + 1) // 6\nresult = (s1 * s1 * s2 + 2 * s1 * m * s1 + m ** 3) % 998244353",
+   "nudges": [
+    "For entries 1 to 3 you fixed $b$ and got $(6b + 3)^2$. What replaces 6 and 3 now?",
+    "Expand $(S_1 b + m)^2$ and sum over $b$. Which sums over $b$ appear?"
+   ],
+   "showed": "Fix $b$: the sum is $(S_1 b + m)^2$. Summing over $b$ gives $S_1^2 S_2 + 2 m S_1^2 + m^3$, all modulo the prime. Sums of $b$ and $b^2$ are all the huge range ever contributes.",
+   "tier": "hard"
+  },
+  {
+   "id": "c-chain",
+   "kind": "code",
+   "task": "sp-chain",
+   "prompt": "Now make it run. Write a program for the task below; it is judged on large inputs, so the idea has to be in the code.",
+   "nudges": [],
+   "showed": "Carry $X$ and $Y$ through $n - 1$ steps, with $S_1$ and $S_2$ from their closed forms and modular inverses.",
+   "tier": "hard"
+  }
+ ],
+ "reveal": {
+  "name": "Carry the sum through the product",
+  "statement": "A sum over all arrays of a product is never done array by array. If each factor looks at one position, it is the product of the per-position sums. If factors link neighbours, go position by position and keep a total for each value of the last entry; when the values are too many, that total is a small polynomial in the last entry, so a few numbers (sums weighted by powers of the last entry) carry everything.",
+  "remark": ""
+ }
+}

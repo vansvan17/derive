@@ -4570,5 +4570,155 @@
     "30\n536870912 268435456 134217728 67108864 33554432 16777216 8388608 4194304 2097152 1048576 524288 262144 131072 65536 32768 16384 8192 4096 2048 1024 512 256 128 64 32 16 8 4 2 1\n"
    ]
   ]
+ },
+ {
+  "id": "tb-close",
+  "title": "Close in XOR",
+  "track": "core",
+  "needs": [
+   "top-bit"
+  ],
+  "seconds": 1.0,
+  "statement": "You are given $n$ whole numbers and a number $k$. Count the pairs of positions $i < j$ with $a_i \\text{ XOR } a_j < 2^k$.\n\n**Input.** The first line contains $n$ and $k$ ($1 \\le n \\le 2 \\cdot 10^5$, $0 \\le k \\le 30$). The second line contains $a_1, \\dots, a_n$ ($0 \\le a_i < 2^{30}$).\n\n**Output.** One number: the count of such pairs.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\ndef gen(rng, size):\n    n = rng.randint(1, 7) if size == 'small' else rng.randint(100, 2000) if size == 'medium' else 200000\n    k = rng.randint(0, 4) if size == 'small' else rng.choice([0, 1, 5, 12, 29, 30, rng.randint(0, 30)])\n    top = 15 if size == 'small' else rng.choice([2 ** 30 - 1, 2 ** k * 4 + 3, 2 ** k * 300 + 5])\n    top = min(top, 2 ** 30 - 1)\n    a = [rng.randint(0, top) for _ in range(n)]\n    return f\"{n} {k}\\n{' '.join(map(str, a))}\\n\"\ndef solve(text):\n    v = ints(text); k, seen, total = v[1], {}, 0\n    for a in v[2:]:\n        total += seen.get(a >> k, 0); seen[a >> k] = seen.get(a >> k, 0) + 1\n    return str(total)\ndef brute(text):\n    v = ints(text); k, a = v[1], v[2:]\n    return str(sum(1 for i in range(len(a)) for j in range(i + 1, len(a)) if a[i] ^ a[j] < 2 ** k))\n",
+  "hints": [
+   "Take $k = 2$ and the numbers 5, 6, 9. Write them in binary. Which pairs have XOR below 4, and what do those pairs have in common?",
+   "The XOR is below $2^k$ exactly when the two numbers agree in every binary place from $2^k$ upwards. What single value, worked out from one number alone, says which numbers it agrees with?",
+   "Drop the lowest $k$ binary places of every number (shift right by $k$). Two numbers form a pair exactly when what is left is equal. Count how often each value appears, and add $c(c-1)/2$ for each. The answer needs 64 bits."
+  ],
+  "samples": [
+   [
+    "3 2\n5 6 9\n",
+    "1"
+   ],
+   [
+    "4 0\n7 7 7 2\n",
+    "3"
+   ],
+   [
+    "4 30\n1 2 3 4\n",
+    "6"
+   ]
+  ]
+ },
+ {
+  "id": "tb-near",
+  "title": "The quietest pair",
+  "track": "core",
+  "needs": [
+   "top-bit"
+  ],
+  "seconds": 1.0,
+  "statement": "You are given $n$ whole numbers. Find the smallest value of $a_i \\text{ XOR } a_j$ over all pairs of positions $i < j$.\n\n**Input.** The first line contains $n$ ($2 \\le n \\le 2 \\cdot 10^5$). The second line contains $a_1, \\dots, a_n$ ($0 \\le a_i < 2^{30}$).\n\n**Output.** One number: the smallest XOR of a pair.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\ndef gen(rng, size):\n    n = rng.randint(2, 7) if size == 'small' else rng.randint(100, 2000) if size == 'medium' else 200000\n    top = rng.choice([7, 31, 63]) if size == 'small' else 2 ** 30 - 1\n    a = [rng.randint(0, top) for _ in range(n)]\n    return f\"{n}\\n{' '.join(map(str, a))}\\n\"\ndef solve(text):\n    a = sorted(ints(text)[1:])\n    return str(min(x ^ y for x, y in zip(a, a[1:])))\ndef brute(text):\n    a = ints(text)[1:]\n    return str(min(a[i] ^ a[j] for i in range(len(a)) for j in range(i + 1, len(a))))\n",
+  "hints": [
+   "Take 5, 9, 12, 18. Work out the XOR of all six pairs. Where do the two numbers of the best pair stand when the four are sorted?",
+   "Take three numbers $a < b < c$. Look at the highest binary place where $a$ and $c$ differ. On which side of that place does $b$ agree with $a$, or with $c$?",
+   "For $a < b < c$, either $a \\text{ XOR } b$ or $b \\text{ XOR } c$ is smaller than $a \\text{ XOR } c$: at the highest place where $a$ and $c$ differ, $b$ agrees with one of them, and above it with both. So the best pair is always next to each other after sorting. Sort and check the $n - 1$ neighbouring pairs."
+  ],
+  "samples": [
+   [
+    "4\n5 9 12 18\n",
+    "5"
+   ],
+   [
+    "3\n7 7 1\n",
+    "0"
+   ],
+   [
+    "2\n8 7\n",
+    "15"
+   ]
+  ]
+ },
+ {
+  "id": "tb-row",
+  "title": "The calmest row",
+  "track": "core",
+  "needs": [
+   "top-bit"
+  ],
+  "seconds": 1.0,
+  "statement": "Write the numbers $1, 2, \\dots, n$ in a row, in any order you like. The **noise** of a row is the largest value of $x \\text{ XOR } y$ over all pairs $x, y$ that stand next to each other. Find the smallest noise a row can have.\n\n**Input.** One number $n$ ($2 \\le n \\le 10^{18}$).\n\n**Output.** One number: the smallest possible noise.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\nimport itertools\ndef gen(rng, size):\n    if size == 'small': return f\"{rng.randint(2, 7)}\\n\"\n    k = rng.randint(3, 59)\n    return f\"{rng.choice([2 ** k, 2 ** k + 1, 2 ** k - 1, 2 ** k + 2, rng.randint(2 ** k, 2 ** (k + 1) - 1), 10 ** 18])}\\n\"\ndef solve(text):\n    n = int(text); top = 1 << (n.bit_length() - 1)\n    return str(top if n > top else top + 1)\ndef brute(text):\n    n = int(text)\n    return str(min(max(p[i] ^ p[i + 1] for i in range(n - 1)) for p in itertools.permutations(range(1, n + 1))))\n",
+  "hints": [
+   "Work $n = 4$ and $n = 5$ by hand. In each, which neighbouring pair is the row unable to avoid?",
+   "Let $2^k$ be the largest power of two that is at most $n$. Somewhere in the row a number that is at least $2^k$ stands next to a smaller one. How small can the XOR of such a pair be?",
+   "Every number from $2^k$ up has the place $2^k$ set and every smaller one does not, so such a pair has XOR at least $2^k$, and exactly $2^k$ only if the rest of the two numbers is equal, like $2^k + 1$ and $1$. That pair exists when $n > 2^k$. If $n = 2^k$ the only big number is $2^k$ itself and its best partner is 1, giving $2^k + 1$. All other neighbours can come from the same side and stay below $2^k$."
+  ],
+  "samples": [
+   [
+    "4\n",
+    "5"
+   ],
+   [
+    "5\n",
+    "4"
+   ],
+   [
+    "2\n",
+    "3"
+   ]
+  ]
+ },
+ {
+  "id": "sp-chain",
+  "title": "Linked products",
+  "track": "core",
+  "needs": [
+   "sum-of-products"
+  ],
+  "seconds": 1.0,
+  "statement": "For an array $A$ of length $n$ let\n\n$$g(A) = (A_1 A_2 + 1)(A_2 A_3 + 1) \\cdots (A_{n-1} A_n + 1).$$\n\nAdd up $g(A)$ over all $m^n$ arrays of length $n$ whose entries are whole numbers from 1 to $m$. Print the sum modulo $998244353$.\n\n**Input.** Two numbers $n$ and $m$ ($2 \\le n \\le 2 \\cdot 10^5$, $1 \\le m \\le 10^9$).\n\n**Output.** One number: the sum modulo $998244353$.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\nimport itertools\nP = 998244353\ndef gen(rng, size):\n    if size == 'small':\n        m = rng.randint(1, 4); n = rng.randint(2, 6 if m <= 2 else 4)\n        return f\"{n} {m}\\n\"\n    n = rng.randint(2, 3000) if size == 'medium' else rng.choice([200000, 199999, 2])\n    m = rng.choice([1, 2, 998244352, 998244353, 998244354, 10 ** 9, 6, rng.randint(1, 10 ** 9)])\n    return f\"{n} {m}\\n\"\ndef solve(text):\n    n, m = ints(text); r = m % P\n    s1 = r * (r + 1) % P * pow(2, P - 2, P) % P\n    s2 = r * (r + 1) % P * (2 * r + 1) % P * pow(6, P - 2, P) % P\n    x, y = r, s1                       # over arrays so far: the sum, and the sum weighted by the last entry\n    for _ in range(n - 1):\n        x, y = (s1 * y + r * x) % P, (s2 * y + s1 * x) % P\n    return str(x)\ndef brute(text):\n    n, m = ints(text); total = 0\n    for a in itertools.product(range(1, m + 1), repeat=n):\n        g = 1\n        for u, v in zip(a, a[1:]): g *= u * v + 1\n        total += g\n    return str(total % P)\n",
+  "hints": [
+   "Take $n = 3$ and $m = 2$ and write out all 8 arrays. Now group them by the middle entry. What does the sum over one group look like?",
+   "Keep, for arrays of the current length, a total $T(v)$ for each value $v$ of the last entry. Adding an entry $w$ gives $T'(w) = \\sum_v T(v)(vw + 1)$. With $m$ up to $10^9$ you cannot store $T$. Written as a function of $w$, what shape does $T'(w)$ have?",
+   "$T'(w) = w \\cdot Y + X$ with $X = \\sum_v T(v)$ and $Y = \\sum_v v\\,T(v)$: two numbers describe everything. Then $X' = S_1 Y + m X$ and $Y' = S_2 Y + S_1 X$, where $S_1 = 1 + \\dots + m$ and $S_2 = 1^2 + \\dots + m^2$. Use the closed forms $m(m+1)/2$ and $m(m+1)(2m+1)/6$, dividing by multiplying with a modular inverse, and reduce $m$ modulo the prime first. Start with $X = m$, $Y = S_1$; the answer is $X$ after $n - 1$ steps."
+  ],
+  "samples": [
+   [
+    "3 2\n",
+    "89"
+   ],
+   [
+    "2 3\n",
+    "45"
+   ],
+   [
+    "4 3\n",
+    "12429"
+   ]
+  ]
+ },
+ {
+  "id": "sp-gap",
+  "title": "Squared steps",
+  "track": "core",
+  "needs": [
+   "sum-of-products"
+  ],
+  "seconds": 1.5,
+  "statement": "For an array $A$ of length $n$ let\n\n$$h(A) = (A_1 - A_2)^2 (A_2 - A_3)^2 \\cdots (A_{n-1} - A_n)^2.$$\n\nAdd up $h(A)$ over all $m^n$ arrays of length $n$ whose entries are whole numbers from 1 to $m$. Print the sum modulo $998244353$.\n\n**Input.** Two numbers $n$ and $m$ ($2 \\le n \\le 2 \\cdot 10^5$, $1 \\le m \\le 10^6$).\n\n**Output.** One number: the sum modulo $998244353$.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\nimport itertools\nP = 998244353\ndef gen(rng, size):\n    if size == 'small':\n        m = rng.randint(1, 4); n = rng.randint(2, 6 if m <= 2 else 4)\n        return f\"{n} {m}\\n\"\n    n = rng.randint(2, 3000) if size == 'medium' else rng.choice([200000, 199999])\n    m = rng.choice([1, 2, 3, 1000, 10 ** 6, 999983, rng.randint(1, 10 ** 6)])\n    return f\"{n} {m}\\n\"\ndef solve(text):\n    n, m = ints(text); s = [0] * 5\n    for d in range(1, m + 1):\n        q = 1\n        for k in range(5):\n            s[k] += q; q = q * d % P\n    s = [v % P for v in s]\n    x = [s[0], s[1], s[2]]             # over arrays so far: sums weighted by 1, last entry, last entry squared\n    for _ in range(n - 1):\n        x = [(s[k + 2] * x[0] - 2 * s[k + 1] * x[1] + s[k] * x[2]) % P for k in range(3)]\n    return str(x[0])\ndef brute(text):\n    n, m = ints(text); total = 0\n    for a in itertools.product(range(1, m + 1), repeat=n):\n        g = 1\n        for u, v in zip(a, a[1:]): g *= (u - v) ** 2\n        total += g\n    return str(total % P)\n",
+  "hints": [
+   "As before, think of a total $T(v)$ for each value $v$ of the last entry. Adding an entry $w$ gives $T'(w) = \\sum_v T(v)(v - w)^2$. Expand the square. What shape does $T'(w)$ have as a function of $w$?",
+   "$T'(w) = w^2 X_0 - 2 w X_1 + X_2$ with $X_k = \\sum_v v^k\\,T(v)$. So three numbers describe all of $T$. What do you need in order to compute the new $X_0, X_1, X_2$ from the old ones?",
+   "New $X_k = \\sum_w w^k (w^2 X_0 - 2 w X_1 + X_2) = S_{k+2} X_0 - 2 S_{k+1} X_1 + S_k X_2$, where $S_j = 1^j + 2^j + \\dots + m^j$. Here $m \\le 10^6$, so compute $S_0, \\dots, S_4$ with one loop. Start with $X_k = S_k$ and do $n - 1$ steps; the answer is $X_0$. Keep everything modulo the prime and make the result non-negative."
+  ],
+  "samples": [
+   [
+    "2 3\n",
+    "12"
+   ],
+   [
+    "3 2\n",
+    "2"
+   ],
+   [
+    "4 3\n",
+    "240"
+   ]
+  ]
  }
 ]

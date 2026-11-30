@@ -1,0 +1,183 @@
+{
+ "idea": "top-bit",
+ "opening": "Two numbers, and the one binary place that decides how big their XOR is.",
+ "steps": [
+  {
+   "id": "differ",
+   "kind": "number",
+   "prompt": "In binary 44 is 101100 and 41 is 101001. What is 44 XOR 41? (Answer as an ordinary number.)",
+   "answer": 5,
+   "verify": "result = 44 ^ 41",
+   "nudges": [
+    "In which binary places do 101100 and 101001 differ?"
+   ],
+   "showed": "They agree in the places 32, 16 and 8, so those cancel. They differ only in the places 4 and 1: the answer is 5."
+  },
+  {
+   "id": "agree",
+   "kind": "number",
+   "prompt": "How many numbers $b$ from 0 to 63 have $44 \\text{ XOR } b$ smaller than 8?",
+   "answer": 8,
+   "verify": "result = sum(1 for b in range(64) if 44 ^ b < 8)",
+   "nudges": [
+    "For the XOR to be below 8, which places of the XOR must be 0?"
+   ],
+   "showed": "Eight: the numbers 40 to 47. They are exactly the ones that agree with 44 in the places 32, 16 and 8; the three lowest places are free."
+  },
+  {
+   "id": "rule",
+   "kind": "choice",
+   "prompt": "So when is $a \\text{ XOR } b$ smaller than $2^k$?",
+   "options": [
+    "Exactly when $a$ and $b$ agree in every binary place from $2^k$ upwards",
+    "Exactly when $a$ and $b$ are both smaller than $2^k$",
+    "Exactly when $a$ and $b$ differ by less than $2^k$",
+    "Exactly when $a$ and $b$ agree in every place below $2^k$"
+   ],
+   "answer": 0,
+   "nudges": [
+    "7 and 8 differ by 1. What is 7 XOR 8?"
+   ],
+   "showed": "The size of an XOR is decided by the highest place where the two numbers differ. Being close as numbers is not enough: 7 and 8 differ by 1 but their XOR is 15."
+  },
+  {
+   "id": "sorted",
+   "kind": "number",
+   "prompt": "The numbers are 5, 9, 12, 18, 21, 26. What is the smallest XOR of two of them?",
+   "answer": 5,
+   "verify": "import itertools\nresult = min(a ^ b for a, b in itertools.combinations([5, 9, 12, 18, 21, 26], 2))",
+   "nudges": [
+    "Numbers that agree in their high places sit together when sorted. Which neighbours in the sorted list should you try?"
+   ],
+   "showed": "9 XOR 12 = 5. The best pair is always next to each other in sorted order, so $n - 1$ pairs are enough to check."
+  },
+  {
+   "id": "cross",
+   "kind": "number",
+   "prompt": "Call a number from 1 to 20 **big** if it is at least 16 and **small** if it is below 16. What is the smallest value of (a big number) XOR (a small number)?",
+   "answer": 16,
+   "verify": "result = min(h ^ s for h in range(16, 21) for s in range(1, 16))",
+   "nudges": [
+    "Every big number has the place 16 set. Does any small number?",
+    "For the XOR to be exactly 16, what must be true of the other places of the two numbers?"
+   ],
+   "showed": "16, for example 17 XOR 1. A big and a small number always differ in the place 16, so their XOR is at least 16."
+  },
+  {
+   "id": "inside",
+   "kind": "number",
+   "prompt": "Call a number from 1 to 20 **big** if it is at least 16 and **small** if it is below 16. What is the largest XOR of two small numbers?",
+   "answer": 15,
+   "verify": "result = max(a ^ b for a in range(1, 16) for b in range(1, 16))",
+   "nudges": [
+    "Can the XOR of two numbers below 16 have the place 16 set?"
+   ],
+   "showed": "15. Two numbers of the same side agree in the place 16 (and above), so their XOR is below 16. The same holds for two big numbers. Only a pair across the two sides is expensive."
+  },
+  {
+   "id": "cheap",
+   "kind": "number",
+   "prompt": "Call a number from 1 to 20 **big** if it is at least 16 and **small** if it is below 16. How many pairs (big, small) have XOR exactly 16?",
+   "answer": 4,
+   "verify": "result = sum(1 for h in range(16, 21) for s in range(1, 16) if h ^ s == 16)",
+   "nudges": [
+    "Write a big number as 16 + r with r from 0 to 4. What is (16 + r) XOR s in terms of r XOR s?"
+   ],
+   "showed": "Four: 17 with 1, 18 with 2, 19 with 3, 20 with 4. $(16 + r) \\text{ XOR } s = 16 + (r \\text{ XOR } s)$, which is 16 only when $r = s$. The number 16 itself has no such partner, because 0 is not on the list."
+  },
+  {
+   "id": "row",
+   "kind": "number",
+   "prompt": "Write the numbers 1 to 20 in a row in any order. The **noise** of the row is the largest XOR of two numbers standing next to each other. What is the smallest possible noise?",
+   "answer": 16,
+   "verify": "row = list(range(15, 0, -1)) + [17, 16, 18, 19, 20]\nassert sorted(row) == list(range(1, 21))\nresult = max(a ^ b for a, b in zip(row, row[1:]))\nassert result == min(h ^ s for h in range(16, 21) for s in range(1, 16))",
+   "nudges": [
+    "A row holds both big and small numbers. What kind of neighbouring pair can it not avoid?",
+    "Put all small numbers first, ending in 1. Which big number should come next?"
+   ],
+   "showed": "16. Somewhere a big number stands next to a small one, so the noise is at least 16. The row 15, 14, ..., 2, 1, 17, 16, 18, 19, 20 crosses only once, with 1 next to 17."
+  },
+  {
+   "id": "h-row8",
+   "kind": "number",
+   "prompt": "Now the numbers 1 to 8 in a row. What is the smallest possible noise (largest XOR of two neighbours)?",
+   "answer": 9,
+   "verify": "import itertools\ndef ring(n):\n    \"\"\"Smallest possible largest XOR of neighbours when 1..n stand in a circle (1 is fixed in place: turning the circle changes nothing).\"\"\"\n    return min(max(q[i] ^ q[(i + 1) % n] for i in range(n)) for q in ((1,) + p for p in itertools.permutations(range(2, n + 1))))\ndef row(n):\n    return min(max(p[i] ^ p[i + 1] for i in range(n - 1)) for p in itertools.permutations(range(1, n + 1)))\nresult = row(8)",
+   "nudges": [
+    "Which numbers are big here, and which partner is best for each?"
+   ],
+   "showed": "9. The only big number is 8, and it has no partner with XOR exactly 8 (that would be 0). Its best partner is 1, giving 9. Put 8 at the end of the row, next to 1.",
+   "tier": "hard"
+  },
+  {
+   "id": "h-ring8",
+   "kind": "number",
+   "prompt": "The numbers 1 to 8 stand in a **circle**, so the first and the last are neighbours too. What is the smallest possible noise now?",
+   "answer": 10,
+   "verify": "import itertools\ndef ring(n):\n    \"\"\"Smallest possible largest XOR of neighbours when 1..n stand in a circle (1 is fixed in place: turning the circle changes nothing).\"\"\"\n    return min(max(q[i] ^ q[(i + 1) % n] for i in range(n)) for q in ((1,) + p for p in itertools.permutations(range(2, n + 1))))\ndef row(n):\n    return min(max(p[i] ^ p[i + 1] for i in range(n - 1)) for p in itertools.permutations(range(1, n + 1)))\nresult = ring(8)",
+   "nudges": [
+    "In a circle, how many neighbours does 8 have, and can they be the same number?",
+    "What are 8 XOR 1, 8 XOR 2 and 8 XOR 3?"
+   ],
+   "showed": "10. In a circle 8 has two different small neighbours. The two cheapest are 1 and 2, giving 9 and 10, so the larger one, 10, cannot be avoided.",
+   "tier": "hard"
+  },
+  {
+   "id": "h-twice",
+   "kind": "choice",
+   "prompt": "Numbers of both sides stand in a circle. Why are there always at least two big-small neighbouring pairs?",
+   "options": [
+    "Walking once round the circle you leave the big numbers somewhere and must come back to them somewhere else",
+    "Because there are always at least two big numbers",
+    "Because every big number needs a small neighbour",
+    "Because the XOR of the whole circle is 0"
+   ],
+   "answer": 0,
+   "nudges": [
+    "Start at a big number and walk round until you are back. How many times do you change sides in total: can it be an odd number?"
+   ],
+   "showed": "Changes of side come in pairs: out and back. They are two different pairs of neighbours, and when the block of big numbers has more than one number, they use two different big numbers.",
+   "tier": "hard"
+  },
+  {
+   "id": "h-ring9",
+   "kind": "number",
+   "prompt": "The numbers 1 to 9 stand in a circle. The big numbers are 8 and 9. What is the smallest possible noise?",
+   "answer": 10,
+   "verify": "import itertools\ndef ring(n):\n    \"\"\"Smallest possible largest XOR of neighbours when 1..n stand in a circle (1 is fixed in place: turning the circle changes nothing).\"\"\"\n    return min(max(q[i] ^ q[(i + 1) % n] for i in range(n)) for q in ((1,) + p for p in itertools.permutations(range(2, n + 1))))\ndef row(n):\n    return min(max(p[i] ^ p[i + 1] for i in range(n - 1)) for p in itertools.permutations(range(1, n + 1)))\nresult = ring(9)",
+   "nudges": [
+    "If 8 and 9 stand together, each of them has exactly one small neighbour. What are the candidates for each?",
+    "9 would like 1 (XOR 8). Then 8 cannot also have 1. What is the best 8 can still get? And what if 8 takes 1 instead?"
+   ],
+   "showed": "10. With 8 and 9 side by side, each needs its own small neighbour. If 9 takes 1 (XOR 8), 8 must take 2 (XOR 10). If 8 takes 1 (XOR 9), 9 must take 3 (XOR 10) or 2 (XOR 11). Either way 10. Separating 8 and 9 does not help: then 8 alone needs two small neighbours, which already costs 10.",
+   "tier": "hard"
+  },
+  {
+   "id": "h-ring10",
+   "kind": "number",
+   "prompt": "The numbers 1 to 10 stand in a circle. The big numbers are 8, 9 and 10. What is the smallest possible noise?",
+   "answer": 8,
+   "verify": "import itertools\ndef ring(n):\n    \"\"\"Smallest possible largest XOR of neighbours when 1..n stand in a circle (1 is fixed in place: turning the circle changes nothing).\"\"\"\n    return min(max(q[i] ^ q[(i + 1) % n] for i in range(n)) for q in ((1,) + p for p in itertools.permutations(range(2, n + 1))))\ndef row(n):\n    return min(max(p[i] ^ p[i + 1] for i in range(n - 1)) for p in itertools.permutations(range(1, n + 1)))\nresult = ring(10)",
+   "nudges": [
+    "Which big numbers have a small partner with XOR exactly 8?",
+    "Which two big numbers should stand at the two ends of the block of big numbers, and where does the third go?"
+   ],
+   "showed": "8. The partners with XOR exactly 8 are 9 with 1 and 10 with 2. Put 8 between 9 and 10: the block 9, 8, 10 touches the small numbers only through 9 and 10. The noise depends on which big numbers stand at the ends of their block, and on finding two different partners for them.",
+   "tier": "hard"
+  },
+  {
+   "id": "c-row",
+   "kind": "code",
+   "task": "tb-row",
+   "prompt": "Now make it run. Write a program for the task below; it is judged on large inputs, so the idea has to be in the code.",
+   "nudges": [],
+   "showed": "Find the largest power of two that is at most $n$. If $n$ is bigger than it, the answer is that power; if $n$ equals it, one more.",
+   "tier": "hard"
+  }
+ ],
+ "reveal": {
+  "name": "The highest bit splits the numbers into two camps",
+  "statement": "The size of a XOR b is decided by the highest binary place where a and b differ. So split the numbers by their highest bit: inside one camp every XOR is small, across the camps every XOR is at least that bit, and exactly that bit only when the remaining places are equal. In a row the camps must touch once; in a circle twice, through different pairs.",
+  "remark": ""
+ }
+}

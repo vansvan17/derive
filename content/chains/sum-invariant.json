@@ -21,23 +21,23 @@
   {
    "id": "diffs",
    "kind": "list",
-   "prompt": "Before that meeting the differences brown − grey, crimson − brown, crimson − grey were 2, 2, 4. What are they afterwards, in the same order?",
+   "ordered": true,
+   "prompt": "Start again from 13 grey, 15 brown, 17 crimson. Three meetings happen: grey with brown, then grey with crimson, then brown with crimson. After each meeting write down brown minus grey. Give the three values in order.",
+   "verify": "c = [13, 15, 17]\nout = []\nfor a, b in ((0, 1), (0, 2), (1, 2)):\n    third = 3 - a - b; c[a] -= 1; c[b] -= 1; c[third] += 2\n    out.append(c[1] - c[0])\nresult = out",
+   "nudges": [
+    "What are the three counts after the first meeting?"
+   ],
+   "showed": "Before the meetings brown minus grey was 2. Compare it with the three values you just found.",
    "answer": [
     2,
     5,
-    7
-   ],
-   "verify": "g, b, c = 12, 14, 19\nresult = [b - g, c - b, c - g]",
-   "nudges": [
-    "What are the three counts after the meeting?"
-   ],
-   "showed": "One difference stayed and two grew by 3.",
-   "ordered": true
+    2
+   ]
   },
   {
    "id": "by3",
    "kind": "choice",
-   "prompt": "In general a meeting lowers two counts by 1 and raises the third by 2. So the difference between any two counts changes by:",
+   "prompt": "A meeting lowers two counts by 1 and raises the third by 2. By how much can the difference between two particular counts change in one meeting?",
    "options": [
     "$0$, $+3$ or $-3$",
     "$0$, $+2$ or $-2$",
@@ -118,7 +118,8 @@
    "answer": 191,
    "verify": "import random\nends = set()\nfor seed in range(200):\n    r = random.Random(seed); xs = list(range(1, 21))\n    while len(xs) > 1:\n        r.shuffle(xs); a, b = xs.pop(), xs.pop(); xs.append(a + b - 1)\n    ends.add(xs[0])\nresult = ends.pop() if len(ends) == 1 else None",
    "nudges": [
-    "What does one move do to (the total of the numbers) minus (how many numbers there are)?"
+    "Play it on 1, 2, 3 in two different orders. Do you get the same last number?",
+    "Play it on 1, 2 and on 1, 2, 3, 4 as well. How do the last numbers compare with the totals you started from?"
    ],
    "showed": "Total minus count never changes at all: an exact invariant, not only a remainder."
   },
@@ -129,7 +130,8 @@
    "answer": 119,
    "verify": "import random\nends = set()\nfor seed in range(200):\n    r = random.Random(seed); xs = [1, 2, 3, 4]\n    while len(xs) > 1:\n        r.shuffle(xs); a, b = xs.pop(), xs.pop(); xs.append(a*b + a + b)\n    ends.add(xs[0])\nresult = ends.pop() if len(ends) == 1 else None",
    "nudges": [
-    "Add 1 to the new number. Does it factor?"
+    "Play it on 1, 2 and on 1, 2, 3. Does the order of the moves change the result?",
+    "Write your results next to $2 \\cdot 3$ and $2 \\cdot 3 \\cdot 4$. What do you notice?"
    ],
    "showed": "The product of (each number + 1) is preserved. Finding the right quantity is the whole problem."
   },
@@ -156,7 +158,7 @@
    "answer": 31,
    "verify": "import functools, itertools, operator, sys\nsys.setrecursionlimit(100000)\ndef solver(moves):\n    @functools.lru_cache(None)\n    def win(s): return any(not win(t) for t in moves(s))\n    return win\ndef reach_set(start, moves):\n    seen, todo = {start}, [start]\n    while todo:\n        s = todo.pop()\n        for t in moves(s):\n            if t not in seen: seen.add(t); todo.append(t)\n    return seen\ndef cham(s):\n    for i in range(3):\n        for j in range(i + 1, 3):\n            if s[i] and s[j]:\n                t = list(s); t[i] -= 1; t[j] -= 1; t[3 - i - j] += 2; yield tuple(t)\nresult = sum(1 for a in range(13) for b in range(13 - a) if any(sorted(t)[1] == 0 for t in reach_set((a, b, 12 - a - b), cham)))",
    "nudges": [
-    "What does one meeting do to the difference between two of the counts?",
+    "Simulate a few meetings from a small start and write the three counts each time. What can you say about the gaps between the counts?",
     "For everyone to end up blue, which two counts must reach 0 together, and what does that require of their difference at the start?"
    ],
    "showed": "A meeting changes each pairwise difference by 0 or 3. All one colour needs two counts to be equal mod 3 at the start; since the total is 12, that forces all three to be equal mod 3 or exactly two. Counting the triples with at least two equal residues gives 31, and each of them really works.",
@@ -169,7 +171,7 @@
    "answer": 9,
    "verify": "import functools, itertools, operator, sys\nsys.setrecursionlimit(100000)\ndef solver(moves):\n    @functools.lru_cache(None)\n    def win(s): return any(not win(t) for t in moves(s))\n    return win\ndef reach_set(start, moves):\n    seen, todo = {start}, [start]\n    while todo:\n        s = todo.pop()\n        for t in moves(s):\n            if t not in seen: seen.add(t); todo.append(t)\n    return seen\npts = reach_set((0, 0), lambda s: [(s[0] + a, s[1] + b) for a, b in ((3, 1), (1, 3), (-2, -2)) if -12 <= s[0] + a <= 18 and -12 <= s[1] + b <= 18])\nresult = sum(1 for x in range(6) for y in range(6) if (x, y) in pts)",
    "nudges": [
-    "What does each move do to x + y?",
+    "Make a few moves from the start and write the coordinates down each time. Which points do you never seem to reach?",
     "Your condition is necessary. Which small steps can you build by combining moves, to show every point satisfying it is reached?"
    ],
    "showed": "Every move changes x + y by a multiple of 4, so x + y stays a multiple of 4. That is the only restriction: (3,1) followed by (-2,-2) is the step (1,-1), which moves freely along each line x + y = constant. The points with x + y equal to 0, 4 or 8: 1 + 5 + 3.",

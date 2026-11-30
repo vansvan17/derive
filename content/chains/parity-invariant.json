@@ -73,21 +73,22 @@
    "answer": 1,
    "verify": "import random\nends = set()\nfor seed in range(400):\n    r = random.Random(seed); xs = list(range(1, 11))\n    while len(xs) > 1:\n        r.shuffle(xs); a, b = xs.pop(), xs.pop(); xs.append(abs(a - b))\n    ends.add(xs[0] % 2)\nresult = ends.pop() if len(ends) == 1 else None",
    "nudges": [
-    "Compare $a+b$ with $|a-b|$. Can one be odd while the other is even?",
-    "What does a move do to the oddness of the total of all the numbers on the board?"
+    "Play it with 1, 2, 3, 4 a few times, choosing differently each time. Which final numbers do you get?",
+    "Is anything about the whole board the same before and after a move, whichever two numbers you pick?"
    ],
    "showed": "The total keeps its oddness, because $a+b$ and $|a-b|$ differ by $2\\min(a,b)$. It starts at 55."
   },
   {
    "id": "which-n",
    "kind": "number",
-   "prompt": "Play the same game with $1,2,\\dots,n$. A final 0 is ruled out unless the starting total is even. For how many $n$ from 1 to 100 is the total $1+2+\\dots+n$ even?",
+   "prompt": "Play the same game with $1, 2, \\dots, n$. For how many $n$ from 1 to 100 can the last number be 0?",
    "answer": 50,
-   "verify": "result = sum(1 for n in range(1, 101) if sum(range(1, n + 1)) % 2 == 0)",
+   "verify": "from functools import lru_cache\n@lru_cache(None)\ndef ends(t):\n    if len(t) == 1: return frozenset(t)\n    out = set()\n    for i in range(len(t)):\n        for j in range(i + 1, len(t)):\n            out |= ends(tuple(sorted(t[:i] + t[i + 1:j] + t[j + 1:] + (abs(t[i] - t[j]),))))\n    return frozenset(out)\nsmall = [n for n in range(1, 9) if 0 in ends(tuple(range(1, n + 1)))]\nassert small == [n for n in range(1, 9) if n * (n + 1) // 2 % 2 == 0]\nresult = sum(1 for n in range(1, 101) if n * (n + 1) // 2 % 2 == 0)",
    "nudges": [
-    "The total is $n(n+1)/2$. For $n=1,2,3,4,5,6,7,8$, is it odd or even?"
+    "By hand or with a short program: for which $n$ from 1 to 8 can you reach 0?",
+    "What did the last question say about whether the final number is odd or even, and when does that allow 0?"
    ],
-   "showed": "It depends only on n mod 4: the total is even when n leaves remainder 0 or 3."
+   "showed": "50: exactly the $n$ that leave remainder 0 or 3 when divided by 4. The total $1 + \\dots + n$ must be even, or the last number is odd. And when the total is even, 0 can really be reached: small cases show it, and it has to be checked, because a condition that rules things out does not by itself show that the rest is possible."
   },
   {
    "id": "domino",

@@ -31,12 +31,12 @@
   {
    "id": "clash",
    "kind": "number",
-   "prompt": "Go through the tasks by deadline, accepting each one. After accepting (3, 3) and (2, 4) you have 5 hours of work due by hour 4: too much. One accepted task must go. Which one should you throw out? Give its number of hours.",
+   "prompt": "The tasks (3, 3) and (2, 4) cannot both be done: together they need 5 hours and both are due by hour 4. You must give one of them up, and you do not know yet which tasks will come later. Which one do you give up? Give its number of hours.",
    "answer": 3,
    "verify": "import itertools, heapq\ndef best_count(tasks):\n    for k in range(len(tasks), -1, -1):\n        for c in itertools.combinations(tasks, k):\n            t = 0; ok = True\n            for d, dl in sorted(c, key=lambda x: x[1]):\n                t += d\n                if t > dl: ok = False; break\n            if ok: return k\ndef rule(tasks):\n    heap = []; t = 0; dropped = []\n    for d, dl in sorted(tasks, key=lambda x: x[1]):\n        heapq.heappush(heap, -d); t += d\n        if t > dl: x = -heapq.heappop(heap); t -= x; dropped.append(x)\n    return len(heap), dropped\nT = [(3, 3), (2, 4), (2, 5), (1, 6)]\ndef trade(prices):\n    best = {0: 0}\n    for p in prices:\n        nxt = {}\n        for h, m in best.items():\n            for h2, m2 in ((h, m), (h + 1, m - p), (h - 1, m + p)):\n                if h2 >= 0 and m2 > nxt.get(h2, -10 ** 9): nxt[h2] = m2\n        best = nxt\n    return best[0]\ndef gen(n): return [(1 + (7 * i) % 5, 3 + (11 * i) % 17) for i in range(n)]\nresult = rule(T)[1][0]",
    "nudges": [
-    "Whichever you throw out, how many tasks do you keep?",
-    "Which choice leaves the most time for later tasks?"
+    "Whichever you give up, how many of the two do you keep?",
+    "After giving one up, how many hours of work are you committed to in each case?"
    ],
    "showed": "Either way you keep one task; throwing out the longest leaves the least work on your hands."
   },
@@ -58,7 +58,7 @@
   {
    "id": "rule",
    "kind": "number",
-   "prompt": "Carry the rule through all four tasks: accept each task in order of deadline, and whenever the accepted work exceeds the current deadline, throw out the longest accepted task. How many tasks are accepted at the end?",
+   "prompt": "Now handle all four tasks in order of deadline, (3, 3), (2, 4), (2, 5), (1, 6), and each time the work no longer fits, give one task up in the way you just chose. How many tasks do you end up doing?",
    "answer": 3,
    "verify": "import itertools, heapq\ndef best_count(tasks):\n    for k in range(len(tasks), -1, -1):\n        for c in itertools.combinations(tasks, k):\n            t = 0; ok = True\n            for d, dl in sorted(c, key=lambda x: x[1]):\n                t += d\n                if t > dl: ok = False; break\n            if ok: return k\ndef rule(tasks):\n    heap = []; t = 0; dropped = []\n    for d, dl in sorted(tasks, key=lambda x: x[1]):\n        heapq.heappush(heap, -d); t += d\n        if t > dl: x = -heapq.heappop(heap); t -= x; dropped.append(x)\n    return len(heap), dropped\nT = [(3, 3), (2, 4), (2, 5), (1, 6)]\ndef trade(prices):\n    best = {0: 0}\n    for p in prices:\n        nxt = {}\n        for h, m in best.items():\n            for h2, m2 in ((h, m), (h + 1, m - p), (h - 1, m + p)):\n                if h2 >= 0 and m2 > nxt.get(h2, -10 ** 9): nxt[h2] = m2\n        best = nxt\n    return best[0]\ndef gen(n): return [(1 + (7 * i) % 5, 3 + (11 * i) % 17) for i in range(n)]\nresult = rule(T)[0]",
    "nudges": [

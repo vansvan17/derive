@@ -1154,5 +1154,131 @@
   "task": "meeting-point",
   "reference": "#include <bits/stdc++.h>\nusing namespace std;\n\nint n;\nvector<long long> p, w;\n\nlong long cost(long long x) {\n    long long worst = 0;\n    for (int i = 0; i < n; i++) worst = max(worst, w[i] * llabs(x - p[i]));\n    return worst;\n}\n\nint main() {\n    scanf(\"%d\", &n);\n    p.resize(n); w.resize(n);\n    for (int i = 0; i < n; i++) scanf(\"%lld %lld\", &p[i], &w[i]);\n    long long lo = *min_element(p.begin(), p.end()), hi = *max_element(p.begin(), p.end());\n    while (hi - lo > 2) {\n        long long a = lo + (hi - lo) / 3, b = hi - (hi - lo) / 3;\n        if (cost(a) <= cost(b)) hi = b;        // the valley is not to the right of b\n        else lo = a;                           // the valley is not to the left of a\n    }\n    long long best = LLONG_MAX;\n    for (long long x = lo; x <= hi; x++) best = min(best, cost(x));\n    printf(\"%lld\\n\", best);\n}\n",
   "example": "long long lo = L, hi = R;                    // the valley is somewhere in [lo, hi]\nwhile (hi - lo > 2) {\n    long long a = lo + (hi - lo) / 3, b = hi - (hi - lo) / 3;\n    if (cost(a) <= cost(b)) hi = b;          // nothing to the right of b can be the lowest point\n    else lo = a;                             // nothing to the left of a can be the lowest point\n}\nlong long best = LLONG_MAX;\nfor (long long x = lo; x <= hi; x++) best = min(best, cost(x));"
+ },
+ {
+  "id": "mo",
+  "title": "Mo's algorithm: answer the questions in a better order",
+  "marks": [
+   "common"
+  ],
+  "needs": [
+   "two-pointers"
+  ],
+  "when": [
+   "Many questions about stretches of an array that never changes, with no neat tree structure for the answer",
+   "You can update the answer in one step when one element joins or leaves the stretch",
+   "\"How many different values\", \"how many equal pairs\", \"the most frequent value\" in $[l, r]$"
+  ],
+  "idea": "**The question:** an array that never changes and many questions, each about a stretch $[l, r]$. You know how to fix the answer when one element is added to the stretch or removed from it.\n\n**The idea:** keep one current stretch and walk its two ends from question to question. The work is the total distance the ends travel. Answering in the given order can make them run back and forth across the whole array every time.\n\n**The better order:**\n\n- Cut the positions into blocks of about $\\sqrt{n}$.\n- Sort the questions by the block that $l$ lies in.\n- Inside one block, sort by $r$.\n\n**Why that is fast:**\n\n- Inside one block, $r$ only moves to the right: at most $n$ steps per block, and there are $\\sqrt{n}$ blocks.\n- $l$ moves at most one block length, $\\sqrt{n}$, per question.\n- Total: about $(n + q) \\sqrt{n}$ steps.\n\n**A tiny example:** array of 9, blocks of 3, questions $[1,8]$, $[5,6]$, $[2,3]$, $[4,9]$.\n\n- Block of $l$: $[1,8]$ and $[2,3]$ are in block 1; $[5,6]$ and $[4,9]$ in block 2.\n- Sorted: $[2,3]$, $[1,8]$, then $[5,6]$, $[4,9]$.\n- The right end goes 3, 8, then back to 6, then 9: one sweep per block.\n\n**It is offline:** you must read all questions before answering any.",
+  "traps": [
+   "Grow the stretch before you shrink it, so it never has a negative length in between.",
+   "Compress large values first so that counts live in a plain array, not a map: a map makes it several times slower.",
+   "The add and remove steps run about $n \\sqrt{n}$ times: keep them to a couple of plain operations.",
+   "Store the answers by the original index of the question and print them in the asked order.",
+   "It does not work when the array changes between questions (there is a harder version for that)."
+  ],
+  "task": "kinds-in-range",
+  "reference": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    int n, q;\n    scanf(\"%d %d\", &n, &q);\n    vector<int> a(n);\n    for (auto &x : a) scanf(\"%d\", &x);\n    vector<int> vals(a);                               // compress the values to 0..k-1\n    sort(vals.begin(), vals.end());\n    vals.erase(unique(vals.begin(), vals.end()), vals.end());\n    for (auto &x : a) x = lower_bound(vals.begin(), vals.end(), x) - vals.begin();\n\n    int block = max(1, (int)(n / sqrt((double)q) + 1));\n    vector<array<int, 3>> qs(q);\n    for (int i = 0; i < q; i++) { scanf(\"%d %d\", &qs[i][0], &qs[i][1]); qs[i][0]--; qs[i][1]--; qs[i][2] = i; }\n    sort(qs.begin(), qs.end(), [&](const array<int, 3> &x, const array<int, 3> &y) {\n        int bx = x[0] / block, by = y[0] / block;\n        if (bx != by) return bx < by;\n        return (bx & 1) ? x[1] > y[1] : x[1] < y[1];   // r runs up in even blocks and down in odd ones\n    });\n\n    vector<int> cnt(vals.size(), 0), ans(q);\n    int kinds = 0, l = 0, r = -1;                      // the current stretch is [l, r], empty at first\n    auto add = [&](int i) { if (cnt[a[i]]++ == 0) kinds++; };\n    auto del = [&](int i) { if (--cnt[a[i]] == 0) kinds--; };\n    for (auto &[ql, qr, id] : qs) {\n        while (l > ql) add(--l);                       // grow first, shrink afterwards\n        while (r < qr) add(++r);\n        while (l < ql) del(l++);\n        while (r > qr) del(r--);\n        ans[id] = kinds;\n    }\n    for (int x : ans) printf(\"%d\\n\", x);\n}\n",
+  "example": "int block = max(1, (int)(n / sqrt((double)q) + 1));\nsort(qs.begin(), qs.end(), [&](auto &x, auto &y) {      // each question: {l, r, index}\n    int bx = x[0] / block, by = y[0] / block;\n    if (bx != by) return bx < by;\n    return (bx & 1) ? x[1] > y[1] : x[1] < y[1];\n});\nint l = 0, r = -1;                                      // current stretch [l, r], empty\nfor (auto &[ql, qr, id] : qs) {\n    while (l > ql) add(--l);\n    while (r < qr) add(++r);\n    while (l < ql) del(l++);\n    while (r > qr) del(r--);\n    ans[id] = current;\n}"
+ },
+ {
+  "id": "xor-basis",
+  "title": "XOR basis: what a set of numbers can reach",
+  "marks": [
+   "common"
+  ],
+  "needs": [
+   "xor-cancels",
+   "top-bit"
+  ],
+  "when": [
+   "\"Largest XOR of a subset\", \"can $x$ be written as the XOR of some of these?\"",
+   "\"How many different values can the XOR of a subset take?\"",
+   "XOR along paths in a graph with cycles: the cycles form the set"
+  ],
+  "idea": "**The question:** given many numbers, which values can be made as the XOR of some of them?\n\n**The key fact:** most of the numbers add nothing. With 5, 3 and 6, the 6 is already 5 XOR 3. You only need a small set from which all the others can be made. With 60-bit numbers that set never has more than 60 members.\n\n**How to build it:** keep at most one number for each highest bit.\n\n- Take a new number $x$. Look at its highest set bit $b$.\n- If no kept number has highest bit $b$, keep $x$ there. Done.\n- Otherwise XOR $x$ with that kept number. Bit $b$ disappears, and $x$ has a lower highest bit. Repeat.\n- If $x$ becomes 0, it was already reachable. Throw it away.\n\n**A tiny example:** insert 5 (101), 3 (011), 6 (110).\n\n- 5: highest bit 4. Slot empty. Keep 5 there.\n- 3: highest bit 2. Slot empty. Keep 3 there.\n- 6: highest bit 4, slot holds 5: 6 XOR 5 = 3. Highest bit 2, slot holds 3: 3 XOR 3 = 0. Nothing new.\n\n**Using it:**\n\n- *Is $x$ reachable?* Run the same walk without storing. Reachable exactly when it ends at 0.\n- *Largest reachable value:* go from the highest bit down, and XOR in the kept number whenever that makes the running value larger.\n- *How many reachable values:* 2 to the number of kept numbers.",
+  "traps": [
+   "The largest value is not the XOR of all kept numbers: take each one only if it increases the running value.",
+   "Always walk from the highest bit down, in insertion and in every query.",
+   "With numbers below $2^{60}$ use 64-bit integers and shift a 64-bit 1.",
+   "The empty subset counts: 0 is always reachable unless the problem says the subset must be non-empty."
+  ],
+  "task": "xor-reach",
+  "reference": "#include <bits/stdc++.h>\nusing namespace std;\n\nlong long basis[60];                   // basis[b]: a kept number whose highest set bit is b, or 0\n\nint main() {\n    int n, q;\n    scanf(\"%d %d\", &n, &q);\n    for (int i = 0; i < n; i++) {\n        long long x;\n        scanf(\"%lld\", &x);\n        for (int b = 59; b >= 0; b--) {\n            if (!(x >> b & 1)) continue;\n            if (!basis[b]) { basis[b] = x; break; }     // x brings a new highest bit: keep it\n            x ^= basis[b];                              // otherwise remove that bit and go on\n        }\n    }\n    long long best = 0;\n    for (int b = 59; b >= 0; b--)\n        if (basis[b] && (best ^ basis[b]) > best) best ^= basis[b];\n    printf(\"%lld\\n\", best);\n    string out;\n    while (q--) {\n        long long x;\n        scanf(\"%lld\", &x);\n        for (int b = 59; b >= 0; b--)\n            if ((x >> b & 1) && basis[b]) x ^= basis[b];\n        out += x == 0 ? 'Y' : 'N';\n    }\n    puts(out.c_str());\n}\n",
+  "example": "long long basis[60];                  // basis[b]: a kept number whose highest set bit is b, or 0\nbool insert(long long x) {             // false if x was already reachable\n    for (int b = 59; b >= 0; b--) {\n        if (!(x >> b & 1)) continue;\n        if (!basis[b]) { basis[b] = x; return true; }\n        x ^= basis[b];\n    }\n    return false;\n}\nlong long largest() {\n    long long best = 0;\n    for (int b = 59; b >= 0; b--)\n        if (basis[b] && (best ^ basis[b]) > best) best ^= basis[b];\n    return best;\n}\n// the number of reachable values is 2^(how many basis entries are filled)"
+ },
+ {
+  "id": "two-sat",
+  "title": "2-SAT: two choices each, rules between pairs",
+  "marks": [
+   "standard"
+  ],
+  "needs": [
+   "graph-walk"
+  ],
+  "when": [
+   "Every item has exactly two options (on or off, left or right, this slot or that one)",
+   "Rules of the form \"at least one of these two\", \"not both\", \"if this then that\"",
+   "Placing things where each has two candidate positions and some pairs clash"
+  ],
+  "idea": "**The question:** $n$ yes-or-no choices and many rules, each of the form \"P or Q\", where P and Q are statements like \"switch 3 is on\". Find choices that satisfy every rule, or show there are none.\n\n**Turn each rule into consequences.** \"P or Q\" means two things:\n\n- if P is false, Q must be true;\n- if Q is false, P must be true.\n\n**Draw them.** Make a vertex for each of the $2n$ statements (\"switch $i$ is on\", \"switch $i$ is off\"). Draw an arrow for every consequence. Following arrows means \"this forces that\".\n\n**When is it impossible?** When \"switch $i$ is on\" forces \"switch $i$ is off\" and the other way round too. That is: both statements lie in the same strongly connected group.\n\n**Otherwise it is possible**, and the groups give a solution: for every switch, pick the statement whose group comes **later** in topological order. A statement that comes later is forced by more and forces less, so picking it never forces a contradiction.\n\n**A tiny example:** rules \"1 on or 2 on\" and \"1 off or 2 off\".\n\n- Arrows: 1 off → 2 on, 2 off → 1 on, 1 on → 2 off, 2 on → 1 off.\n- No statement reaches its own opposite and back. Possible: for example 1 on, 2 off.\n\n**Other rules in this language:** \"P must be true\" is \"P or P\". \"Not both P and Q\" is \"not P or not Q\". \"If P then Q\" is \"not P or Q\".",
+  "traps": [
+   "Each rule adds two arrows. Forgetting the second one gives wrong answers on some inputs only.",
+   "Which group \"comes later\" depends on how your group numbers are assigned. Test the rule for reading off the answer on a two-switch example.",
+   "With 100000 switches the search must not recurse deeply: use your own stack.",
+   "It only works when every rule has at most two parts. With three parts per rule the problem is hard."
+  ],
+  "task": "two-switches",
+  "reference": "#include <bits/stdc++.h>\nusing namespace std;\n\n// statement 2*i   : \"switch i is on\"        statement 2*i+1 : \"switch i is off\"\n// x ^ 1 is the opposite of statement x\nint N;\nvector<vector<int>> out_, in_;\nvector<int> order_, comp;\nvector<char> seen;\n\nint main() {\n    int n, m;\n    scanf(\"%d %d\", &n, &m);\n    N = 2 * n;\n    out_.assign(N, {}); in_.assign(N, {});\n    for (int i = 0; i < m; i++) {\n        int a, b; char s, t;\n        scanf(\"%d %c %d %c\", &a, &s, &b, &t);\n        int x = 2 * (a - 1) + (s == '-'), y = 2 * (b - 1) + (t == '-');\n        // \"x or y\":  not x forces y,  not y forces x\n        out_[x ^ 1].push_back(y); in_[y].push_back(x ^ 1);\n        out_[y ^ 1].push_back(x); in_[x].push_back(y ^ 1);\n    }\n    // Kosaraju, with our own stack: first pass records finishing order\n    seen.assign(N, 0);\n    for (int s0 = 0; s0 < N; s0++) {\n        if (seen[s0]) continue;\n        vector<pair<int, int>> st = {{s0, 0}};\n        seen[s0] = 1;\n        while (!st.empty()) {\n            auto &[s, k] = st.back();\n            if (k < (int)out_[s].size()) {\n                int t = out_[s][k++];\n                if (!seen[t]) { seen[t] = 1; st.push_back({t, 0}); }\n            } else { order_.push_back(s); st.pop_back(); }\n        }\n    }\n    // second pass on the reversed graph, in reverse finishing order: groups come out in topological order\n    comp.assign(N, -1);\n    int c = 0;\n    for (int i = N - 1; i >= 0; i--) {\n        int s0 = order_[i];\n        if (comp[s0] >= 0) continue;\n        vector<int> st = {s0};\n        comp[s0] = c;\n        while (!st.empty()) {\n            int s = st.back(); st.pop_back();\n            for (int t : in_[s]) if (comp[t] < 0) { comp[t] = c; st.push_back(t); }\n        }\n        c++;\n    }\n    string ans(n, '+');\n    for (int i = 0; i < n; i++) {\n        if (comp[2 * i] == comp[2 * i + 1]) { puts(\"impossible\"); return 0; }\n        ans[i] = comp[2 * i] > comp[2 * i + 1] ? '+' : '-';   // take the statement whose group comes later\n    }\n    puts(ans.c_str());\n}\n",
+  "example": "// statement 2*i: \"i is true\", 2*i+1: \"i is false\";  x ^ 1 is the opposite of x\nvoid either(int x, int y) {            // the rule \"x or y\"\n    out_[x ^ 1].push_back(y);          // not x forces y\n    out_[y ^ 1].push_back(x);          // not y forces x\n}\n// find strongly connected groups, numbered in topological order (comp[])\nfor (int i = 0; i < n; i++) {\n    if (comp[2 * i] == comp[2 * i + 1]) return impossible;\n    value[i] = comp[2 * i] > comp[2 * i + 1];   // the statement whose group comes later wins\n}"
+ },
+ {
+  "id": "trie",
+  "title": "Trie: words as paths",
+  "marks": [
+   "standard",
+   "common"
+  ],
+  "needs": [],
+  "when": [
+   "Many words, and questions about beginnings: \"how many words start with this\", \"the longest common beginning\"",
+   "Checking whether any word is the beginning of another",
+   "A table over \"all words read so far\" that should share common beginnings"
+  ],
+  "idea": "**The question:** a big set of words, and many questions like \"how many of them start with `ca`?\"\n\n**The structure:** a tree of letters.\n\n- The root stands for the empty beginning.\n- From each node there is at most one child per letter.\n- A word is the path you walk by reading its letters from the root.\n\nWords with the same beginning share the first part of their path, so the common part is stored once.\n\n**A tiny example:** insert `car`, `cat`, `dog`.\n\n- Root has children `c` and `d`.\n- `c` has child `a`; that node has children `r` and `t`.\n- `d` has child `o`, which has child `g`.\n- Seven nodes besides the root, for nine letters.\n\n**Make it answer questions:** keep a counter in every node: how many words pass through it. The node reached by `c`, `a` has counter 2. So \"how many words start with `ca`\" is: walk `c`, `a`, read the counter. If a step is missing, the answer is 0.\n\n**Cost:** one step per letter, for inserting and for asking. The number of words does not matter.\n\nThe same structure over bits instead of letters is the binary trie.",
+  "traps": [
+   "Size the arrays by the total number of letters plus one, not by the number of words.",
+   "If 0 means \"no child\", the root must be node 0 and new nodes must start at 1.",
+   "To know whether a whole word is in the set (not only a beginning), keep a second counter for \"a word ends here\".",
+   "26 child slots per node times a million nodes is about 100 MB of ints: check the memory limit, or use a map per node when the alphabet is large."
+  ],
+  "task": "word-starts",
+  "reference": "#include <bits/stdc++.h>\nusing namespace std;\n\nstatic int kids[1000005][26];           // kids[node][letter], 0 means \"no such child\" (node 0 is the root)\nstatic int pass_[1000005];              // how many dictionary words pass through this node\nstatic char buf[1000005];\n\nint main() {\n    int n, q, cnt = 1;\n    scanf(\"%d %d\", &n, &q);\n    for (int i = 0; i < n; i++) {\n        scanf(\"%s\", buf);\n        int node = 0;\n        for (int k = 0; buf[k]; k++) {\n            int c = buf[k] - 'a';\n            if (!kids[node][c]) kids[node][c] = cnt++;\n            node = kids[node][c];\n            pass_[node]++;\n        }\n    }\n    while (q--) {\n        scanf(\"%s\", buf);\n        int node = 0;\n        bool found = true;\n        for (int k = 0; buf[k]; k++) {\n            int c = buf[k] - 'a';\n            if (!kids[node][c]) { found = false; break; }\n            node = kids[node][c];\n        }\n        printf(\"%d\\n\", found ? pass_[node] : 0);\n    }\n}\n",
+  "example": "int kids[MAXLEN][26], pass_[MAXLEN], cnt = 1;    // node 0 is the root\nvoid add(const string &w) {\n    int node = 0;\n    for (char ch : w) {\n        int c = ch - 'a';\n        if (!kids[node][c]) kids[node][c] = cnt++;\n        node = kids[node][c];\n        pass_[node]++;                            // one more word passes through here\n    }\n}\nint starting_with(const string &p) {\n    int node = 0;\n    for (char ch : p) {\n        int c = ch - 'a';\n        if (!kids[node][c]) return 0;\n        node = kids[node][c];\n    }\n    return pass_[node];\n}"
+ },
+ {
+  "id": "bitsets",
+  "title": "Bitsets: 64 yes-or-no answers per step",
+  "marks": [
+   "common"
+  ],
+  "needs": [
+   "knapsack"
+  ],
+  "when": [
+   "A yes-or-no table (subset sums, reachability, \"do these two rows share a column\") that is about 50 times too slow",
+   "The step of the table is \"shift it\", \"OR two rows\", \"AND two rows\" or \"count the yes marks\"",
+   "Reachability in a graph with a few tens of thousands of vertices; counting common neighbours"
+  ],
+  "idea": "**The question:** a table of yes-or-no marks, where the step from one row to the next is very simple, but the table is too big by a factor of 30 to 60.\n\n**The idea:** a machine word holds 64 bits. If each mark is one bit, then OR, AND and shifting work on 64 marks in a single step.\n\n**The standard example: which totals can be paid?**\n\n- Keep a row of marks: mark $t$ says \"the total $t$ can be paid with the coins so far\". At the start only mark 0 is set.\n- A new coin of value $a$ arrives. Every payable total stays payable, and each of them plus $a$ becomes payable.\n- \"Each of them plus $a$\" is the whole row moved $a$ places. So: new row = old row OR (old row shifted by $a$).\n\n**A tiny example:** coins 1, 2, 5.\n\n- Start: marks at {0}.\n- Coin 1: {0} or {1} = {0, 1}.\n- Coin 2: {0, 1} or {2, 3} = {0, 1, 2, 3}.\n- Coin 5: {0, 1, 2, 3} or {5, 6, 7, 8} = {0, 1, 2, 3, 5, 6, 7, 8}. Eight marks, so seven payable totals besides 0.\n\n**Cost:** one coin costs (length of the row) / 64 steps instead of (length of the row).\n\nIn C++ this is `std::bitset`: a fixed-size row of bits with `|`, `&`, `^`, `<<`, `>>` and `count()`.",
+  "traps": [
+   "The size of a `std::bitset` must be a constant at compile time. Use the largest size the limits allow.",
+   "A large bitset as a local variable overflows the stack: make it global or static.",
+   "Shifting left moves marks to higher positions; marks pushed past the end are dropped, which is what you want for totals above the limit.",
+   "It speeds things up by a constant of about 64 only. It does not rescue a table that is a thousand times too slow."
+  ],
+  "task": "exact-totals",
+  "reference": "#include <bits/stdc++.h>\nusing namespace std;\n\nbitset<6000001> reach;                 // reach[t] is 1 if the total t can be paid; the sum is at most 3000 * 2000\n\nint main() {\n    int n;\n    scanf(\"%d\", &n);\n    reach[0] = 1;                      // paying nothing\n    for (int i = 0; i < n; i++) {\n        int a;\n        scanf(\"%d\", &a);\n        reach |= reach << a;           // every payable total, and every payable total plus this coin\n    }\n    printf(\"%d\\n\", (int)reach.count() - 1);   // do not count the empty total 0\n}\n",
+  "example": "bitset<MAXSUM + 1> reach;              // the size must be a constant known when compiling\nreach[0] = 1;\nfor (int a : coins) reach |= reach << a;   // 64 totals per machine step\nint payable = reach.count() - 1;           // without the empty total\n\n// other useful operations: reach & other, reach ^ other, reach >> k, reach.any(), reach._Find_first()"
  }
 ]

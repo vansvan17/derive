@@ -1651,5 +1651,33 @@
   "example": "// cnt[v] = how many times value v occurs; N = largest value\n// mu[] by a linear sieve (mu[1] = 1, mu[p] = -1, mu[i*p] = 0 if p | i, else -mu[i])\nlong long answer = 0;\nfor (int d = 1; d <= N; d++) {\n    if (mu[d] == 0) continue;\n    long long c = 0;                                   // values divisible by d\n    for (int k = d; k <= N; k += d) c += cnt[k];\n    answer += mu[d] * (c * (c - 1) / 2);               // signed pairs with both multiples of d\n}",
   "task": "strangers",
   "reference": "#include <bits/stdc++.h>\nusing namespace std;\n\nconst int N = 1000000;\nint cnt[N + 1], mu[N + 1];\nbool composite[N + 1];\n\nint main() {\n    int n;\n    scanf(\"%d\", &n);\n    for (int i = 0; i < n; i++) {\n        int x;\n        scanf(\"%d\", &x);\n        cnt[x]++;\n    }\n    // Moebius function by a linear sieve: 0 if a square divides d, else (-1)^(number of primes)\n    vector<int> primes;\n    mu[1] = 1;\n    for (int i = 2; i <= N; i++) {\n        if (!composite[i]) { primes.push_back(i); mu[i] = -1; }\n        for (int p : primes) {\n            if ((long long)i * p > N) break;\n            composite[i * p] = true;\n            if (i % p == 0) { mu[i * p] = 0; break; }\n            mu[i * p] = -mu[i];\n        }\n    }\n    long long answer = 0;\n    for (int d = 1; d <= N; d++) {\n        if (mu[d] == 0) continue;\n        long long c = 0;                         // how many values are multiples of d\n        for (int k = d; k <= N; k += d) c += cnt[k];\n        answer += mu[d] * (c * (c - 1) / 2);     // pairs with both values divisible by d, signed\n    }\n    printf(\"%lld\\n\", answer);\n}\n"
+ },
+ {
+  "id": "comparators",
+  "title": "Sorting by your own rule",
+  "marks": [
+   "standard",
+   "common"
+  ],
+  "needs": [],
+  "when": [
+   "The order depends on more than one value: \"larger score first, then smaller time, then smaller number\"",
+   "A greedy that says \"take them in the best order\", where the test compares two items at a time",
+   "Ordering fractions, slopes or angles without dividing",
+   "A set or priority queue that must be ordered by something other than the plain value"
+  ],
+  "idea": "**The question (an example):** three teams. Team 1 solved 3 with penalty 100. Team 2 solved 5 with penalty 400. Team 3 solved 3 with penalty 90. More solved comes first. Among equals, the smaller penalty comes first. Among equals again, the smaller team number.\n\n**Way 1: turn each item into a tuple.** Tuples compare key by key: the first entries decide, and only if they are equal do the second entries get looked at, and so on.\n\n1. Write the keys in order of importance: (solved, penalty, number).\n2. A key where *larger* comes first gets a minus sign: (−solved, penalty, number).\n3. Sort the tuples the ordinary way.\n\nHere the tuples are (−3, 100, 1), (−5, 400, 2), (−3, 90, 3). Sorted: (−5, 400, 2), (−3, 90, 3), (−3, 100, 1). So the order is 2, 3, 1.\n\n**Way 2: write the comparison yourself.** `sort` takes a function `before(x, y)` that answers one question: *must x come before y?*\n\n1. If the first keys differ, they decide. Return the answer.\n2. Otherwise, if the second keys differ, they decide.\n3. Otherwise the last key decides.\n\n**The three laws of a comparison.** `sort` trusts them. If one is broken, the program may crash or give a wrong order, often only on large inputs.\n\n- `before(x, x)` is false. So use `<` or `>`, never `<=` or `>=`.\n- `before(x, y)` and `before(y, x)` are never both true.\n- If x ties with y, and y ties with z, then x ties with z. (Two items tie when neither comes before the other.)\n\n**When only way 2 works.** Sometimes there is no single key to compute per item. The rule looks at two items together:\n\n- fractions: $a/b$ before $c/d$ when $a \\cdot d < c \\cdot b$. No division, so no rounding;\n- \"which of these two jobs should go first?\" in a greedy: the test compares one pair, for example $t_x \\cdot w_y < t_y \\cdot w_x$;\n- strings: x before y when x + y < y + x.\n\n**The same comparison in other places.**\n\n- `stable_sort` keeps tied items in their input order. `sort` promises nothing about ties. If the order of ties matters, add the position as the last key.\n- `priority_queue` is upside down: its top is the item that comes *last* in your order. For the smallest on top, flip the comparison (or use `greater<>`).\n- `set` and `map` treat two tied items as the same item, and keep only one. Always end with a key that is different for every item.",
+  "traps": [
+   "`<=` or `>=` inside the comparison. It breaks the first law, and `sort` may run off the end of the array.",
+   "Returning `x - y` as in C's `qsort`: `sort` wants true or false, and the subtraction can overflow anyway.",
+   "Products of two values up to $10^9$ need 64 bits. Up to $10^{18}$ each, use `__int128`.",
+   "Comparing ratios as `double`: two different fractions can round to the same number.",
+   "`priority_queue` puts the *last* item of your order on top.",
+   "A `set` with your own comparison silently drops items that tie.",
+   "Sorting two arrays separately. Sort positions, or records that hold all the values of one item."
+  ],
+  "example": "// way 1: tuples. A minus sign turns \"larger first\" into \"smaller first\"\nvector<array<long long, 3>> teams;                  // {-solved, penalty, number}\nsort(teams.begin(), teams.end());\n\n// way 2: your own comparison. \"must x come before y?\"\nsort(order.begin(), order.end(), [&](int x, int y) {\n    if (solved[x] != solved[y]) return solved[x] > solved[y];\n    if (penalty[x] != penalty[y]) return penalty[x] < penalty[y];\n    return x < y;                                   // false when x == y\n});\n\n// smallest on top: flip the comparison\npriority_queue<pair<long long, int>, vector<pair<long long, int>>, greater<>> pq;\n",
+  "task": "ratio-order",
+  "reference": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    int n;\n    scanf(\"%d\", &n);\n    vector<long long> a(n), b(n);\n    for (int i = 0; i < n; i++) scanf(\"%lld %lld\", &a[i], &b[i]);\n    vector<int> order(n);\n    iota(order.begin(), order.end(), 0);\n    // \"must i come before j?\"  a[i]/b[i] > a[j]/b[j] is the same as a[i]*b[j] > a[j]*b[i], with no division\n    sort(order.begin(), order.end(), [&](int i, int j) {\n        long long left = a[i] * b[j], right = a[j] * b[i];      // up to 10^18: fits in 64 bits\n        if (left != right) return left > right;\n        return i < j;                                           // equal values: the smaller number first\n    });\n    for (int i = 0; i < n; i++) printf(\"%d%c\", order[i] + 1, i + 1 < n ? ' ' : '\\n');\n}\n"
  }
 ]

@@ -269,4 +269,13 @@ def check(step, raw):
         if 'require' in step and not evaluate(step['require'], point, logic=True):
             return False, step.get('require_message', 'Those values do not meet the conditions in the question.')
         return bool(evaluate(step['property'], point, logic=True)), ''
+    if kind == 'build':
+        # She writes an arrangement (numbers in a row); the step's own test says whether it has the property asked for.
+        values = _numbers(raw)
+        if not values:
+            raise CheckError('Write the numbers, separated by commas or spaces.')
+        scope = {}
+        exec(step['accept'], scope)
+        why = scope['ok'](values)
+        return (not why), (why if isinstance(why, str) else '')
     raise CheckError('This step is not checked here.')

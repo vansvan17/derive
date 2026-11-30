@@ -3,6 +3,16 @@
  "opening": "Four numbers, and a move that removes two of them when they differ.",
  "steps": [
   {
+   "id": "cold",
+   "kind": "number",
+   "prompt": "One **move**: choose two numbers with **different** values and remove both. A list holds the value 7 nine times, the value 4 three times and the value 2 twice: 14 numbers. You may make as many moves as you like. What is the smallest number of numbers that can be left?",
+   "answer": 4,
+   "verify": "from functools import lru_cache\n@lru_cache(None)\ndef left(counts, worst=False):\n    \"\"\"Numbers left when play stops: the fewest possible, or (worst=True) the most possible.\"\"\"\n    outs = []\n    for i in range(len(counts)):\n        for j in range(i + 1, len(counts)):\n            if counts[i] and counts[j]:\n                c = list(counts); c[i] -= 1; c[j] -= 1; outs.append(left(tuple(sorted(c)), worst))\n    return (max(outs) if worst else min(outs)) if outs else sum(counts)\nresult = left((2, 3, 9))",
+   "nudges": [],
+   "showed": "Four 7s stay, whatever you do. If you see why that is forced and why nothing more is, you already have most of this chain.",
+   "leap": true
+  },
+  {
    "id": "stuck",
    "kind": "number",
    "prompt": "One **move**: choose two numbers with **different** values and remove both.\n\nThe numbers are 1, 1, 2, 3. Suppose the first move removes the 2 and the 3. How many numbers are left when no more moves are possible?",
@@ -25,24 +35,13 @@
    "showed": "0: remove a 1 with the 2, and the other 1 with the 3. The same position can end with 2 left or with 0 left, so \"smallest possible\" is a real question."
   },
   {
-   "id": "partners",
-   "kind": "number",
-   "prompt": "Now 1, 1, 1, 1, 2, 3. A 1 can only be removed together with a number that is not a 1. At most how many of the four 1s can ever be removed?",
-   "answer": 2,
-   "verify": "result = min(4, 2)",
-   "nudges": [
-    "How many numbers are not 1? How many 1s does each of them take along?"
-   ],
-   "showed": "2. There are only two partners. This is a limit that no clever order can beat."
-  },
-  {
    "id": "six",
    "kind": "number",
    "prompt": "Same move. The numbers are 1, 1, 1, 1, 2, 3. Smallest number left?",
    "answer": 2,
    "verify": "from functools import lru_cache\n@lru_cache(None)\ndef left(counts):\n    out = sum(counts)\n    for i in range(len(counts)):\n        for j in range(i + 1, len(counts)):\n            if counts[i] and counts[j]:\n                c = list(counts); c[i] -= 1; c[j] -= 1; out = min(out, left(tuple(sorted(c))))\n    return out\nresult = left((1, 1, 4))",
    "nudges": [
-    "Four 1s, two partners. What remains?"
+    "How many of the six numbers are not 1?"
    ],
    "showed": "2. The limit from the last question is reached: the 2 and the 3 each take one 1 with them, and two 1s stay."
   },
@@ -95,15 +94,118 @@
    "showed": "Only the first. The other two spend a partner on something that did not need it and end with 1, 1. The numbers that are not 1 are precious: each must take a 1 with it."
   },
   {
-   "id": "shift",
-   "kind": "number",
-   "prompt": "A way to pair that never gets stuck. Sort the numbers: 1, 1, 1, 2, 2, 3, 3, 4 (eight of them). Pair the number in position $i$ with the number in position $i + 4$. How many of the four pairs hold two equal numbers?",
-   "answer": 0,
-   "verify": "a = [1, 1, 1, 2, 2, 3, 3, 4]\nresult = sum(1 for i in range(4) if a[i] == a[i + 4])",
+   "id": "pairs",
+   "kind": "build",
+   "prompt": "Remove everything from 1, 1, 1, 2, 2, 3, 3, 4. Write the eight numbers in a row so that the 1st and 2nd are removed together, then the 3rd and 4th, the 5th and 6th, and the 7th and 8th.",
+   "accept": "def ok(v):\n    want = [1, 1, 1, 2, 2, 3, 3, 4]\n    if sorted(v) != sorted(want): return 'Use exactly these numbers: ' + ', '.join(map(str, want)) + '.'\n    for i in range(0, len(v), 2):\n        if v[i] == v[i + 1]: return f'Numbers {i + 1} and {i + 2} in your row are both {v[i]}: that pair cannot be removed.'\n    return ''\n",
+   "verify": {
+    "works": [
+     [
+      1,
+      2,
+      1,
+      3,
+      1,
+      3,
+      2,
+      4
+     ]
+    ],
+    "fails": [
+     [
+      1,
+      1,
+      1,
+      2,
+      2,
+      3,
+      3,
+      4
+     ],
+     [
+      1,
+      2,
+      1,
+      2,
+      3,
+      3,
+      1,
+      4
+     ],
+     [
+      1,
+      2,
+      1,
+      3
+     ]
+    ]
+   },
    "nudges": [
-    "Write the four pairs: positions 1 and 5, 2 and 6, 3 and 7, 4 and 8. Which numbers stand there?"
+    "Which value has the most copies? What should each of its copies be removed with?"
    ],
-   "showed": "0. The pairs are (1, 2), (1, 3), (1, 3), (2, 4). Sorted, equal numbers stand together, and a jump of half the length carries you out of your own block."
+   "showed": "It can be done, and you had some freedom in how."
+  },
+  {
+   "id": "tight",
+   "kind": "build",
+   "prompt": "Now 1, 1, 1, 1, 2, 2, 3, 4: exactly half of the numbers are 1s. Again write them in a row so that the 1st and 2nd go together, the 3rd and 4th, and so on.",
+   "accept": "def ok(v):\n    want = [1, 1, 1, 1, 2, 2, 3, 4]\n    if sorted(v) != sorted(want): return 'Use exactly these numbers: ' + ', '.join(map(str, want)) + '.'\n    for i in range(0, len(v), 2):\n        if v[i] == v[i + 1]: return f'Numbers {i + 1} and {i + 2} in your row are both {v[i]}: that pair cannot be removed.'\n    return ''\n",
+   "verify": {
+    "works": [
+     [
+      1,
+      2,
+      1,
+      2,
+      1,
+      3,
+      1,
+      4
+     ]
+    ],
+    "fails": [
+     [
+      1,
+      2,
+      1,
+      2,
+      1,
+      1,
+      3,
+      4
+     ],
+     [
+      1,
+      2,
+      1,
+      3,
+      2,
+      4,
+      1,
+      1
+     ]
+    ]
+   },
+   "nudges": [
+    "How many pairs are there, and how many 1s? What does that force about every pair?"
+   ],
+   "showed": "This time there was no freedom about one thing: every pair had to contain a 1. At exactly half, the frequent value needs every other number as a partner."
+  },
+  {
+   "id": "method",
+   "kind": "choice",
+   "prompt": "For $10^5$ numbers you need a rule that always works, not luck. No value fills more than half, and the count is even. Which rule always gives pairs of different numbers? (Test the candidates on 1, 1, 2, 2, 2, 3, 3, 3.)",
+   "options": [
+    "Sort; pair the number in position $i$ with the one in position $i + n/2$",
+    "Sort; pair the first with the last, the second with the second-last, and so on",
+    "Sort; pair neighbours: 1st with 2nd, 3rd with 4th, and so on",
+    "Take them in the given order and pair each number with the next different one"
+   ],
+   "answer": 0,
+   "nudges": [
+    "Write out the four pairs each rule makes on 1, 1, 2, 2, 2, 3, 3, 3. Which rules pair two equal numbers?"
+   ],
+   "showed": "Tested on 1, 1, 2, 2, 2, 3, 3, 3: first-with-last makes (1, 3), (1, 3), (2, 3) and then (2, 2); pairing neighbours starts with (1, 1). The jump of half the length gives (1, 2), (1, 3), (2, 3), (2, 3). Sorted, equal numbers stand together, and half the length carries you out of your own block."
   },
   {
    "id": "shiftfail",

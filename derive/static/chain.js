@@ -26,6 +26,7 @@ const HINTS = {
   list: 'Numbers separated by commas or spaces.',
   formula: 'A formula. Write powers as ^, e.g. n*(n+1)/2. You may use gcd, min, max, C(n,k), fact.',
   counterexample: 'Whole numbers separated by commas.',
+  build: 'Your arrangement: whole numbers separated by commas or spaces.',
 };
 
 export async function renderChain(ctx, idea) {
@@ -123,11 +124,11 @@ export async function renderChain(ctx, idea) {
       ${step.nudges.length ? `<ol class="nudges">${step.nudges.map(n => `<li>${inline(n)}</li>`).join('')}</ol>` : ''}
       <div class="step-actions">${more ? `<button class="btn btn-ghost" type="button" data-nudge>Ask a smaller question (${step.nudges.length + 1} of ${step.nudges_total})</button>` : ''}<button class="btn btn-ghost" type="button" data-tutor>Ask a tutor</button></div>
       <div data-code-step></div></div></li>`;
-    return `<li class="step is-current" data-current><div class="step-num" aria-hidden="true">${index + 1}</div><div class="step-body">${ctx.star('step', idea + '/' + step.id)}${step.hard ? '<p class="eyebrow">Hard part</p>' : ''}<div class="step-prompt">${markdown(step.prompt)}</div>
+    return `<li class="step is-current" data-current><div class="step-num" aria-hidden="true">${index + 1}</div><div class="step-body">${ctx.star('step', idea + '/' + step.id)}${step.hard ? '<p class="eyebrow">Hard part</p>' : ''}${step.leap ? '<p class="eyebrow">Try this cold</p>' : ''}<div class="step-prompt">${markdown(step.prompt)}</div>${step.leap ? '<p class="muted small">This is the real question of the chain. Take your time, use the scratch pad and the Code pad. Get it right and the questions that lead up to it are skipped.</p>' : ''}
       <form data-answer novalidate>${input(step)}
         ${feedback ? `<p class="step-feedback ${feedback.kind}" role="alert">${e(feedback.text)}</p>` : ''}
         ${step.nudges.length ? `<ol class="nudges">${step.nudges.map(n => `<li>${inline(n)}</li>`).join('')}</ol>` : ''}
-        <div class="step-actions">${step.kind === 'proof' ? '<button class="btn btn-primary" type="button" data-read>Show the argument and go on</button>' : '<button class="btn btn-primary" type="submit">Check</button>'}${more ? `<button class="btn btn-ghost" type="button" data-nudge>Ask a smaller question (${step.nudges.length + 1} of ${step.nudges_total})</button>` : ''}<button class="btn btn-ghost" type="button" data-tutor>Ask a tutor</button></div>
+        <div class="step-actions">${step.kind === 'proof' ? '<button class="btn btn-primary" type="button" data-read>Show the argument and go on</button>' : '<button class="btn btn-primary" type="submit">Check</button>'}${more ? `<button class="btn btn-ghost" type="button" data-nudge>Ask a smaller question (${step.nudges.length + 1} of ${step.nudges_total})</button>` : ''}<button class="btn btn-ghost" type="button" data-tutor>Ask a tutor</button>${step.leap ? '<button class="btn btn-ghost" type="button" data-aside>Break it down for me</button>' : ''}</div>
       </form>${scratch()}${codePadShell()}</div></li>`;
   }
 
@@ -172,6 +173,7 @@ export async function renderChain(ctx, idea) {
       root.querySelector('[data-scratch]').addEventListener('toggle', event => { try { localStorage.setItem('derive-scratch', event.target.open ? 'open' : 'closed'); } catch { /* fine */ } });
     }
     root.querySelector('[data-teach]')?.addEventListener('click', () => askTutor(ctx, {scope: 'chain', idea}));
+    root.querySelector('[data-aside]')?.addEventListener('click', async () => { try { chain = await post('/chain/aside', {idea, step: chain.steps.find(x => !x.done).id}); feedback = null; paint(true); ctx.sync(); } catch (error) { toast(error.message, 'error'); } });
     root.querySelector('[data-skip]')?.addEventListener('click', async () => { try { chain = await post('/chain/skip', {idea}); feedback = null; paint(true); ctx.sync(); } catch (error) { toast(error.message, 'error'); } });
     root.querySelectorAll('[data-open-problem]').forEach(b => b.addEventListener('click', async () => {
       try { const opened = await post('/problem/open', {id: b.dataset.openProblem, idea: chain.idea}); ctx.navigate('#/problem/' + opened.id); } catch (error) { toast(error.message, 'error'); }

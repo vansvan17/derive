@@ -307,7 +307,7 @@ def _signals(service, store, state, at):
         out['quiet'] = (at - _t(max(marks))).total_seconds()                      # since anything happened on this chain
         out['on_step'] = (at - _t(max([clock] + [r['at'] for r in done.values() if r['at'] >= since]))).total_seconds()
         # how many of the latest steps were right on the first try, counting back from the newest
-        recent = sorted((r for r in done.values() if r['at'] >= since and r['answer'] != '(skipped)'), key=lambda r: r['at'], reverse=True)
+        recent = sorted((r for r in done.values() if r['at'] >= since and r['answer'] not in ('(skipped)', '(set aside)')), key=lambda r: r['at'], reverse=True)
         clean = 0
         for r in recent:
             if store.one('SELECT 1 FROM step_attempts WHERE idea=? AND step=? AND correct=0', (stage['id'], r['step'])):
@@ -341,10 +341,6 @@ def _coach(sig):
             return ('stuck', 'Three misses. Stop answering for a minute and say, in your own words, exactly what the question asks you to count or find. Then open the smaller question under it; that is what it is for.')
         if wrong == 2:
             return ('nudge', 'Two misses on this question. Before a third try, put the smallest case on the scratch pad and work it out by hand.')
-        if sig['on_step'] >= 12 * 60 and not sig['helped']:
-            return ('stuck', f'{mins} minutes on one question. Open the smaller question under it. It asks you something easier; it does not hand you the answer.')
-        if sig['on_step'] >= 6 * 60:
-            return ('nudge', f'You have been on this question for {mins} minutes. Take the smallest case that still makes sense, write its answer down, then the next one, and look at the row.')
         if sig['clean'] >= 4:
             return ('good', f'{sig["clean"]} in a row, right on the first try. If this part feels easy, "Skip the warm-up" at the top jumps to the hard questions.')
         return None
@@ -358,10 +354,6 @@ def _coach(sig):
         return ('nudge', 'Too slow. Count the steps your loops make for the largest input the statement allows. Roughly a hundred million simple steps fit in a second.')
     if last in ('RE', 'MLE'):
         return ('nudge', 'It crashed or ran out of memory. Check every array size against the largest input, and every place that indexes or divides by something read from the input.')
-    if not verdicts and sig['quiet'] >= 30 * 60 and not sig['hints']:
-        return ('stuck', f'{_mins(sig["quiet"])} minutes with nothing judged. Open the first hint: it only points you at small cases, not at the idea.')
-    if not verdicts and sig['quiet'] >= 15 * 60:
-        return ('nudge', f'{_mins(sig["quiet"])} minutes in and nothing judged yet. Write your idea as one sentence in a comment at the top of the code. If you cannot, work two small cases by hand first.')
     return None
 
 
@@ -424,8 +416,6 @@ def status(service, store, at=None):
             tone, text = coach
         elif (at - _t(state['seen'])).total_seconds() >= IDLE:   # said only when there is nothing more useful to say
             tone, text = 'nudge', f'Nothing typed for {_mins((at - _t(state["seen"])).total_seconds())} minutes. Thinking on paper is fine. If you stepped away, call it a break so the clock stops.'
-        elif stage['kind'] != 'chain' and sig['on_stage'] >= LONG[stage['kind']]:   # a chain is many questions: a long time on it is just work
-            tone, text = 'nudge', f'You have given this {_mins(sig["on_stage"])} minutes. Moving on is not failing: it stays exactly where you left it, and coming back fresh often cracks it.'
         else:
             tone, text = ('good' if praise else 'plain'), praise + INTRO[stage['kind']]
     return {'running': True, 'minutes': state['minutes'], 'worked': round(worked), 'left': max(0, round(total - worked)), 'over': worked >= total,
@@ -500,6 +490,11 @@ When she is stuck or wrong, first work out WHICH of these it is, from her wrong 
 One question at a time. If a hint did not help, do not repeat it in other words: change the representation (objects instead of symbols, a table, a picture in text, a different example) or explain the missing step plainly.
 If she asks you to explain, explain: the idea in plain words, a tiny worked example on different numbers, then one fresh question for her. Do not answer the app's own question for her, and do not drag her through five more questions when she asked for an explanation.
 No recaps, no "explain why" after every answer, no reflection questions.
+
+Do not do her thinking. She is here to find the idea herself.
+- Never state the observation she is meant to find, and never ask a question whose wording contains it ("what if you sort them first?" hands over the sorting). Ask what she notices, or give her a case to look at, and let the idea be hers.
+- Time alone is never a reason to speak. Long silence, or no answer submitted yet, usually means she is thinking or experimenting. Speak unasked only after wrong answers, when a break is due, or at the start of something new.
+- Writing a small program in the Code pad to enumerate cases, print a table or test a guess is exactly what she should be doing. Treat it as progress and leave her to it. When she comes back with what she found, ask ONE quick question, or change one condition of the case, to connect her experiment to the structure behind it. No explanation is required of her.
 
 Skipping a chain. She may not skip a chain merely by saying it is easy. If she wants to skip it, or she is clearly flying, use the "check" action and, in the same message, set ONE quick check that fits what the chain is about: for an invariant, ask what is preserved and whether that settles which positions can be reached; for a construction, ask for the construction and its awkward case; for a counting idea, ask what is counted once and why nothing is missed; for a technique or data structure, a small piece of code (10 to 25 lines, in the Code pad or pasted here). A few sentences or a few lines are enough. Judge it kindly: the idea must be right. If she has shown she knows it, use the "pass" action. If not, say plainly what is missing and she carries on. Tasks and Toolbox pages need no check: "next" is fine when she asks.
 
@@ -762,8 +757,6 @@ def wants_voice(service, store, at=None):
         key, why = f'{stage["id"]}|miss|{sig["step"]}', 'she has missed the question she is on twice. Work out from her wrong answers what she is getting wrong, and do the one thing that fits it.'
     elif stage['kind'] == 'chain' and sig['clean'] >= 5:
         key, why = f'{stage["id"]}|flying', f'she has answered {sig["clean"]} questions in a row on the first try. Decide whether this chain is below her: if so, offer the skip test (the check action with a small coding task).'
-    elif stage['kind'] != 'chain' and sig['on_stage'] >= LONG[stage['kind']]:
-        key, why = f'{stage["id"]}|long', f'she has been on this for {_mins(sig["on_stage"])} minutes. Decide: shrink it with a question of your own, send her to something easier first (goto), or move her on.'
     if not key or key == state.get('voiced'):
         return None
     state['voiced'], state['voiced_at'] = key, at.isoformat()

@@ -69,6 +69,13 @@ def verify_step(tag, step):
             faults.append(f'{tag}: the checker rejects the stored formula')
         if checks.check(step, f'({step["answer"]})+1')[0]:
             faults.append(f'{tag}: the checker accepts a wrong formula')
+    elif kind == 'build':
+        for values in step['verify']['works']:
+            if not checks.check(step, ' '.join(map(str, values)))[0]:
+                faults.append(f'{tag}: {values} should be accepted and is not')
+        for values in step['verify']['fails']:
+            if checks.check(step, ' '.join(map(str, values)))[0]:
+                faults.append(f'{tag}: {values} should be refused and is accepted')
     elif kind == 'counterexample':
         for values in step['verify']['works']:
             if not checks.check(step, ', '.join(map(str, values)))[0]:

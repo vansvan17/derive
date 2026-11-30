@@ -760,6 +760,24 @@ class App(unittest.TestCase):
         self.assertEqual(job['result']['verdict'], 'OK')
         self.assertIn('you >    ! 3', job['result']['output'])
 
+    def test_a_chain_can_open_with_its_real_question_and_she_builds_arrangements_herself(self):
+        current = lambda idea: next(s['id'] for s in self.get('/chain/' + idea)['steps'] if not s['done'])
+        self.assertEqual(current('pair-off'), 'cold')
+        self.assertTrue(self.get('/chain/pair-off')['steps'][0]['leap'])
+        self.assertFalse(self.post('/chain/answer', {'idea': 'pair-off', 'step': 'cold', 'answer': '0'})[1]['correct'])
+        right = self.post('/chain/answer', {'idea': 'pair-off', 'step': 'cold', 'answer': '4'})[1]
+        self.assertTrue(right['correct'] and right['leapt'])
+        self.assertEqual(current('pair-off'), 'h-worst')                    # got it cold: the lead-up is skipped, the hard part remains
+        self.assertEqual(self.post('/chain/aside', {'idea': 'pair-off', 'step': 'h-worst'})[0], 400)       # only the opening can be put aside
+        self.post('/chain/aside', {'idea': 'mex', 'step': 'cold'})
+        self.assertEqual(current('mex'), 'first')                          # put aside: the questions that lead up to it follow
+        step = next(s for s in self.service.content.chains['pair-off']['steps'] if s['id'] == 'tight')
+        self.assertEqual(checks.check(step, '1 2, 1 2, 1 3, 1 4')[0], True)
+        wrong = checks.check(step, '1 2 1 3 2 4 1 1')
+        self.assertFalse(wrong[0])
+        self.assertIn('cannot be removed', wrong[1])                       # she is told which pair fails, not the answer
+        self.assertFalse(checks.check(step, '1 2 3 4 5 6 7 8')[0])
+
     def test_todays_training_is_set_once_a_day_and_unfinished_work_is_owed_the_next_day(self):
         from datetime import datetime
         from derive import training

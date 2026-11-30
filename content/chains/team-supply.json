@@ -3,6 +3,16 @@
  "opening": "A club, teams of three different skills, and a head count that promises too much.",
  "steps": [
   {
+   "id": "cold",
+   "kind": "number",
+   "prompt": "A club has students of five skill types: 8, 6, 3, 3 and 1 of them. A **team** has exactly 3 students, all of different types, and nobody joins two teams. What is the largest number of teams?",
+   "answer": 6,
+   "verify": "from functools import lru_cache\nimport itertools\n@lru_cache(None)\ndef teams(counts, k):\n    out = 0; alive = [i for i, x in enumerate(counts) if x]\n    for team in itertools.combinations(alive, k):\n        c = list(counts)\n        for i in team: c[i] -= 1\n        out = max(out, 1 + teams(tuple(sorted(c)), k))\n    return out\nresult = teams((1, 3, 3, 6, 8), 3)",
+   "nudges": [],
+   "showed": "Six, not the seven that 21 students seem to promise. If you can say what stops the seventh team, the rest of the chain will be quick.",
+   "leap": true
+  },
+  {
    "id": "try",
    "kind": "number",
    "prompt": "A club has students of four skill types: 6 of type A, 2 of type B, 2 of type C and 1 of type D. A **team** has exactly 3 students, all of different types. There are 11 students, so by head count 3 teams would fit. What is the largest number of teams that can really be formed?",
@@ -14,35 +24,24 @@
    "showed": "2. The head count says 3, but something else is in the way. The next questions find what."
   },
   {
-   "id": "cap",
+   "id": "why3",
    "kind": "number",
-   "prompt": "Same club. Suppose there were 3 teams. No team can hold two students of type A. At most how many of the six A students can be used?",
-   "answer": 3,
-   "verify": "result = min(6, 3)",
-   "nudges": [
-    "One per team, and there are three teams. How many is that?"
-   ],
-   "showed": "3. With $t$ teams, a type can supply at most $t$ students, however many it has."
-  },
-  {
-   "id": "supply3",
-   "kind": "number",
-   "prompt": "Still supposing 3 teams: at most how many students can the four types supply together? (A has 6, B has 2, C has 2, D has 1.)",
+   "prompt": "Same club (6 of type A, 2 of B, 2 of C, 1 of D; teams of 3 different types). Three teams have 9 places. Of the 11 students, at most how many could actually be seated in three teams?",
    "answer": 8,
    "verify": "result = sum(min(c, 3) for c in (6, 2, 2, 1))",
    "nudges": [
-    "Type A supplies 3. Type B has only 2. What do C and D supply?"
+    "Could four students of type A all be seated in three teams?"
    ],
-   "showed": "$3 + 2 + 2 + 1 = 8$. Three teams need 9 students. So 3 teams are impossible, and the reason is a count you can do in your head."
+   "showed": "8. Eleven students, but only 8 of them can be used by three teams, and 9 are needed. That count is the whole obstruction."
   },
   {
    "id": "supply2",
    "kind": "number",
-   "prompt": "And for 2 teams: at most how many students can the four types supply together?",
+   "prompt": "And in two teams: at most how many of the 11 students could be seated?",
    "answer": 7,
    "verify": "result = sum(min(c, 2) for c in (6, 2, 2, 1))",
    "nudges": [
-    "Now every type supplies at most 2. What does each supply?"
+    "How many students of one type fit into two teams?"
    ],
    "showed": "$2 + 2 + 2 + 1 = 7$, and two teams need only 6. The test passes for 2 and fails for 3, which matches the true answer."
   },

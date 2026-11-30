@@ -214,7 +214,7 @@ class Service:
 
     def public_step(self, store, idea, step, done):
         level = self.nudges_open(store, 'chain', idea, step['id'])
-        out = {'id': step['id'], 'kind': step['kind'], 'prompt': step['prompt'], 'done': bool(done), 'hard': step.get('tier') == 'hard',
+        out = {'id': step['id'], 'kind': step['kind'], 'prompt': step['prompt'], 'done': bool(done), 'hard': step.get('tier') == 'hard', 'leap': bool(step.get('leap')),
                'nudges': step.get('nudges', [])[:level], 'nudges_total': len(step.get('nudges', []))}
         if step['kind'] == 'choice':
             out['options'] = step['options']
@@ -360,7 +360,21 @@ class Service:
         if not correct:
             return {'correct': False, 'message': message}
         complete = self.finish_step(store, idea, chain, step, str(raw)[:2000])
-        return {'correct': True, 'showed': step['showed'], 'complete': complete}
+        if step.get('leap'):                                     # she got the real question cold: the lead-up is not needed
+            keep = self.unskippable(chain)
+            for other in chain['steps']:
+                if other['id'] not in keep:
+                    store.run('INSERT OR IGNORE INTO steps_done VALUES(?,?,?,?)', (idea, other['id'], now(), '(skipped)'))
+        return {'correct': True, 'showed': step['showed'], 'complete': complete, 'leapt': bool(step.get('leap'))}
+
+    def set_aside(self, store, data):
+        """The opening challenge did not give way: put it aside and take the questions that lead up to it."""
+        idea, step_id = data.get('idea'), data.get('step')
+        chain, step = self.current_step(store, idea, step_id)
+        if not step.get('leap'):
+            raise ApiError('Only the opening challenge can be put aside.')
+        store.run('INSERT OR IGNORE INTO steps_done VALUES(?,?,?,?)', (idea, step['id'], now(), '(set aside)'))
+        return self.chain(store, idea)
 
     def no_contest(self, store):
         if contest.active(store):
@@ -1295,7 +1309,7 @@ class Service:
     def post(self, path, data):
         if not isinstance(data, dict):
             raise ApiError('Send a JSON object.')
-        routes = {'/chain/answer': self.answer, '/chain/skip': self.skip_easy, '/nudge': self.nudge, '/chain/proof': self.submit_proof, '/chain/proof/read': self.read_proof, '/proof/verdict': self.manual_verdict,
+        routes = {'/chain/answer': self.answer, '/chain/skip': self.skip_easy, '/chain/aside': self.set_aside, '/nudge': self.nudge, '/chain/proof': self.submit_proof, '/chain/proof/read': self.read_proof, '/proof/verdict': self.manual_verdict,
                   '/problem/commit': self.commit, '/problem/editorial': self.editorial, '/problem/check': self.check_submissions,
                   '/problem/report': self.report, '/problem/giveup': self.give_up, '/problem/cause': self.cause, '/problem/move': self.move,
                   '/code': self.save_code, '/run': self.queue_run,

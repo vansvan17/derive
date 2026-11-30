@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 
 LINK_KINDS = ('used to prove', 'special case of', 'combines with')
-STEP_KINDS = ('number', 'list', 'choice', 'formula', 'counterexample', 'proof', 'code')
+STEP_KINDS = ('number', 'list', 'choice', 'formula', 'counterexample', 'build', 'proof', 'code')
 SITES = ('Codeforces', 'AtCoder', 'CSES')
 
 
@@ -173,7 +173,7 @@ def problems(content):
                 if name in text.casefold():
                     faults.append(f'{tag}: names the result before the reveal')
             # A code step is judged by running the program; a failing small test is its nudge, so it may have none.
-            if not (0 if step.get('kind') == 'code' else 1) <= len(step.get('nudges', [])) <= 3:
+            if not step.get('leap') and not (0 if step.get('kind') == 'code' else 1) <= len(step.get('nudges', [])) <= 3:
                 faults.append(f'{tag}: needs one to three nudges')
             for nudge in step.get('nudges', []):
                 if not nudge.rstrip().endswith('?'):
@@ -183,12 +183,16 @@ def problems(content):
                 faults.append(f'{tag}: choice needs options and a valid answer index')
             if kind in ('number', 'list', 'formula') and 'answer' not in step:
                 faults.append(f'{tag}: missing answer')
-            if kind in ('number', 'list', 'formula', 'counterexample') and not step.get('verify'):
+            if kind in ('number', 'list', 'formula', 'counterexample', 'build') and not step.get('verify'):
                 faults.append(f'{tag}: needs a "verify" expression so the stored answer can be recomputed')
             if kind == 'code' and step.get('task') not in content.tasks:
                 faults.append(f'{tag}: a code step must name an existing task')
             if kind == 'formula' and not step.get('vars'):
                 faults.append(f'{tag}: formula needs variable ranges')
+            if kind == 'build' and not (step.get('accept') and isinstance(step.get('verify'), dict) and step['verify'].get('works') and step['verify'].get('fails')):
+                faults.append(f'{tag}: a build step needs its test and examples that pass and fail')
+            if step.get('leap') and (step is not chain['steps'][0] or step.get('tier') == 'hard' or kind in ('code', 'proof')):
+                faults.append(f'{tag}: the opening challenge is the first step and is answered directly')
             if kind == 'counterexample' and not (step.get('vars') and step.get('property') and step.get('bounds')):
                 faults.append(f'{tag}: counterexample needs vars, bounds and a property')
             if kind == 'proof' and not 2 <= len(step.get('claims', [])) <= 6:

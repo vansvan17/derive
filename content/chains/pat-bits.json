@@ -1,0 +1,169 @@
+{
+ "idea": "pat-bits",
+ "opening": "Seven numbers, and the pair among them whose bitwise AND is as large as possible.",
+ "steps": [
+  {
+   "id": "cold",
+   "kind": "number",
+   "leap": true,
+   "prompt": "Seven numbers: 56, 113, 45, 81, 52, 19, 24. Choose two of them. What is the largest possible value of their bitwise AND?",
+   "answer": 81,
+   "verify": "import itertools\nL = [56, 113, 45, 81, 52, 19, 24]\nresult = max(a & b for a, b in itertools.combinations(L, 2))",
+   "nudges": [],
+   "showed": "81, from 113 and 81. How did you find it: by trying all 21 pairs, or some other way? The next steps look for a way that would still work for a million numbers."
+  },
+  {
+   "id": "lose",
+   "kind": "choice",
+   "prompt": "A list of numbers below 64 has at least two numbers with the 32-place set (in binary, a 1 in the sixth place from the right). Take the best pair among those. Can a pair in which one number lacks the 32-place have a larger AND than that best pair?",
+   "options": [
+    "No: such a pair has an AND below 32, and the best pair of numbers with the 32-place has an AND of at least 32",
+    "Yes, if the two numbers share many of the lower places",
+    "Yes, if the two numbers with the 32-place have nothing else in common",
+    "Yes, but only when the list is long"
+   ],
+   "answer": 0,
+   "nudges": [
+    "Compare 32 AND 33 with 31 AND 31. Which is larger, and what does the AND of two numbers below 32 never reach?"
+   ],
+   "showed": "A single higher place is worth more than every lower place together. So once two numbers have the 32-place, any pair that leaves it out is out of the race."
+  },
+  {
+   "id": "each",
+   "kind": "list",
+   "prompt": "Now the list 31, 41, 38, 5, 39, 1. For each of the places 1, 2, 4, 8, 16, 32, count how many of the six numbers have that place set. List the places that at least two numbers have, from small to large.",
+   "answer": [
+    1,
+    2,
+    4,
+    8,
+    32
+   ],
+   "verify": "L = [31, 41, 38, 5, 39, 1]\nresult = [1 << b for b in range(6) if sum(x >> b & 1 for x in L) >= 2]",
+   "nudges": [
+    "Write 31 and 41 in binary with six places each: 011111 and 101001. Which places does each have?"
+   ],
+   "ordered": true,
+   "showed": "1, 2, 4, 8 and 32. Each of these places is shared by some two numbers. But shared by which two?"
+  },
+  {
+   "id": "true",
+   "kind": "number",
+   "prompt": "Add up the places you listed: 1 + 2 + 4 + 8 + 32 = 47. Is the largest AND of two numbers from the list 47? Give the true largest AND of two of the six numbers.",
+   "answer": 38,
+   "verify": "import itertools\nL = [31, 41, 38, 5, 39, 1]\nresult = max(a & b for a, b in itertools.combinations(L, 2))",
+   "nudges": [
+    "Which numbers have the 32-place? Which places do those numbers share?"
+   ],
+   "showed": "38, from 38 and 39, not 47. Places that each two numbers share are not always the same two numbers. The places must be shared by one single pair."
+  },
+  {
+   "id": "up",
+   "kind": "number",
+   "prompt": "Here is a way of building the answer. Start with 0. Go through the places 1, 2, 4, 8, 16, 32 **in this order**. Add a place to your number if at least two numbers of the list 31, 41, 38, 5, 39, 1 contain every place of your number so far together with this one. Otherwise skip it. What number do you end with?",
+   "answer": 7,
+   "verify": "L = [31, 41, 38, 5, 39, 1]\nm = 0\nfor b in range(6):\n    t = m | (1 << b)\n    if sum(1 for x in L if x & t == t) >= 2:\n        m = t\nresult = m",
+   "nudges": [
+    "Place 1: the numbers 31, 41, 5, 39 and 1 have it, so you keep it. Place 2: do two of the numbers have both the 1-place and the 2-place?"
+   ],
+   "showed": "7, far below 38. Every step was true, but the small places were taken first, and they blocked the big one."
+  },
+  {
+   "id": "down",
+   "kind": "number",
+   "prompt": "Run the same way of building, but go through the places in the other order: 32, 16, 8, 4, 2, 1. What number do you end with?",
+   "answer": 38,
+   "verify": "L = [31, 41, 38, 5, 39, 1]\nm = 0\nfor b in range(5, -1, -1):\n    t = m | (1 << b)\n    if sum(1 for x in L if x & t == t) >= 2:\n        m = t\nresult = m",
+   "nudges": [
+    "Place 32: the numbers 41, 38 and 39 have it, so you keep it. Place 16: do two of them also have the 16-place?"
+   ],
+   "showed": "38, the true answer. The same rule gives a wrong number in one order and the right number in the other."
+  },
+  {
+   "id": "why",
+   "kind": "choice",
+   "prompt": "Why does the order from the large places to the small ones work, while the order from small to large did not?",
+   "options": [
+    "A place you keep can never be given up for smaller places, because the larger place is worth more than all smaller places together",
+    "Because large places are shared by fewer numbers",
+    "Because the list is sorted in that order",
+    "Because the AND of two numbers always has its large places set"
+   ],
+   "answer": 0,
+   "nudges": [
+    "In the small-to-large order you kept the 1-place. Did keeping it help or harm the 32-place? Compare 32 with 1 + 2 + 4 + 8 + 16?"
+   ],
+   "showed": "Right: placing a large place first is never regretted. Placing a small place first may be."
+  },
+  {
+   "id": "h-four",
+   "kind": "number",
+   "tier": "hard",
+   "prompt": "Nine numbers: 176, 228, 59, 134, 248, 106, 130, 49, 36. Choose **four** of them. What is the largest possible AND of the four?",
+   "answer": 128,
+   "verify": "import itertools\nfrom functools import reduce\nL = [176, 228, 59, 134, 248, 106, 130, 49, 36]\nresult = max(reduce(lambda x, y: x & y, c) for c in itertools.combinations(L, 4))",
+   "nudges": [
+    "Which numbers have the 128-place? Are there at least four of them? What changes in your test compared with two numbers?",
+    "If you keep the 128-place, which of the 64, 32, 16 places can still be added with four numbers behind it?"
+   ],
+   "showed": "128. With four numbers, keeping a place now needs four numbers that contain everything kept so far."
+  },
+  {
+   "id": "h-limit",
+   "kind": "number",
+   "tier": "hard",
+   "prompt": "Find the largest whole number $x$ with $0 \\le x \\le 688$ such that $x \\text{ XOR } 3$ is at most 297. (XOR is the bitwise exclusive or.)",
+   "answer": 299,
+   "verify": "result = max(x for x in range(689) if x ^ 3 <= 297)",
+   "nudges": [
+    "Is 688 itself allowed? Write 688 and 297 in binary and compare. What is $x \\text{ XOR } 3$ for $x = 688$?",
+    "In binary, 688 is 1010110000 and 297 is 0100101001. The 512-place of $x$ can be 1 only if two limits allow it. Which two limits?"
+   ],
+   "showed": "299. Here two limits hold at once, on $x$ and on $x \\text{ XOR } 3$. A place can be kept only if both limits still have a way to be met."
+  },
+  {
+   "id": "h-split",
+   "kind": "number",
+   "tier": "hard",
+   "prompt": "The row 1, 14, 14, 4, 31, 25, 26, 27 is cut into **three** consecutive non-empty blocks. Add up each block. The **score** of the cut is the bitwise AND of the three sums. What is the largest score a cut can have?",
+   "answer": 32,
+   "verify": "import itertools\nA = [1, 14, 14, 4, 31, 25, 26, 27]\nbest = 0\nfor c in itertools.combinations(range(1, 8), 2):\n    p = [0] + list(c) + [8]\n    s = [sum(A[p[i]:p[i + 1]]) for i in range(3)]\n    best = max(best, s[0] & s[1] & s[2])\nresult = best",
+   "nudges": [
+    "The total is 142. Could the score have the 128-place? What would each block sum then have to be at least?",
+    "Can a cut give three sums that all contain the 64-place? How would you test a place on a row, without trying every cut?"
+   ],
+   "showed": "32. To test a place, you now need to know whether the row can be cut into three blocks whose sums all contain the places kept so far."
+  },
+  {
+   "id": "h-subset",
+   "kind": "number",
+   "tier": "hard",
+   "prompt": "Seven numbers: 41, 25, 44, 39, 20, 34, 42. Choose any of them (any number of them, at least one) and take the XOR of the chosen numbers. What is the largest value this can have?",
+   "answer": 62,
+   "verify": "A = [41, 25, 44, 39, 20, 34, 42]\nbest = 0\nfor mask in range(1, 1 << 7):\n    v = 0\n    for i in range(7):\n        if mask >> i & 1:\n            v ^= A[i]\n    best = max(best, v)\nresult = best",
+   "nudges": [
+    "Every number is below 64. Can some choice give a XOR with the 32-place? The 16-place as well? How would you find out for each place in turn?",
+    "No single number is 62 or more, so the best choice uses several numbers. After you fix the 32-place of the answer as 1, which choices of numbers are still possible?"
+   ],
+   "showed": "62. Here the places of the answer are not carried by single numbers, so each place asks whether some combination of the numbers still reaches it."
+  },
+  {
+   "id": "h-min",
+   "kind": "number",
+   "tier": "hard",
+   "prompt": "Six numbers: 109, 126, 107, 72, 102, 79. Choose a whole number $x$ from 0 to 127. The **cost** of $x$ is the largest of the six values $x \\text{ XOR } a$ over the six numbers $a$. What is the smallest possible cost?",
+   "answer": 36,
+   "verify": "A = [109, 126, 107, 72, 102, 79]\nresult = min(max(x ^ a for a in A) for x in range(128))",
+   "nudges": [
+    "Look at the 64-place of the six numbers. How many have it set, how many not? Whatever bit you choose for $x$ there, what does the cost get?",
+    "Now this time you want the answer small, not large. Which numbers still matter after the 64-place is settled?"
+   ],
+   "showed": "36. This time the answer is made as small as possible, and a place may already be forced to 1 whatever you do. Then only the numbers that cause it keep mattering."
+  }
+ ],
+ "reveal": {
+  "name": "Decide the answer from its highest bit down",
+  "statement": "When the answer is a number to be made as large or as small as possible and the conditions are about bits, build it one bit at a time from the top. Ask: can this bit be 1 (or 0) while everything decided so far stays true? Keep what works and move down. A higher bit outweighs all lower bits together, so the greedy choice is safe.",
+  "remark": ""
+ }
+}

@@ -39,6 +39,9 @@ MOVES = {
     'workaround': 'The obvious step is forbidden: build it out of steps that are allowed',
     'fix-one': 'Fix one part (the middle, the largest, the answer) and see what the rest must be',
     'end-state': 'Describe what a finished position must look like, then ask what every move keeps',
+    'candidates': 'Show that only a few answers are possible, then try each',
+    'top-down': 'Build the answer one bit or digit at a time, from the top',
+    'pairing': 'Pair things up so that each pair is easy',
     'technique': 'None of these: it was recognising a known technique',
 }
 

@@ -6172,5 +6172,685 @@
     "4"
    ]
   ]
+ },
+ {
+  "id": "tr-bits-glow",
+  "title": "Lantern strings",
+  "track": "transfer",
+  "pattern": "pat-bits",
+  "seconds": 2.0,
+  "statement": "A festival has $n$ lanterns in a row. Lantern $i$ shows the brightness level $a_i$, a whole number. In one **step** you choose one lantern and raise its level by exactly 1. You may make at most $k$ steps in total (you may also make none).\n\nThe **glow** of the row is the bitwise AND of all $n$ levels, taken after your steps. Find the largest glow you can reach.\n\n**Input.** The first line holds $n$ and $k$ ($1 \\le n \\le 3000$, $0 \\le k \\le 10^9$). The second line holds $a_1, \\dots, a_n$ ($1 \\le a_i < 2^{30}$).\n\n**Output.** One integer: the largest glow.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\n\ndef need(a, M):\n    if a & M == M: return 0\n    best = None\n    for p in range(34):\n        if not (a >> p) & 1 and (a >> (p + 1)) & (M >> (p + 1)) == (M >> (p + 1)):\n            y = ((a >> (p + 1)) << (p + 1)) | (1 << p) | (M & ((1 << p) - 1))\n            if best is None or y < best: best = y\n    return best - a\n\ndef gen(rng, size):\n    if size == 'small':\n        n = rng.randint(1, 3); k = rng.randint(0, 8); a = [rng.randint(1, 15) for _ in range(n)]\n    elif size == 'medium':\n        n = rng.randint(5, 60); k = rng.randint(0, 3000); a = [rng.randint(1, 2**12) for _ in range(n)]\n    else:\n        n = 3000; mode = rng.randint(0, 2)\n        if mode == 0:\n            a = [rng.randint(1, 2**30 - 1) for _ in range(n)]; k = rng.randint(1, 10**9)\n        elif mode == 1:\n            a = [(2**29 - rng.randint(0, 50)) for _ in range(n)]; k = rng.randint(10**5, 10**9)\n        else:\n            a = [rng.choice([2**29 - 1, 2**28 + 5, 2**27 + 2**20 - 1, 7]) for _ in range(n)]; k = rng.randint(10**8, 10**9)\n    return f\"{len(a)} {k}\\n\" + \" \".join(map(str, a)) + \"\\n\"\n\ndef solve(text):\n    v = ints(text); n, k = v[0], v[1]; a = v[2:2 + n]\n    ans = 0\n    for b in range(33, -1, -1):\n        M = ans | (1 << b); tot = 0\n        for x in a:\n            tot += need(x, M)\n            if tot > k: break\n        if tot <= k: ans = M\n    return str(ans) + \"\\n\"\n\ndef brute(text):\n    v = ints(text); n, k = v[0], v[1]; a = v[2:2 + n]\n    best = 0\n    def rec(i, left, cur):\n        nonlocal best\n        if i == n:\n            r = cur[0]\n            for x in cur[1:]: r &= x\n            best = max(best, r); return\n        for d in range(left + 1):\n            rec(i + 1, left - d, cur + [a[i] + d])\n    rec(0, k, [])\n    return str(best) + \"\\n\"\n",
+  "hints": [
+   "Take two or three lanterns with small levels, say 5 and 6, and make a table of the glow you can reach for k = 0, 1, 2, 3. Which new number appears first, and what did it cost?",
+   "Pick a number T as a target. What is the cheapest way to make one lantern's level contain every 1-place of T? Does the cost of the whole row grow or shrink when T gets more 1-places?",
+   "The answer is built one place at a time, deciding the larger places first. For each place ask whether the total cost of the whole row still fits in k."
+  ],
+  "samples": [
+   [
+    "3 5\n5 6 3\n",
+    "6\n"
+   ],
+   [
+    "2 0\n12 10\n",
+    "8\n"
+   ],
+   [
+    "1 7\n8\n",
+    "15\n"
+   ]
+  ]
+ },
+ {
+  "id": "tr-bits-clash",
+  "title": "Farthest ticket",
+  "track": "transfer",
+  "pattern": "pat-bits",
+  "seconds": 1.0,
+  "statement": "Tickets for a lottery are numbered with every whole number from $l$ to $r$, both included. A lucky charm has the number $m$. The **clash** of a ticket $x$ with the charm is $x \\text{ XOR } m$ (the bitwise exclusive or). For each question, find the largest clash any ticket can have.\n\n**Input.** The first line holds $q$ ($1 \\le q \\le 20000$), the number of questions. Each of the next $q$ lines holds $l$, $r$, $m$ ($0 \\le l \\le r \\le 10^{18}$, $0 \\le m \\le 10^{18}$).\n\n**Output.** For each question, on its own line, the largest clash.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\n\ndef gen(rng, size):\n    if size == 'small':\n        q = rng.randint(1, 5); hi = 31\n    elif size == 'medium':\n        q = rng.randint(20, 100); hi = 10**6\n    else:\n        q = 20000; hi = 10**18\n    out = [str(q)]\n    for _ in range(q):\n        t = rng.randint(0, 3)\n        l = rng.randint(0, hi)\n        if t == 0: r = min(hi, l + rng.randint(0, 5))\n        elif t == 1: r = rng.randint(l, hi)\n        elif t == 2:\n            s = rng.randint(1, max(1, hi.bit_length() - 1)); l = (rng.randint(0, hi) >> s << s) + (1 << (s - 1)) - 1 if hi >> s else l\n            l = min(max(l, 0), hi); r = min(hi, l + rng.randint(0, 1 << min(s, 59)))\n        else:\n            r = rng.randint(l, hi)\n        m = rng.randint(0, hi) if rng.random() < 0.7 else rng.choice([0, hi, (1 << max(hi.bit_length() - 1, 0))])\n        out.append(f\"{l} {r} {m}\")\n    return \"\\n\".join(out) + \"\\n\"\n\ndef solve(text):\n    v = ints(text); q = v[0]; res = []\n    for i in range(q):\n        l, r, m = v[1 + 3 * i: 4 + 3 * i]\n        pre = 0\n        for b in range(60, -1, -1):\n            want = 1 - ((m >> b) & 1)\n            ok = False\n            for bit in (want, 1 - want):\n                P = pre | (bit << b)\n                if P <= r and (P | ((1 << b) - 1)) >= l:\n                    pre = P; ok = True; break\n            assert ok\n        res.append(pre ^ m)\n    return \"\\n\".join(map(str, res)) + \"\\n\"\n\ndef brute(text):\n    v = ints(text); q = v[0]; res = []\n    for i in range(q):\n        l, r, m = v[1 + 3 * i: 4 + 3 * i]\n        res.append(max(x ^ m for x in range(l, r + 1)))\n    return \"\\n\".join(map(str, res)) + \"\\n\"\n",
+  "hints": [
+   "Take l = 5, r = 9 and m = 6. Write every ticket x and the value x XOR m in a table. Which ticket wins, and how does it look next to 6 in binary?",
+   "If there were no limits at all (any x below 16), which x would you choose for m = 6? Now put the limits back: what stops you from choosing it when r is small?",
+   "Choose the bits of x from the largest place down. At each place you would like the bit that differs from m. Ask whether some ticket between l and r still starts with the bits chosen so far plus that one."
+  ],
+  "samples": [
+   [
+    "2\n5 9 6\n0 0 7\n",
+    "15\n7\n"
+   ],
+   [
+    "1\n10 12 1\n",
+    "13\n"
+   ],
+   [
+    "3\n3 3 3\n1 100 50\n8 15 0\n",
+    "0\n127\n15\n"
+   ]
+  ]
+ },
+ {
+  "id": "tr-bits-fuse",
+  "title": "Fusing crystals",
+  "track": "transfer",
+  "pattern": "pat-bits",
+  "seconds": 1.0,
+  "statement": "A row holds $n$ crystals. Crystal $i$ carries a pattern $a_i$, a whole number below $2^{30}$. One **fusing** takes two crystals standing next to each other and replaces them by one crystal whose pattern is the bitwise AND of the two. The row becomes one shorter. You may fuse at most $k$ times (possibly zero times).\n\nThe **brightness** of a row is the bitwise OR of all its patterns. Find the smallest brightness you can reach.\n\n**Input.** The first line holds $n$ and $k$ ($1 \\le n \\le 10^5$, $0 \\le k \\le n - 1$). The second line holds $a_1, \\dots, a_n$ ($0 \\le a_i < 2^{30}$).\n\n**Output.** One integer: the smallest brightness.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\n\ndef gen(rng, size):\n    if size == 'small':\n        n = rng.randint(1, 7); B = 4; k = rng.randint(0, n - 1)\n    elif size == 'medium':\n        n = rng.randint(5, 60); B = 8; k = rng.randint(0, n - 1)\n    else:\n        n = 100000; B = 30; k = rng.choice([n - 1, n // 2, n // 10, 5, 0, n - 30])\n    mode = rng.randint(0, 2)\n    if mode == 0:\n        a = [rng.randint(0, 2**B - 1) for _ in range(n)]\n    elif mode == 1:\n        a = [(2**B - 1) ^ (1 << rng.randint(0, B - 1)) for _ in range(n)]\n    else:\n        a = [(2**B - 1) ^ (rng.randint(0, 2**B - 1) & rng.randint(0, 2**B - 1) & rng.randint(0, 2**B - 1)) for _ in range(n)]\n    return f\"{n} {k}\\n\" + \" \".join(map(str, a)) + \"\\n\"\n\ndef solve(text):\n    v = ints(text); n, k = v[0], v[1]; a = v[2:2 + n]\n    full = 2**30 - 1; forb = 0\n    for b in range(29, -1, -1):\n        t = forb | (1 << b); c = 0; cur = full\n        for x in a:\n            cur &= x\n            if cur & t == 0:\n                c += 1; cur = full\n        if c >= 1 and n - c <= k: forb = t\n    res = 0\n    # the smallest possible OR: bits never forbidden must appear\n    return str(full & ~forb) + \"\\n\"\n\ndef brute(text):\n    v = ints(text); n, k = v[0], v[1]; a = v[2:2 + n]\n    best = None\n    seen = set()\n    def rec(arr, left):\n        nonlocal best\n        key = (tuple(arr), left)\n        if key in seen: return\n        seen.add(key)\n        o = 0\n        for x in arr: o |= x\n        if best is None or o < best: best = o\n        if left == 0 or len(arr) == 1: return\n        for i in range(len(arr) - 1):\n            rec(arr[:i] + [arr[i] & arr[i + 1]] + arr[i + 2:], left - 1)\n    rec(a, k)\n    return str(best) + \"\\n\"\n",
+  "hints": [
+   "Take the row 6, 3, 5, 2 with k = 1, then with k = 2 and k = 3. Try every possible fusing and write down the brightness each time. Which places of the answer did you manage to remove, and from which fusings?",
+   "Pick one set of places and say: no crystal may ever have any of these. What is then the largest number of crystals the row can be cut into (each final crystal comes from a block of neighbours)? How many fusings does that take?",
+   "Decide the places of the answer from the largest down. For each place ask whether it can be absent, given that the larger places you already removed stay absent."
+  ],
+  "samples": [
+   [
+    "4 1\n6 3 5 2\n",
+    "7\n"
+   ],
+   [
+    "4 3\n6 3 5 2\n",
+    "0\n"
+   ],
+   [
+    "3 0\n1 2 4\n",
+    "7\n"
+   ]
+  ]
+ },
+ {
+  "id": "tr-few-beat",
+  "title": "Two clocks, one beat",
+  "track": "transfer",
+  "pattern": "pat-few",
+  "seconds": 1.0,
+  "statement": "Two old clocks show $a$ and $b$ ticks. Every minute each clock gains exactly one tick. You may stop the clocks after any whole number of minutes $k$ with $0 \\le k \\le K$ (including $k = 0$). At the moment you stop, the **beat** of the pair is the greatest common divisor of the two tick counts, $\\gcd(a + k, b + k)$.\n\n**Input.** One line with three integers $a$, $b$, $K$ ($1 \\le a, b \\le 10^{12}$, $0 \\le K \\le 10^{12}$).\n\n**Output.** The largest beat you can get.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\n\nfrom math import gcd\ndef gen(rng, size):\n    if size == 'small':\n        a = rng.randint(1, 30); b = rng.randint(1, 30); K = rng.randint(0, 20)\n    elif size == 'medium':\n        m = rng.choice([30, 1000, 10**6])\n        a = rng.randint(1, m); b = rng.randint(1, m); K = rng.choice([0, 1, rng.randint(0, m), rng.randint(0, 100)])\n    else:\n        M = 10**12\n        kind = rng.randint(0, 4)\n        if kind == 0:\n            a = rng.randint(1, M); b = rng.randint(1, M); K = M\n        elif kind == 1:\n            d = rng.choice([963761198400, 897612484786, 735134400, 999999999989])\n            a = rng.randint(1, 10**11); b = a + d; K = M\n        elif kind == 2:\n            d = 963761198400\n            a = rng.randint(1, 10**11); b = a + d; K = rng.randint(1, 10**9)\n        elif kind == 3:\n            a = b = rng.randint(1, M); K = M\n        else:\n            a = rng.randint(1, M); b = rng.randint(1, M); K = rng.randint(0, 10**6)\n    return f\"{a} {b} {K}\\n\"\n\ndef solve(text):\n    a, b, K = ints(text)\n    if a == b: return str(a + K)\n    D = abs(a - b); best = 1; i = 1\n    while i * i <= D:\n        if D % i == 0:\n            for d in (i, D // i):\n                if (-a) % d <= K and d > best: best = d\n        i += 1\n    return str(best)\n\ndef brute(text):\n    a, b, K = ints(text)\n    return str(max(gcd(a + k, b + k) for k in range(K + 1)))\n",
+  "hints": [
+   "Take a = 12, b = 30 and write gcd(12 + k, 30 + k) for k = 0, 1, 2, ..., 12. Which numbers show up, and what do they have to do with 30 - 12?",
+   "Whatever k is, the beat divides the difference of the two counts, and that difference never changes. So how many different values can the beat take at all?",
+   "The beat is always a divisor of |b - a| (if a = b it is simply a + k). For each divisor d, find the smallest k that makes both counts multiples of d, and check k <= K."
+  ],
+  "samples": [
+   [
+    "12 30 5\n",
+    "6"
+   ],
+   [
+    "7 7 3\n",
+    "10"
+   ],
+   [
+    "5 50 100\n",
+    "45"
+   ]
+  ]
+ },
+ {
+  "id": "tr-few-coins",
+  "title": "Prime coins",
+  "track": "transfer",
+  "pattern": "pat-few",
+  "seconds": 1.0,
+  "statement": "A strange bank only issues coins whose value is a prime number of rupees (2, 3, 5, 7, 11, ...), in unlimited supply. For each amount $n$ you want to pay exactly $n$ rupees using as few coins as possible.\n\n**Input.** The first line holds $t$ ($1 \\le t \\le 100$), the number of amounts. Each of the next $t$ lines holds one integer $n$ ($2 \\le n \\le 10^{18}$).\n\n**Output.** For each amount, on its own line, the smallest number of coins. (It is known that every such $n$ can be paid.)",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\n\ndef is_prime(n):\n    if n < 2: return False\n    for p in (2,3,5,7,11,13,17,19,23,29,31,37):\n        if n % p == 0: return n == p\n    d = n - 1; s = 0\n    while d % 2 == 0: d //= 2; s += 1\n    for a in (2,3,5,7,11,13,17,19,23,29,31,37):\n        x = pow(a, d, n)\n        if x in (1, n - 1): continue\n        for _ in range(s - 1):\n            x = x * x % n\n            if x == n - 1: break\n        else: return False\n    return True\n\ndef rand_prime(rng, lo, hi):\n    while True:\n        p = rng.randint(lo, hi)\n        if is_prime(p): return p\n\ndef gen(rng, size):\n    if size == 'small':\n        t = rng.randint(1, 8); ns = [rng.randint(2, 120) for _ in range(t)]\n    elif size == 'medium':\n        t = rng.randint(5, 30); ns = [rng.randint(2, 10**6) for _ in range(t)]\n    else:\n        T = 10**18; ns = []\n        for _ in range(100):\n            k = rng.randint(0, 5)\n            if k == 0: ns.append(rand_prime(rng, T // 2, T))\n            elif k == 1: ns.append(rand_prime(rng, T // 2, T - 2) + 2)\n            elif k == 2: ns.append(rng.randint(T // 2, T) | 1)\n            elif k == 3: ns.append(rng.randint(T // 2, T) // 2 * 2)\n            elif k == 4: ns.append(rand_prime(rng, T // 3, T // 2) * 2 - 1 if False else rand_prime(rng, T // 3, T // 2) + 2)\n            else: ns.append(rng.randint(2, 10**6))\n        t = len(ns)\n    return f\"{t}\\n\" + \"\\n\".join(map(str, ns)) + \"\\n\"\n\ndef solve(text):\n    v = ints(text); res = []\n    for n in v[1:1 + v[0]]:\n        if is_prime(n): res.append(1)\n        elif n % 2 == 0: res.append(2)\n        elif is_prime(n - 2): res.append(2)\n        else: res.append(3)\n    return \"\\n\".join(map(str, res))\n\ndef brute(text):\n    v = ints(text); ns = v[1:1 + v[0]]; M = max(ns)\n    pr = [p for p in range(2, M + 1) if all(p % q for q in range(2, int(p ** 0.5) + 1))]\n    INF = 10**9; dp = [INF] * (M + 1); dp[0] = 0\n    for s in range(1, M + 1):\n        for p in pr:\n            if p > s: break\n            if dp[s - p] + 1 < dp[s]: dp[s] = dp[s - p] + 1\n    return \"\\n\".join(str(dp[n]) for n in ns)\n",
+  "hints": [
+   "Write the fewest coins for every n from 2 to 30 with a small program. What values appear at all?",
+   "Only 1, 2 and 3 ever appear. When is it 1? When is it 2? Look at the odd n separately from the even n.",
+   "1 coin: n is prime. Even n that is not prime: 2 coins. An odd n that is not prime cannot be two odd coins (that sum is even), so it is the coin 2 plus another coin, which needs n - 2 to be prime. Otherwise 3 coins. You still need a fast primality test for n up to 10^18."
+  ],
+  "samples": [
+   [
+    "5\n2\n9\n27\n28\n11\n",
+    "1\n2\n3\n2\n1"
+   ],
+   [
+    "3\n4\n3\n17\n",
+    "2\n1\n1"
+   ]
+  ]
+ },
+ {
+  "id": "tr-few-posts",
+  "title": "Odd kilometre posts",
+  "track": "transfer",
+  "pattern": "pat-few",
+  "seconds": 1.0,
+  "statement": "Along a long road there are $n$ villages; village $i$ lies at kilometre $a_i$ (several villages may share a kilometre). A depot may only be built next to a kilometre post marked with an **odd** integer; posts exist for every odd integer, including negative ones. The cost of a depot at kilometre $x$ is the sum over all villages of $|a_i - x|$.\n\n**Input.** The first line holds $n$ ($1 \\le n \\le 2 \\cdot 10^5$). The second line holds $a_1, \\dots, a_n$ ($0 \\le a_i \\le 10^9$).\n\n**Output.** The smallest possible cost of a depot at an odd kilometre.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\n\ndef gen(rng, size):\n    if size == 'small':\n        n = rng.randint(1, 8); m = rng.randint(0, 12); a = [rng.randint(0, m) for _ in range(n)]\n    elif size == 'medium':\n        n = rng.randint(1, 300); m = rng.choice([5, 100, 10**9]); a = [rng.randint(0, m) for _ in range(n)]\n    else:\n        n = rng.choice([200000, 199999]); k = rng.randint(0, 3)\n        if k == 0: a = [rng.randint(0, 10**9) for _ in range(n)]\n        elif k == 1: a = [rng.choice([0, 10**9, 500000000, 499999999]) for _ in range(n)]\n        elif k == 2:\n            a = [500000000] * (n // 2) + [rng.randint(0, 10**9) for _ in range(n - n // 2)]\n        else:\n            a = [rng.randint(0, 10) for _ in range(n // 2)] + [rng.randint(10**9 - 10, 10**9) for _ in range(n - n // 2)]\n        rng.shuffle(a)\n    return f\"{len(a)}\\n\" + \" \".join(map(str, a)) + \"\\n\"\n\ndef solve(text):\n    v = ints(text); n = v[0]; a = sorted(v[1:1 + n])\n    L = a[(n - 1) // 2]; R = a[n // 2]\n    cands = {x for x in (L - 1, L, L + 1, R - 1, R, R + 1) if x % 2 != 0}\n    return str(min(sum(abs(y - x) for y in a) for x in cands))\n\ndef brute(text):\n    v = ints(text); n = v[0]; a = v[1:1 + n]\n    lo = min(a) - 3; hi = max(a) + 3\n    return str(min(sum(abs(y - x) for y in a) for x in range(lo, hi + 1) if x % 2 != 0))\n",
+  "hints": [
+   "Take villages at 4, 4, 4, 10, 10 and compute the cost at every odd x from -1 to 13. Where is the cheapest, and how does the cost behave on each side of it?",
+   "The cost goes down, then up, with no dips on the way. Where would the cost be smallest if every integer were allowed, and how far from there can the best odd post be?",
+   "Without the odd rule the best spots are around the middle of the sorted list. The best odd post is an odd number right at or next to that middle stretch. Try a handful of odd numbers there and evaluate each one in full."
+  ],
+  "samples": [
+   [
+    "5\n4 4 4 10 10\n",
+    "13"
+   ],
+   [
+    "4\n2 2 2 2\n",
+    "4"
+   ],
+   [
+    "3\n0 0 8\n",
+    "9"
+   ]
+  ]
+ },
+ {
+  "id": "tr-pair-keys",
+  "title": "Keys read from either end",
+  "track": "transfer",
+  "seconds": 1.0,
+  "statement": "A locksmith stamps a code of $n$ symbols on every key. Each symbol is one of $m$ different symbols, and a code is any sequence of $n$ symbols (repeats allowed). A key can be read from its left end or from its right end, so the reader sees either the code or the code written backwards. The shop only accepts keys whose code, read from the left end, is **strictly smaller** than the same code read from the right end. Strings are compared symbol by symbol from the first position, with the symbols numbered $1$ to $m$.\n\nHow many different codes would the shop accept?\n\n**Input.** One line with two integers $n$ and $m$ ($1 \\le n \\le 10^{18}$, $1 \\le m \\le 10^9$).\n\n**Output.** The number of accepted codes, modulo $10^9 + 7$.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\n\nMOD = 10**9 + 7\ndef gen(rng, size):\n    if size == 'small':\n        return f\"{rng.randint(1, 7)} {rng.randint(1, 4)}\\n\"\n    if size == 'medium':\n        return f\"{rng.randint(1, 10**6)} {rng.randint(1, 10**9)}\\n\"\n    n = rng.choice([10**18, 10**18 - 1, 999999999999999989, rng.randint(1, 10**18), 2, 1])\n    m = rng.choice([10**9, 1, 2, rng.randint(1, 10**9), MOD - 1 if MOD - 1 <= 10**9 else 10**9])\n    return f\"{n} {m}\\n\"\ndef solve(text):\n    n, m = ints(text)\n    a = pow(m, n, MOD) - pow(m, (n + 1) // 2, MOD)\n    return str(a * pow(2, MOD - 2, MOD) % MOD)\ndef brute(text):\n    from itertools import product\n    n, m = ints(text)\n    c = 0\n    for s in product(range(m), repeat=n):\n        if list(s) < list(s[::-1]): c += 1\n    return str(c % MOD)\n",
+  "hints": [
+   "Fix $m = 2$ and write all codes of length 3 and of length 4. For each one, say whether it is smaller than its backwards reading, equal to it, or larger. How many are in each group?",
+   "Look at what happens to the counts of the groups 'smaller' and 'larger' when you reverse every code. Then count the codes that read the same backwards by choosing only the left half.",
+   "Every code that is not the same backwards has a backwards twin, and exactly one of the two is accepted. So the answer is half of the codes that read differently. Those that read the same are fixed by the first $\\lceil n/2 \\rceil$ symbols."
+  ],
+  "pattern": "pat-pair",
+  "needs": [],
+  "samples": [
+   [
+    "3 2\n",
+    "2"
+   ],
+   [
+    "4 3\n",
+    "36"
+   ],
+   [
+    "1 5\n",
+    "0"
+   ]
+  ]
+ },
+ {
+  "id": "tr-pair-gate",
+  "title": "Open slots of a gate",
+  "track": "transfer",
+  "seconds": 1.0,
+  "statement": "A gate in a tall wall opens at exactly the right moments. Gate $n$ has $n$ time slots numbered $1$ to $n$, and slot $x$ is **open** when $x$ and $n$ have no common divisor larger than $1$. The guard adds up the numbers of all open slots.\n\nFor several gates, find that sum.\n\n**Input.** The first line has $t$ ($1 \\le t \\le 10$). Each of the next $t$ lines has one integer $n$ ($1 \\le n \\le 10^{12}$).\n\n**Output.** For each gate, on its own line, the sum of the numbers of its open slots, modulo $10^9 + 7$. (For $n = 1$ the slot 1 is open, since $\\gcd(1, 1) = 1$.)",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\n\nMOD = 10**9 + 7\ndef gen(rng, size):\n    if size == 'small':\n        t = rng.randint(1, 5); return f\"{t}\\n\" + \"\".join(f\"{rng.randint(1, 60)}\\n\" for _ in range(t))\n    if size == 'medium':\n        t = rng.randint(1, 5); return f\"{t}\\n\" + \"\".join(f\"{rng.choice([1, 2, rng.randint(1, 10**6)])}\\n\" for _ in range(t))\n    pool = [1, 2, 999999999989, 10**12, 2**39, 999999999999, 999999000001, 735134400, 1]\n    t = 10\n    return f\"{t}\\n\" + \"\".join(f\"{rng.choice(pool + [rng.randint(1, 10**12)])}\\n\" for _ in range(t))\ndef solve(text):\n    v = ints(text); out = []\n    for n in v[1:1 + v[0]]:\n        phi, x, p = n, n, 2\n        while p * p <= x:\n            if x % p == 0:\n                while x % p == 0: x //= p\n                phi -= phi // p\n            p += 1\n        if x > 1: phi -= phi // x\n        out.append(1 if n == 1 else n * phi // 2 % MOD)\n    return \"\\n\".join(map(str, out))\ndef brute(text):\n    from math import gcd\n    v = ints(text)\n    return \"\\n\".join(str(sum(x for x in range(1, n + 1) if gcd(x, n) == 1) % MOD) for n in v[1:1 + v[0]])\n",
+  "hints": [
+   "Take $n = 12$ and $n = 10$. List the open slots and add them up. Compare each sum with $n$ and with how many open slots there are.",
+   "Look at the open slots of $n = 10$ in order: 1, 3, 7, 9. Which slots go well together, and what is the total of such a couple? Does the same hold for $n = 12$? Then try $n = 2$ and $n = 1$.",
+   "If $x$ is open then $n - x$ is open too, and the two add to $n$. So for $n \\ge 3$ the open slots form couples of total $n$ and the sum is $n \\cdot \\varphi(n) / 2$. Count the open slots with the divisors of $n$ (trial division up to $\\sqrt n$), and treat $n = 1$ and $n = 2$ by hand."
+  ],
+  "pattern": "pat-pair",
+  "needs": [],
+  "samples": [
+   [
+    "3\n10\n12\n1\n",
+    "20\n24\n1"
+   ],
+   [
+    "2\n2\n7\n",
+    "1\n21"
+   ]
+  ]
+ },
+ {
+  "id": "tr-pair-dials",
+  "title": "Dials with an even total",
+  "track": "transfer",
+  "seconds": 1.0,
+  "statement": "A control panel has $n$ dials in a row. Each dial can be set to any whole number from $l$ to $r$, and all values in that range are allowed on every dial. The panel switches on when the **sum** of all $n$ dial settings is even.\n\nCount the settings of the whole panel (two settings differ if some dial has different values) that switch the panel on.\n\n**Input.** One line with three integers $n$, $l$, $r$ ($1 \\le n \\le 10^{18}$, $1 \\le l \\le r \\le 10^9$).\n\n**Output.** The number of settings that switch the panel on, modulo $10^9 + 7$.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\n\nMOD = 10**9 + 7\ndef gen(rng, size):\n    if size == 'small':\n        l = rng.randint(1, 5); return f\"{rng.randint(1, 6)} {l} {rng.randint(l, 6)}\\n\"\n    if size == 'medium':\n        l = rng.randint(1, 100); return f\"{rng.randint(1, 10**6)} {l} {rng.randint(l, 10**9)}\\n\"\n    n = rng.choice([10**18, 10**18 - 1, rng.randint(1, 10**18), 1, 2])\n    l, r = rng.choice([(1, 1), (2, 2), (1, 10**9), (3, 10**9), (1, 3), (7, 7), (1, 2), (5, 10**9 - 1), (4, 10**9 - 1)])\n    return f\"{n} {l} {r}\\n\"\ndef solve(text):\n    n, l, r = ints(text)\n    ev = r // 2 - (l - 1) // 2\n    od = (r - l + 1) - ev\n    a = (pow((ev + od) % MOD, n, MOD) + pow((ev - od) % MOD, n, MOD)) % MOD\n    return str(a * pow(2, MOD - 2, MOD) % MOD)\ndef brute(text):\n    from itertools import product\n    n, l, r = ints(text)\n    return str(sum(1 for a in product(range(l, r + 1), repeat=n) if sum(a) % 2 == 0) % MOD)\n",
+  "hints": [
+   "Take $l = 1$ and $r = 4$ with $n = 2$ dials, and list all 16 settings with their sums. Then do $l = 1$, $r = 3$ with $n = 2$ (9 settings). What fraction switches the panel on in each case?",
+   "Change one dial of a setting by one step and see what happens to the parity of the sum. Does that always give another valid setting? Look at what goes wrong when $r - l + 1$ is odd.",
+   "Count the even values $e$ and odd values $o$ in $[l, r]$. If $e = o$, every setting can be matched with a setting of opposite parity and the answer is half of everything. Otherwise use the difference: the answer is $((e + o)^n + (e - o)^n) / 2$, with fast powers and a modular inverse of 2."
+  ],
+  "pattern": "pat-pair",
+  "needs": [],
+  "samples": [
+   [
+    "2 1 4\n",
+    "8"
+   ],
+   [
+    "3 1 3\n",
+    "13"
+   ],
+   [
+    "1 2 2\n",
+    "1"
+   ]
+  ]
+ },
+ {
+  "id": "nm-rod-triangles",
+  "title": "Three pieces of rod",
+  "track": "numbers",
+  "needs": [
+   "small-cases",
+   "residues"
+  ],
+  "seconds": 1.0,
+  "statement": "A carpenter has a rod whose length is a whole number $n$. He saws it into exactly three pieces. Every piece has a whole length of at least 1, and the three lengths add up to $n$. He is happy only if the three pieces can be the sides of a triangle with positive area (each piece must be shorter than the sum of the other two).\n\nTwo ways of sawing are the same if they give the same three lengths in some order. For example, for $n = 7$ the lengths $1,3,3$ and $3,1,3$ are the same way. Count the different ways, and print the count modulo $10^9 + 7$.\n\n**Input.** The first line contains $T$ ($1 \\le T \\le 1000$), the number of rods. Each of the next $T$ lines contains one number $n$ ($1 \\le n \\le 10^{18}$).\n\n**Output.** For every rod, one line: the number of different ways modulo $10^9 + 7$. Note that $n^2$ can be about $10^{36}$, which does not fit into 64 bits.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\n\nMOD = 10**9 + 7\ndef gen(rng, size):\n    if size == 'small':\n        t = rng.randint(1, 5); ns = [rng.randint(1, 40) for _ in range(t)]\n    elif size == 'medium':\n        ns = list(range(1, 60)) + [rng.randint(1, 10**6) for _ in range(40)]\n    else:\n        ns = [10**18, 10**18 - 1, 10**18 - 2, 10**18 - 5]\n        ns += [10**18 - rng.randint(0, 10**12) for _ in range(500)]\n        ns += [rng.randint(1, 10**18) for _ in range(300)]\n        ns += [rng.randint(1, 100) for _ in range(196)]\n    return f\"{len(ns)}\\n\" + \"\\n\".join(map(str, ns)) + \"\\n\"\ndef solve(text):\n    v = ints(text); out = []\n    for n in v[1:]:\n        m = n + 3 if n % 2 else n\n        out.append(str(((m * m + 24) // 48) % MOD))\n    return \"\\n\".join(out)\ndef brute(text):\n    v = ints(text); out = []\n    for n in v[1:]:\n        c = 0\n        for a in range(1, n + 1):\n            for b in range(a, n + 1):\n                z = n - a - b\n                if z >= b and a + b > z: c += 1\n        out.append(str(c % MOD))\n    return \"\\n\".join(out)\n",
+  "hints": [
+   "Write a small program that counts the ways for every $n$ from 1 to 60 by trying all triples. Print the counts in rows of 12. Do the rows look alike?",
+   "Look at $n = 12, 24, 36, 48$ and at $n = 13, 25, 37, 49$. How do the counts grow from one to the next? Try to match each residue of $n$ modulo 12 with a count close to $n^2$ divided by some constant.",
+   "The count is the nearest whole number to $n^2/48$ when $n$ is even, and to $(n+3)^2/48$ when $n$ is odd. Compute it exactly as $\\lfloor (m^2 + 24)/48 \\rfloor$ with $m = n$ or $n + 3$, using a 128-bit integer for $m^2$, and only then take the remainder."
+  ],
+  "samples": [
+   [
+    "4\n6\n7\n12\n1000000000000000000\n",
+    "1\n2\n3\n187500051"
+   ],
+   [
+    "3\n1\n2\n3\n",
+    "0\n0\n1"
+   ]
+  ]
+ },
+ {
+  "id": "nm-coin-total",
+  "title": "Coins of three and five",
+  "track": "numbers",
+  "needs": [
+   "small-cases",
+   "residues"
+  ],
+  "seconds": 1.0,
+  "statement": "A vending machine accepts only coins of value 3 and value 5. For an amount $k$, let $f(k)$ be the smallest number of coins whose values add up to exactly $k$. If no set of coins gives exactly $k$, then $f(k) = 0$.\n\nFor example, $f(8) = 2$ (3 and 5), $f(9) = 3$, and $f(4) = 0$.\n\nGiven $n$, find $f(1) + f(2) + \\dots + f(n)$ and print it modulo $10^9 + 7$.\n\n**Input.** The first line contains $T$ ($1 \\le T \\le 1000$). Each of the next $T$ lines contains one number $n$ ($1 \\le n \\le 10^{18}$).\n\n**Output.** For every $n$, one line: the sum modulo $10^9 + 7$. Note that the true sum can be about $10^{35}$, and even the product $n \\cdot n$ does not fit into 64 bits.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\n\nMOD = 10**9 + 7\ndef gen(rng, size):\n    if size == 'small':\n        ns = [rng.randint(1, 60) for _ in range(rng.randint(1, 4))]\n    elif size == 'medium':\n        ns = list(range(1, 50)) + [rng.randint(1, 10**5) for _ in range(30)]\n    else:\n        ns = [10**18, 10**18 - 1, 10**18 - 2, 10**18 - 3, 10**18 - 4, 10**18 - 5]\n        ns += [10**18 - rng.randint(0, 10**9) for _ in range(300)]\n        ns += [rng.randint(1, 10**18) for _ in range(300)]\n        ns += [rng.randint(1, 30) for _ in range(94)]\n    return f\"{len(ns)}\\n\" + \"\\n\".join(map(str, ns)) + \"\\n\"\nG = [0, 1, 2, 1, 2]\ndef S(n):\n    m, r = n // 5, n % 5\n    tot = 5 * m * (m - 1) // 2 + m * (r + 1) + 6 * m + sum(G[:r + 1])\n    for k, val in ((1, 1), (2, 2), (4, 2), (7, 3)):\n        if k <= n: tot -= val\n    return tot\ndef solve(text):\n    return \"\\n\".join(str(S(n) % MOD) for n in ints(text)[1:])\ndef brute(text):\n    out = []\n    for n in ints(text)[1:]:\n        INF = 10**9; f = [0] + [INF] * n\n        for k in range(1, n + 1):\n            for c in (3, 5):\n                if k >= c and f[k - c] + 1 < f[k]: f[k] = f[k - c] + 1\n        out.append(str(sum(x for x in f[1:] if x < INF) % MOD))\n    return \"\\n\".join(out)\n",
+  "hints": [
+   "Tabulate $f(k)$ for $k$ from 1 to 40 with a small program. Which $k$ give 0? After those, write the values in rows of 5. What do you see in each column?",
+   "From $k = 8$ on, every $k$ can be paid. Let $q = \\lfloor k/5 \\rfloor$ and $r = k \\bmod 5$. For each $r$, write $f(k) - q$. Is it the same for all $k \\ge 8$? Then check which of $k = 1, \\dots, 7$ break that rule.",
+   "For $k \\ge 8$ the value is $q + g_r$ with $g = (0, 1, 2, 1, 2)$. Sum $q$ over blocks of five, add the sum of $g$, then fix the few small $k$ where the rule is wrong. Use 128-bit integers before taking the remainder."
+  ],
+  "samples": [
+   [
+    "4\n3\n8\n9\n20\n",
+    "1\n6\n9\n50"
+   ],
+   [
+    "2\n1\n100\n",
+    "0\n1082"
+   ]
+  ]
+ },
+ {
+  "id": "nm-tower-steps",
+  "title": "One step size for every tower",
+  "track": "numbers",
+  "needs": [
+   "gcd-subtraction",
+   "gcd-chain"
+  ],
+  "seconds": 1.0,
+  "statement": "In a toy city there are $n$ towers of blocks. The $i$-th tower has $h_i$ blocks. Before the game starts you choose one whole number $d \\ge 1$, and you cannot change it later.\n\nIn one move you take one tower and either put exactly $d$ blocks on it, or take exactly $d$ blocks from it. A tower can never have fewer than 0 blocks. You want all towers to end with the same number of blocks, using as few moves as possible.\n\nChoose $d$ in the best way, and print the smallest possible number of moves.\n\n**Input.** The first line contains $n$ ($1 \\le n \\le 2 \\cdot 10^5$). The second line contains $h_1, \\dots, h_n$ ($0 \\le h_i \\le 10^{12}$).\n\n**Output.** One number: the smallest number of moves. It can be about $2 \\cdot 10^{17}$, so use 64-bit integers.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\n\ndef gen(rng, size):\n    if size == 'small':\n        n = rng.randint(1, 6); d = rng.randint(1, 4); base = rng.randint(0, 6)\n        h = [base + d * rng.randint(0, 4) for _ in range(n)]\n        if rng.random() < 0.2: h = [rng.randint(0, 12) for _ in range(n)]\n    elif size == 'medium':\n        n = rng.randint(1, 300); d = rng.choice([1, 2, 6, 1000, 10**5]); base = rng.randint(0, 10**6)\n        h = [base + d * rng.randint(0, 100) for _ in range(n)]\n    else:\n        n = 200000; d = rng.choice([1, 999983, 10**6, 7 * 10**5, 123457]); base = rng.randint(0, 10**9)\n        top = (10**12 - base) // d\n        h = [base + d * rng.choice([0, top, rng.randint(0, top)]) for _ in range(n)]\n        if rng.random() < 0.5: h[0] = base\n    return f\"{len(h)}\\n{' '.join(map(str, h))}\\n\"\ndef solve(text):\n    h = sorted(ints(text)[1:]); n = len(h)\n    from math import gcd\n    g = 0\n    for x in h: g = gcd(g, x - h[0])\n    if g == 0: return \"0\"\n    m = h[n // 2]\n    return str(sum(abs(x - m) for x in h) // g)\ndef brute(text):\n    h = ints(text)[1:]; top = max(h); best = None\n    for d in range(1, top + 2):\n        for T in range(0, top + 1):\n            if all((x - T) % d == 0 for x in h):\n                c = sum(abs(x - T) // d for x in h)\n                if best is None or c < best: best = c\n    return str(best)\n",
+  "hints": [
+   "Take heights 4, 10, 16 and then 4, 10, 17. For which values of $d$ can all towers become equal in each case? Try $d = 1, 2, 3, 6$.",
+   "For a fixed $d$, which pairs of towers can ever meet? Look at what a move does to $h_i \\bmod d$. Then ask which $d$ are allowed for all towers at once, and which allowed $d$ needs the fewest moves.",
+   "All towers can meet exactly when $d$ divides every difference $h_i - h_j$, so the best $d$ is the gcd of all $h_i - h_1$. With that $d$, the towers meet at a height that minimizes the sum of $|h_i - T|$, which is the median."
+  ],
+  "samples": [
+   [
+    "3\n4 10 16\n",
+    "2"
+   ],
+   [
+    "3\n4 10 17\n",
+    "13"
+   ],
+   [
+    "4\n5 5 5 5\n",
+    "0"
+   ]
+  ]
+ },
+ {
+  "id": "nm-prime-piles",
+  "title": "Piles of different primes",
+  "track": "numbers",
+  "needs": [
+   "small-cases"
+  ],
+  "seconds": 1.0,
+  "statement": "A treasure of $n$ gold coins must be split into exactly $k$ piles. Every pile must contain a prime number of coins, and no two piles may contain the same number of coins. (A prime is a number $2, 3, 5, 7, 11, \\dots$ with exactly two divisors.)\n\nFor each question decide whether such a split exists.\n\n**Input.** The first line contains $T$ ($1 \\le T \\le 300$). Each of the next $T$ lines contains two numbers $n$ and $k$ ($1 \\le n \\le 10^9$, $1 \\le k \\le 3$).\n\n**Output.** For every question, one line: `YES` if the treasure can be split, otherwise `NO`.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\n\ndef isp(n):\n    if n < 2: return False\n    i = 2\n    while i * i <= n:\n        if n % i == 0: return False\n        i += 1\n    return True\ndef gen(rng, size):\n    if size == 'small':\n        q = [(rng.randint(1, 40), rng.randint(1, 3)) for _ in range(rng.randint(1, 6))]\n    elif size == 'medium':\n        q = [(n, k) for n in range(1, 61) for k in (1, 2, 3)]\n        q += [(rng.randint(1, 10**6), rng.randint(1, 3)) for _ in range(40)]\n        rng.shuffle(q)\n    else:\n        q = [(n, k) for n in range(1, 41) for k in (1, 2, 3)]\n        ps = []\n        x = 10**9\n        while len(ps) < 25:\n            if isp(x): ps.append(x)\n            x -= 1\n        for p in ps:\n            q += [(p, 1), (p + 2 if p + 2 <= 10**9 else p, 2), (p, 2), (p, 3)]\n        q += [(10**9 - rng.randint(0, 10**5), rng.randint(1, 3)) for _ in range(40)]\n        q = q[:300]\n    return f\"{len(q)}\\n\" + \"\\n\".join(f\"{n} {k}\" for n, k in q) + \"\\n\"\ndef solve(text):\n    v = ints(text); out = []\n    for i in range(v[0]):\n        n, k = v[1 + 2 * i], v[2 + 2 * i]\n        if k == 1: ok = isp(n)\n        elif k == 2: ok = n >= 8 if n % 2 == 0 else isp(n - 2)\n        else: ok = not (n <= 9 or n in (11, 13, 17))\n        out.append(\"YES\" if ok else \"NO\")\n    return \"\\n\".join(out)\ndef brute(text):\n    from itertools import combinations\n    v = ints(text); out = []\n    for i in range(v[0]):\n        n, k = v[1 + 2 * i], v[2 + 2 * i]\n        P = [p for p in range(2, n + 1) if all(p % d for d in range(2, p))]\n        out.append(\"YES\" if any(sum(c) == n for c in combinations(P, k)) else \"NO\")\n    return \"\\n\".join(out)\n",
+  "hints": [
+   "Write a program that lists, for every $n$ up to 60, whether it is a sum of 2 different primes, and whether it is a sum of 3 different primes. Which $n$ say NO?",
+   "For two piles: is there an even prime? What does that say about odd $n$? For even $n$, check $n = 4, 6, 8, 10$ by hand. For three piles, look at how many NO answers remain after $n = 10$, and what they have in common.",
+   "Two piles with odd $n$ must be $2$ and $n - 2$, so test $n - 2$ for primality. Two piles with even $n$ are possible for all $n \\ge 8$ (every even number from 4 up to $10^9$ is a sum of two primes, and for $n \\ge 8$ they can be different). Three piles are possible except $n \\le 9$ and $n = 11, 13, 17$. Test primality by trial division up to $\\sqrt n$."
+  ],
+  "samples": [
+   [
+    "6\n5 2\n6 2\n8 2\n17 3\n19 3\n13 1\n",
+    "YES\nNO\nYES\nNO\nYES\nYES"
+   ],
+   [
+    "3\n1 1\n4 2\n10 3\n",
+    "NO\nNO\nYES"
+   ]
+  ]
+ },
+ {
+  "id": "nm-friend-groups",
+  "title": "Lanterns with shared primes",
+  "track": "numbers",
+  "needs": [
+   "sieve",
+   "dsu"
+  ],
+  "seconds": 2.0,
+  "statement": "There are $n$ lanterns, and lantern $i$ shows a number $a_i$. Two lanterns are **friends** if their numbers have a common prime divisor (that is, $\\gcd(a_i, a_j) > 1$). A lantern with the number 1 has no friends, not even another lantern with the number 1.\n\nA **group** is a set of lanterns where any two lanterns are linked by a chain of friends: the first is a friend of the second, the second a friend of the third, and so on. A lantern with no friends forms a group alone. Every lantern is in exactly one group.\n\nPrint the number of groups, and the size of the largest group.\n\n**Input.** The first line contains $n$ ($1 \\le n \\le 2 \\cdot 10^5$). The second line contains $a_1, \\dots, a_n$ ($1 \\le a_i \\le 10^6$). Equal numbers may appear several times, and each copy is its own lantern.\n\n**Output.** Two numbers separated by a space: the number of groups and the size of the largest group.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\n\nfrom math import gcd\ndef gen(rng, size):\n    if size == 'small':\n        n = rng.randint(1, 8); a = [rng.choice([1, 1, 2, 3, 4, 5, 6, 7, 9, 10, 14, 15, 21, 25, 35, rng.randint(1, 60)]) for _ in range(n)]\n    elif size == 'medium':\n        n = rng.randint(50, 400)\n        a = [rng.choice([1, rng.randint(1, 5000), rng.randint(1, 5000) * 2, rng.choice([7, 11, 13]) * rng.choice([17, 19, 23])]) for _ in range(n)]\n    else:\n        n = 200000\n        small = [p for p in range(2, 1001) if all(p % d for d in range(2, int(p ** .5) + 1))]\n        mode = rng.choice([0, 1, 2])\n        if mode == 0:\n            a = [rng.choice(small) * rng.choice(small) for _ in range(n)]\n        elif mode == 1:\n            a = [rng.randint(1, 10**6) for _ in range(n)]\n        else:\n            P = [p for p in small if p > 500]\n            a = [rng.choice(P) * rng.choice(P) for _ in range(n)]\n            a = [x if x <= 10**6 else rng.choice(P) for x in a]\n        for i in range(rng.randint(0, 5)): a[rng.randrange(n)] = 1\n    return f\"{len(a)}\\n{' '.join(map(str, a))}\\n\"\ndef solve(text):\n    a = ints(text)[1:]; M = max(max(a), 2)\n    spf = list(range(M + 1))\n    for i in range(2, int(M ** .5) + 1):\n        if spf[i] == i:\n            for j in range(i * i, M + 1, i):\n                if spf[j] == j: spf[j] = i\n    par = list(range(M + 1))\n    def find(x):\n        while par[x] != x:\n            par[x] = par[par[x]]; x = par[x]\n        return x\n    first = []\n    for x in a:\n        if x == 1: first.append(0); continue\n        p0 = spf[x]; first.append(p0)\n        while x > 1:\n            p = spf[x]\n            while x % p == 0: x //= p\n            ra, rb = find(p0), find(p)\n            if ra != rb: par[ra] = rb\n    size = {}; ones = 0\n    for f in first:\n        if f == 0: ones += 1\n        else:\n            r = find(f); size[r] = size.get(r, 0) + 1\n    groups = len(size) + ones\n    big = max(list(size.values()) + ([1] if ones else []))\n    return f\"{groups} {big}\"\ndef brute(text):\n    a = ints(text)[1:]; n = len(a); par = list(range(n))\n    def find(x):\n        while par[x] != x: x = par[x]\n        return x\n    for i in range(n):\n        for j in range(i + 1, n):\n            if gcd(a[i], a[j]) > 1: par[find(i)] = find(j)\n    cnt = {}\n    for i in range(n): cnt[find(i)] = cnt.get(find(i), 0) + 1\n    return f\"{len(cnt)} {max(cnt.values())}\"\n",
+  "hints": [
+   "Take the numbers 6, 35, 10, 21, 15. Draw the friendships. Why can a chain link two numbers that look unrelated? Now think about $n = 2 \\cdot 10^5$: how many pairs would you have to test?",
+   "Two numbers are friends exactly when some prime divides both. What if the primes themselves were the things you connect, instead of the lanterns? How many different primes can one number up to $10^6$ have?",
+   "Build a table of the smallest prime factor of every number up to $10^6$. For every lantern, read its primes from the table and join them in one disjoint-set structure over primes. Two lanterns are in one group when their primes end up in one set. Lanterns showing 1 are alone."
+  ],
+  "samples": [
+   [
+    "5\n6 35 10 21 15\n",
+    "1 5"
+   ],
+   [
+    "6\n1 1 2 4 9 3\n",
+    "4 2"
+   ],
+   [
+    "1\n1\n",
+    "1 1"
+   ]
+  ]
+ },
+ {
+  "id": "nm-greedy-change",
+  "title": "The stubborn cashier",
+  "track": "numbers",
+  "needs": [
+   "mod-halves"
+  ],
+  "seconds": 2.0,
+  "statement": "A cashier has $m$ kinds of coins with different values $c_1, \\dots, c_m$, and as many coins of every kind as needed. To pay an amount $x$ he follows this rule: while some coin is worth at most the amount that is still unpaid, he takes the **most valuable** such coin and pays with it, again and again, for as long as it still fits. Then he looks at the new unpaid amount and repeats. He stops when the unpaid amount is smaller than every coin.\n\nFor each of $q$ amounts, print how many coins the cashier uses and how much stays unpaid.\n\nFor example, with coins 3 and 10 and $x = 25$: he pays 10, 10 (unpaid 5), then 3 (unpaid 2), and stops. He used 3 coins and 2 is left.\n\n**Input.** The first line contains $m$ and $q$ ($1 \\le m, q \\le 10^5$). The second line contains $c_1, \\dots, c_m$, all different ($1 \\le c_i \\le 10^{18}$). Each of the next $q$ lines contains one amount $x$ ($1 \\le x \\le 10^{18}$).\n\n**Output.** For every amount, one line with two numbers: the number of coins used and the unpaid amount that is left. The number of coins can be as large as $10^{18}$.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\n\nfrom bisect import bisect_right\ndef gen(rng, size):\n    if size == 'small':\n        m = rng.randint(1, 4); c = rng.sample(range(1, 21), m)\n        xs = [rng.randint(1, 60) for _ in range(rng.randint(1, 5))]\n    elif size == 'medium':\n        m = rng.randint(1, 50); c = rng.sample(range(1, 10**6), m)\n        xs = [rng.randint(1, 10**9) for _ in range(100)]\n    else:\n        m = 100000\n        if rng.random() < 0.5:\n            S = set()\n            while len(S) < m: S.add(rng.randint(2, 10**9))\n            c = list(S)\n            xs = [10**18, 10**18 - 1] + [rng.randint(1, 10**18) for _ in range(99998)]\n        else:\n            fib = [1, 2]\n            while fib[-1] + fib[-2] <= 10**18: fib.append(fib[-1] + fib[-2])\n            S = set(fib)\n            while len(S) < m: S.add(rng.randint(1, 10**18) if rng.random() < .5 else rng.randint(1, 10**9))\n            c = list(S)\n            if rng.random() < 0.5: c = [v for v in c if v != 1]\n            xs = [10**18, 10**18 - 1] + [rng.randint(1, 10**18) for _ in range(60000)] + [rng.randint(1, 10**9) for _ in range(39998)]\n    return f\"{len(c)} {len(xs)}\\n{' '.join(map(str, c))}\\n\" + \"\\n\".join(map(str, xs)) + \"\\n\"\ndef solve(text):\n    v = ints(text); m, q = v[0], v[1]; c = sorted(v[2:2 + m]); out = []\n    for x in v[2 + m:2 + m + q]:\n        cnt = 0\n        while True:\n            i = bisect_right(c, x)\n            if i == 0: break\n            cnt += x // c[i - 1]; x %= c[i - 1]\n        out.append(f\"{cnt} {x}\")\n    return \"\\n\".join(out)\ndef brute(text):\n    v = ints(text); m, q = v[0], v[1]; c = v[2:2 + m]; out = []\n    for x in v[2 + m:2 + m + q]:\n        cnt = 0\n        while True:\n            ok = [y for y in c if y <= x]\n            if not ok: break\n            x -= max(ok); cnt += 1\n        out.append(f\"{cnt} {x}\")\n    return \"\\n\".join(out)\n",
+  "hints": [
+   "Take coins 1, 3, 10 and the amount 1000. After each round of paying with one kind of coin, write the unpaid amount next to the amount before it. How does the unpaid amount compare with half of the one before?",
+   "Try coins 6 and 10 and the amount 11, then coins 6 and 7 and the amount 13. After using a coin that fits, how small is what remains compared with the amount you started the round with, and compared with the coin?",
+   "After paying with the largest coin $v \\le x$, the new amount is $x \\bmod v$, which is smaller than both $v$ and $x - v$, so it is less than $x/2$. So there are at most about 60 rounds per amount. In each round, find the largest coin that fits by binary search in the sorted list."
+  ],
+  "samples": [
+   [
+    "2 1\n3 10\n25\n",
+    "3 2"
+   ],
+   [
+    "3 3\n1 3 10\n1000\n7\n2\n",
+    "100 0\n3 0\n2 0"
+   ],
+   [
+    "2 2\n6 10\n11\n5\n",
+    "1 1\n0 5"
+   ]
+  ]
+ },
+ {
+  "id": "rg-skip-flip",
+  "title": "Flips two apart",
+  "track": "core",
+  "needs": [
+   "position-parity",
+   "parity-invariant"
+  ],
+  "seconds": 1.0,
+  "statement": "Mira has two binary strings $A$ and $B$ of the same length $n$. In one move she picks a position $i$ with $1 \\le i \\le n-2$ and flips both $A_i$ and $A_{i+2}$ (a $0$ becomes $1$, a $1$ becomes $0$). She may make any number of moves, also none. Can $A$ become exactly $B$?\n\n**Input.** The first line contains $t$ ($1 \\le t \\le 10^5$), the number of test cases. Each test case has three lines: $n$, then $A$, then $B$, each of $A$ and $B$ a string of $n$ characters $0$ and $1$. The sum of $n$ over all test cases is at most $2 \\cdot 10^5$.\n\n**Output.** For each test case print `YES` if $A$ can become $B$ and `NO` otherwise.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\nimport random\n_c = [0]\ndef gen(rng, size):\n    if size == 'small':\n        t = rng.randint(1, 5); mx = 7\n    elif size == 'medium':\n        t = rng.randint(50, 200); mx = 30\n    else:\n        t = 1; mx = 200000\n    tests = []\n    total = 0\n    for _ in range(t):\n        n = rng.randint(1, mx) if size != 'large' else 200000\n        a = [rng.randint(0, 1) for _ in range(n)]\n        b = a[:]\n        mode = rng.randint(0, 3)\n        if n >= 3:\n            for _ in range(rng.randint(0, 3 * n) if size != 'large' else 1000):\n                i = rng.randrange(n - 2); b[i] ^= 1; b[i + 2] ^= 1\n        if mode == 1 and n >= 1:          # wrong only in one place\n            b[rng.randrange(n)] ^= 1\n        if mode == 2 and n >= 2:          # wrong in two places of different parity: total parity stays\n            i = rng.randrange(n - 1); b[i] ^= 1; b[i + 1] ^= 1\n        if size == 'large':\n            _c[0] += 1\n            k = _c[0] % 4\n            if k == 1: b = a[:]; b[0] ^= 1; b[1] ^= 1\n            if k == 2: b = a[:]; b[0] ^= 1; b[2] ^= 1\n        tests.append(f\"{n}\\n{''.join(map(str, a))}\\n{''.join(map(str, b))}\\n\")\n    return f\"{t}\\n\" + ''.join(tests)\ndef solve(text):\n    tk = text.split(); t = int(tk[0]); out = []; p = 1\n    for _ in range(t):\n        n = int(tk[p]); a = tk[p + 1]; b = tk[p + 2]; p += 3\n        d = [0, 0]\n        for i in range(n):\n            if a[i] != b[i]: d[i % 2] ^= 1\n        out.append('YES' if d == [0, 0] else 'NO')\n    return '\\n'.join(out)\ndef brute(text):\n    tk = text.split(); t = int(tk[0]); out = []; p = 1\n    for _ in range(t):\n        n = int(tk[p]); a = tk[p + 1]; b = tk[p + 2]; p += 3\n        seen = {a}; stack = [a]\n        while stack:\n            s = stack.pop()\n            for i in range(n - 2):\n                l = list(s)\n                for j in (i, i + 2):\n                    l[j] = '1' if l[j] == '0' else '0'\n                u = ''.join(l)\n                if u not in seen:\n                    seen.add(u); stack.append(u)\n        out.append('YES' if b in seen else 'NO')\n    return '\\n'.join(out)\n",
+  "hints": [
+   "Take $n = 5$ and $A = 00000$. Write down every string you can reach. How many are there, and what do they have in common?",
+   "A move touches two positions whose numbers differ by 2. So it touches two odd positions or two even positions, never one of each. What does that tell you about the odd positions alone?",
+   "Look at the odd positions and the even positions separately. Every move changes two characters inside one group, so the number of ones in each group keeps its parity. Compare $A$ and $B$ on each group. If the parities agree in both groups, you can reach $B$; for strings of one group, flip neighbours inside the group one by one."
+  ],
+  "samples": [
+   [
+    "3\n5\n00000\n11000\n4\n1100\n0011\n3\n101\n111\n",
+    "NO\nYES\nNO"
+   ],
+   [
+    "1\n2\n01\n10\n",
+    "NO"
+   ],
+   [
+    "2\n1\n0\n0\n6\n010101\n000111\n",
+    "YES\nNO"
+   ]
+  ]
+ },
+ {
+  "id": "rg-all-equal",
+  "title": "Equal by pairs",
+  "track": "core",
+  "needs": [
+   "parity-invariant"
+  ],
+  "seconds": 1.0,
+  "statement": "A lamp row has $n$ lamps, each on ($1$) or off ($0$). In one move you pick a position $i$ with $1 \\le i \\le n-1$ and switch both lamp $i$ and lamp $i+1$. You want all lamps in the same state (all on or all off). Print a way to do it with at most $n$ moves, or say it is impossible.\n\n**Input.** The first line contains $n$ ($1 \\le n \\le 2 \\cdot 10^5$). The second line contains a string of $n$ characters $0$ and $1$.\n\n**Output.** If it is impossible, print `-1`. Otherwise print $k$ ($0 \\le k \\le n$) on the first line, then $k$ lines with the positions $i$ of your moves, in order. Any valid answer is accepted.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\nfrom collections import deque\n_c = [0]\ndef gen(rng, size):\n    if size == 'small':\n        n = rng.randint(1, 8)\n    elif size == 'medium':\n        n = rng.randint(20, 300)\n    else:\n        n = rng.choice([200000, 199999])\n    p = rng.choice([0.1, 0.5, 0.9])\n    s = [1 if rng.random() < p else 0 for _ in range(n)]\n    if size == 'large':\n        _c[0] += 1\n        k = _c[0] % 4\n        if k == 1: s = [1] * n; s[0] = 0 if n % 2 == 0 else 1     # odd length, many ones\n        if k == 2: s = [1 if i % 2 else 0 for i in range(n)]\n        if k == 3: s = [1] * n\n    return f\"{n}\\n{''.join(map(str, s))}\\n\"\ndef solve(text):\n    tk = text.split(); n = int(tk[0]); s = [int(c) for c in tk[1]]\n    ones = sum(s)\n    if ones % 2 == 0: target = 0\n    elif n % 2 == 1: target = 1\n    else: return '-1'\n    moves = []\n    for i in range(n - 1):\n        if s[i] != target:\n            s[i] ^= 1; s[i + 1] ^= 1; moves.append(i + 1)\n    return str(len(moves)) + '\\n' + '\\n'.join(map(str, moves))\ndef brute(text):\n    tk = text.split(); n = int(tk[0]); s = tk[1]\n    par = {s: None}; q = deque([s])\n    goal = None\n    while q:\n        u = q.popleft()\n        if len(set(u)) == 1: goal = u; break\n        for i in range(n - 1):\n            l = list(u)\n            for j in (i, i + 1): l[j] = '1' if l[j] == '0' else '0'\n            v = ''.join(l)\n            if v not in par: par[v] = (u, i + 1); q.append(v)\n    if goal is None: return '-1'\n    mv = []\n    while par[goal] is not None:\n        goal, m = par[goal]; mv.append(m)\n    mv.reverse()\n    return str(len(mv)) + '\\n' + '\\n'.join(map(str, mv))\ndef check(text, output, expected):\n    tk = text.split(); n = int(tk[0]); s = [int(c) for c in tk[1]]\n    o = output.split()\n    if expected.strip() == '-1':\n        return '' if o == ['-1'] else 'No sequence of moves exists here; print -1.'\n    if not o or o == ['-1']: return 'A sequence of moves exists.'\n    try: k = int(o[0])\n    except ValueError: return 'The first number must be the number of moves.'\n    if k < 0 or k > n: return 'Use between 0 and n moves.'\n    if len(o) != k + 1: return 'Print exactly k indices after k.'\n    for x in o[1:]:\n        try: i = int(x)\n        except ValueError: return 'Each move must be a number.'\n        if not 1 <= i <= n - 1: return f'The move {i} is not between 1 and n-1.'\n        s[i - 1] ^= 1; s[i] ^= 1\n    if len(set(s)) != 1: return 'After your moves the characters are not all equal.'\n    return ''\n",
+  "hints": [
+   "Try $n = 4$ with the string 1000, then $n = 4$ with 1100, then $n = 3$ with 100. In which of them can all lamps be made equal? Check by hand.",
+   "Count the lamps that are on, before and after a move. What can change by a move, and what cannot? Think of what this means for the two possible final states.",
+   "A move changes the number of lamps that are on by $-2$, $0$ or $+2$, so its parity is fixed. All off needs an even count; all on needs $n$ minus the count to be even. Pick a reachable target, then go from left to right: whenever lamp $i$ is not the target, use move $i$. It fixes lamp $i$ and never touches the ones on its left."
+  ],
+  "samples": [
+   [
+    "4\n1100\n",
+    "1\n1"
+   ],
+   [
+    "4\n1000\n",
+    "-1"
+   ],
+   [
+    "5\n10110\n",
+    "3\n2\n3\n4"
+   ]
+  ]
+ },
+ {
+  "id": "rg-erase-blocks",
+  "title": "Erasing runs",
+  "track": "core",
+  "needs": [
+   "runs-boundaries"
+  ],
+  "seconds": 1.0,
+  "statement": "A string of $0$ and $1$ is written on a strip. A run is a maximal group of equal neighbouring characters, for example $0011100$ has three runs. In one move you erase one whole run; the two parts that were beside it are then joined, and if they were equal characters they become one run. Find the smallest number of moves needed to erase the whole string.\n\n**Input.** The first line contains $n$ ($1 \\le n \\le 2 \\cdot 10^5$). The second line contains a string of $n$ characters $0$ and $1$.\n\n**Output.** One number: the smallest number of moves.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\nfrom collections import deque\n_c = [0]\ndef gen(rng, size):\n    if size == 'small':\n        n = rng.randint(1, 10)\n    elif size == 'medium':\n        n = rng.randint(20, 300)\n    else:\n        n = 200000\n    runs = rng.choice([1, 2, 3, 4, n // 2, n]) if size != 'small' else rng.randint(1, n)\n    runs = max(1, min(n, runs))\n    if size == 'large':\n        _c[0] += 1\n        runs = [n, n - 1, n // 2, 2][_c[0] % 4]\n    cuts = sorted(rng.sample(range(1, n), runs - 1)) if runs > 1 else []\n    s = []; ch = rng.randint(0, 1); prev = 0\n    for c in cuts + [n]:\n        s += [ch] * (c - prev); prev = c; ch ^= 1\n    return f\"{n}\\n{''.join(map(str, s))}\\n\"\ndef solve(text):\n    s = text.split()[1]\n    b = 1 + sum(1 for i in range(1, len(s)) if s[i] != s[i - 1])\n    return str(b // 2 + 1)\ndef brute(text):\n    s = text.split()[1]\n    dist = {s: 0}; q = deque([s])\n    while q:\n        u = q.popleft()\n        if u == '': return str(dist[u])\n        i = 0\n        while i < len(u):\n            j = i\n            while j < len(u) and u[j] == u[i]: j += 1\n            v = u[:i] + u[j:]\n            if v not in dist: dist[v] = dist[u] + 1; q.append(v)\n            i = j\n",
+  "hints": [
+   "Compute the answer by hand for 0, 01, 010, 0101 and 01010. Write the number of runs next to each answer.",
+   "Erasing a run in the middle joins its two neighbours when they are equal. Erasing the first or the last run does not join anything. How does the number of runs change in each case?",
+   "A run in the middle (with two neighbours) lowers the number of runs by 2. A run at an end lowers it by 1. So you can remove two runs at once until one or two runs are left, and the last step takes one more move. With $b$ runs the answer is $\\lfloor b/2 \\rfloor + 1$."
+  ],
+  "samples": [
+   [
+    "5\n01010\n",
+    "3"
+   ],
+   [
+    "4\n0011\n",
+    "2"
+   ],
+   [
+    "3\n111\n",
+    "1"
+   ]
+  ]
+ },
+ {
+  "id": "rg-red-blue-paths",
+  "title": "Red to blue",
+  "track": "core",
+  "needs": [
+   "edge-contribution",
+   "tree-dp"
+  ],
+  "seconds": 2.0,
+  "statement": "A village has $n$ houses joined by $n-1$ roads so that you can go from any house to any other along exactly one route. The road $j$ is $w_j$ long. Every house is painted red or blue. For every pair of houses with different colours, a messenger walks the route between them. Find the total length walked by all messengers (each pair counts once), modulo $998244353$.\n\n**Input.** The first line contains $n$ ($2 \\le n \\le 2 \\cdot 10^5$). The second line contains a string of $n$ characters `R` and `B`: the colour of house $i$ is the $i$-th character. Each of the next $n-1$ lines contains $u$, $v$, $w$ ($1 \\le u, v \\le n$, $1 \\le w \\le 10^9$): a road of length $w$ between houses $u$ and $v$.\n\n**Output.** One number: the total length modulo $998244353$.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\n_c = [0]\n_last = [None]\ndef make_edges(rng, n, shape):\n    e = []\n    for v in range(1, n):\n        if shape == 'path': p = v - 1\n        elif shape == 'star': p = 0\n        elif shape == 'cater': p = v - 1 if v % 2 else max(0, v - 2)\n        elif shape == 'deep': p = max(0, v - rng.randint(1, 3))\n        elif shape == 'broom': p = v - 1 if v < n // 2 else n // 2 - 1\n        else: p = rng.randrange(v)\n        e.append((p, v))\n    lab = list(range(1, n + 1)); rng.shuffle(lab)\n    out = []\n    for p, v in e:\n        a, b = lab[p], lab[v]\n        if rng.random() < 0.5: a, b = b, a\n        out.append((a, b))\n    rng.shuffle(out)\n    _last[0] = lab\n    return out\ndef shape_for(rng, size):\n    if size == 'large':\n        _c[0] += 1\n        return ['path', 'broom', 'random', 'deep'][_c[0] % 4]\n    return rng.choice(['path', 'star', 'cater', 'deep', 'random', 'random'])\nMOD = 998244353\ndef gen(rng, size):\n    n = rng.randint(2, 8) if size == 'small' else rng.randint(20, 300) if size == 'medium' else 200000\n    big = 10 ** 9 if size != 'small' else 5\n    col = ''.join(rng.choice('RB') for _ in range(n))\n    es = make_edges(rng, n, shape_for(rng, size))\n    wlo = 10 ** 9 - 10 if size == 'large' else 1\n    if size == 'large' and _c[0] % 2 == 0:       # first half of the shape red, the rest blue\n        c = ['B'] * n\n        for p in range(n // 2): c[_last[0][p] - 1] = 'R'\n        col = ''.join(c)\n    lines = [f\"{n}\", col] + [f\"{a} {b} {rng.randint(wlo, big)}\" for a, b in es]\n    return '\\n'.join(lines) + '\\n'\ndef solve(text):\n    tk = text.split(); n = int(tk[0]); col = tk[1]\n    adj = [[] for _ in range(n + 1)]\n    for i in range(n - 1):\n        a, b, w = int(tk[2 + 3 * i]), int(tk[3 + 3 * i]), int(tk[4 + 3 * i])\n        adj[a].append((b, w)); adj[b].append((a, w))\n    R = col.count('R'); B = n - R\n    par = [0] * (n + 1); pw = [0] * (n + 1); order = [1]; seen = [False] * (n + 1); seen[1] = True\n    for u in order:\n        for v, w in adj[u]:\n            if not seen[v]: seen[v] = True; par[v] = u; pw[v] = w; order.append(v)\n    r = [1 if col[i] == 'R' else 0 for i in range(n + 1 - 1)]; r = [0] + r\n    b = [0] + [1 - x for x in r[1:]]\n    ans = 0\n    for v in reversed(order[1:]):\n        ans += pw[v] * (r[v] * (B - b[v]) + b[v] * (R - r[v]))\n        r[par[v]] += r[v]; b[par[v]] += b[v]\n    return str(ans % MOD)\ndef brute(text):\n    tk = text.split(); n = int(tk[0]); col = tk[1]\n    INF = float('inf')\n    d = [[INF] * n for _ in range(n)]\n    for i in range(n): d[i][i] = 0\n    for i in range(n - 1):\n        a, b, w = int(tk[2 + 3 * i]) - 1, int(tk[3 + 3 * i]) - 1, int(tk[4 + 3 * i])\n        d[a][b] = d[b][a] = w\n    for k in range(n):\n        for i in range(n):\n            for j in range(n):\n                if d[i][k] + d[k][j] < d[i][j]: d[i][j] = d[i][k] + d[k][j]\n    s = 0\n    for i in range(n):\n        for j in range(i + 1, n):\n            if col[i] != col[j]: s += d[i][j]\n    return str(s % MOD)\n",
+  "hints": [
+   "Take a path of 3 houses coloured R, B, R with roads of length 5 and 7. Write down the walk of every red-blue pair and add. Then add up, for each road, how many walks use it, times its length. Do you get the same?",
+   "Remove one road. The tree falls into two parts. A red-blue pair uses the road exactly when its two houses lie in different parts. If the part below has $r$ red and $b$ blue houses and the whole tree has $R$ red and $B$ blue, how many such pairs are there?",
+   "The pairs that use the road: red below with blue above, plus blue below with red above, which is $r(B-b) + b(R-r)$. Multiply by the road length and add over all roads. Compute $r$ and $b$ for every part by going through the houses from the farthest to the root; do not use recursion, a path of $2 \\cdot 10^5$ houses is a valid input."
+  ],
+  "samples": [
+   [
+    "3\nRBR\n1 2 5\n2 3 7\n",
+    "12"
+   ],
+   [
+    "4\nRRBB\n1 2 1\n1 3 1\n1 4 1\n",
+    "6"
+   ],
+   [
+    "2\nRR\n1 2 9\n",
+    "0"
+   ]
+  ]
+ },
+ {
+  "id": "rg-cut-product",
+  "title": "Cut to maximise",
+  "track": "core",
+  "needs": [
+   "edge-contribution",
+   "tree-dp"
+  ],
+  "seconds": 2.0,
+  "statement": "A network has $n$ towns joined by $n-1$ cables so that every two towns are connected. Town $i$ has $a_i$ customers. You must cut exactly one cable. The network then splits into two parts, and the score is the number of customers in the first part multiplied by the number of customers in the second part. Find the largest score.\n\n**Input.** The first line contains $n$ ($2 \\le n \\le 2 \\cdot 10^5$). The second line contains $a_1, \\dots, a_n$ ($1 \\le a_i \\le 10^4$). Each of the next $n-1$ lines contains two towns $u, v$ joined by a cable.\n\n**Output.** One number: the largest score. (It fits in a signed 64-bit number.)",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\n_c = [0]\n_last = [None]\ndef make_edges(rng, n, shape):\n    e = []\n    for v in range(1, n):\n        if shape == 'path': p = v - 1\n        elif shape == 'star': p = 0\n        elif shape == 'cater': p = v - 1 if v % 2 else max(0, v - 2)\n        elif shape == 'deep': p = max(0, v - rng.randint(1, 3))\n        elif shape == 'broom': p = v - 1 if v < n // 2 else n // 2 - 1\n        else: p = rng.randrange(v)\n        e.append((p, v))\n    lab = list(range(1, n + 1)); rng.shuffle(lab)\n    out = []\n    for p, v in e:\n        a, b = lab[p], lab[v]\n        if rng.random() < 0.5: a, b = b, a\n        out.append((a, b))\n    rng.shuffle(out)\n    _last[0] = lab\n    return out\ndef shape_for(rng, size):\n    if size == 'large':\n        _c[0] += 1\n        return ['path', 'broom', 'random', 'deep'][_c[0] % 4]\n    return rng.choice(['path', 'star', 'cater', 'deep', 'random', 'random'])\ndef gen(rng, size):\n    n = rng.randint(2, 9) if size == 'small' else rng.randint(20, 300) if size == 'medium' else 200000\n    top = 6 if size == 'small' else 10000\n    mode = rng.randint(0, 2)\n    a = []\n    for i in range(n):\n        if mode == 0: a.append(rng.randint(1, top))\n        elif mode == 1: a.append(top if rng.random() < 0.1 else rng.randint(1, 3))     # a few heavy vertices\n        else: a.append(1 if rng.random() < 0.9 else top)\n    if size == 'large' and _c[0] % 4 == 1: a = [10000] * n\n    es = make_edges(rng, n, shape_for(rng, size))\n    return '\\n'.join([str(n), ' '.join(map(str, a))] + [f\"{x} {y}\" for x, y in es]) + '\\n'\ndef solve(text):\n    tk = list(map(int, text.split())); n = tk[0]; a = [0] + tk[1:1 + n]\n    adj = [[] for _ in range(n + 1)]\n    for i in range(n - 1):\n        x, y = tk[1 + n + 2 * i], tk[2 + n + 2 * i]\n        adj[x].append(y); adj[y].append(x)\n    par = [0] * (n + 1); order = [1]; par[1] = -1\n    for u in order:\n        for v in adj[u]:\n            if v != par[u]: par[v] = u; order.append(v)\n    sub = a[:]; S = sum(a); best = 0\n    for v in reversed(order[1:]):\n        best = max(best, sub[v] * (S - sub[v]))\n        sub[par[v]] += sub[v]\n    return str(best)\ndef brute(text):\n    tk = list(map(int, text.split())); n = tk[0]; a = tk[1:1 + n]\n    edges = [(tk[1 + n + 2 * i] - 1, tk[2 + n + 2 * i] - 1) for i in range(n - 1)]\n    best = 0\n    for skip in range(n - 1):\n        comp = list(range(n))\n        def find(x):\n            while comp[x] != x: x = comp[x]\n            return x\n        for i, (x, y) in enumerate(edges):\n            if i != skip: comp[find(x)] = find(y)\n        r = find(0)\n        s1 = sum(a[i] for i in range(n) if find(i) == r)\n        best = max(best, s1 * (sum(a) - s1))\n    return str(best)\n",
+  "hints": [
+   "Take a path of four towns with customers 1, 1, 1, 7. Cut each cable in turn and write the score. Which cable is best, and is it the one that splits the towns two and two?",
+   "Cutting the cable above a town $v$ (when the tree hangs from town 1) gives one part: $v$ and everything below it. Its customers are a single sum. What is the other part?",
+   "For every town $v$ other than the root, let $s_v$ be the customers in the part below it. The score of cutting its cable is $s_v \\cdot (S - s_v)$ where $S$ is the total. Compute all $s_v$ from the leaves upwards in one pass, using an explicit order of towns rather than recursion, and take the largest score."
+  ],
+  "samples": [
+   [
+    "4\n1 1 1 7\n1 2\n2 3\n3 4\n",
+    "21"
+   ],
+   [
+    "5\n3 1 4 1 5\n1 2\n1 3\n3 4\n3 5\n",
+    "45"
+   ],
+   [
+    "2\n6 8\n1 2\n",
+    "48"
+   ]
+  ]
+ },
+ {
+  "id": "rg-unrelated-edges",
+  "title": "Edges off the same road",
+  "track": "core",
+  "needs": [
+   "edge-contribution",
+   "tree-dp",
+   "complement"
+  ],
+  "seconds": 2.0,
+  "statement": "A tree has $n$ vertices, and vertex $1$ is the root. Every edge has a weight. Two different edges are **related** if there is a route from the root that goes down along both of them (that is, one of them lies on the way from the root to the other one). Otherwise they are **unrelated**. For example, two edges that leave the same vertex are unrelated. Find the sum, over all unordered pairs of unrelated edges, of the product of their two weights, modulo $998244353$.\n\n**Input.** The first line contains $n$ ($2 \\le n \\le 2 \\cdot 10^5$). Each of the next $n-1$ lines contains $u$, $v$, $w$ ($1 \\le u, v \\le n$, $1 \\le w \\le 10^9$): an edge with weight $w$ between $u$ and $v$.\n\n**Output.** One number: the sum modulo $998244353$.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\n_c = [0]\n_last = [None]\ndef make_edges(rng, n, shape):\n    e = []\n    for v in range(1, n):\n        if shape == 'path': p = v - 1\n        elif shape == 'star': p = 0\n        elif shape == 'cater': p = v - 1 if v % 2 else max(0, v - 2)\n        elif shape == 'deep': p = max(0, v - rng.randint(1, 3))\n        elif shape == 'broom': p = v - 1 if v < n // 2 else n // 2 - 1\n        else: p = rng.randrange(v)\n        e.append((p, v))\n    lab = list(range(1, n + 1)); rng.shuffle(lab)\n    out = []\n    for p, v in e:\n        a, b = lab[p], lab[v]\n        if rng.random() < 0.5: a, b = b, a\n        out.append((a, b))\n    rng.shuffle(out)\n    _last[0] = lab\n    return out\ndef shape_for(rng, size):\n    if size == 'large':\n        _c[0] += 1\n        return ['path', 'broom', 'random', 'deep'][_c[0] % 4]\n    return rng.choice(['path', 'star', 'cater', 'deep', 'random', 'random'])\nMOD = 998244353\ndef gen(rng, size):\n    n = rng.randint(2, 8) if size == 'small' else rng.randint(20, 300) if size == 'medium' else 200000\n    big = 10 ** 9 if size != 'small' else 6\n    es = make_edges(rng, n, shape_for(rng, size))\n    return '\\n'.join([str(n)] + [f\"{x} {y} {rng.randint(1, big)}\" for x, y in es]) + '\\n'\ndef solve(text):\n    tk = list(map(int, text.split())); n = tk[0]\n    adj = [[] for _ in range(n + 1)]\n    for i in range(n - 1):\n        x, y, w = tk[1 + 3 * i], tk[2 + 3 * i], tk[3 + 3 * i]\n        adj[x].append((y, w)); adj[y].append((x, w))\n    par = [0] * (n + 1); pw = [0] * (n + 1); D = [0] * (n + 1); order = [1]; par[1] = -1\n    for u in order:\n        for v, w in adj[u]:\n            if v != par[u]: par[v] = u; pw[v] = w; D[v] = (D[u] + w) % MOD; order.append(v)\n    s = sum(pw) % MOD; sq = sum(w * w for w in pw) % MOD\n    total = (s * s - sq) % MOD * ((MOD + 1) // 2) % MOD\n    related = 0\n    for v in order[1:]:\n        related = (related + pw[v] * D[par[v]]) % MOD\n    return str((total - related) % MOD)\ndef brute(text):\n    tk = list(map(int, text.split())); n = tk[0]\n    adj = [[] for _ in range(n + 1)]\n    for i in range(n - 1):\n        x, y, w = tk[1 + 3 * i], tk[2 + 3 * i], tk[3 + 3 * i]\n        adj[x].append((y, w)); adj[y].append((x, w))\n    par = {1: None}; st = [1]; low = {}      # low[(child)] = weight of edge above child\n    while st:\n        u = st.pop()\n        for v, w in adj[u]:\n            if v not in par: par[v] = u; low[v] = w; st.append(v)\n    def above(v):                      # the set of edges (named by lower end) on the way from the root to v\n        out = set()\n        while par[v] is not None: out.add(v); v = par[v]\n        return out\n    tot = 0\n    kids = list(range(2, n + 1))\n    for i in kids:\n        for j in kids:\n            if i < j and i not in above(j) and j not in above(i):\n                tot += low[i] * low[j]\n    return str(tot % MOD)\n",
+  "hints": [
+   "Take the root with two children, and one of them has a child of its own: edges 1-2 (weight 2), 1-3 (weight 3), 3-4 (weight 5). List all three pairs of edges and mark which are related. What is the answer?",
+   "Counting the unrelated pairs directly looks hard. Count all pairs, and the related pairs, instead. For one edge, which edges are related to it from above? Write their weights as a single sum.",
+   "All pairs: $\\frac{1}{2}\\left((\\sum w)^2 - \\sum w^2\\right)$. A related pair has exactly one upper and one lower edge, so count it once at the lower edge: its weight times the sum of the weights on the way from the root to the top of that edge. Take the difference. Compute the path sums in one pass from the root, with no recursion and no walking up for each edge."
+  ],
+  "samples": [
+   [
+    "4\n1 2 2\n1 3 3\n3 4 5\n",
+    "16"
+   ],
+   [
+    "3\n1 2 4\n1 3 4\n",
+    "16"
+   ],
+   [
+    "3\n2 1 7\n3 2 8\n",
+    "0"
+   ]
+  ]
+ },
+ {
+  "id": "tr-last-throw",
+  "title": "Throwing cards away",
+  "track": "transfer",
+  "pattern": "pat-last",
+  "seconds": 1.0,
+  "statement": "A magician has a deck of $n$ cards numbered $1$ to $n$ from the top to the bottom. He repeats this until the deck is empty: throw away the top card; then, if the deck is not empty, move the new top card to the bottom of the deck. (When one card is left, it is thrown away and the deck is empty.)\n\nFor several decks the magician asks which card is thrown away at the $m$-th throw.\n\n**Input.** The first line holds $t$ ($1 \\le t \\le 10^5$), the number of questions. Each of the next $t$ lines holds two integers $n$ and $m$ ($1 \\le n \\le 10^{18}$, $1 \\le m \\le n$).\n\n**Output.** For each question print the number written on the card thrown away at the $m$-th throw, one answer per line.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\n\nimport random\nfrom collections import deque\n\ndef gen(rng, size):\n    if size == 'small':\n        t = rng.randint(1, 6)\n        qs = []\n        for _ in range(t):\n            n = rng.randint(1, 14); qs.append((n, rng.randint(1, n)))\n    elif size == 'medium':\n        t = 300\n        qs = []\n        for _ in range(t):\n            n = rng.randint(1, 3000); qs.append((n, rng.randint(1, n)))\n    else:\n        t = 100000\n        qs = []\n        for i in range(t):\n            k = rng.randint(1, 60)\n            kind = rng.randint(0, 4)\n            if kind == 0: n = 2 ** k\n            elif kind == 1: n = 2 ** k - 1\n            elif kind == 2: n = 2 ** k + 1\n            else: n = rng.randint(1, 10 ** 18)\n            n = max(1, min(n, 10 ** 18))\n            m = n if i % 3 == 0 else rng.randint(1, n)\n            qs.append((n, m))\n    return str(len(qs)) + \"\\n\" + \"\\n\".join(f\"{n} {m}\" for n, m in qs) + \"\\n\"\n\ndef f(n, m):\n    # the m-th card thrown away from the deck 1..n\n    if n == 1: return 1\n    half = n // 2\n    if n % 2 == 0:\n        if m <= half: return 2 * m - 1\n        return 2 * f(half, m - half)\n    cnt = (n + 1) // 2\n    if m <= cnt: return 2 * m - 1\n    h = (n - 1) // 2\n    x = f(h, m - cnt)\n    return 2 * (x + 1) if x < h else 2\n\ndef solve(text):\n    v = ints(text)\n    return \"\\n\".join(str(f(v[1 + 2 * i], v[2 + 2 * i])) for i in range(v[0]))\n\ndef brute(text):\n    v = ints(text); out = []\n    for i in range(v[0]):\n        n, m = v[1 + 2 * i], v[2 + 2 * i]\n        d = deque(range(1, n + 1)); thrown = []\n        while d:\n            thrown.append(d.popleft())\n            if d: d.append(d.popleft())\n        out.append(str(thrown[m - 1]))\n    return \"\\n\".join(out)\n",
+  "hints": [
+   "Write the order in which the cards go for decks of 1, 2, ..., 10 cards and put the lists under each other. Look at the first few cards thrown and at what the deck looks like when they are gone.",
+   "After about half of the throws, the deck that is left looks like a smaller deck of the same kind, with every card number doubled (and for an odd $n$ a card has also moved to the bottom). So the answer for $(n, m)$ can be read from the answer for a deck about half as big.",
+   "Cards $1, 3, 5, \\dots$ go first. Even $n$: the remaining deck is $2, 4, \\dots, n$, which is the deck of $n/2$ with all numbers doubled. Odd $n$: the throws $1, 3, \\dots, n$ come first, then the card 2 is moved down, so the deck is $4, 6, \\dots, n-1, 2$: card number $x$ of the smaller deck is $2(x+1)$, except the last one, which is $2$. Recurse; the depth is about $\\log n$."
+  ],
+  "samples": [
+   [
+    "3\n5 1\n5 4\n6 6\n",
+    "1\n4\n4"
+   ],
+   [
+    "2\n1 1\n10 10\n",
+    "1\n4"
+   ]
+  ]
+ },
+ {
+  "id": "tr-last-toy",
+  "title": "Two buttons, two numbers",
+  "track": "transfer",
+  "pattern": "pat-last",
+  "seconds": 1.0,
+  "statement": "A toy shows two positive integers $(a, b)$. It has two buttons. The first button turns $(a, b)$ into $(a + b, b)$. The second turns $(a, b)$ into $(a, a + b)$. You may press the buttons as often as you like, in any order.\n\nThe toy starts at $(s, t)$. For several questions, find the smallest number of presses after which it shows exactly $(x, y)$, or say that this never happens.\n\n**Input.** The first line holds $T$ ($1 \\le T \\le 10^4$), the number of questions. Each of the next $T$ lines holds four integers $s, t, x, y$ ($1 \\le s, t, x, y \\le 10^{18}$).\n\n**Output.** For each question print the smallest number of presses, or $-1$ if $(x, y)$ cannot be reached. Zero presses are allowed (if $(s, t) = (x, y)$ the answer is 0).",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\n\nimport random\nfrom collections import deque\n\ndef gen(rng, size):\n    qs = []\n    if size == 'small':\n        for _ in range(rng.randint(1, 5)):\n            s, t = rng.randint(1, 6), rng.randint(1, 6)\n            if rng.random() < 0.6:\n                x, y = s, t\n                for _ in range(rng.randint(0, 6)):\n                    if rng.random() < 0.5: x += y\n                    else: y += x\n            else:\n                x, y = rng.randint(1, 30), rng.randint(1, 30)\n            qs.append((s, t, x, y))\n    elif size == 'medium':\n        for _ in range(200):\n            s, t = rng.randint(1, 20), rng.randint(1, 20)\n            x, y = s, t\n            for _ in range(rng.randint(0, 12)):\n                if rng.random() < 0.5: x += y\n                else: y += x\n            if rng.random() < 0.3: x += rng.randint(-3, 3); y += rng.randint(-3, 3); x = max(x, 1); y = max(y, 1)\n            qs.append((s, t, x, y))\n    else:\n        LIM = 10 ** 18\n        for i in range(10000):\n            kind = i % 5\n            if kind == 0:      # long runs of the same operation\n                s, t = rng.randint(1, 10), rng.randint(1, 10)\n                x, y = s, t\n                while True:\n                    k = rng.choice([1, 2, 5, 1000, 10 ** 6, 10 ** 12])\n                    if rng.random() < 0.5: nx = x + k * y; ny = y\n                    else: ny = y + k * x; nx = x\n                    if max(nx, ny) > LIM: break\n                    x, y = nx, ny\n            elif kind == 1:    # start in the middle of a long run\n                y = rng.randint(1, 1000); s = rng.randint(1, 10 ** 17); t = y\n                x = s + rng.randint(0, 10 ** 17 // y) * y\n                s, t = s, t\n            elif kind == 2:    # unreachable (wrong residue)\n                y = rng.randint(2, 1000); s = rng.randint(1, 10 ** 17); t = y\n                x = s + rng.randint(1, 10 ** 17 // y) * y + 1\n            elif kind == 3:    # random pairs\n                s, t = rng.randint(1, 10 ** 18), rng.randint(1, 10 ** 18)\n                x, y = rng.randint(1, 10 ** 18), rng.randint(1, 10 ** 18)\n            else:              # fibonacci-like, deep path\n                s, t = 1, rng.randint(1, 3)\n                x, y = s, t\n                while max(x, y) < LIM // 2:\n                    if rng.random() < 0.9: x, y = x + y, y if x <= y else x\n                    x, y = (x + y, y) if rng.random() < 0.5 else (x, x + y)\n                    if max(x, y) > LIM: break\n                x, y = min(x, LIM), min(y, LIM)\n            qs.append((s, t, x, y))\n    return str(len(qs)) + \"\\n\" + \"\\n\".join(\" \".join(map(str, q)) for q in qs) + \"\\n\"\n\ndef one(s, t, x, y):\n    cnt = 0\n    while (x, y) != (s, t):\n        if x == y: return -1\n        if x > y:\n            if y == t and x >= s and (x - s) % y == 0:\n                return cnt + (x - s) // y\n            k = (x - 1) // y        # largest number of subtractions that keep x positive\n            x -= k * y; cnt += k\n        else:\n            if x == s and y >= t and (y - t) % x == 0:\n                return cnt + (y - t) // x\n            k = (y - 1) // x\n            y -= k * x; cnt += k\n        if cnt > 10 ** 19: return -1\n    return cnt\n\ndef solve(text):\n    v = ints(text)\n    return \"\\n\".join(str(one(*v[1 + 4 * i: 5 + 4 * i])) for i in range(v[0]))\n\ndef brute(text):\n    v = ints(text); out = []\n    for i in range(v[0]):\n        s, t, x, y = v[1 + 4 * i: 5 + 4 * i]\n        cap = max(x, y)\n        dist = {(s, t): 0}; q = deque([(s, t)])\n        while q:\n            a, b = q.popleft()\n            for c in ((a + b, b), (a, a + b)):\n                if max(c) <= cap and c not in dist:\n                    dist[c] = dist[(a, b)] + 1; q.append(c)\n        out.append(str(dist.get((x, y), -1)))\n    return \"\\n\".join(out)\n",
+  "hints": [
+   "Take a pair you can reach, for example $(5, 3)$ from $(1, 1)$ or from some other start, and list all the pairs that could have been on the toy one press earlier. How many are there?",
+   "Whatever the pair is, there is at most one pair one press earlier, so there is at most one route to $(x, y)$ and its length is the answer. The trouble is that the route can have $10^{18}$ presses. In which situation do many presses in a row all do the same thing, and where could the start $(s, t)$ sit along such a stretch?",
+   "Go from $(x, y)$ with the larger number minus the smaller one (it must stay positive); stop with $-1$ when the two numbers are equal and it is not the start. Do a whole stretch with one division. While one number is kept and the other is reduced by it, the start can be inside the stretch: check that the kept number matches, that the other is at least the start's and differs from it by a multiple."
+  ],
+  "samples": [
+   [
+    "4\n1 1 5 3\n2 3 17 3\n1 1 4 6\n3 3 3 3\n",
+    "3\n5\n-1\n0"
+   ],
+   [
+    "2\n1 2 100 3\n5 4 9 9\n",
+    "34\n-1"
+   ]
+  ]
+ },
+ {
+  "id": "tr-last-garland",
+  "title": "Taking down the garland",
+  "track": "transfer",
+  "pattern": "pat-last",
+  "seconds": 1.0,
+  "statement": "A garland has $n$ lanterns in a row; lantern $i$ has brightness $a_i$. You take all the lanterns down, one at a time, in an order you choose. When you take down a lantern with brightness $b$, let $L$ be the brightness of the lantern now directly on its left and $R$ the brightness of the one now directly on its right. If there is no lantern on a side, use the value $1$ for that side. You earn $b \\cdot (L + R)$ points.\n\nFind the largest total number of points you can earn.\n\n**Input.** The first line holds $n$ ($1 \\le n \\le 200$). The second line holds $a_1, \\dots, a_n$ ($1 \\le a_i \\le 1000$).\n\n**Output.** One integer: the largest possible total.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\n\nimport random\nfrom itertools import permutations\n\ndef gen(rng, size):\n    if size == 'small':\n        n = rng.randint(1, 7); hi = 9\n    elif size == 'medium':\n        n = rng.randint(30, 60); hi = 1000\n    else:\n        n = 200; hi = 1000\n    a = [rng.randint(1, hi) for _ in range(n)]\n    if size == 'large' and rng.random() < 0.5:\n        a = [rng.choice([1, hi]) for _ in range(n)]\n    return f\"{n}\\n\" + \" \".join(map(str, a)) + \"\\n\"\n\ndef solve(text):\n    v = ints(text); n = v[0]; a = [1] + v[1:1 + n] + [1]\n    dp = [[0] * (n + 2) for _ in range(n + 2)]\n    for length in range(2, n + 2):\n        for l in range(0, n + 2 - length):\n            r = l + length\n            best = 0\n            for i in range(l + 1, r):\n                c = dp[l][i] + dp[i][r] + a[i] * (a[l] + a[r])\n                if c > best: best = c\n            dp[l][r] = best\n    return str(dp[0][n + 1])\n\ndef brute(text):\n    v = ints(text); n = v[0]; a = v[1:1 + n]; best = 0\n    for order in permutations(range(n)):\n        alive = list(range(n)); total = 0\n        for i in order:\n            p = alive.index(i)\n            L = a[alive[p - 1]] if p > 0 else 1\n            R = a[alive[p + 1]] if p + 1 < len(alive) else 1\n            total += a[i] * (L + R)\n            alive.pop(p)\n        best = max(best, total)\n    return str(best)\n",
+  "hints": [
+   "Write a brute force that tries every order for $n$ up to 7 and compare it with a greedy one that always takes down the lantern with the largest gain. Does the greedy order win? Why is it hard to describe what happens after the first lantern is gone?",
+   "Look at a stretch of lanterns between two lanterns that are still up, and ask about the one that is taken down the last in the stretch. What are its neighbours at that moment, and what is left of the stretch on each side?",
+   "Let $f(l, r)$ be the best total from taking down everything strictly between positions $l$ and $r$ while $l$ and $r$ stay up (put the value 1 at both ends). If $i$ is taken down last between them, it earns $a_i (a_l + a_r)$, and the two sides $(l, i)$ and $(i, r)$ do not influence each other. Take the best $i$; the table is filled by growing gap length, $O(n^3)$."
+  ],
+  "samples": [
+   [
+    "3\n3 1 5\n",
+    "36"
+   ],
+   [
+    "1\n7\n",
+    "14"
+   ],
+   [
+    "5\n2 9 4 1 6\n",
+    "168"
+   ]
+  ]
  }
 ]

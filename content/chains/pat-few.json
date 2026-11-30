@@ -1,0 +1,148 @@
+{
+ "idea": "pat-few",
+ "opening": "A road, a few houses, and a well to place: where could the best spot possibly be?",
+ "steps": [
+  {
+   "id": "cold",
+   "kind": "number",
+   "prompt": "Five houses stand on a straight road at positions 1, 2, 4, 9 and 30. A well is dug at some position on the road (any real position, not only a whole number). The cost of the well is the sum of the distances from the five houses to it. What is the smallest possible cost?",
+   "answer": 36,
+   "verify": "houses = [1, 2, 4, 9, 30]\ndef tot(h, x): return sum(abs(v - x) for v in h)\nresult = int(min(tot(houses, x / 4) for x in range(0, 31 * 4 + 1)))",
+   "nudges": [],
+   "showed": "36. However you got there, you looked at only a few positions and never at most of the road. The next steps ask why that was allowed.",
+   "leap": true
+  },
+  {
+   "id": "totals",
+   "kind": "list",
+   "prompt": "Same houses, 1, 2, 4, 9, 30. Give the cost of a well at position 3, at 4, at 5 and at 6, in that order.",
+   "answer": [
+    37,
+    36,
+    37,
+    38
+   ],
+   "verify": "houses = [1, 2, 4, 9, 30]\ndef tot(h, x): return sum(abs(v - x) for v in h)\nresult = [tot(houses, x) for x in (3, 4, 5, 6)]",
+   "nudges": [
+    "A well at 3: the distances are 2, 1, 1, 6 and 27. What do they add to?"
+   ],
+   "showed": "37, 36, 37, 38. The cheapest of the four sits exactly on a house.",
+   "ordered": true
+  },
+  {
+   "id": "flat",
+   "kind": "number",
+   "prompt": "Six houses at 1, 2, 4, 9, 30 and 31. A well may be at any whole number from 0 to 40. For how many of these positions is the cost the smallest possible?",
+   "answer": 6,
+   "verify": "houses = [1, 2, 4, 9, 30, 31]\ndef tot(h, x): return sum(abs(v - x) for v in h)\ncosts = [tot(houses, x) for x in range(0, 41)]\nresult = costs.count(min(costs))",
+   "nudges": [
+    "Work out the cost at 4, at 9 and at 6. What do you notice?",
+    "Does the cost at 3 differ from the cost at 4?"
+   ],
+   "showed": "6: every position from 4 to 9 costs 63. The best position is not unique here, but the ends of that stretch are houses."
+  },
+  {
+   "id": "mean",
+   "kind": "number",
+   "prompt": "Back to the five houses 1, 2, 4, 9, 30. Their average is 9.2, so someone digs the well at 9, the whole number nearest to the average. How much more does this well cost than the cheapest possible well?",
+   "answer": 5,
+   "verify": "houses = [1, 2, 4, 9, 30]\ndef tot(h, x): return sum(abs(v - x) for v in h)\nresult = tot(houses, 9) - min(tot(houses, x) for x in range(0, 31))",
+   "nudges": [
+    "The cost at 9 is 8 + 7 + 5 + 0 + 21. What is the cheapest cost?"
+   ],
+   "showed": "5 more. The average is a natural guess for a best position, and here it is not even close to one."
+  },
+  {
+   "id": "far",
+   "kind": "number",
+   "prompt": "A different rule for the road. Houses at 1, 2, 4, 9 and 31. This time the cost of a well is the **largest** distance from any house to it. A well may be at any real position. What is the smallest possible cost?",
+   "answer": 15,
+   "verify": "houses = [1, 2, 4, 9, 31]\nresult = int(min(max(abs(v - x / 4) for v in houses) for x in range(0, 32 * 4 + 1)))",
+   "nudges": [
+    "Try a well at 4. Which house is farthest from it? What is the cost?",
+    "Which houses decide the cost when the well is somewhere in the middle of the road?"
+   ],
+   "showed": "15. Here the best position, 16, is not a house at all. A new rule gave a new set of positions worth trying."
+  },
+  {
+   "id": "alt",
+   "kind": "number",
+   "prompt": "A string of six characters, each 0 or 1. It is **calm** if no two neighbouring characters are equal. How many calm strings of length 6 are there?",
+   "answer": 2,
+   "verify": "from itertools import product\nresult = sum(all(s[i] != s[i + 1] for i in range(5)) for s in product((0, 1), repeat=6))",
+   "nudges": [
+    "Suppose the first character is 0. What can the second one be? And the third?",
+    "Suppose the first character is 1. How many calm strings start that way?"
+   ],
+   "showed": "2: 010101 and 101010. Once the first character is chosen, every other character is forced. So the number of calm strings does not grow with the length."
+  },
+  {
+   "id": "few-div",
+   "kind": "number",
+   "prompt": "Four numbers: 12, 18, 30, 45. Find the largest number $d \\ge 2$ that divides **at least three** of them.",
+   "answer": 6,
+   "verify": "a = [12, 18, 30, 45]\nresult = max(d for d in range(2, 46) if sum(x % d == 0 for x in a) >= 3)",
+   "nudges": [
+    "Does 3 divide all four? Does 6 divide three of them? Does anything bigger?"
+   ],
+   "showed": "6, which divides 12, 18 and 30. The common divisor of all four, 3, is smaller. Allowing one number to be left out changes the answer."
+  },
+  {
+   "id": "h-div",
+   "kind": "number",
+   "prompt": "Six numbers: 7560, 12600, 17640, 13860, 22680, 27720. Find the largest number $d \\ge 2$ that divides **at least five** of them.",
+   "answer": 2520,
+   "verify": "a = [7560, 12600, 17640, 13860, 22680, 27720]\nresult = max(d for d in range(2, max(a) + 1) if sum(x % d == 0 for x in a) >= 5)",
+   "nudges": [
+    "Look only at the first two numbers. If $d$ may miss just one number in the whole list, how many of these two can it miss?",
+    "So $d$ divides the first number or it divides the second number. Which numbers do you have to take divisors of?"
+   ],
+   "showed": "2520: it divides everything except 13860. Whatever the list, $d$ must divide the first or the second number, so only their divisors need checking.",
+   "tier": "hard"
+  },
+  {
+   "id": "h-str",
+   "kind": "number",
+   "prompt": "The string is 1101001110100 (13 characters). In one **change** you flip one character from 0 to 1 or from 1 to 0. What is the fewest changes that make the string calm (no two neighbouring characters equal)?",
+   "answer": 6,
+   "verify": "s = '1101001110100'\nfrom itertools import product\nbest = None\nfor t in product('01', repeat=len(s)):\n    if all(t[i] != t[i + 1] for i in range(len(s) - 1)):\n        c = sum(x != y for x, y in zip(s, t))\n        best = c if best is None else min(best, c)\nresult = best",
+   "nudges": [
+    "How many calm strings of length 13 are there? Can you write them all down?",
+    "How many characters of 1101001110100 differ from each of those?"
+   ],
+   "showed": "6. Two calm strings exist whatever the length, so you compare the string with each of the two and keep the closer one.",
+   "tier": "hard"
+  },
+  {
+   "id": "h-grid",
+   "kind": "number",
+   "prompt": "Five shops stand at the points (1, 9), (4, 2), (6, 8), (20, 3) and (7, 7) of a city whose roads form a grid. Travelling from $(x, y)$ to $(u, v)$ takes $|x - u| + |y - v|$ minutes. A depot is built at a point with whole-number coordinates. What is the smallest possible sum of travel times from the depot to the five shops?",
+   "answer": 34,
+   "verify": "pts = [(1, 9), (4, 2), (6, 8), (20, 3), (7, 7)]\nresult = min(sum(abs(x - a) + abs(y - b) for a, b in pts) for x in range(0, 25) for y in range(0, 25))",
+   "nudges": [
+    "Write the cost at the depot $(x, y)$ as one part that depends on $x$ only plus one part that depends on $y$ only. What are the two parts?",
+    "Which values of $x$ are worth trying for the first part? Which values of $y$ for the second?"
+   ],
+   "showed": "34. The two parts can be minimised separately, each at one of the given coordinates, so only 5 x 5 depots are worth a look.",
+   "tier": "hard"
+  },
+  {
+   "id": "h-range",
+   "kind": "number",
+   "prompt": "Numbers 20, 1, 28, 25, 30, 22. You may change **one** number to any integer you like, or change none. Afterwards, the **spread** is the largest number minus the smallest number. What is the smallest spread you can get?",
+   "answer": 10,
+   "verify": "a = [20, 1, 28, 25, 30, 22]\nbest = max(a) - min(a)\nfor i in range(len(a)):\n    for v in range(0, 41):\n        b = a[:i] + [v] + a[i + 1:]\n        best = min(best, max(b) - min(b))\nresult = best",
+   "nudges": [
+    "Change the 25 to something. Can the spread get smaller than 29? What if you change 28 instead?",
+    "Which numbers, when changed, can ever lower the spread?"
+   ],
+   "showed": "10, got by changing the 1. Changing a number in the middle never helps, so the answer is one of three values: change nothing, change the smallest, change the largest.",
+   "tier": "hard"
+  }
+ ],
+ "reveal": {
+  "name": "Only a few answers are possible: try them all",
+  "statement": "Before searching for the best answer, ask how many different answers there can be at all. Often an argument shows the answer is one of a handful of candidates: an end of the array, a divisor of one number, one of three shapes, 0, 1 or 2. Then compute each candidate honestly and take the best.",
+  "remark": ""
+ }
+}

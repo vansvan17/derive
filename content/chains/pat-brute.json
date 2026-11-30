@@ -1,0 +1,145 @@
+{
+ "idea": "pat-brute",
+ "opening": "A game whose rule fits in one line, and a table you should not fill in by hand.",
+ "steps": [
+  {
+   "id": "table",
+   "kind": "list",
+   "prompt": "A pile of stones. A move removes at least one stone and at most half of the stones now in the pile. A player who cannot move loses, so a pile of 1 is lost for the player to move.\n\nA pile size is **losing** if the player to move loses when both play perfectly. Which pile sizes from 1 to 20 are losing? (By hand this is slow and easy to get wrong. A few lines in the Code pad do it: a size is losing exactly when no move from it leads to a losing size.)",
+   "answer": [
+    1,
+    3,
+    7,
+    15
+   ],
+   "verify": "def losing(top):\n    lose = {}\n    for n in range(1, top + 1): lose[n] = not any(lose[n - k] for k in range(1, n // 2 + 1))\n    return [n for n in lose if lose[n]]\nresult = losing(20)",
+   "nudges": [
+    "Size 1 is losing. From size 2 you can remove 1 and leave 1, so 2 is winning. What about 3: which sizes can you leave?"
+   ],
+   "showed": "1, 3, 7 and 15. You did not need any idea about the game to get this: only its rules, turned into a loop.",
+   "ordered": false
+  },
+  {
+   "id": "guess",
+   "kind": "number",
+   "prompt": "The losing sizes up to 20 are 1, 3, 7, 15. What do you expect the next losing size to be?",
+   "answer": 31,
+   "verify": "def losing(top):\n    lose = {}\n    for n in range(1, top + 1): lose[n] = not any(lose[n - k] for k in range(1, n // 2 + 1))\n    return [n for n in lose if lose[n]]\nresult = losing(40)[4]",
+   "nudges": [
+    "What is the step from each losing size to the next?"
+   ],
+   "showed": "31. Each one is twice the previous plus one. So far that is only a guess from four numbers."
+  },
+  {
+   "id": "test",
+   "kind": "number",
+   "prompt": "Four numbers are a thin reason to believe a rule. Let the same program run further. How many losing sizes are there from 1 to 300?",
+   "answer": 8,
+   "verify": "def losing(top):\n    lose = {}\n    for n in range(1, top + 1): lose[n] = not any(lose[n - k] for k in range(1, n // 2 + 1))\n    return [n for n in lose if lose[n]]\nresult = len(losing(300))",
+   "nudges": [
+    "What does your program print for sizes up to 300? Does the list agree with your guess?"
+   ],
+   "showed": "Eight: 1, 3, 7, 15, 31, 63, 127, 255. The guess survived a range far beyond where it was made. That is the cheapest test there is, and it should come before any proof."
+  },
+  {
+   "id": "move",
+   "kind": "number",
+   "prompt": "Same game. The pile has 100 stones and it is your move. How many stones do you remove so that your opponent is left with a losing size?",
+   "answer": 37,
+   "verify": "def losing(top):\n    lose = {}\n    for n in range(1, top + 1): lose[n] = not any(lose[n - k] for k in range(1, n // 2 + 1))\n    return [n for n in lose if lose[n]]\nL = set(losing(100))\nmoves = [k for k in range(1, 51) if 100 - k in L]\nassert len(moves) == 1\nresult = moves[0]",
+   "nudges": [
+    "Which losing sizes are below 100? Which of them can you reach by removing at most 50?"
+   ],
+   "showed": "37, leaving 63. The table tells you who wins and also what to play: move to a losing size."
+  },
+  {
+   "id": "why",
+   "kind": "choice",
+   "prompt": "Now the proof is easy to find, because you know what to prove. Why is $2^k - 1$ losing?",
+   "options": [
+    "From $2^k - 1$ every move leaves a size from $2^{k-1}$ to $2^k - 2$, and none of those has the form $2^j - 1$",
+    "Because $2^k - 1$ is odd",
+    "Because the player to move can always copy the opponent",
+    "Because the game always lasts an even number of moves"
+   ],
+   "answer": 0,
+   "nudges": [
+    "From 15 you may remove 1 to 7 stones. Which sizes can you leave? Is 7 among them?"
+   ],
+   "showed": "And from any other size, the largest losing size below it is at least half of it, so it can be reached in one move. Knowing the answer first turned the proof into a check."
+  },
+  {
+   "id": "habit",
+   "kind": "choice",
+   "prompt": "A problem gives a strange game or a strange count and limits up to $10^{18}$. What is the order of work?",
+   "options": [
+    "Brute force for small inputs, print a table, guess a rule, test the rule against the brute force on a larger range, then code the rule",
+    "Think until the rule is found, then code it",
+    "Code the brute force and submit it",
+    "Guess a rule from the samples and submit it"
+   ],
+   "answer": 0,
+   "nudges": [
+    "In the pile game, at which point did you first know the rule was right? What had you written by then?"
+   ],
+   "showed": "The brute force is written anyway to test the final solution. Writing it first means it also finds the solution."
+  },
+  {
+   "id": "h-near",
+   "kind": "number",
+   "prompt": "A row holds the numbers 1 to $n$ in some order. Call the row **tidy** if every number stands at most one place away from where it would stand in sorted order. For $n = 3$ the tidy rows are 123, 132, 213. How many tidy rows are there for $n = 40$?",
+   "answer": 165580141,
+   "verify": "a, b = 1, 1\nfor _ in range(40): a, b = b, a + b\nresult = a",
+   "nudges": [
+    "Let a brute force count the tidy rows for $n = 1$ to 8. What numbers do you get?",
+    "How does each count follow from the two before it, and does that hold for all eight of your numbers?"
+   ],
+   "showed": "The counts are 1, 2, 3, 5, 8, 13, 21, 34: each is the sum of the two before. (Reason, found afterwards: the last number either stays, or swaps with its neighbour.) Running the rule up to 40 gives the answer.",
+   "tier": "hard"
+  },
+  {
+   "id": "h-odd",
+   "kind": "number",
+   "prompt": "Row $n$ of Pascal's triangle holds $\\binom{n}{0}, \\dots, \\binom{n}{n}$. How many of the 1001 numbers in row 1000 are odd?",
+   "answer": 64,
+   "verify": "import math\nresult = sum(math.comb(1000, k) % 2 for k in range(1001))",
+   "nudges": [
+    "Print the number of odd entries for rows 0 to 16. What kind of numbers appear?",
+    "Write each row number in binary next to its count. What decides the count?"
+   ],
+   "showed": "The counts for rows 0 to 7 are 1, 2, 2, 4, 2, 4, 4, 8: always a power of two, namely 2 to the number of ones in the binary form of $n$. 1000 is 1111101000 in binary, six ones, so 64.",
+   "tier": "hard"
+  },
+  {
+   "id": "h-two",
+   "kind": "number",
+   "prompt": "Two piles with $a$ and $b$ stones. A move removes 1 stone from one pile, or 2 stones from one pile, or 1 stone from each pile. A player who cannot move loses. Count the losing positions $(a, b)$ with $0 \\le a \\le 59$ and $0 \\le b \\le 59$. (The position $(0, 0)$ is losing; $(1, 2)$ and $(2, 1)$ count as two positions.)",
+   "answer": 1200,
+   "verify": "L = {}\nfor a in range(60):\n    for b in range(60):\n        L[a, b] = not any(x >= 0 and y >= 0 and L[x, y] for x, y in [(a - 1, b), (a - 2, b), (a, b - 1), (a, b - 2), (a - 1, b - 1)])\nresult = sum(L.values())",
+   "nudges": [
+    "Print the table for $a, b$ up to 12 as a grid of L and W. Along which lines do the L's run?",
+    "Which single number made from $a$ and $b$ is the same along such a line?"
+   ],
+   "showed": "The table has two inputs, so print it as a grid. The L's run along diagonals: a position is losing exactly when $a + b$ is a multiple of 3. Among the 3600 positions that is one third: 1200.",
+   "tier": "hard"
+  },
+  {
+   "id": "h-squares",
+   "kind": "number",
+   "prompt": "A pile of stones. A move removes a square number of stones (1, 4, 9, 16, ...). A player who cannot move loses. How many pile sizes from 1 to 1000 are losing for the player to move?",
+   "answer": 114,
+   "verify": "win = [False] * 1001\nfor n in range(1, 1001): win[n] = any(not win[n - i * i] for i in range(1, 32) if i * i <= n)\nresult = sum(1 for n in range(1, 1001) if not win[n])",
+   "nudges": [
+    "The first losing sizes are 2, 5, 7, 10, 12, 15, 17, 20, 22. What would you guess comes next? What does the program say?",
+    "If no rule appears, what else can answer the question for sizes up to 1000?"
+   ],
+   "showed": "The losing sizes start 2, 5, 7, 10, 12, 15, 17, 20, 22 and look like a rule, but the next one is 34. Testing the guess further saved you from a wrong answer. Here there is no neat rule: when the limits are small enough, the table itself is the solution.",
+   "tier": "hard"
+  }
+ ],
+ "reveal": {
+  "name": "Let a brute force write the table, then read it",
+  "statement": "When a game, a count or a best value has no visible rule: code the slow, obvious solution for small inputs and print a table (a grid if there are two inputs). Guess the rule from the table, test the guess against the same brute force on a larger range, and only then prove it or code it. If no rule appears, check whether the limits let the table itself be the answer.",
+  "remark": ""
+ }
+}

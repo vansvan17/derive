@@ -4720,5 +4720,143 @@
     "240"
    ]
   ]
+ },
+ {
+  "id": "co-ring",
+  "title": "Two borders",
+  "track": "core",
+  "needs": [
+   "count-optimal"
+  ],
+  "seconds": 1.0,
+  "statement": "There are $r$ red cards numbered $1$ to $r$ and $b$ blue cards numbered $1$ to $b$. All $r + b$ cards are placed on $r + b$ seats round a table, one card per seat. The seats are numbered, and the last seat is next to the first. Two placements are different if some seat holds a different card, so turning a placement round the table gives a different placement.\n\nA **border** is a pair of neighbouring seats holding cards of different colours. You are given $k$ **allowed pairs** (red card $x$, blue card $y$).\n\nCount the placements that have exactly two borders, where at both borders the red and the blue card form an allowed pair. Print the count modulo $998244353$.\n\n**Input.** The first line contains $r$, $b$ and $k$ ($2 \\le r, b \\le 2 \\cdot 10^5$, $0 \\le k \\le 2 \\cdot 10^5$). Each of the next $k$ lines contains $x$ and $y$ ($1 \\le x \\le r$, $1 \\le y \\le b$): an allowed pair. No pair is listed twice.\n\n**Output.** One number: the count modulo $998244353$.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\nimport itertools\nP = 998244353\ndef gen(rng, size):\n    if size == 'small':\n        r = rng.randint(2, 3); b = rng.randint(2, 4 if r == 2 else 3)\n    elif size == 'medium': r, b = rng.randint(2, 300), rng.randint(2, 300)\n    else: r, b = rng.choice([(200000, 200000), (2, 200000), (200000, 3), (100000, 150000)])\n    limit = min(r * b, 200000)\n    k = rng.choice([0, 1, limit, rng.randint(0, limit), rng.randint(0, min(limit, r + b))])\n    pairs = set()\n    if k == r * b: pairs = {(x, y) for x in range(1, r + 1) for y in range(1, b + 1)}\n    star = rng.random() < 0.3\n    while len(pairs) < k:\n        pairs.add((1 if star and rng.random() < 0.7 else rng.randint(1, r), rng.randint(1, b)))\n    pairs = list(pairs); rng.shuffle(pairs)\n    return f\"{r} {b} {k}\\n\" + ''.join(f\"{x} {y}\\n\" for x, y in pairs)\ndef solve(text):\n    v = ints(text); r, b, k = v[0], v[1], v[2]\n    dr, db = [0] * (r + 1), [0] * (b + 1)\n    for i in range(k):\n        dr[v[3 + 2 * i]] += 1; db[v[4 + 2 * i]] += 1\n    two = k * k - sum(d * d for d in dr) - sum(d * d for d in db) + k     # ordered pairs of allowed pairs sharing no card\n    f = 1\n    for i in range(1, r - 1): f = f * i % P\n    for i in range(1, b - 1): f = f * i % P\n    return str(two % P * f % P * ((r + b) % P) % P)\ndef brute(text):\n    v = ints(text); r, b, k = v[0], v[1], v[2]\n    ok = {(v[3 + 2 * i], v[4 + 2 * i]) for i in range(k)}\n    cards = [('R', i) for i in range(1, r + 1)] + [('B', i) for i in range(1, b + 1)]; n = r + b; total = 0\n    for p in itertools.permutations(cards):\n        borders = [(p[i], p[(i + 1) % n]) for i in range(n) if p[i][0] != p[(i + 1) % n][0]]\n        if len(borders) == 2 and all(((x[1], y[1]) if x[0] == 'R' else (y[1], x[1])) in ok for x, y in borders): total += 1\n    return str(total % P)\n",
+  "hints": [
+   "Take $r = b = 3$ with the allowed pairs (1,1), (2,2), (3,3). With exactly two borders the reds sit in one block and the blues in one block. Once you choose which red is at each end of the red block, what is left to choose?",
+   "A placement is fixed by: the seat where the red block starts, the red cards at the two ends of the red block, the blue cards at the two ends of the blue block, and the order of the cards in the middle of each block. Which of these do the allowed pairs restrict?",
+   "The two borders are two allowed pairs that share no card (the blocks have at least two cards, so their ends are different cards). Count ordered pairs of allowed pairs sharing no card: $k^2$, minus those sharing a red card ($\\sum$ of squared red degrees), minus those sharing a blue card, plus $k$ for the pairs counted twice in the subtraction. Multiply by $(r-2)!$, by $(b-2)!$ and by $r + b$ seats for the start of the red block."
+  ],
+  "samples": [
+   [
+    "3 3 3\n1 1\n2 2\n3 3\n",
+    "36"
+   ],
+   [
+    "2 2 4\n1 1\n1 2\n2 1\n2 2\n",
+    "16"
+   ],
+   [
+    "4 4 2\n1 1\n2 2\n",
+    "64"
+   ]
+  ]
+ },
+ {
+  "track": "transfer",
+  "pattern": "pat-brute",
+  "seconds": 1.0,
+  "id": "tr-half",
+  "title": "At most half",
+  "statement": "A pile holds $n$ stones. Two players move in turn. A move removes at least one stone and **at most half** of the stones now in the pile (from a pile of 7 you may remove 1, 2 or 3). A player who cannot move loses, so a pile of 1 is lost for the player to move.\n\nBoth play perfectly. Decide who wins. If the first player wins, also give a first move that keeps the win.\n\n**Input.** One number $n$ ($1 \\le n \\le 10^{18}$).\n\n**Output.** `Second` if the second player wins. Otherwise `First` followed by a number $k$: the first player removes $k$ stones and still wins. Any winning $k$ is accepted.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\ndef gen(rng, size):\n    if size == 'small': return f\"{rng.randint(1, 40)}\\n\"\n    k = rng.randint(6, 59)\n    return f\"{rng.choice([2 ** k - 1, 2 ** k, 2 ** k - 2, 2 ** k + 2 ** (k - 1) - 1, rng.randint(2 ** k, 2 ** (k + 1) - 1), 10 ** 18])}\\n\"\ndef losing(n): return (n + 1) & n == 0\ndef solve(text):\n    n = int(text)\n    if losing(n): return 'Second'\n    target = (1 << (n.bit_length() - 1)) - 1      # the largest losing size below n\n    return f'First {n - target}'\ndef brute(text):\n    n = int(text); lose = {}\n    for m in range(1, n + 1): lose[m] = not any(lose[m - k] for k in range(1, m // 2 + 1))\n    return 'Second' if lose[n] else 'First ' + str(next(k for k in range(1, n // 2 + 1) if lose[n - k]))\ndef check(text, output, expected):\n    n = int(text); toks = output.split()\n    if not toks or toks[0] not in ('First', 'Second'): return 'Print First or Second.'\n    if toks[0] == 'Second': return '' if losing(n) and len(toks) == 1 else 'The first player can win from this pile.'\n    if losing(n): return 'The second player wins from this pile.'\n    if len(toks) != 2: return 'After First, print the number of stones to remove.'\n    k = int(toks[1])\n    if not 1 <= k <= n // 2: return f'Removing {k} stones is not a legal move.'\n    return '' if losing(n - k) else f'After removing {k} stones the other player can still win.'\n",
+  "hints": [
+   "Do not look for the idea yet. Write ten lines that compute, for every $n$ up to 100, whether the player to move loses. Which sizes are losing?",
+   "The losing sizes you printed should be 1, 3, 7, 15, 31, 63. Test your guess for the next ones with the same program before trusting it. Then: from a winning size, which losing size can you reach?",
+   "The losing sizes are $2^k - 1$. From any other $n$, the largest losing size below $n$ is at least half of $n$, so you can move to it: remove $n - (2^k - 1)$ where $2^k$ is the largest power of two that is at most $n$. From $2^k - 1$ every move leaves a size from $2^{k-1}$ to $2^k - 2$, and none of those is losing."
+  ],
+  "samples": [
+   [
+    "7\n",
+    "Second"
+   ],
+   [
+    "10\n",
+    "First 3"
+   ],
+   [
+    "1\n",
+    "Second"
+   ]
+  ]
+ },
+ {
+  "track": "transfer",
+  "pattern": "pat-brute",
+  "seconds": 1.0,
+  "id": "tr-two",
+  "title": "One, two, or one from each",
+  "statement": "There are two piles with $a$ and $b$ stones. Two players move in turn. A move is one of:\n\n- remove 1 stone from one pile;\n- remove 2 stones from one pile;\n- remove 1 stone from each pile.\n\nA player who cannot move loses. Both play perfectly. Decide who wins. If the first player wins, also give the two pile sizes after a first move that keeps the win.\n\n**Input.** Two numbers $a$ and $b$ ($0 \\le a, b \\le 10^{18}$).\n\n**Output.** `Second` if the second player wins. Otherwise `First` followed by two numbers: the sizes of the first and the second pile after the first player's move. Any winning move is accepted.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\ndef gen(rng, size):\n    if size == 'small': return f\"{rng.randint(0, 7)} {rng.randint(0, 7)}\\n\"\n    a = rng.choice([0, 1, 10 ** 18, rng.randint(0, 10 ** 18)]); b = rng.choice([0, 1, 2, 10 ** 18, rng.randint(0, 10 ** 18), a, a + 1 if a < 10 ** 18 else a])\n    return f\"{a} {b}\\n\"\nMOVES = [(1, 0), (2, 0), (0, 1), (0, 2), (1, 1)]\ndef solve(text):\n    a, b = ints(text)\n    if (a + b) % 3 == 0: return 'Second'\n    for x, y in MOVES:\n        if a >= x and b >= y and (a + b - x - y) % 3 == 0: return f'First {a - x} {b - y}'\ndef brute(text):\n    a, b = ints(text); lose = {}\n    for i in range(a + 1):\n        for j in range(b + 1):\n            lose[i, j] = not any(i >= x and j >= y and lose[i - x, j - y] for x, y in MOVES)\n    if lose[a, b]: return 'Second'\n    return next(f'First {a - x} {b - y}' for x, y in MOVES if a >= x and b >= y and lose[a - x, b - y])\ndef check(text, output, expected):\n    a, b = ints(text); toks = output.split(); lost = (a + b) % 3 == 0\n    if not toks or toks[0] not in ('First', 'Second'): return 'Print First or Second.'\n    if toks[0] == 'Second': return '' if lost and len(toks) == 1 else 'The first player can win from here.'\n    if lost: return 'The second player wins from here.'\n    if len(toks) != 3: return 'After First, print the two pile sizes after the move.'\n    c, d = int(toks[1]), int(toks[2])\n    if (a - c, b - d) not in MOVES: return 'That is not a legal move.'\n    return '' if (c + d) % 3 == 0 else 'After that move the other player can still win.'\n",
+  "hints": [
+   "Write a short program that fills a table: for all $0 \\le a, b \\le 12$, does the player to move lose? Print it as a grid of L and W.",
+   "Look along the diagonals of your grid. Which single number, worked out from $a$ and $b$, decides L or W?",
+   "Every move lowers the total $a + b$ by 1 or 2, and the table shows that a position is losing exactly when $a + b$ is a multiple of 3. From any other position, remove 1 or 2 stones in total (some legal move always does it, since at least one pile is not empty) to make the total a multiple of 3."
+  ],
+  "samples": [
+   [
+    "2 4\n",
+    "Second"
+   ],
+   [
+    "1 1\n",
+    "First 0 0"
+   ],
+   [
+    "0 4\n",
+    "First 0 3"
+   ]
+  ]
+ },
+ {
+  "track": "transfer",
+  "pattern": "pat-brute",
+  "seconds": 1.0,
+  "id": "tr-squares",
+  "title": "Taking squares",
+  "statement": "A pile holds $n$ stones. Two players move in turn. A move removes a square number of stones: 1, 4, 9, 16, and so on (not more than the pile holds). A player who cannot move loses. Both play perfectly.\n\nYou are given $q$ piles. For each one, decide who wins.\n\n**Input.** The first line contains $q$ ($1 \\le q \\le 10^5$). The second line contains $q$ pile sizes $n_1, \\dots, n_q$ ($0 \\le n_i \\le 2 \\cdot 10^5$).\n\n**Output.** One line with $q$ characters: `F` if the first player wins that pile, `S` if the second player wins.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\nfrom functools import lru_cache\ndef gen(rng, size):\n    q = rng.randint(1, 6) if size == 'small' else rng.randint(100, 1000) if size == 'medium' else 100000\n    top = 60 if size == 'small' else 5000 if size == 'medium' else 200000\n    v = [rng.randint(0, top) for _ in range(q)]\n    if size == 'large': v[:3] = [200000, 0, 199999]\n    return f\"{q}\\n{' '.join(map(str, v))}\\n\"\ndef solve(text):\n    v = ints(text)[1:]; top = max(v); win = [False] * (top + 1)\n    for n in range(1, top + 1):\n        i = 1\n        while i * i <= n:\n            if not win[n - i * i]: win[n] = True; break\n            i += 1\n    return ''.join('F' if win[n] else 'S' for n in v)\ndef brute(text):\n    @lru_cache(None)\n    def first(n): return any(not first(n - i * i) for i in range(1, n + 1) if i * i <= n)\n    return ''.join('F' if first(n) else 'S' for n in ints(text)[1:])\n",
+  "hints": [
+   "Write the brute force for piles up to 60 and print the losing sizes. Do you see a rule?",
+   "Sometimes the table has no rule you can find. Look at the limits instead: how large can a pile be, and how many moves does one pile have?",
+   "There is no neat formula here. A pile of $n$ has about $\\sqrt{n}$ moves, so the whole table up to $2 \\cdot 10^5$ takes at most about $9 \\cdot 10^7$ simple steps, and far fewer in practice because a winning size stops at its first good move. Fill the table once, then answer each pile by looking it up."
+  ],
+  "samples": [
+   [
+    "5\n0 1 2 5 7\n",
+    "SFSSS"
+   ],
+   [
+    "3\n4 10 11\n",
+    "FSF"
+   ]
+  ]
+ },
+ {
+  "track": "transfer",
+  "pattern": "pat-brute",
+  "seconds": 1.0,
+  "id": "tr-odd",
+  "title": "Odd entries",
+  "statement": "Row $n$ of Pascal's triangle holds the numbers $\\binom{n}{0}, \\binom{n}{1}, \\dots, \\binom{n}{n}$. For example row 4 is 1, 4, 6, 4, 1. Count how many numbers in row $n$ are odd.\n\n**Input.** One number $n$ ($0 \\le n \\le 10^{18}$).\n\n**Output.** One number: how many of the $n + 1$ entries of row $n$ are odd.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\nimport math\ndef gen(rng, size):\n    if size == 'small': return f\"{rng.randint(0, 70)}\\n\"\n    k = rng.randint(8, 59)\n    return f\"{rng.choice([2 ** k, 2 ** k - 1, rng.randint(0, 10 ** 18), 10 ** 18, 2 ** 59 - 1])}\\n\"\ndef solve(text):\n    return str(2 ** bin(int(text)).count('1'))\ndef brute(text):\n    n = int(text)\n    return str(sum(math.comb(n, k) % 2 for k in range(n + 1)))\n",
+  "hints": [
+   "Print the answer for $n = 0, 1, \\dots, 16$ with a brute force. What kind of numbers appear?",
+   "Every answer is a power of two. Next to each $n$, print $n$ in binary. What about the binary form decides which power?",
+   "The count is $2^{c}$ where $c$ is the number of ones in the binary form of $n$. (The reason: $\\binom{n}{k}$ is odd exactly when every binary one of $k$ is also a one of $n$, so each one of $n$ is a free yes or no.) You could have shipped the guess after testing it against the brute force up to a few hundred."
+  ],
+  "samples": [
+   [
+    "4\n",
+    "2"
+   ],
+   [
+    "7\n",
+    "8"
+   ],
+   [
+    "0\n",
+    "1"
+   ]
+  ]
  }
 ]

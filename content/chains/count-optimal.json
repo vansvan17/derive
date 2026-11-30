@@ -1,0 +1,156 @@
+{
+ "idea": "count-optimal",
+ "opening": "Five numbers in a row, and the question of how many ways are the best way.",
+ "steps": [
+  {
+   "id": "row",
+   "kind": "number",
+   "prompt": "Write the numbers 1 to 5 in a row. The **strain** of a row is the largest difference between two numbers standing next to each other. The smallest possible strain is 1. How many of the 120 rows have strain 1?",
+   "answer": 2,
+   "verify": "import itertools\nresult = sum(1 for p in itertools.permutations(range(1, 6)) if max(abs(a - b) for a, b in zip(p, p[1:])) == 1)",
+   "nudges": [
+    "If every neighbouring pair differs by exactly 1, what can stand next to 1?"
+   ],
+   "showed": "Two: 1 2 3 4 5 and 5 4 3 2 1. Asking for the best value leaves very few rows."
+  },
+  {
+   "id": "ring-best",
+   "kind": "number",
+   "prompt": "Now the numbers 1 to 5 sit on 5 seats in a circle, so the last seat is next to the first. What is the smallest possible strain (largest difference between neighbours)?",
+   "answer": 2,
+   "verify": "import itertools\ndef rows(n, score): return [p for p in itertools.permutations(range(1, n + 1)) if True]\ndef gap_ring(p): return max(abs(p[i] - p[(i + 1) % len(p)]) for i in range(len(p)))\ndef xor_ring(p): return max(p[i] ^ p[(i + 1) % len(p)] for i in range(len(p)))\ndef best_count(n, score):\n    \"\"\"(the smallest score, how many of the n! arrangements reach it)\"\"\"\n    scores = [score(p) for p in itertools.permutations(range(1, n + 1))]\n    return min(scores), scores.count(min(scores))\ndef cards(r, b, cheap):\n    \"\"\"Arrangements of r red and b blue cards in a circle with exactly two borders, both of them cheap pairs.\"\"\"\n    deck = [('R', i) for i in range(1, r + 1)] + [('B', i) for i in range(1, b + 1)]; n = r + b; total = 0\n    for p in itertools.permutations(deck):\n        borders = [(p[i], p[(i + 1) % n]) for i in range(n) if p[i][0] != p[(i + 1) % n][0]]\n        if len(borders) == 2 and all(cheap(x[1], y[1]) if x[0] == 'R' else cheap(y[1], x[1]) for x, y in borders): total += 1\n    return total\nresult = best_count(5, gap_ring)[0]",
+   "nudges": [
+    "In a circle 1 has two neighbours. What is the best they can be?"
+   ],
+   "showed": "2. The number 1 needs two different neighbours, and the best are 2 and 3."
+  },
+  {
+   "id": "ring-count",
+   "kind": "number",
+   "prompt": "Same circle of 5 numbered seats. The seats are numbered, and the last seat is next to the first. Two arrangements are different if some seat holds a different number, so turning an arrangement round the circle gives a different one. How many of the 120 arrangements have strain 2?",
+   "answer": 10,
+   "verify": "import itertools\ndef rows(n, score): return [p for p in itertools.permutations(range(1, n + 1)) if True]\ndef gap_ring(p): return max(abs(p[i] - p[(i + 1) % len(p)]) for i in range(len(p)))\ndef xor_ring(p): return max(p[i] ^ p[(i + 1) % len(p)] for i in range(len(p)))\ndef best_count(n, score):\n    \"\"\"(the smallest score, how many of the n! arrangements reach it)\"\"\"\n    scores = [score(p) for p in itertools.permutations(range(1, n + 1))]\n    return min(scores), scores.count(min(scores))\ndef cards(r, b, cheap):\n    \"\"\"Arrangements of r red and b blue cards in a circle with exactly two borders, both of them cheap pairs.\"\"\"\n    deck = [('R', i) for i in range(1, r + 1)] + [('B', i) for i in range(1, b + 1)]; n = r + b; total = 0\n    for p in itertools.permutations(deck):\n        borders = [(p[i], p[(i + 1) % n]) for i in range(n) if p[i][0] != p[(i + 1) % n][0]]\n        if len(borders) == 2 and all(cheap(x[1], y[1]) if x[0] == 'R' else cheap(y[1], x[1]) for x, y in borders): total += 1\n    return total\nresult = best_count(5, gap_ring)[1]",
+   "nudges": [
+    "1 must sit between 2 and 3. What must be on the other side of 2? Of 3?",
+    "Going round, the numbers are forced once you know where 1 sits and on which side of it 2 sits. How many choices is that?"
+   ],
+   "showed": "10. Going round from 1 the order is forced: 1, 2, 4, 5, 3 and back to 1. The only freedom is the seat of 1 (5 choices) and the direction (2 choices)."
+  },
+  {
+   "id": "shape",
+   "kind": "choice",
+   "prompt": "What was the method in that count?",
+   "options": [
+    "First find what every best arrangement must look like, then count the free choices that remain: where it starts and which way it runs",
+    "List all 120 arrangements and check each",
+    "Count all arrangements and divide by the number of seats",
+    "Use a formula for circular arrangements, $(n-1)!$"
+   ],
+   "answer": 0,
+   "nudges": [
+    "How many of the ten arrangements did you actually write down?"
+   ],
+   "showed": "The best value forces a skeleton. Counting the best arrangements means counting the ways to place the skeleton and to fill whatever it leaves free."
+  },
+  {
+   "id": "eight",
+   "kind": "number",
+   "prompt": "The numbers 1 to 8 on 8 numbered seats in a circle, same rules. The smallest strain is again 2. How many of the 40320 arrangements have strain 2?",
+   "answer": 16,
+   "verify": "import itertools\ndef rows(n, score): return [p for p in itertools.permutations(range(1, n + 1)) if True]\ndef gap_ring(p): return max(abs(p[i] - p[(i + 1) % len(p)]) for i in range(len(p)))\ndef xor_ring(p): return max(p[i] ^ p[(i + 1) % len(p)] for i in range(len(p)))\ndef best_count(n, score):\n    \"\"\"(the smallest score, how many of the n! arrangements reach it)\"\"\"\n    scores = [score(p) for p in itertools.permutations(range(1, n + 1))]\n    return min(scores), scores.count(min(scores))\ndef cards(r, b, cheap):\n    \"\"\"Arrangements of r red and b blue cards in a circle with exactly two borders, both of them cheap pairs.\"\"\"\n    deck = [('R', i) for i in range(1, r + 1)] + [('B', i) for i in range(1, b + 1)]; n = r + b; total = 0\n    for p in itertools.permutations(deck):\n        borders = [(p[i], p[(i + 1) % n]) for i in range(n) if p[i][0] != p[(i + 1) % n][0]]\n        if len(borders) == 2 and all(cheap(x[1], y[1]) if x[0] == 'R' else cheap(y[1], x[1]) for x, y in borders): total += 1\n    return total\nresult = best_count(8, gap_ring)[1]",
+   "nudges": [
+    "Is the order going round from 1 forced again? What are the free choices?"
+   ],
+   "showed": "16: the order 1, 2, 4, 6, 8, 7, 5, 3 is forced; 8 seats for the number 1, times 2 directions."
+  },
+  {
+   "id": "cards",
+   "kind": "number",
+   "prompt": "Three red cards R1, R2, R3 and three blue cards B1, B2, B3 are placed on 6 numbered seats in a circle. The seats are numbered, and the last seat is next to the first. Two arrangements are different if some seat holds a different card, so turning an arrangement round the circle gives a different one. A **border** is a pair of neighbouring seats with cards of different colours. The smallest possible number of borders is 2. How many of the 720 arrangements have exactly 2 borders?",
+   "answer": 216,
+   "verify": "import itertools\ndef rows(n, score): return [p for p in itertools.permutations(range(1, n + 1)) if True]\ndef gap_ring(p): return max(abs(p[i] - p[(i + 1) % len(p)]) for i in range(len(p)))\ndef xor_ring(p): return max(p[i] ^ p[(i + 1) % len(p)] for i in range(len(p)))\ndef best_count(n, score):\n    \"\"\"(the smallest score, how many of the n! arrangements reach it)\"\"\"\n    scores = [score(p) for p in itertools.permutations(range(1, n + 1))]\n    return min(scores), scores.count(min(scores))\ndef cards(r, b, cheap):\n    \"\"\"Arrangements of r red and b blue cards in a circle with exactly two borders, both of them cheap pairs.\"\"\"\n    deck = [('R', i) for i in range(1, r + 1)] + [('B', i) for i in range(1, b + 1)]; n = r + b; total = 0\n    for p in itertools.permutations(deck):\n        borders = [(p[i], p[(i + 1) % n]) for i in range(n) if p[i][0] != p[(i + 1) % n][0]]\n        if len(borders) == 2 and all(cheap(x[1], y[1]) if x[0] == 'R' else cheap(y[1], x[1]) for x, y in borders): total += 1\n    return total\nresult = cards(3, 3, lambda x, y: True)",
+   "nudges": [
+    "With two borders, the reds sit together in one block. In how many seats can that block start, going clockwise?",
+    "Once the block positions are fixed, in how many orders can the reds sit? The blues?"
+   ],
+   "showed": "$6 \\cdot 3! \\cdot 3! = 216$: the seat where the red block starts, the order of the reds, the order of the blues."
+  },
+  {
+   "id": "h-match",
+   "kind": "number",
+   "prompt": "Same six cards on 6 numbered seats. Now a border is **cheap** only if its two cards carry the same number (R2 next to B2). How many arrangements have exactly 2 borders, both of them cheap?",
+   "answer": 36,
+   "verify": "import itertools\ndef rows(n, score): return [p for p in itertools.permutations(range(1, n + 1)) if True]\ndef gap_ring(p): return max(abs(p[i] - p[(i + 1) % len(p)]) for i in range(len(p)))\ndef xor_ring(p): return max(p[i] ^ p[(i + 1) % len(p)] for i in range(len(p)))\ndef best_count(n, score):\n    \"\"\"(the smallest score, how many of the n! arrangements reach it)\"\"\"\n    scores = [score(p) for p in itertools.permutations(range(1, n + 1))]\n    return min(scores), scores.count(min(scores))\ndef cards(r, b, cheap):\n    \"\"\"Arrangements of r red and b blue cards in a circle with exactly two borders, both of them cheap pairs.\"\"\"\n    deck = [('R', i) for i in range(1, r + 1)] + [('B', i) for i in range(1, b + 1)]; n = r + b; total = 0\n    for p in itertools.permutations(deck):\n        borders = [(p[i], p[(i + 1) % n]) for i in range(n) if p[i][0] != p[(i + 1) % n][0]]\n        if len(borders) == 2 and all(cheap(x[1], y[1]) if x[0] == 'R' else cheap(y[1], x[1]) for x, y in borders): total += 1\n    return total\nresult = cards(3, 3, lambda x, y: x == y)",
+   "nudges": [
+    "The red block has two ends. If its clockwise order is R1, R3, R2, which blue card must come right after R2? Which blue card must be last, just before R1?",
+    "How many ways are there to choose the two end cards of the red block, in order? After that, is anything still free?"
+   ],
+   "showed": "36. Choose which reds are at the two ends of their block, in order: $3 \\cdot 2 = 6$ ways. The middle red is then fixed, both blue ends are forced by the cheap pairs, and so is the middle blue. Times 6 seats for the start of the red block.",
+   "tier": "hard"
+  },
+  {
+   "id": "h-four",
+   "kind": "number",
+   "prompt": "Four red cards R1 to R4 and four blue cards B1 to B4 on 8 numbered seats in a circle. A border is cheap only if its two cards carry the same number. How many of the 40320 arrangements have exactly 2 borders, both cheap?",
+   "answer": 384,
+   "verify": "import itertools\ndef rows(n, score): return [p for p in itertools.permutations(range(1, n + 1)) if True]\ndef gap_ring(p): return max(abs(p[i] - p[(i + 1) % len(p)]) for i in range(len(p)))\ndef xor_ring(p): return max(p[i] ^ p[(i + 1) % len(p)] for i in range(len(p)))\ndef best_count(n, score):\n    \"\"\"(the smallest score, how many of the n! arrangements reach it)\"\"\"\n    scores = [score(p) for p in itertools.permutations(range(1, n + 1))]\n    return min(scores), scores.count(min(scores))\ndef cards(r, b, cheap):\n    \"\"\"Arrangements of r red and b blue cards in a circle with exactly two borders, both of them cheap pairs.\"\"\"\n    deck = [('R', i) for i in range(1, r + 1)] + [('B', i) for i in range(1, b + 1)]; n = r + b; total = 0\n    for p in itertools.permutations(deck):\n        borders = [(p[i], p[(i + 1) % n]) for i in range(n) if p[i][0] != p[(i + 1) % n][0]]\n        if len(borders) == 2 and all(cheap(x[1], y[1]) if x[0] == 'R' else cheap(y[1], x[1]) for x, y in borders): total += 1\n    return total\nresult = cards(4, 4, lambda x, y: x == y)",
+   "nudges": [
+    "Which choices are free now that each block has two cards in the middle?"
+   ],
+   "showed": "$8 \\cdot (4 \\cdot 3) \\cdot 2! \\cdot 2! = 384$: the seat where the red block starts, the two red ends in order, the two middle reds in either order, the two middle blues in either order. The blue ends are forced.",
+   "tier": "hard"
+  },
+  {
+   "id": "h-partial",
+   "kind": "number",
+   "prompt": "Same eight cards and seats, but now only two pairs are cheap: R1 with B1, and R2 with B2. How many arrangements have exactly 2 borders, both cheap?",
+   "answer": 64,
+   "verify": "import itertools\ndef rows(n, score): return [p for p in itertools.permutations(range(1, n + 1)) if True]\ndef gap_ring(p): return max(abs(p[i] - p[(i + 1) % len(p)]) for i in range(len(p)))\ndef xor_ring(p): return max(p[i] ^ p[(i + 1) % len(p)] for i in range(len(p)))\ndef best_count(n, score):\n    \"\"\"(the smallest score, how many of the n! arrangements reach it)\"\"\"\n    scores = [score(p) for p in itertools.permutations(range(1, n + 1))]\n    return min(scores), scores.count(min(scores))\ndef cards(r, b, cheap):\n    \"\"\"Arrangements of r red and b blue cards in a circle with exactly two borders, both of them cheap pairs.\"\"\"\n    deck = [('R', i) for i in range(1, r + 1)] + [('B', i) for i in range(1, b + 1)]; n = r + b; total = 0\n    for p in itertools.permutations(deck):\n        borders = [(p[i], p[(i + 1) % n]) for i in range(n) if p[i][0] != p[(i + 1) % n][0]]\n        if len(borders) == 2 and all(cheap(x[1], y[1]) if x[0] == 'R' else cheap(y[1], x[1]) for x, y in borders): total += 1\n    return total\nresult = cards(4, 4, lambda x, y: x == y and x <= 2)",
+   "nudges": [
+    "Which red cards are able to stand at an end of the red block?"
+   ],
+   "showed": "$8 \\cdot 2 \\cdot 2! \\cdot 2! = 64$. Only R1 and R2 can stand at the ends of the red block (2 orders), and R3, R4 go in the middle. Cards without a cheap partner are pushed inside their block.",
+   "tier": "hard"
+  },
+  {
+   "id": "h-xor8",
+   "kind": "number",
+   "prompt": "The numbers 1 to 8 sit on 8 numbered seats in a circle. The seats are numbered, and the last seat is next to the first. Two arrangements are different if some seat holds a different number, so turning an arrangement round the circle gives a different one. The **noise** is the largest XOR of two neighbours; the smallest possible noise is 10, because 8 needs two different neighbours and the best are 1 and 2. How many of the 40320 arrangements have noise 10?",
+   "answer": 1920,
+   "verify": "import itertools\ndef rows(n, score): return [p for p in itertools.permutations(range(1, n + 1)) if True]\ndef gap_ring(p): return max(abs(p[i] - p[(i + 1) % len(p)]) for i in range(len(p)))\ndef xor_ring(p): return max(p[i] ^ p[(i + 1) % len(p)] for i in range(len(p)))\ndef best_count(n, score):\n    \"\"\"(the smallest score, how many of the n! arrangements reach it)\"\"\"\n    scores = [score(p) for p in itertools.permutations(range(1, n + 1))]\n    return min(scores), scores.count(min(scores))\ndef cards(r, b, cheap):\n    \"\"\"Arrangements of r red and b blue cards in a circle with exactly two borders, both of them cheap pairs.\"\"\"\n    deck = [('R', i) for i in range(1, r + 1)] + [('B', i) for i in range(1, b + 1)]; n = r + b; total = 0\n    for p in itertools.permutations(deck):\n        borders = [(p[i], p[(i + 1) % n]) for i in range(n) if p[i][0] != p[(i + 1) % n][0]]\n        if len(borders) == 2 and all(cheap(x[1], y[1]) if x[0] == 'R' else cheap(y[1], x[1]) for x, y in borders): total += 1\n    return total\nresult = best_count(8, xor_ring)[1]",
+   "nudges": [
+    "Which numbers may sit next to 8 if the noise is to be at most 10? What is 8 XOR 3?",
+    "Once 8 and its two neighbours are placed, is anything else restricted?"
+   ],
+   "showed": "$8 \\cdot 2 \\cdot 5! = 1920$. The neighbours of 8 must be 1 and 2 (8 XOR 3 is already 11), in either order. The other five numbers are all below 8, so any order of them is fine. Times 8 seats for the number 8.",
+   "tier": "hard"
+  },
+  {
+   "id": "h-xor7",
+   "kind": "number",
+   "prompt": "The numbers 1 to 7 sit on 7 numbered seats in a circle. The smallest possible noise (largest XOR of two neighbours) is 4. How many of the 5040 arrangements have noise 4?",
+   "answer": 84,
+   "verify": "import itertools\ndef rows(n, score): return [p for p in itertools.permutations(range(1, n + 1)) if True]\ndef gap_ring(p): return max(abs(p[i] - p[(i + 1) % len(p)]) for i in range(len(p)))\ndef xor_ring(p): return max(p[i] ^ p[(i + 1) % len(p)] for i in range(len(p)))\ndef best_count(n, score):\n    \"\"\"(the smallest score, how many of the n! arrangements reach it)\"\"\"\n    scores = [score(p) for p in itertools.permutations(range(1, n + 1))]\n    return min(scores), scores.count(min(scores))\ndef cards(r, b, cheap):\n    \"\"\"Arrangements of r red and b blue cards in a circle with exactly two borders, both of them cheap pairs.\"\"\"\n    deck = [('R', i) for i in range(1, r + 1)] + [('B', i) for i in range(1, b + 1)]; n = r + b; total = 0\n    for p in itertools.permutations(deck):\n        borders = [(p[i], p[(i + 1) % n]) for i in range(n) if p[i][0] != p[(i + 1) % n][0]]\n        if len(borders) == 2 and all(cheap(x[1], y[1]) if x[0] == 'R' else cheap(y[1], x[1]) for x, y in borders): total += 1\n    return total\nresult = best_count(7, xor_ring)[1]",
+   "nudges": [
+    "The numbers 4, 5, 6, 7 are the big ones. Which pairs (big, small) have XOR exactly 4?",
+    "Which big number has no such partner, and where did such cards go in the question with only two cheap pairs?"
+   ],
+   "showed": "$7 \\cdot (3 \\cdot 2) \\cdot 2! = 84$. The cheap pairs are 5 with 1, 6 with 2, 7 with 3; the number 4 has none, so it sits inside the block of big numbers. Choose the two ends of that block from 5, 6, 7 in order (6 ways), order the two inner big numbers (2 ways); the small numbers are then forced. Times 7 seats.",
+   "tier": "hard"
+  },
+  {
+   "id": "c-ring",
+   "kind": "code",
+   "task": "co-ring",
+   "prompt": "Now make it run. Write a program for the task below; it is judged on large inputs, so the idea has to be in the code.",
+   "nudges": [],
+   "showed": "Count ordered pairs of allowed pairs that share no card, then multiply by the free orders inside the two blocks and by the number of seats.",
+   "tier": "hard"
+  }
+ ],
+ "reveal": {
+  "name": "Count the best arrangements by their skeleton",
+  "statement": "To count the arrangements that reach the optimum, first find what the optimum forces: the skeleton every best arrangement shares (which elements must touch, which are pushed inside a block). Then count only the free choices: where the skeleton starts, which way it runs, and the orders of whatever is unrestricted. Say clearly whether turning or reversing gives a different arrangement.",
+  "remark": ""
+ }
+}

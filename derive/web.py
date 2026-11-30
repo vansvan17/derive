@@ -820,7 +820,7 @@ class Service:
                     prompt += ('\n\nFOR YOUR EYES ONLY: where this chain ends. She has not been told and must not be, by name or by paraphrase, unless she passes the skip test.'
                                f'\nName: {reveal["name"]}\nStatement: {reveal["statement"]}\nUse it to write your own easier questions and to set the skip test. '
                                f'She has answered {len(done)} of {len(self.content.chains[stage["id"]]["steps"])} questions of this chain.'
-                               + ('\nA SKIP TEST IS RUNNING: judge the code she pastes or has in the code pad (kindly), then pass her or tell her what is missing.' if (state.get('check') or {}).get('id') == stage['id'] else ''))
+                               + ('\nA SKIP CHECK IS RUNNING: judge her answer to it (kindly; words or code), then pass her or tell her what is missing.' if (state.get('check') or {}).get('id') == stage['id'] else ''))
                     pad, notes = self.latest_code(store, stage['id']), store.get('chain_notes', {}).get(stage['id'], '').strip()
                     prompt += ('\n\nHER CODE PAD on this page right now (' + pad[0] + '), saved a moment after she stops typing:\n' + pad[1]) if pad else '\n\nHER CODE PAD on this page is empty. She can open "Code pad" under the question to write and run code; you see what is in it each time you speak.'
                     if notes:
@@ -901,6 +901,8 @@ class Service:
             session.add_chat(store, 'me', said)
             self.sitting_speak(store)
             return session.status(self, store)
+        if action == 'think':
+            return session.quiet(self, store)
         if action == 'check':
             if not self.voice_on(store):
                 raise ApiError('The skip test needs the talking tutor, which is switched off.', 409)
@@ -1300,7 +1302,7 @@ class Service:
                   '/tutor/prompt': self.tutor_prompt, '/tutor/ask': self.tutor_ask, '/puzzle/answer': self.puzzle_answer, '/task/judge': self.task_judge, '/task/hint': self.task_hint,
                   '/problem/open': self.open_from_chain, '/break/try': self.break_try, '/break/nudge': self.break_nudge}
         with self.lock, self.store() as store:
-            if path.startswith('/session/') and path[9:] in ('plan', 'start', 'say', 'check', 'seen', 'break', 'back', 'keep', 'next', 'end'):
+            if path.startswith('/session/') and path[9:] in ('plan', 'start', 'say', 'check', 'seen', 'break', 'back', 'keep', 'next', 'end', 'think'):
                 return self.sitting(store, data, path[9:])
             if path == '/problem/next':
                 return self.open_next(store)

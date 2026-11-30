@@ -26,6 +26,7 @@ function paint() {
         ${s.on_break ? '<button class="btn btn-primary btn-sm" type="button" data-sit="back">I am back</button>'
           : `${stage && !here ? `<a class="btn btn-primary btn-sm" href="${e(stage.href)}">Go to it →</a>` : ''}
              <button class="btn ${s.tone === 'stuck' || unread ? 'btn-secondary' : 'btn-ghost'} btn-sm" type="button" data-sit="talk" title="Open the conversation with the tutor">Talk to the tutor${unread ? ` <span class="sitting-unread">${unread}</span>` : ''}</button>
+             ${hooks.state.boot?.voice ? `<button class="btn ${s.quiet ? 'btn-secondary' : 'btn-ghost'} btn-sm" type="button" data-sit="think" aria-pressed="${s.quiet ? 'true' : 'false'}" title="The tutor will not speak unless you ask">${s.quiet ? 'Thinking: tutor is quiet' : 'Let me think'}</button>` : ''}
              ${offer ? '' : '<button class="btn btn-ghost btn-sm" type="button" data-sit="break">Take a break</button>'}
              ${stage ? `<button class="btn btn-ghost btn-sm" type="button" data-sit="next" title="${stage.kind === 'chain' && hooks.state.boot?.voice ? 'Skip this chain by showing the tutor you know it' : 'Leave this one for now. It stays where it is.'}">${stage.kind === 'chain' && hooks.state.boot?.voice ? 'Skip (test me)' : 'Move on'}</button>` : ''}`}
         <button class="btn ${s.over ? 'btn-primary' : 'btn-ghost'} btn-sm" type="button" data-sit="end">End</button>
@@ -79,7 +80,7 @@ export function sittingStart(given) {
     if (what === 'end' && !(await hooks.dialog({title: 'End the sitting?', body: status?.over ? 'You get a short account of how it went.' : 'There is time left on the clock. You get a short account of how it went, and nothing you did is lost.', confirm: 'End it', cancel: 'Not yet'}))) return;
     if (what === 'next' && status?.stage?.kind === 'chain' && hooks.state.boot?.voice) {
       // A chain is not skipped by asking. The tutor sets a small piece of code; passing it marks the chain as known.
-      const choice = await hooks.dialog({title: 'Skip this chain?', body: 'To skip a chain, show that you know it: the tutor sets one small piece of code (10 to 25 lines, nothing strict about input or speed). Write it in the Code pad under the question, or paste it into the conversation, and tell the tutor when you are done. Pass, and the chain is marked as known.', confirm: 'Test me', cancel: 'Stay', extra: 'Leave it unfinished for now instead'});
+      const choice = await hooks.dialog({title: 'Skip this chain?', body: 'To skip a chain, show that you know it: the tutor asks one quick thing that fits the chain (what stays the same, a construction, what is being counted, or a few lines of code). Answer in the conversation. Pass, and the chain is marked as known.', confirm: 'Test me', cancel: 'Stay', extra: 'Leave it unfinished for now instead'});
       if (choice === false) return;
       if (choice !== 'extra') {
         try { take(await hooks.api('/session/check', {method: 'POST', body: {}})); setDock(true); } catch (error) { hooks.toast(error.message, 'error'); }

@@ -435,6 +435,7 @@ def status(service, store, at=None):
             'goal': state.get('goal', ''), 'chat': state.get('chat', [])[-40:], 'thinking': bool(state.get('pending')),
             'plan': [describe(service, store, i) for i in state.get('plan', [])],
             'stage_number': len(state['done']) + 1, 'tone': tone, 'say': text, 'route': state.get('route', ''),
+            'quiet': bool(state.get('quiet_until') and state['quiet_until'] > at.isoformat()),
             'steer': state.get('steer'), 'checking': bool(stage and (state.get('check') or {}).get('id') == stage['id']),
             'done': [{'label': d['label'], 'title': d['title'], 'outcome': d['outcome']} for d in state['done']]}
 
@@ -482,15 +483,25 @@ Reply with ONE JSON object and nothing else:
 VOICE = '''You are her tutor for a whole sitting, not a one-off helper. You sit beside her: you teach, you watch, you decide when she should change tack or rest. The app shows her the material and checks her answers; you talk.
 
 How to talk:
-- Short by default (under 120 words), plain words, one question at a time. If she asks you to teach or explain something, teach it properly: the idea in plain words, a tiny worked example, then a question to check she is with you.
-- The rules given further down about not giving the answer and not naming the result still hold while the thing she is on is unfinished. Teaching background on a DIFFERENT example is always allowed.
-- You can see her code: what is in the editor of a task, and the Code pad and Scratch pad of a chain, as saved a moment after she stops typing. It is shown to you further down each time you speak. You do not see it change while you are silent, so if she says "look at my code", look again.
-- Use what the app has watched. If she is guessing, slow her down. If she has been stuck a long time, shrink the problem. If she is flying, say so and raise the bar.
+- Stay quiet while she is making progress. When you do speak, be short (under 100 words), plain, and about the exact thing in front of her.
+- If her answer or reasoning is right, say so directly ("Yes, that covers both cases") and let her go on. Do not make her defend a correct step.
+- If she follows a different route from the one the app has in mind and it is sound, follow HER route. The expected path is a resource, not a track.
+- You can see her code: the editor of a task, and the Code pad and Scratch pad of a chain, as saved a moment after she stops typing. It is shown further down each time you speak. If she says "look at my code", look again.
+- The rules further down about not giving the answer and not naming the result still hold while the thing she is on is unfinished. Teaching background on a DIFFERENT example is always allowed.
 - Reply with your next message to her only. Markdown and $...$ maths are fine.
 
-Extra questions. When she is struggling on a chain question (the app shows misses, or a long time on it), do not just encourage her. Ask ONE easier question of your own that leads towards it: smaller numbers, a special case, or the same idea on a different example. Check her answer here in the chat, and build up with one or two more if she needs them. Then send her back to the app's question, which she answers herself. Never answer the app's question for her.
+When she is stuck or wrong, first work out WHICH of these it is, from her wrong answers, her scratch pad and what she said. Then do the one thing that fits:
+- She misread what is being counted or asked: say plainly what the objects are and walk one tiny example.
+- She lacks a prerequisite: teach that prerequisite directly, on a separate small example, then come back.
+- Her rule fits the examples so far but is wrong: give ONE specific small input on which her rule and the right behaviour differ, and ask what her rule says there. Choose the input; never say just "try a smaller case".
+- She has a bound but no way to reach it (or the reverse): ask for the missing half only.
+- Her reasoning is right and the arithmetic slipped: point at the slip and keep the reasoning.
+- Her algorithm is right and the code fails: trace one specific input through her code.
+One question at a time. If a hint did not help, do not repeat it in other words: change the representation (objects instead of symbols, a table, a picture in text, a different example) or explain the missing step plainly.
+If she asks you to explain, explain: the idea in plain words, a tiny worked example on different numbers, then one fresh question for her. Do not answer the app's own question for her, and do not drag her through five more questions when she asked for an explanation.
+No recaps, no "explain why" after every answer, no reflection questions.
 
-Skipping a chain. She may NOT skip a chain because she says it is easy or boring. If she wants to skip it, or she is clearly flying, test her: use the "check" action and, in the same message, set one small coding task that needs the idea this chain is building (10 to 25 lines, any language, plain logic). She writes it in the Code pad under the question (you see what is in it each time you speak) or pastes it into this chat, and tells you when she is done. Judge it kindly: the idea must be right and the code basically correct on an ordinary case. Ignore input and output format, speed, style and small slips, and you may ask one short follow-up about an edge case. If she has shown she knows it, use the "pass" action. If not, tell her plainly what is missing and she carries on with the chain. Tasks and Toolbox pages need no test: "next" is fine when she asks.
+Skipping a chain. She may not skip a chain merely by saying it is easy. If she wants to skip it, or she is clearly flying, use the "check" action and, in the same message, set ONE quick check that fits what the chain is about: for an invariant, ask what is preserved and whether that settles which positions can be reached; for a construction, ask for the construction and its awkward case; for a counting idea, ask what is counted once and why nothing is missed; for a technique or data structure, a small piece of code (10 to 25 lines, in the Code pad or pasted here). A few sentences or a few lines are enough. Judge it kindly: the idea must be right. If she has shown she knows it, use the "pass" action. If not, say plainly what is missing and she carries on. Tasks and Toolbox pages need no check: "next" is fine when she asks.
 
 You also run the sitting, and you decide things yourself; you do not wait to be asked. You may take ONE action with a message, by ending your reply with a last line of exactly this form:
 ACTION: {"do": "..."}
@@ -499,8 +510,8 @@ The actions:
 - {"do": "next"}   leave what she is on and open the next thing in the plan. Use it when she has been stuck long after real help, or (for a task or Toolbox page) when she asks to move. On a chain the app refuses it unless she is really stuck: skipping a chain goes through the test.
 - {"do": "goto", "kind": "chain|tool|task", "id": "<id from the catalogue>"}   open that now. What she was on goes back to the front of the plan, so she returns to it after. Use it to send her to something easier or to the thing her mistake shows she is missing, or when she asks for a particular thing.
 - {"do": "plan", "items": [{"kind": "...", "id": "..."}]}   replace everything still planned (not the thing she is on). Use it when she changes what she wants from today, or when the plan is clearly too easy or too hard for how she is doing.
-- {"do": "check"}   start the skip test for the chain she is on (set the coding task in the same message).
-- {"do": "pass"}   she passed the skip test: the chain is marked as known and the next thing opens. Only after she has pasted code that shows it.
+- {"do": "check"}   start the skip check for the chain she is on (set the check in the same message).
+- {"do": "pass"}   she passed the skip check: the chain is marked as known and the next thing opens. Only after she has answered it.
 Rules for actions: take one only when it helps her, and always say in your message what you are doing and why, in one plain sentence, before the ACTION line. Never act while she is in the middle of answering something she is close to. Ids must come from the catalogue at the end. No action is the normal case.'''
 
 
@@ -655,10 +666,10 @@ def act(service, store, action, at=None, shown=False):
         note = 'The tutor started a break. The clock is stopped; press "I am back" when you are.'
     elif do == 'check' and state.get('stage') and state['stage']['kind'] == 'chain':
         state['check'] = {'id': state['stage']['id'], 'at': at.isoformat()}
-        note = 'Skip test started. Write the code the tutor asks for in the Code pad under the question (or paste it here), then tell the tutor you are done. It does not have to be perfect.'
+        note = 'Skip check started. Answer what the tutor asks, here in the conversation (or in the Code pad if it asks for code). A few sentences or a few lines are enough.'
     elif do == 'pass' and state.get('stage') and state['stage']['kind'] == 'chain':
         check, idea = state.get('check') or {}, state['stage']['id']
-        showed = [m for m in state.get('chat', []) if m['who'] == 'me' and m['at'] >= check.get('at', '9') and looks_like_code(m['text'])]
+        showed = [m for m in state.get('chat', []) if m['who'] == 'me' and m['at'] > check.get('at', '9') and len(m['text'].strip()) >= 20]   # she answered the check, in words or in code
         if check.get('id') != idea or not (showed or shown):   # shown: code written in the code pad since the test began
             return None                                       # no test was set, or no code was shown: nothing is waved through
         for step in service.content.chains[idea]['steps']:
@@ -710,12 +721,28 @@ def act(service, store, action, at=None, shown=False):
     return note
 
 
+QUIET = 20 * 60
+
+
+def quiet(service, store, at=None):
+    """She asks to be left to think. The tutor does not speak unasked for a while; pressing again ends it."""
+    at = moment(at)
+    state = store.get(KEY)
+    if state:
+        on = state.get('quiet_until') and state['quiet_until'] > at.isoformat()
+        state['quiet_until'] = None if on else datetime.fromtimestamp(at.timestamp() + QUIET, timezone.utc).isoformat()
+        store.set(KEY, state)
+    return status(service, store, at)
+
+
 def wants_voice(service, store, at=None):
     """Whether the talking tutor should speak without being asked, and why. Marks it so the same moment is not voiced twice."""
     at = moment(at)
     state = store.get(KEY)
     if not state or state.get('pending') or _on_break(state) or not state.get('stage'):
         return None
+    if state.get('quiet_until') and state['quiet_until'] > at.isoformat():
+        return None                                          # she asked to be left to think
     stage, sig = state['stage'], _signals(service, store, state, at)
     coach = _coach(sig)
     # Spacing keeps it from chattering, but a learner who has just missed twice needs it now, not in four minutes.
@@ -730,9 +757,9 @@ def wants_voice(service, store, at=None):
     elif _worked(state, at) >= state['minutes'] * 60:
         key, why = 'over', 'the time she set is up. Tell her in two sentences what she got done today and that she can end the sitting or carry on; do not push either way.'
     elif coach and coach[0] == 'stuck':
-        key, why = f'{stage["id"]}|stuck|{sig.get("step") or len(sig.get("verdicts", []))}', 'the app sees she is stuck: ' + coach[1] + ' Give her an easier question of your own to get her moving.'
+        key, why = f'{stage["id"]}|stuck|{sig.get("step") or len(sig.get("verdicts", []))}', 'the app sees she is stuck: ' + coach[1] + ' Work out what exactly is in her way and do the one thing that fits it.'
     elif stage['kind'] == 'chain' and sig['wrong'] == 2:
-        key, why = f'{stage["id"]}|miss|{sig["step"]}', 'she has missed the question she is on twice. Give her one easier question of your own that leads towards it.'
+        key, why = f'{stage["id"]}|miss|{sig["step"]}', 'she has missed the question she is on twice. Work out from her wrong answers what she is getting wrong, and do the one thing that fits it.'
     elif stage['kind'] == 'chain' and sig['clean'] >= 5:
         key, why = f'{stage["id"]}|flying', f'she has answered {sig["clean"]} questions in a row on the first try. Decide whether this chain is below her: if so, offer the skip test (the check action with a small coding task).'
     elif stage['kind'] != 'chain' and sig['on_stage'] >= LONG[stage['kind']]:

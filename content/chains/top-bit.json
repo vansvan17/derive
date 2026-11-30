@@ -43,13 +43,51 @@
   {
    "id": "sorted",
    "kind": "number",
-   "prompt": "The numbers are 5, 9, 12, 18, 21, 26. What is the smallest XOR of two of them?",
+   "prompt": "The numbers are 5, 9, 12, 18, 21, 26, already sorted. What is the smallest XOR of two of them?",
    "answer": 5,
    "verify": "import itertools\nresult = min(a ^ b for a, b in itertools.combinations([5, 9, 12, 18, 21, 26], 2))",
    "nudges": [
     "Numbers that agree in their high places sit together when sorted. Which neighbours in the sorted list should you try?"
    ],
-   "showed": "9 XOR 12 = 5. The best pair is always next to each other in sorted order, so $n - 1$ pairs are enough to check."
+   "showed": "5, from 9 and 12. They happen to stand next to each other in the sorted list. Is that luck?"
+  },
+  {
+   "id": "sorted-test",
+   "kind": "number",
+   "prompt": "Test it. Take every triple $a < b < c$ of numbers from 0 to 15: there are 560. In how many of them is the outer pair strictly best, that is, $a \\text{ XOR } c$ smaller than both $a \\text{ XOR } b$ and $b \\text{ XOR } c$?",
+   "answer": 0,
+   "verify": "import itertools\nresult = sum(1 for a, b, c in itertools.combinations(range(16), 3) if a ^ c < a ^ b and a ^ c < b ^ c)",
+   "nudges": [
+    "Try a few triples by hand, such as 3, 4, 12 and 5, 6, 7. Does the outer pair ever win?"
+   ],
+   "showed": "0. The outer pair never beats both inner pairs. So if you sort, a pair with something between them can always be replaced by a closer pair that is at least as good: only neighbours need checking."
+  },
+  {
+   "id": "sorted-why",
+   "kind": "choice",
+   "prompt": "Why can the outer pair never win? Take $a < b < c$ and look at the highest binary place where $a$ and $c$ differ.",
+   "options": [
+    "Above that place all three agree. At that place $a$ has 0 and $c$ has 1, and $b$ has one of the two: so $b$ agrees with $a$ or with $c$ from that place upwards, and that pair has the smaller XOR",
+    "Because $b$ is the average of $a$ and $c$",
+    "Because $a \\text{ XOR } c$ equals $(a \\text{ XOR } b) + (b \\text{ XOR } c)$",
+    "Because $c - a$ is larger than $b - a$"
+   ],
+   "answer": 0,
+   "nudges": [
+    "Since $a < b < c$ and $a$, $c$ agree above that place, what must $b$ look like above that place?"
+   ],
+   "showed": "The highest differing place decides the size of an XOR. $b$ sits with one of its neighbours on the same side of that place, so that pair differs only lower down."
+  },
+  {
+   "id": "sorted-max",
+   "kind": "number",
+   "prompt": "Change the question from smallest to **largest**. For the same sorted list 5, 9, 12, 18, 21, 26, the pair with the largest XOR stands how many positions apart in the list? (Neighbours are 1 apart.)",
+   "answer": 5,
+   "verify": "import itertools\na = [5, 9, 12, 18, 21, 26]\ni, j = max(itertools.combinations(range(6), 2), key=lambda p: a[p[0]] ^ a[p[1]])\nresult = j - i",
+   "nudges": [
+    "For a large XOR you want the highest place to differ. Which two numbers of the list differ in the 16s place and in as much as possible below it?"
+   ],
+   "showed": "5: the pair is 5 and 26, the two ends, with XOR 31. The neighbour rule is a fact about the smallest XOR only. For the largest XOR sorting tells you nothing, and you need a different tool (a tree of bits)."
   },
   {
    "id": "cross",

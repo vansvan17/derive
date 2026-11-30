@@ -1,0 +1,132 @@
+{
+ "idea": "team-supply",
+ "opening": "A club, teams of three different skills, and a head count that promises too much.",
+ "steps": [
+  {
+   "id": "try",
+   "kind": "number",
+   "prompt": "A club has students of four skill types: 6 of type A, 2 of type B, 2 of type C and 1 of type D. A **team** has exactly 3 students, all of different types. There are 11 students, so by head count 3 teams would fit. What is the largest number of teams that can really be formed?",
+   "answer": 2,
+   "verify": "from functools import lru_cache\nimport itertools\n@lru_cache(None)\ndef teams(counts, k):\n    out = 0; alive = [i for i, x in enumerate(counts) if x]\n    for team in itertools.combinations(alive, k):\n        c = list(counts)\n        for i in team: c[i] -= 1\n        out = max(out, 1 + teams(tuple(sorted(c)), k))\n    return out\nresult = teams((1, 2, 2, 6), 3)",
+   "nudges": [
+    "Try to form three teams. Each needs three different types. How often can type A appear in one team?"
+   ],
+   "showed": "2. The head count says 3, but something else is in the way. The next questions find what."
+  },
+  {
+   "id": "cap",
+   "kind": "number",
+   "prompt": "Same club. Suppose there were 3 teams. No team can hold two students of type A. At most how many of the six A students can be used?",
+   "answer": 3,
+   "verify": "result = min(6, 3)",
+   "nudges": [
+    "One per team, and there are three teams. How many is that?"
+   ],
+   "showed": "3. With $t$ teams, a type can supply at most $t$ students, however many it has."
+  },
+  {
+   "id": "supply3",
+   "kind": "number",
+   "prompt": "Still supposing 3 teams: at most how many students can the four types supply together? (A has 6, B has 2, C has 2, D has 1.)",
+   "answer": 8,
+   "verify": "result = sum(min(c, 3) for c in (6, 2, 2, 1))",
+   "nudges": [
+    "Type A supplies 3. Type B has only 2. What do C and D supply?"
+   ],
+   "showed": "$3 + 2 + 2 + 1 = 8$. Three teams need 9 students. So 3 teams are impossible, and the reason is a count you can do in your head."
+  },
+  {
+   "id": "supply2",
+   "kind": "number",
+   "prompt": "And for 2 teams: at most how many students can the four types supply together?",
+   "answer": 7,
+   "verify": "result = sum(min(c, 2) for c in (6, 2, 2, 1))",
+   "nudges": [
+    "Now every type supplies at most 2. What does each supply?"
+   ],
+   "showed": "$2 + 2 + 2 + 1 = 7$, and two teams need only 6. The test passes for 2 and fails for 3, which matches the true answer."
+  },
+  {
+   "id": "deal",
+   "kind": "choice",
+   "prompt": "The test \"the supplies add up to at least 3 times the number of teams\" is clearly necessary. Why is it also enough?",
+   "options": [
+    "Line up the usable students type by type and deal them out to the teams in a circle, one each: students of one type are at most $t$ in a row, so no team gets the same type twice",
+    "Because the students can always be swapped between teams afterwards",
+    "Because the largest type is spread over all teams",
+    "It is not enough in general"
+   ],
+   "answer": 0,
+   "nudges": [
+    "If type A supplies 2 students and they are dealt to teams 1 and 2 in turn, can they land in the same team?"
+   ],
+   "showed": "Deal in a circle. At most $t$ students of one type come in a row, and $t$ consecutive deals hit $t$ different teams. A bound, and a construction that reaches it."
+  },
+  {
+   "id": "contrast",
+   "kind": "number",
+   "prompt": "Another club: 5 students of type A, 5 of type B, 1 of type C and 1 of type D. Teams of 3 different types again. By head count 12 students make 4 teams. What is the largest number of teams?",
+   "answer": 2,
+   "verify": "from functools import lru_cache\nimport itertools\n@lru_cache(None)\ndef teams(counts, k):\n    out = 0; alive = [i for i, x in enumerate(counts) if x]\n    for team in itertools.combinations(alive, k):\n        c = list(counts)\n        for i in team: c[i] -= 1\n        out = max(out, 1 + teams(tuple(sorted(c)), k))\n    return out\nresult = teams((1, 1, 5, 5), 3)",
+   "nudges": [
+    "For $t = 3$: what can each type supply, and how many students do 3 teams need?"
+   ],
+   "showed": "2. For 3 teams the supplies are $3 + 3 + 1 + 1 = 8 < 9$. Here no single type is the problem; there are simply too few types that have depth. The test catches that too."
+  },
+  {
+   "id": "h-four",
+   "kind": "number",
+   "prompt": "Five types with 9, 7, 4, 2 and 2 students. A team now has **4** students of different types. What is the largest number of teams?",
+   "answer": 4,
+   "verify": "from functools import lru_cache\nimport itertools\n@lru_cache(None)\ndef teams(counts, k):\n    out = 0; alive = [i for i, x in enumerate(counts) if x]\n    for team in itertools.combinations(alive, k):\n        c = list(counts)\n        for i in team: c[i] -= 1\n        out = max(out, 1 + teams(tuple(sorted(c)), k))\n    return out\nresult = teams((2, 2, 4, 7, 9), 4)",
+   "nudges": [
+    "The head count gives 6. Test $t = 6$, then 5, then 4: what do the types supply each time, and what is needed?"
+   ],
+   "showed": "4. For 5 teams the supplies are $5 + 5 + 4 + 2 + 2 = 18 < 20$; for 4 teams $4 + 4 + 4 + 2 + 2 = 16 \\ge 16$.",
+   "tier": "hard"
+  },
+  {
+   "id": "h-search",
+   "kind": "choice",
+   "prompt": "With $10^5$ types and up to $10^9$ students per type, you cannot try every $t$. What makes a fast search possible?",
+   "options": [
+    "If $t$ teams can be formed then so can $t - 1$, and the test for one $t$ is a single pass over the types: binary search on $t$",
+    "The answer is always the head count divided by the team size",
+    "The answer is always the size of the smallest type",
+    "The supplies grow by the same amount for every extra team"
+   ],
+   "answer": 0,
+   "nudges": [
+    "As $t$ grows by 1, the need grows by $k$. By how much can the supplies grow at most?"
+   ],
+   "showed": "A yes-or-no test that flips only once, from yes to no, is exactly what binary search on the answer needs.",
+   "tier": "hard"
+  },
+  {
+   "id": "h-big",
+   "kind": "number",
+   "prompt": "Five types with $10^9$, $10^9$, 5, 3 and 1 students. Teams of 3 different types. What is the largest number of teams?",
+   "answer": 9,
+   "verify": "c, k, lo, hi = (10 ** 9, 10 ** 9, 5, 3, 1), 3, 0, 10 ** 9\nwhile hi - lo > 1:\n    t = (lo + hi) // 2\n    if sum(min(x, t) for x in c) >= k * t: lo = t\n    else: hi = t\nresult = lo",
+   "nudges": [
+    "For large $t$ the two big types supply $t$ each and the small ones supply 9 in total. When is $2t + 9$ at least $3t$?"
+   ],
+   "showed": "9. The two huge types can never fill a team by themselves: every team needs a third type, and the small types have only $5 + 3 + 1 = 9$ students.",
+   "tier": "hard"
+  },
+  {
+   "id": "c-teams",
+   "kind": "code",
+   "task": "po-teams",
+   "prompt": "Now make it run. Write a program for the task below; it is judged on large inputs, so the idea has to be in the code.",
+   "nudges": [],
+   "showed": "Count each type, then binary search on $t$ with the test $\\sum \\min(c_i, t) \\ge k t$.",
+   "tier": "hard"
+  }
+ ],
+ "reveal": {
+  "name": "A type supplies at most one student per team",
+  "statement": "To form teams of k different types: with t teams, a type holding c items can supply only min(c, t) of them. t teams are possible exactly when these supplies add up to at least k t (deal the usable items out in a circle). The test passes for small t and fails for large t, so binary search on t.",
+  "remark": ""
+ }
+}

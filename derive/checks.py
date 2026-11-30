@@ -198,14 +198,13 @@ def sample_points(variables, count=40, seed=20261124):
 
 
 def _partial(right, values, answer, where):
-    """How much of a wrong list is right: "4 of your 6 entries are right". It says how many, never which."""
+    """How much of a wrong list is right, as "x of y entries right", where y is how many the full answer has.
+    It says how many, never which."""
     if len(values) < 2:
         return ''
-    note = f'{right} of your {len(values)} entries are right{where}.'
-    if len(values) < len(answer):
-        note += ' Some are missing.'
-    elif len(values) > len(answer):
-        note += ' You have listed too many.'
+    note = f'{right} of {len(answer)} entries right{where}.'
+    if len(values) > len(answer):
+        note += f' You listed {len(values)}, which is too many.'
     return note
 
 

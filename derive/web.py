@@ -151,6 +151,33 @@ class Service:
                 'problems': len(self.content.problems), 'solved': sum(1 for r in rows.values() if r['solved_at']),
                 'cold': sum(1 for r in rows.values() if evidence.is_cold(r))}
 
+    def advanced_page(self, store):
+        """The advanced syllabus: every hard topic, where derive teaches it, and how far she is with it. A topic taught
+        by a chain she has not finished is shown by what it is for, not by its name."""
+        derived = self.derived(store)
+        solved = {r['task'] for r in store.all('SELECT task FROM tasks_done')}
+        area = {a['id']: a['title'] for a in self.content.areas}
+        groups = []
+        for group in self.content.advanced.get('groups', []):
+            rows = []
+            for topic in group['topics']:
+                row = {'title': topic['title'], 'when': topic['when'], 'state': 'missing', 'href': None, 'where': '', 'guide': topic.get('guide')}
+                if topic.get('tool'):
+                    tool = self.content.tools[topic['tool']]
+                    row.update(href='#/tool/' + tool['id'], where='Toolbox', state='done' if tool['task'] in solved else 'open')
+                elif topic.get('idea'):
+                    idea = self.content.ideas[topic['idea']]
+                    known = idea['id'] in derived
+                    spot = 'Think it up' if idea.get('track') == 'pattern' else area.get(idea['area'], '')
+                    row.update(href='#/chain/' + idea['id'], where='A chain in ' + spot,
+                               state='done' if known else 'started' if self.done_steps(store, idea['id']) else 'open' if self.chain_open(idea['id'], derived) else 'locked')
+                    if not known:                                # the name is the thing she is about to discover
+                        row.update(title=None, guide=None)
+                rows.append(row)
+            groups.append({'id': group['id'], 'title': group['title'], 'about': group['about'], 'topics': rows,
+                           'cses': [{'title': c[0], 'count': c[1]} for c in group.get('cses', [])]})
+        return {'groups': groups, 'checked': self.content.advanced.get('checked')}
+
     def cses_page(self, store):
         """The CSES dynamic programming section: every task with its chain, grouped by topic."""
         derived = self.derived(store)
@@ -1227,6 +1254,8 @@ class Service:
                 return self.proof_prompt(store, path[7:])
             if path == '/mastery':
                 return self.mastery(store)
+            if path == '/advanced':
+                return self.advanced_page(store)
             if path == '/cses':
                 return self.cses_page(store)
             if path == '/tools':

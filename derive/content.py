@@ -62,6 +62,8 @@ class Content:
                             # No named technique helps here: each needs an observation found by trying small cases. Own page, easiest rung first.
                             {'id': 'ladder', 'title': 'Think it up', 'about': 'Problems that need an idea of your own, from easy to genuinely hard.'}]
         # Toolbox pages: techniques that are recognised and written rather than derived.
+        path = self.root / 'content/advanced.json'
+        self.advanced = json.loads(path.read_text()) if path.exists() else {'groups': []}
         path = self.root / 'content/tools.json'
         self.tools = {t['id']: t for t in json.loads(path.read_text())} if path.exists() else {}
         # Real problems read and tagged but below the working level: never handed out under Solve, used by the recognition drill.
@@ -247,6 +249,17 @@ def problems(content):
         marks = tool.get('marks', [])
         if not isinstance(marks, list) or any(m not in ('standard', 'common') for m in marks):
             faults.append(f'{tag}: marks may only be standard and common')
+    for group in content.advanced.get('groups', []):
+        for topic in group.get('topics', []):
+            tag = f'advanced topic {topic.get("title")}'
+            if not topic.get('title') or not topic.get('when'):
+                faults.append(f'{tag}: needs a title and when to reach for it')
+            if topic.get('tool') and topic['tool'] not in content.tools:
+                faults.append(f'{tag}: unknown Toolbox page')
+            if topic.get('idea') and topic['idea'] not in content.chains:
+                faults.append(f'{tag}: unknown chain')
+            if topic.get('guide') and not str(topic['guide'].get('url', '')).startswith('https://usaco.guide/'):
+                faults.append(f'{tag}: further reading is a USACO Guide link')
     for idea, tasks in content.practice.items():
         if idea not in content.chains:
             faults.append(f'practice {idea}: practice is offered after a chain, and this idea has none')

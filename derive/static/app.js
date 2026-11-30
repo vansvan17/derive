@@ -10,6 +10,7 @@ import {renderPuzzles} from './puzzles.js';
 import {renderTasks, renderTask, renderPredictions, renderLadder} from './tasks.js';
 import {renderTools, renderTool} from './tools.js';
 import {renderCses} from './cses.js';
+import {renderAdvanced} from './advanced.js';
 import {renderBreaks, renderBreak} from './breaks.js';
 import {renderNotebook} from './notebook.js';
 import {renderRecognise} from './recognise.js';
@@ -37,6 +38,7 @@ const ICONS = {
   question: '<circle cx="12" cy="12" r="8.5"/><path d="M9.8 9.6a2.3 2.3 0 114 1.6c-.9.8-1.8 1.2-1.8 2.4"/><circle cx="12" cy="16.6" r=".6" fill="currentColor"/>',
   bulb: '<path d="M9.5 17.5h5M10.5 20.5h3"/><path d="M8.5 14.5a6 6 0 117 0c-.6.5-1 1.2-1 2h-5c0-.8-.4-1.5-1-2z"/>',
   bolt: '<path d="M13 3L5 13.5h6L10 21l8-10.5h-6z"/>',
+  peak: '<path d="M3 19l6-11 4 6 2.5-3.5L21 19z"/>',
   eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>',
   clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
   compass: '<circle cx="12" cy="12" r="8.5"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',
@@ -136,7 +138,7 @@ export const MOD = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl+';
 /* The sidebar, in groups. Each entry: route, icon, label. */
 const NAV = [
   ['', [['', 'map', 'The map'], ['session', 'person', 'Sit with a tutor']]],
-  ['Learn', [['derive', 'chain', 'Derive'], ['tools', 'box', 'Toolbox'], ['cses', 'layers', 'CSES DP']]],
+  ['Learn', [['derive', 'chain', 'Derive'], ['tools', 'box', 'Toolbox'], ['cses', 'layers', 'CSES DP'], ['advanced', 'peak', 'Advanced']]],
   ['Practise', [['solve', 'target', 'Solve'], ['code', 'code', 'Code'], ['puzzles', 'question', 'Puzzles'], ['think', 'bulb', 'Think it up'], ['break', 'bolt', 'Break it'], ['recognise', 'eye', 'Recognise']]],
   ['Contest', [['contest', 'clock', 'Contest'], ['predictions', 'compass', 'Predictions']]],
   ['You', [['revise', 'star', 'Revise'], ['mastery', 'chart', 'What you can do'], ['settings', 'sliders', 'Settings']]],
@@ -273,6 +275,7 @@ async function route() {
     else if (name === 'notebook') await renderNotebook(ctx);
     else if (name === 'recognise') await renderRecognise(ctx);
     else if (name === 'cses') await renderCses(ctx);
+    else if (name === 'advanced') await renderAdvanced(ctx);
     else if (name === 'tool' && rest[0]) await renderTool(ctx, rest[0]);
     else if (name === 'code') await renderTasks(ctx);
     else if (name === 'predictions') await renderPredictions(ctx);

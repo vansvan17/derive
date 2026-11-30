@@ -760,6 +760,20 @@ class App(unittest.TestCase):
         self.assertEqual(job['result']['verdict'], 'OK')
         self.assertIn('you >    ! 3', job['result']['output'])
 
+    def test_the_advanced_section_points_at_what_is_taught_and_hides_names_not_yet_derived(self):
+        page = self.get('/advanced')
+        topics = [t for g in page['groups'] for t in g['topics']]
+        self.assertTrue(any(t['state'] == 'missing' and t['href'] is None and t['title'] for t in topics))      # not written yet: named, no link
+        tool = next(t for t in topics if t['href'] == '#/tool/lazy-segtree')
+        self.assertEqual((tool['title'], tool['state']), ('Lazy segment tree', 'open'))
+        chain = next(t for t in topics if t['href'] == '#/chain/fenwick')
+        self.assertEqual((chain['title'], chain['guide']), (None, None))                  # a chain she has not derived is not named
+        with self.service.store() as store:
+            store.run('INSERT OR IGNORE INTO discoveries VALUES(?,?)', ('fenwick', '2026-01-01T00:00:00+00:00'))
+        after = next(t for g in self.get('/advanced')['groups'] for t in g['topics'] if t['href'] == '#/chain/fenwick')
+        self.assertEqual((after['state'], after['title']), ('done', 'Fenwick tree'))
+        self.assertTrue(after['guide']['url'].startswith('https://usaco.guide/'))
+
     def test_the_cses_section_lists_every_task_with_a_chain_and_stays_off_the_map(self):
         page = self.get('/cses')
         self.assertEqual(len(page['problems']), 23)

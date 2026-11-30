@@ -37,39 +37,57 @@
    "showed": "In a rising row nobody has a taller person to the left, so the walk from position $i$ takes $i - 1$ steps: about $n^2 / 2$ in all. In a falling row every walk stops after one step."
   },
   {
-   "id": "forget",
-   "kind": "choice",
-   "prompt": "Positions $i < j$ with $a_j \\ge a_i$: the later person is at least as tall. Take any position $k > j$. Can $i$ be the nearest strictly greater height to the left of $k$?",
-   "options": [
-    "Never: if $a_i > a_k$ then $a_j > a_k$ too, and $j$ is nearer",
-    "Yes, whenever $a_i > a_k$",
-    "Only when $a_i = a_j$"
-   ],
-   "answer": 0,
-   "nudges": [
-    "Suppose $a_i > a_k$. What does $a_j \\ge a_i$ then say about $a_j$ and $a_k$?"
-   ],
-   "showed": "Once a later person is at least as tall, the earlier one is useless for everybody still to come and can be forgotten for good."
-  },
-  {
-   "id": "kept",
+   "id": "could",
    "kind": "list",
-   "prompt": "The heights 4, 7, 5, 6, 2, 3 have been read, positions 1 to 6. Call a position worth remembering if no later position among these six holds a height at least as large. List the positions worth remembering.",
+   "prompt": "The heights 4, 7, 5, 6, 2, 3 stand at positions 1 to 6. One more person is about to arrive at position 7; you do not know their height. For which of the six positions is it still possible that it becomes the answer for the newcomer (the nearest strictly greater height to their left)? List those positions.",
    "answer": [
     2,
     4,
     6
    ],
-   "verify": "a = [4, 7, 5, 6, 2, 3]\nresult = [i + 1 for i in range(6) if not any(a[j] >= a[i] for j in range(i + 1, 6))]",
+   "verify": "def could(heights):\n    \"\"\"Positions that can still be the nearest strictly greater on the left for SOME height arriving next.\"\"\"\n    out = set()\n    for x in range(0, max(heights) + 1):\n        for p in range(len(heights), 0, -1):\n            if heights[p - 1] > x: out.add(p); break\n    return sorted(out)\nresult = could([4, 7, 5, 6, 2, 3])",
    "nudges": [
-    "Position 3 holds 5. Is there a later height that is at least 5?"
+    "Try a newcomer of height 1, then 2, 3, 4, 5, 6. Who answers each time?"
    ],
-   "showed": "Positions 2, 4 and 6, holding 7, 6 and 3. Everything else has a later height at least as large."
+   "showed": "2, 4 and 6. Three of the six people can never matter again, whoever arrives.",
+   "ordered": false
+  },
+  {
+   "id": "whynot",
+   "kind": "choice",
+   "answer": 0,
+   "prompt": "Position 3 holds height 5 and was not on your list. Why can it never be the answer for anyone who arrives later?",
+   "options": [
+    "Position 4 holds 6: anyone shorter than 5 is also shorter than 6, and position 4 is nearer",
+    "Because 5 is not the largest height",
+    "Because position 3 is too far to the left",
+    "Because position 2 holds a larger height"
+   ],
+   "nudges": [
+    "If the newcomer is shorter than the person at position 3, whom do they meet first when walking left?"
+   ],
+   "showed": "A person is finished as soon as someone at least as tall stands to their right. That one fact is what lets you throw people away."
+  },
+  {
+   "id": "arrive",
+   "kind": "list",
+   "prompt": "Still possible: position 2 (height 7), position 4 (height 6), position 6 (height 3). Now a person of height 5 arrives at position 7. After that arrival, which positions are still possible answers for whoever comes next? List them.",
+   "answer": [
+    2,
+    4,
+    7
+   ],
+   "verify": "def could(heights):\n    \"\"\"Positions that can still be the nearest strictly greater on the left for SOME height arriving next.\"\"\"\n    out = set()\n    for x in range(0, max(heights) + 1):\n        for p in range(len(heights), 0, -1):\n            if heights[p - 1] > x: out.add(p); break\n    return sorted(out)\nresult = could([4, 7, 5, 6, 2, 3, 5])",
+   "nudges": [
+    "Who is finished because of the newcomer? Does the newcomer join the list?"
+   ],
+   "showed": "2, 4 and 7. The newcomer finished position 6 (height 3) and joined the list. The answer for the newcomer was position 4: the last one left on the list after the finished ones were dropped.",
+   "ordered": false
   },
   {
    "id": "shape",
    "kind": "choice",
-   "prompt": "Read from left to right, the heights at the positions worth remembering are always:",
+   "prompt": "Look at your lists so far: 7, 6, 3 and then 7, 6, 5. Read from left to right, the heights on the list are always:",
    "options": [
     "strictly decreasing",
     "strictly increasing",
@@ -77,33 +95,18 @@
    ],
    "answer": 0,
    "nudges": [
-    "If two remembered positions $i < j$ had $a_i \\le a_j$, what would the rule from two steps ago say about $i$?"
+    "Could a height on the list have a height at least as large to its right on the list?"
    ],
    "showed": "If an earlier remembered height were not larger than a later one, the earlier position would have been forgotten. So they decrease strictly."
   },
   {
-   "id": "top",
-   "kind": "choice",
-   "prompt": "A new height $x$ arrives at position $k$. First every remembered position whose height is at most $x$ is forgotten, since $x$ now makes it useless. Among the remembered positions that are left, which one is the nearest strictly greater height to the left of $k$?",
-   "options": [
-    "The last one (the one furthest to the right)",
-    "The first one (the tallest)",
-    "It cannot be told from the remembered positions alone"
-   ],
-   "answer": 0,
-   "nudges": [
-    "The remembered heights decrease from left to right, and the ones at most $x$ have just been removed. Which heights are left, and which of them is nearest to $k$?"
-   ],
-   "showed": "Everything left is strictly greater than $x$, and the last of them is the nearest. Nothing forgotten earlier can be the answer either: each forgotten position lost to a later height at least as large."
-  },
-  {
    "id": "pops",
    "kind": "number",
-   "prompt": "So keep the remembered positions in a list that changes only at its end: for each new height, remove from the end every position whose height is at most the new one, read off the answer, then add the new position at the end. For the heights 4, 7, 5, 6, 2, 3, 8, 1, how many removals happen during the whole sweep? (A position is removed exactly when a later height at least as large arrives.)",
+   "prompt": "Go through the heights 4, 7, 5, 6, 2, 3, 8, 1 from left to right, keeping the list of positions that are still possible answers. How many times in total is a position dropped from the list?",
    "answer": 6,
    "verify": "a = [4, 7, 5, 6, 2, 3, 8, 1]\nresult = sum(1 for i in range(8) if any(a[j] >= a[i] for j in range(i + 1, 8)))",
    "nudges": [
-    "Which of the eight positions never meet a later height at least as large?"
+    "Which of the eight positions never get a later height at least as large as their own?"
    ],
    "showed": "Six: every position except the 8 and the final 1 is removed once."
   },

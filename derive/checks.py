@@ -219,7 +219,8 @@ def check(step, raw):
             if value.denominator != 1:
                 raise CheckError('Give a whole-number residue.')
             return int(value) % step['mod'] == step['answer'] % step['mod'], ''
-        return value == Fraction(str(step['answer'])), ''
+        right = Fraction(str(step['answer']))
+        return value == right, ('' if value == right else 'Your answer is too small.' if value < right else 'Your answer is too large.')
     if kind == 'list':
         values = _numbers(raw)
         if not values and str(raw).strip().lower() not in ('none', 'empty', '{}', '[]'):

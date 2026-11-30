@@ -7032,5 +7032,189 @@
     "0\n"
    ]
   ]
+ },
+ {
+  "id": "p8-scarves",
+  "title": "A. Scarves at the harvest dance",
+  "track": "predictions",
+  "seconds": 1.0,
+  "level": "warm-up",
+  "behind": [
+   "pair-off",
+   "extremal"
+  ],
+  "statement": "At a harvest dance, $n$ dancers stand in a line. Dancer $i$ wears a scarf of colour $c_i$. The organiser wants to form dance pairs. Each dancer is in at most one pair (some may sit out), and the two dancers in a pair must wear **different** colours.\n\nWhat is the largest number of pairs that can be formed?\n\n**Input.** The first line has $n$ ($1 \\le n \\le 2 \\cdot 10^5$). The second line has $n$ numbers $c_1, \\dots, c_n$ ($1 \\le c_i \\le 10^9$).\n\n**Output.** One number: the largest number of pairs.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\n\ndef gen(rng, size):\n    if size == 'small':\n        n = rng.randint(1, 8); k = rng.choice([1, 2, 3, 5])\n        return f\"{n}\\n\" + ' '.join(str(rng.randint(1, k)) for _ in range(n)) + \"\\n\"\n    n = 200000\n    mode = rng.randint(0, 5)\n    if mode == 0: c = [7] * n\n    elif mode == 1: c = [rng.randint(1, 10**9) for _ in range(n)]\n    elif mode == 2: c = [5] * (n // 2) + [rng.randint(1, 10**9) for _ in range(n - n // 2)]\n    elif mode == 3: c = [5] * (n // 2 + 1) + [rng.randint(1, 10**9) for _ in range(n - n // 2 - 1)]\n    elif mode == 4: c = [rng.choice([1, 2, 3]) for _ in range(n)]\n    else: c = [5] * (3 * n // 5) + [rng.randint(1, 4) for _ in range(n - 3 * n // 5)]\n    rng.shuffle(c)\n    return f\"{n}\\n\" + ' '.join(map(str, c)) + \"\\n\"\ndef solve(text):\n    v = ints(text); n = v[0]; c = v[1:1 + n]\n    from collections import Counter\n    mx = max(Counter(c).values())\n    return str(min(n // 2, n - mx))\ndef brute(text):\n    v = ints(text); n = v[0]; c = v[1:1 + n]\n    from functools import lru_cache\n    @lru_cache(None)\n    def f(mask):\n        i = 0\n        while i < n and mask >> i & 1: i += 1\n        if i == n: return 0\n        best = f(mask | 1 << i)\n        for j in range(i + 1, n):\n            if not mask >> j & 1 and c[i] != c[j]:\n                best = max(best, 1 + f(mask | 1 << i | 1 << j))\n        return best\n    return str(f(0))\n",
+  "hints": [
+   "Take 6 dancers where 4 wear red and 2 wear blue. How many pairs can you make? Now change to 3 red and 3 blue, and then to 3 red, 2 blue, 1 green. What decides the answer?",
+   "Two obvious limits: you cannot have more than $n/2$ pairs, and every pair that includes a red dancer must include a non-red one. Which colour is the troublemaker?",
+   "Let $m$ be how many dancers wear the most common colour. The answer is the smaller of $\\lfloor n/2 \\rfloor$ and $n - m$. If the common colour is more than half, each other dancer takes a partner of that colour; otherwise you can pair everyone up (sort by colour and match the first half with the second half)."
+  ],
+  "samples": [
+   [
+    "6\n1 1 1 1 2 2\n",
+    "2"
+   ],
+   [
+    "5\n3 1 3 2 2\n",
+    "2"
+   ],
+   [
+    "1\n9\n",
+    "0"
+   ]
+  ]
+ },
+ {
+  "id": "p8-lanterns",
+  "title": "B. Lantern rows",
+  "track": "predictions",
+  "seconds": 1.0,
+  "level": "middle",
+  "behind": [
+   "position-parity",
+   "parity-invariant"
+  ],
+  "statement": "A row of $n$ lanterns is described by a string of $0$ (unlit) and $1$ (lit), read from left to right. In one move you choose two **neighbouring** lanterns that are in the **same** state (both lit or both unlit) and toggle both of them. You may make as many moves as you like, or none.\n\nFor a row $A$ and a target row $B$ of the same length, can $A$ be turned into $B$?\n\n**Input.** The first line has $T$ ($1 \\le T \\le 10^5$), the number of test cases. Each test case has three lines: $n$ ($1 \\le n \\le 2 \\cdot 10^5$), then the string $A$, then the string $B$, each of length $n$. The sum of $n$ over all test cases is at most $2 \\cdot 10^5$.\n\n**Output.** For each test case print `YES` if $A$ can become $B$, otherwise `NO`.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\n\ndef gen(rng, size):\n    import random\n    def walk(s):\n        s = list(s)\n        for _ in range(rng.randint(0, 12)):\n            idx = [i for i in range(len(s) - 1) if s[i] == s[i + 1]]\n            if not idx: break\n            i = rng.choice(idx); s[i] = s[i + 1] = '1' if s[i] == '0' else '0'\n        return ''.join(s)\n    def one(n):\n        a = ''.join(rng.choice('01') for _ in range(n))\n        r = rng.randint(0, 3)\n        if r == 0: b = ''.join(rng.choice('01') for _ in range(n))\n        elif r == 1:\n            b = walk(a)\n        elif r == 2:\n            b = walk(a)\n            # same number of ones as a, but moved by one place: a near miss\n            b = list(b); i = rng.randrange(n); b[i] = '1' if b[i] == '0' else '0'; b = ''.join(b)\n        else:\n            b = list(a); rng.shuffle(b); b = ''.join(b)   # same ones count, often unreachable\n        return a, b\n    if size == 'small':\n        t = rng.randint(1, 4); out = [str(t)]\n        for _ in range(t):\n            n = rng.randint(1, 8); a, b = one(n); out += [str(n), a, b]\n        return '\\n'.join(out) + '\\n'\n    out = []; budget = 200000\n    if size == 'large':\n        # one huge case, with several shapes\n        n = 200000 - 6; a, b = one(n)\n        if rng.random() < 0.5:\n            a = '01' * (n // 2); b = '10' * (n // 2)       # same ones count, every position differs\n        if len(a) != len(b): b = a\n        out = [(len(a), a, b)]; budget -= len(a)\n        while budget > 0:\n            n = min(budget, rng.randint(1, 3)); a, b = one(n); out.append((n, a, b)); budget -= n\n            if len(out) >= 6: break\n    else:\n        for _ in range(200):\n            n = rng.randint(1, 40); a, b = one(n); out.append((n, a, b))\n    return str(len(out)) + '\\n' + '\\n'.join(f\"{n}\\n{a}\\n{b}\" for n, a, b in out) + '\\n'\ndef solve(text):\n    tok = text.split(); t = int(tok[0]); p = 1; res = []\n    for _ in range(t):\n        n = int(tok[p]); a = tok[p + 1]; b = tok[p + 2]; p += 3\n        ca = sum(1 for i in range(n) if (a[i] == '1') != (i % 2 == 1))\n        cb = sum(1 for i in range(n) if (b[i] == '1') != (i % 2 == 1))\n        res.append('YES' if ca == cb else 'NO')\n    return '\\n'.join(res) + '\\n'\ndef brute(text):\n    tok = text.split(); t = int(tok[0]); p = 1; res = []\n    for _ in range(t):\n        n = int(tok[p]); a = tok[p + 1]; b = tok[p + 2]; p += 3\n        seen = {a}; st = [a]\n        while st:\n            x = st.pop()\n            for i in range(n - 1):\n                if x[i] == x[i + 1]:\n                    f = '1' if x[i] == '0' else '0'\n                    y = x[:i] + f + f + x[i + 2:]\n                    if y not in seen: seen.add(y); st.append(y)\n        res.append('YES' if b in seen else 'NO')\n    return '\\n'.join(res) + '\\n'\n",
+  "hints": [
+   "Take $n = 3$ and write down every row you can reach from $000$ and from $010$. Which rows are reachable from both? What stays the same in all of them?",
+   "The number of lit lanterns changes by 2 or stays, so its parity is fixed. Check whether that is enough: do $0101$ and $0011$ have the same parity of lit lanterns, and can the first become the second? Then look for a way to see a move as something simpler, for example by imagining every second lantern turned over first.",
+   "Flip the lanterns at odd positions in both strings. A move on two equal neighbours now swaps two different neighbours, so it just slides a lit lantern one step. Sliding can rearrange freely, so $A$ becomes $B$ exactly when the flipped strings have the same number of 1s."
+  ],
+  "samples": [
+   [
+    "4\n4\n0110\n0000\n3\n010\n101\n2\n01\n10\n1\n1\n0\n",
+    "YES\nNO\nNO\nNO\n"
+   ],
+   [
+    "2\n4\n0101\n1010\n4\n0101\n0011\n",
+    "NO\nNO\n"
+   ]
+  ]
+ },
+ {
+  "id": "p8-boxes",
+  "title": "C. Numbered cards in boxes",
+  "track": "predictions",
+  "seconds": 1.0,
+  "level": "middle",
+  "behind": [
+   "mex"
+  ],
+  "statement": "You have $n$ cards, each with a whole number $a_i \\ge 0$ written on it, and $k$ boxes. Every card goes into exactly one box. A box may stay empty.\n\nThe **value** of a box is the smallest whole number $\\ge 0$ that is written on none of the cards in that box (an empty box has value $0$; a box holding cards $0, 1, 3$ has value $2$).\n\nPlace the cards to make the **sum** of the values of the $k$ boxes as large as possible. Print that sum.\n\n**Input.** One line with $n$ and $k$ ($1 \\le n, k \\le 2 \\cdot 10^5$), then one line with $a_1, \\dots, a_n$ ($0 \\le a_i \\le 10^9$).\n\n**Output.** One number: the largest possible sum of box values.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\n\ndef gen(rng, size):\n    if size == 'small':\n        n = rng.randint(1, 8); k = rng.randint(1, 3); m = rng.choice([1, 2, 3, 4])\n        return f\"{n} {k}\\n\" + ' '.join(str(rng.randint(0, m)) for _ in range(n)) + \"\\n\"\n    n = 200000\n    k = rng.choice([1, 2, 3, 1000, 50000, n])\n    mode = rng.randint(0, 3)\n    if mode == 0: a = [rng.randint(0, 20) for _ in range(n)]\n    elif mode == 1:\n        m = max(1, n // max(k, 1)); a = [i % m for i in range(n)]   # exactly k copies of each value: all boxes get a long run\n    elif mode == 2: a = [rng.choice([0, 0, 0, 1, 2, 10**9]) for _ in range(n)]\n    else:\n        a = [0] * (n // 2) + [rng.randint(1, 50) for _ in range(n - n // 2)]\n    rng.shuffle(a)\n    return f\"{n} {k}\\n\" + ' '.join(map(str, a)) + \"\\n\"\ndef solve(text):\n    v = ints(text); n, k = v[0], v[1]; a = v[2:2 + n]\n    cnt = [0] * (n + 2)\n    for x in a:\n        if x <= n: cnt[x] += 1\n    c = k; ans = 0\n    for x in range(n + 1):\n        c = min(c, cnt[x])\n        if c == 0: break\n        ans += c\n    return str(ans)\ndef brute(text):\n    import itertools\n    v = ints(text); n, k = v[0], v[1]; a = v[2:2 + n]\n    best = 0\n    for asg in itertools.product(range(k), repeat=n):\n        sets = [set() for _ in range(k)]\n        for x, b in zip(a, asg): sets[b].add(x)\n        tot = 0\n        for s in sets:\n            m = 0\n            while m in s: m += 1\n            tot += m\n        best = max(best, tot)\n    return str(best)\n",
+  "hints": [
+   "Take $k = 2$ and the cards $0, 0, 0, 1, 1, 2$. Find the best sum by hand. Then try $0, 0, 0, 1, 2, 2$. What do you look at to decide?",
+   "A box has value at least $m$ exactly when it holds a card of each number $0, 1, \\dots, m-1$. So for a fixed $m$, how many boxes can have value at least $m$ at the same time?",
+   "The sum of values equals, over $m = 1, 2, \\dots$, the number of boxes with value at least $m$. For each $m$ that number is $\\min(k, \\text{count of }0, \\dots, \\text{count of }m-1)$, and all these can be achieved together. Add them up until a count is zero."
+  ],
+  "samples": [
+   [
+    "6 2\n0 0 0 1 1 2\n",
+    "5"
+   ],
+   [
+    "6 2\n0 0 0 1 2 2\n",
+    "4"
+   ],
+   [
+    "4 3\n5 5 1 1\n",
+    "0"
+   ]
+  ]
+ },
+ {
+  "id": "p8-ring",
+  "title": "D. Seating at the round table",
+  "track": "predictions",
+  "seconds": 1.0,
+  "level": "middle to hard",
+  "behind": [
+   "small-cases",
+   "necessary-sufficient"
+  ],
+  "statement": "$n$ delegates, numbered $1, 2, \\dots, n$ by seniority, must sit around a round table. Each delegate sits next to two others; the first and the last seat in your list are also neighbours. Two neighbours may not be too close in rank (their numbers differ by $1$) and may not be the most distant pair either: for every two neighbours with numbers $x$ and $y$ you need\n\n$$2 \\le |x - y| \\le n - 2.$$\n\nPrint any seating order that obeys this, or $-1$ if none exists.\n\n**Input.** The first line has $T$ ($1 \\le T \\le 10^5$). Each of the next $T$ lines has one number $n$ ($3 \\le n \\le 2 \\cdot 10^5$). The sum of all $n$ is at most $2 \\cdot 10^5$.\n\n**Output.** For each test, one line: either $-1$, or $n$ numbers, a permutation of $1, \\dots, n$ listing the delegates around the table in order. If several orders work, print any.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\n\ndef build(n):\n    if n <= 4: return None\n    return list(range(1, n + 1, 2)) + [2] + list(range(n if n % 2 == 0 else n - 1, 3, -2))\ndef gen(rng, size):\n    if size == 'small':\n        t = rng.randint(1, 3); ns = [rng.randint(3, 8) for _ in range(t)]\n    elif size == 'medium':\n        ns = list(range(3, 60)) + [rng.randint(3, 400) for _ in range(20)]\n    else:\n        r = rng.randint(0, 2)\n        if r == 0: ns = [200000]\n        elif r == 1: ns = [199999]\n        else:\n            ns = [3, 4, 5, 6, 7, 8, 9, 10] + [rng.randint(3, 30) for _ in range(5000)]\n            while sum(ns) > 200000: ns.pop()\n    return f\"{len(ns)}\\n\" + '\\n'.join(map(str, ns)) + \"\\n\"\ndef solve(text):\n    v = ints(text); out = []\n    for n in v[1:1 + v[0]]:\n        p = build(n)\n        out.append('-1' if p is None else ' '.join(map(str, p)))\n    return '\\n'.join(out) + '\\n'\ndef brute(text):\n    import itertools\n    v = ints(text); out = []\n    for n in v[1:1 + v[0]]:\n        found = None\n        for rest in itertools.permutations(range(2, n + 1)):\n            q = (1,) + rest\n            if all(2 <= abs(q[i] - q[(i + 1) % n]) <= n - 2 for i in range(n)):\n                found = q; break\n        out.append('-1' if found is None else ' '.join(map(str, found)))\n    return '\\n'.join(out) + '\\n'\ndef check(text, output, expected):\n    v = ints(text); toks = output.split(); exp = expected.split('\\n'); pos = 0\n    if not toks: return 'Nothing was printed.'\n    for idx, n in enumerate(v[1:1 + v[0]]):\n        if exp[idx].strip() == '-1':\n            if pos >= len(toks): return f'Output ended early at test {idx + 1}.'\n            if toks[pos] != '-1': return f'Test {idx + 1} (n = {n}) has no valid seating, but something else was printed.'\n            pos += 1\n        else:\n            if pos >= len(toks): return f'Output ended early at test {idx + 1}.'\n            if toks[pos] == '-1': return f'Test {idx + 1} (n = {n}) has a valid seating, but -1 was printed.'\n            if pos + n > len(toks): return f'Output ended early at test {idx + 1}.'\n            try: q = [int(x) for x in toks[pos:pos + n]]\n            except ValueError: return f'Test {idx + 1}: a value that is not a whole number was printed.'\n            pos += n\n            if sorted(q) != list(range(1, n + 1)): return f'Test {idx + 1}: the {n} numbers are not each of 1 to {n} exactly once.'\n            for i in range(n):\n                d = abs(q[i] - q[(i + 1) % n])\n                if d < 2 or d > n - 2: return f'Test {idx + 1}: delegates {q[i]} and {q[(i + 1) % n]} sit side by side.'\n    if pos != len(toks): return 'Extra output after the last test.'\n    return ''\n",
+  "hints": [
+   "Try $n = 3, 4, 5, 6$ by hand. For which of them is there no seating at all? For the ones that work, write one down.",
+   "Neighbours that differ by at least 2: what happens if you list all the odd numbers first and then all the even numbers? Which two places in the circle (where the lists meet, and the wrap-around) need care for the upper limit $n - 2$?",
+   "Print the odd numbers in increasing order, then $2$, then the remaining even numbers from the largest down to $4$. This works for every $n \\ge 5$, and $n = 3, 4$ are impossible."
+  ],
+  "samples": [
+   [
+    "3\n3\n5\n6\n",
+    "-1\n1 3 5 2 4\n1 3 5 2 6 4\n"
+   ],
+   [
+    "2\n4\n7\n",
+    "-1\n1 3 5 7 2 6 4\n"
+   ]
+  ]
+ },
+ {
+  "id": "p8-pick",
+  "title": "E. The strongest common mask",
+  "track": "predictions",
+  "seconds": 1.0,
+  "level": "middle to hard",
+  "behind": [
+   "top-bit",
+   "bits-independent",
+   "pat-bits"
+  ],
+  "statement": "A lab has $n$ test chips. Chip $i$ has a code $a_i$, a whole number below $2^{30}$. You must pick exactly $k$ of the chips. The **common mask** of your pick is the bitwise AND of the $k$ codes (the number that has a bit set only where **all** chosen codes have it set).\n\nPick the chips to make the common mask as large as possible, and print that mask.\n\n**Input.** One line with $n$ and $k$ ($1 \\le k \\le n \\le 2 \\cdot 10^5$), then one line with $a_1, \\dots, a_n$ ($0 \\le a_i < 2^{30}$).\n\n**Output.** One number: the largest common mask.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\n\ndef gen(rng, size):\n    if size == 'small':\n        n = rng.randint(1, 8); k = rng.randint(1, n); m = rng.choice([3, 7, 15, 31])\n        return f\"{n} {k}\\n\" + ' '.join(str(rng.randint(0, m)) for _ in range(n)) + \"\\n\"\n    n = 200000; k = rng.choice([1, 2, 7, 1000, 100000, n - 1, n])\n    mode = rng.randint(0, 3)\n    top = (1 << 30) - 1\n    if mode == 0: a = [rng.randint(0, top) for _ in range(n)]\n    elif mode == 1: a = [top ^ (1 << rng.randint(0, 29)) for _ in range(n)]       # many numbers with one hole each\n    elif mode == 2: a = [(rng.randint(0, top) | (1 << 29)) & rng.randint(0, top) | 1 for _ in range(n)]\n    else: a = [(1 << 29) | rng.randint(0, 1000) if rng.random() < 0.3 else rng.randint(0, (1 << 29) - 1) | 0x155 for _ in range(n)]\n    return f\"{n} {k}\\n\" + ' '.join(map(str, a)) + \"\\n\"\ndef solve(text):\n    v = ints(text); n, k = v[0], v[1]; a = v[2:2 + n]; ans = 0\n    for b in range(29, -1, -1):\n        c = ans | (1 << b)\n        if sum(1 for x in a if x & c == c) >= k: ans = c\n    return str(ans)\ndef brute(text):\n    import itertools\n    v = ints(text); n, k = v[0], v[1]; a = v[2:2 + n]; best = 0\n    for comb in itertools.combinations(a, k):\n        r = (1 << 30) - 1\n        for x in comb: r &= x\n        best = max(best, r)\n    return str(best)\n",
+  "hints": [
+   "Take codes $1100, 1010, 0111, 1001$ (binary) and $k = 2$. List the AND of every pair. Which pair wins, and what does its highest bit tell you about the other pairs?",
+   "One 1 in a higher bit is worth more than all lower bits together. So first ask: is there any way to get the top bit (bit 29) in the mask? How would you know, by looking at the codes?",
+   "Decide bits from the top. Keep a candidate mask. For each bit from 29 down to 0, try adding that bit to the candidate and count the codes that contain every bit of the new candidate. If at least $k$ codes do, keep the bit."
+  ],
+  "samples": [
+   [
+    "4 2\n12 10 7 9\n",
+    "8"
+   ],
+   [
+    "5 3\n7 7 3 1 5\n",
+    "5"
+   ],
+   [
+    "3 1\n0 5 2\n",
+    "5"
+   ]
+  ]
+ },
+ {
+  "id": "p8-stamps",
+  "title": "F. Stamps that stand alone",
+  "track": "predictions",
+  "seconds": 1.0,
+  "level": "hard",
+  "behind": [
+   "contribution",
+   "linearity"
+  ],
+  "statement": "A collector has a row of $n$ stamps. Stamp $i$ has a catalogue value $a_i$ (several stamps may have the same value). A **display** is a block of one or more neighbouring stamps, from position $l$ to position $r$ ($1 \\le l \\le r \\le n$). The **loneliness score** of a display is the sum of the values $x$ that appear **exactly once** among the stamps of that display. (If the display is $5, 5, 7$ its score is $7$; if it is $5, 7, 9$ its score is $5 + 7 + 9 = 21$; if it is $5, 5$ its score is $0$.)\n\nThere are $n(n+1)/2$ displays. Find the sum of their scores, modulo $998244353$.\n\n**Input.** One line with $n$ ($1 \\le n \\le 2 \\cdot 10^5$), then one line with $a_1, \\dots, a_n$ ($1 \\le a_i \\le 10^9$).\n\n**Output.** One number: the sum of the loneliness scores of all displays, modulo $998244353$.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\n\nM = 998244353\ndef gen(rng, size):\n    if size == 'small':\n        n = rng.randint(1, 8); m = rng.choice([1, 2, 3, 5])\n        return f\"{n}\\n\" + ' '.join(str(rng.randint(1, m)) for _ in range(n)) + \"\\n\"\n    n = 200000\n    mode = rng.randint(0, 3)\n    if mode == 0: a = [rng.randint(10**9 - 50, 10**9) for _ in range(n)]                  # nearly all values distinct and huge\n    elif mode == 1: a = [10**9] * n\n    elif mode == 2: a = [rng.randint(1, 5) for _ in range(n)]\n    else: a = rng.sample(range(10**9 - 10**6, 10**9 + 1), n) if rng.random() < 0.5 else [10**9 - i for i in range(n)]\n    return f\"{n}\\n\" + ' '.join(map(str, a)) + \"\\n\"\ndef solve(text):\n    v = ints(text); n = v[0]; a = v[1:1 + n]\n    prev = [0] * n; nxt = [n + 1] * n; last = {}\n    for i in range(n):\n        prev[i] = last.get(a[i], 0); last[a[i]] = i + 1\n    last = {}\n    for i in range(n - 1, -1, -1):\n        nxt[i] = last.get(a[i], n + 1); last[a[i]] = i + 1\n    tot = 0\n    for i in range(n):\n        tot += a[i] % M * ((i + 1 - prev[i]) * (nxt[i] - (i + 1)) % M)\n    return str(tot % M)\ndef brute(text):\n    from collections import Counter\n    v = ints(text); n = v[0]; a = v[1:1 + n]; tot = 0\n    for l in range(n):\n        for r in range(l, n):\n            c = Counter(a[l:r + 1])\n            tot += sum(x for x, k in c.items() if k == 1)\n    return str(tot % 998244353)\n",
+  "hints": [
+   "Take $a = 4, 4, 9$. List all six displays with their scores and add them. Now find, for the first stamp only, in which of the six displays it counts. Do the same for the second stamp.",
+   "Instead of going through displays, go through stamps. For one stamp, in which displays does it count? Where must the display start and end, relative to the previous and next stamp of the same value?",
+   "Stamp $i$ counts exactly in displays that contain $i$ and no other stamp with value $a_i$. If the previous equal value is at position $p$ (or $0$) and the next at $q$ (or $n+1$), there are $(i - p)(q - i)$ such displays. The answer is the sum of $a_i (i-p)(q-i)$, reduced modulo $998244353$ at each step. The product can exceed 64 bits before reducing."
+  ],
+  "samples": [
+   [
+    "3\n4 4 9\n",
+    "39"
+   ],
+   [
+    "4\n1 2 1 2\n",
+    "18"
+   ],
+   [
+    "1\n1000000000\n",
+    "1755647"
+   ]
+  ]
  }
 ]

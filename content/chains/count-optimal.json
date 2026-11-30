@@ -25,32 +25,75 @@
    "showed": "2. The number 1 needs two different neighbours, and the best are 2 and 3."
   },
   {
+   "id": "ring-forced",
+   "kind": "build",
+   "prompt": "Same circle of 5 seats, with strain 2. Starting at the seat that holds 1 and going clockwise, write the five numbers, with 2 on the very next seat. The last number is next to the 1.",
+   "accept": "def ok(v):\n    if sorted(v) != [1, 2, 3, 4, 5]: return 'Use each of the numbers 1 to 5 exactly once.'\n    if v[0] != 1 or v[1] != 2: return 'Start with 1, then 2.'\n    for i in range(5):\n        a, b = v[i], v[(i + 1) % 5]\n        if abs(a - b) > 2: return f'{a} and {b} are neighbours and differ by more than 2.'\n    return ''\n",
+   "verify": {
+    "works": [
+     [
+      1,
+      2,
+      4,
+      5,
+      3
+     ]
+    ],
+    "fails": [
+     [
+      1,
+      2,
+      3,
+      4,
+      5
+     ],
+     [
+      1,
+      2,
+      3,
+      5,
+      4
+     ],
+     [
+      1,
+      2,
+      4,
+      5
+     ]
+    ]
+   },
+   "nudges": [
+    "After 1, 2 what could come next if every neighbouring pair may differ by at most 2? Try each candidate and see what the later numbers can be?"
+   ],
+   "showed": "There is only one such order. Everything else about the circle is where you start it and which way you read it."
+  },
+  {
    "id": "ring-count",
    "kind": "number",
    "prompt": "Same circle of 5 numbered seats. The seats are numbered, and the last seat is next to the first. Two arrangements are different if some seat holds a different number, so turning an arrangement round the circle gives a different one. How many of the 120 arrangements have strain 2?",
    "answer": 10,
    "verify": "import itertools\ndef rows(n, score): return [p for p in itertools.permutations(range(1, n + 1)) if True]\ndef gap_ring(p): return max(abs(p[i] - p[(i + 1) % len(p)]) for i in range(len(p)))\ndef xor_ring(p): return max(p[i] ^ p[(i + 1) % len(p)] for i in range(len(p)))\ndef best_count(n, score):\n    \"\"\"(the smallest score, how many of the n! arrangements reach it)\"\"\"\n    scores = [score(p) for p in itertools.permutations(range(1, n + 1))]\n    return min(scores), scores.count(min(scores))\ndef cards(r, b, cheap):\n    \"\"\"Arrangements of r red and b blue cards in a circle with exactly two borders, both of them cheap pairs.\"\"\"\n    deck = [('R', i) for i in range(1, r + 1)] + [('B', i) for i in range(1, b + 1)]; n = r + b; total = 0\n    for p in itertools.permutations(deck):\n        borders = [(p[i], p[(i + 1) % n]) for i in range(n) if p[i][0] != p[(i + 1) % n][0]]\n        if len(borders) == 2 and all(cheap(x[1], y[1]) if x[0] == 'R' else cheap(y[1], x[1]) for x, y in borders): total += 1\n    return total\nresult = best_count(5, gap_ring)[1]",
    "nudges": [
-    "1 must sit between 2 and 3. What must be on the other side of 2? Of 3?",
-    "Going round, the numbers are forced once you know where 1 sits and on which side of it 2 sits. How many choices is that?"
+    "The order you built starts at 1. In how many different seats can the 1 stand if you keep the same order going round?",
+    "Is the same circle read the other way round a different arrangement here?"
    ],
-   "showed": "10. Going round from 1 the order is forced: 1, 2, 4, 5, 3 and back to 1. The only freedom is the seat of 1 (5 choices) and the direction (2 choices)."
+   "showed": "10: the 1 can sit on any of 5 seats, and the order round from it can run clockwise or the other way."
   },
   {
    "id": "shape",
    "kind": "choice",
    "prompt": "What was the method in that count?",
    "options": [
-    "First find what every best arrangement must look like, then count the free choices that remain: where it starts and which way it runs",
+    "Find what every best arrangement must look like, then count the free choices left",
     "List all 120 arrangements and check each",
     "Count all arrangements and divide by the number of seats",
-    "Use a formula for circular arrangements, $(n-1)!$"
+    "Use the formula for circular arrangements, $(n-1)!$"
    ],
    "answer": 0,
    "nudges": [
     "How many of the ten arrangements did you actually write down?"
    ],
-   "showed": "The best value forces a skeleton. Counting the best arrangements means counting the ways to place the skeleton and to fill whatever it leaves free."
+   "showed": "The best value leaves little freedom. The count is the number of ways to place that fixed shape, times what it leaves open."
   },
   {
    "id": "eight",
@@ -59,9 +102,20 @@
    "answer": 16,
    "verify": "import itertools\ndef rows(n, score): return [p for p in itertools.permutations(range(1, n + 1)) if True]\ndef gap_ring(p): return max(abs(p[i] - p[(i + 1) % len(p)]) for i in range(len(p)))\ndef xor_ring(p): return max(p[i] ^ p[(i + 1) % len(p)] for i in range(len(p)))\ndef best_count(n, score):\n    \"\"\"(the smallest score, how many of the n! arrangements reach it)\"\"\"\n    scores = [score(p) for p in itertools.permutations(range(1, n + 1))]\n    return min(scores), scores.count(min(scores))\ndef cards(r, b, cheap):\n    \"\"\"Arrangements of r red and b blue cards in a circle with exactly two borders, both of them cheap pairs.\"\"\"\n    deck = [('R', i) for i in range(1, r + 1)] + [('B', i) for i in range(1, b + 1)]; n = r + b; total = 0\n    for p in itertools.permutations(deck):\n        borders = [(p[i], p[(i + 1) % n]) for i in range(n) if p[i][0] != p[(i + 1) % n][0]]\n        if len(borders) == 2 and all(cheap(x[1], y[1]) if x[0] == 'R' else cheap(y[1], x[1]) for x, y in borders): total += 1\n    return total\nresult = best_count(8, gap_ring)[1]",
    "nudges": [
-    "Is the order going round from 1 forced again? What are the free choices?"
+    "Build the order round from 1, with 2 next, keeping all neighbour differences at most 2. Is there more than one way to do it?"
    ],
    "showed": "16: the order 1, 2, 4, 6, 8, 7, 5, 3 is forced; 8 seats for the number 1, times 2 directions."
+  },
+  {
+   "id": "pattern",
+   "kind": "number",
+   "prompt": "Forget the card names for a moment. Each of 6 numbered seats in a circle is coloured red or blue, 3 red and 3 blue; the last seat is next to the first. A **border** is a pair of neighbouring seats with different colours. How many colourings have exactly 2 borders?",
+   "answer": 6,
+   "verify": "from itertools import combinations\nn = 0\nfor reds in combinations(range(6), 3):\n    c = [1 if i in reds else 0 for i in range(6)]\n    if sum(c[i] != c[(i + 1) % 6] for i in range(6)) == 2: n += 1\nresult = n",
+   "nudges": [
+    "Write one colouring of seats 1 to 6 with exactly 2 borders, then another. What do the three red seats have in common?"
+   ],
+   "showed": "6. A colouring with 2 borders is one run of three reds, so it is fixed by the seat where the run starts."
   },
   {
    "id": "cards",
@@ -70,10 +124,36 @@
    "answer": 216,
    "verify": "import itertools\ndef rows(n, score): return [p for p in itertools.permutations(range(1, n + 1)) if True]\ndef gap_ring(p): return max(abs(p[i] - p[(i + 1) % len(p)]) for i in range(len(p)))\ndef xor_ring(p): return max(p[i] ^ p[(i + 1) % len(p)] for i in range(len(p)))\ndef best_count(n, score):\n    \"\"\"(the smallest score, how many of the n! arrangements reach it)\"\"\"\n    scores = [score(p) for p in itertools.permutations(range(1, n + 1))]\n    return min(scores), scores.count(min(scores))\ndef cards(r, b, cheap):\n    \"\"\"Arrangements of r red and b blue cards in a circle with exactly two borders, both of them cheap pairs.\"\"\"\n    deck = [('R', i) for i in range(1, r + 1)] + [('B', i) for i in range(1, b + 1)]; n = r + b; total = 0\n    for p in itertools.permutations(deck):\n        borders = [(p[i], p[(i + 1) % n]) for i in range(n) if p[i][0] != p[(i + 1) % n][0]]\n        if len(borders) == 2 and all(cheap(x[1], y[1]) if x[0] == 'R' else cheap(y[1], x[1]) for x, y in borders): total += 1\n    return total\nresult = cards(3, 3, lambda x, y: True)",
    "nudges": [
-    "With two borders, the reds sit together in one block. In how many seats can that block start, going clockwise?",
-    "Once the block positions are fixed, in how many orders can the reds sit? The blues?"
+    "You counted the colourings in the last question. For one colouring, in how many orders can the named red cards fill the red seats, and the blue cards the blue seats?"
    ],
    "showed": "$6 \\cdot 3! \\cdot 3! = 216$: the seat where the red block starts, the order of the reds, the order of the blues."
+  },
+  {
+   "id": "double-check",
+   "kind": "number",
+   "prompt": "A friend counts arrangements with exactly 2 borders like this, for cards R1, R2, B1, B2 on 4 numbered seats in a circle: \"The first border can be at any of the 4 gaps between neighbouring seats. The second border must then be at the gap opposite. Either colour can come first after the first border (2). The two reds can be ordered in 2 ways, the two blues in 2: $4 \\cdot 1 \\cdot 2 \\cdot 2 \\cdot 2 = 32$.\"\n\nCheck by counting directly. How many of the 24 arrangements really have exactly 2 borders?",
+   "answer": 16,
+   "verify": "from itertools import permutations\nn = 0\nfor p in permutations(['R1', 'R2', 'B1', 'B2']):\n    if sum(p[i][0] != p[(i + 1) % 4][0] for i in range(4)) == 2: n += 1\nresult = n",
+   "nudges": [
+    "First count the colour patterns of 2 red and 2 blue seats with exactly 2 borders. Then fill in the names?"
+   ],
+   "showed": "16, half of the friend's 32."
+  },
+  {
+   "id": "double-why",
+   "kind": "choice",
+   "prompt": "The friend got 32 and the truth is 16. What went wrong in the friend's way of counting?",
+   "options": [
+    "It started from \"the first border\", but each arrangement has two borders and either one can be called first",
+    "It counted the orders of the red cards and of the blue cards twice",
+    "It allowed the second border at gaps where it does not fit",
+    "It forgot that the seats are numbered"
+   ],
+   "answer": 0,
+   "nudges": [
+    "Take one arrangement, say R1 R2 B1 B2 on seats 1 to 4. How many of the friend's choices of \"first border\" lead to exactly this arrangement?"
+   ],
+   "showed": "Naming one of two equal things \"first\" counts each arrangement once per name. Count from something each arrangement has only once."
   },
   {
    "id": "h-match",
@@ -82,8 +162,8 @@
    "answer": 36,
    "verify": "import itertools\ndef rows(n, score): return [p for p in itertools.permutations(range(1, n + 1)) if True]\ndef gap_ring(p): return max(abs(p[i] - p[(i + 1) % len(p)]) for i in range(len(p)))\ndef xor_ring(p): return max(p[i] ^ p[(i + 1) % len(p)] for i in range(len(p)))\ndef best_count(n, score):\n    \"\"\"(the smallest score, how many of the n! arrangements reach it)\"\"\"\n    scores = [score(p) for p in itertools.permutations(range(1, n + 1))]\n    return min(scores), scores.count(min(scores))\ndef cards(r, b, cheap):\n    \"\"\"Arrangements of r red and b blue cards in a circle with exactly two borders, both of them cheap pairs.\"\"\"\n    deck = [('R', i) for i in range(1, r + 1)] + [('B', i) for i in range(1, b + 1)]; n = r + b; total = 0\n    for p in itertools.permutations(deck):\n        borders = [(p[i], p[(i + 1) % n]) for i in range(n) if p[i][0] != p[(i + 1) % n][0]]\n        if len(borders) == 2 and all(cheap(x[1], y[1]) if x[0] == 'R' else cheap(y[1], x[1]) for x, y in borders): total += 1\n    return total\nresult = cards(3, 3, lambda x, y: x == y)",
    "nudges": [
-    "The red block has two ends. If its clockwise order is R1, R3, R2, which blue card must come right after R2? Which blue card must be last, just before R1?",
-    "How many ways are there to choose the two end cards of the red block, in order? After that, is anything still free?"
+    "Try one clockwise order of the reds, say R1, R3, R2. Which blue card can come right after R2, and which right before R1?",
+    "After the ends of the red block and the blue block are placed, which cards are still free to be arranged?"
    ],
    "showed": "36. Choose which reds are at the two ends of their block, in order: $3 \\cdot 2 = 6$ ways. The middle red is then fixed, both blue ends are forced by the cheap pairs, and so is the middle blue. Times 6 seats for the start of the red block.",
    "tier": "hard"

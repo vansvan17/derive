@@ -15,29 +15,53 @@
   },
   {
    "id": "row",
-   "kind": "number",
-   "prompt": "Write a row of 7 symbols: five stars and two bars, in any order (for example **|*|**). How many different rows are there?",
-   "answer": 21,
-   "verify": "import itertools\nresult = len(set(itertools.permutations(\"*****||\")))",
-   "nudges": [
-    "Once you know where the two bars are, is the row determined?"
+   "kind": "list",
+   "prompt": "Share $n$ identical sweets among 3 children; a child may get none. Only how many each child gets matters. Give the number of ways for $n = 1, 2, 3, 4$, in that order.",
+   "answer": [
+    3,
+    6,
+    10,
+    15
    ],
-   "showed": "Choose 2 of the 7 places for the bars."
+   "verify": "from itertools import product\nresult = [sum(1 for t in product(range(n + 1), repeat=3) if sum(t) == n) for n in range(1, 5)]",
+   "nudges": [
+    "For $n = 2$, list who gets what: (2, 0, 0), (1, 1, 0), and so on. How many are there?"
+   ],
+   "showed": "3, 6, 10, 15, and 21 for five sweets.",
+   "ordered": true
+  },
+  {
+   "id": "match",
+   "kind": "formula",
+   "prompt": "The numbers 3, 6, 10, 15, 21, ... (sharing $n$ sweets among 3 children) are each the number of ways to choose 2 things out of some $a$ things. Find $a$ in terms of $n$.",
+   "answer": "n+2",
+   "vars": {
+    "n": [
+     1,
+     10
+    ]
+   },
+   "verify": "from itertools import product\nfrom math import comb\nc = sum(1 for t in product(range(n + 1), repeat=3) if sum(t) == n)\nresult = [a for a in range(2, 40) if comb(a, 2) == c][0]",
+   "nudges": [
+    "Which number of things $a$ gives 6 ways to choose 2? Which gives 15?"
+   ],
+   "showed": "Sharing $n$ sweets among 3 children is choosing 2 places out of $n + 2$."
   },
   {
    "id": "same",
    "kind": "choice",
-   "prompt": "The two counts agree. What is the reason?",
+   "prompt": "Sharing $n$ sweets among 3 children matches choosing 2 places out of $n + 2$. Take $n + 2$ places in a row and mark 2 of them. Which description turns every marked row into a sharing, and every sharing into exactly one marked row?",
    "options": [
-    "Read a row as: stars before the first bar go to the first child, between the bars to the second, after the last bar to the third. Every way of sharing is exactly one row.",
-    "Both happen to equal 6 + 5 + 4 + 3 + 2 + 1",
-    "Five plus two is seven"
+    "The 2 marked places cut the unmarked places into three groups (left, middle, right); the group sizes are what the three children get",
+    "The marked places are two of the children, and the unmarked places are the sweets they take",
+    "The first marked place is the sweets for the first child and the second marked place is the sweets for the second child",
+    "The marked places are the sweets the third child gets"
    ],
    "answer": 0,
    "nudges": [
-    "What sharing does **|*|** describe? And ||***** ?"
+    "Mark places 3 and 6 out of 7. What are the sizes of the unmarked groups to the left, between and to the right?"
    ],
-   "showed": "A sharing among $k$ children is a row of the sweets with $k - 1$ separators."
+   "showed": "A sharing among 3 children is a row of the sweets with 2 separators."
   },
   {
    "id": "ten",
@@ -46,9 +70,9 @@
    "answer": 286,
    "verify": "import itertools\ndef sols(total, k, ok=lambda x: True): return sum(1 for x in itertools.product(range(total + 1), repeat=k) if sum(x) == total and ok(x))\nresult = sols(10, 4)",
    "nudges": [
-    "How many stars, how many bars, how many places in all?"
+    "For 3 children you marked 2 places out of $n + 2$. How many marks and how many places for 4 children and 10 sweets?"
    ],
-   "showed": "Thirteen places, three of them bars."
+   "showed": "Thirteen places, three of them marked."
   },
   {
    "id": "least",
@@ -57,7 +81,7 @@
    "answer": 6,
    "verify": "import itertools\ndef sols(total, k, ok=lambda x: True): return sum(1 for x in itertools.product(range(total + 1), repeat=k) if sum(x) == total and ok(x))\nresult = sols(5, 3, lambda x: min(x) >= 1)",
    "nudges": [
-    "Give each child one sweet first. What is left to hand out, and with what rule?"
+    "Try 4 sweets and 3 children, each at least one: list the ways. Which free sharing, of how many sweets, gives the same number of ways?"
    ],
    "showed": "Hand out the compulsory sweets first, then share the remaining two freely."
   },
@@ -68,7 +92,7 @@
    "answer": 120,
    "verify": "import itertools\ndef sols(total, k, ok=lambda x: True): return sum(1 for x in itertools.product(range(total + 1), repeat=k) if sum(x) == total and ok(x))\nresult = sols(10, 4, lambda x: x[0] >= 3)",
    "nudges": [
-    "What happens if you take 3 away from $x_1$ before counting?"
+    "Try $x_1 + x_2 = 4$ with $x_1 \\ge 3$ and list the solutions. Which smaller sum, with no limit, has the same number of solutions?"
    ],
    "showed": "A lower bound is removed by subtracting it: the equation becomes a free one with total 7."
   },
@@ -79,7 +103,7 @@
    "answer": 84,
    "verify": "import itertools\nresult = sum(1 for x in itertools.product(range(7), repeat=3) if sum(x) <= 6)",
    "nudges": [
-    "Where could the unused part of the 6 go?"
+    "Try two variables with $x_1 + x_2 \\le 1$ and list the solutions. Which count with exactly one more variable matches?"
    ],
    "showed": "Add a fourth variable that takes up the slack: now the sum is exactly 6."
   },
@@ -105,10 +129,10 @@
    "answer": 10,
    "verify": "import itertools\ndef sols(total, k, ok=lambda x: True): return sum(1 for x in itertools.product(range(total + 1), repeat=k) if sum(x) == total and ok(x))\nresult = sols(12, 3, lambda x: max(x) <= 5)",
    "nudges": [
-    "Count all solutions without the upper limit. Which ones are wrong?",
-    "If $x_1 \\ge 6$, what does subtracting 6 turn the equation into? Can two variables be too large at once?"
+    "Count all solutions without the upper limit. Which of them break it?",
+    "List the solutions with $x_1 \\ge 6$: how many are there? Can two variables both be at least 6 when the total is 12?"
    ],
-   "showed": "An upper limit is handled by subtracting the solutions that break it: \"at least 6\" is a lower bound, and lower bounds are easy. When two can be broken at once, add those back.",
+   "showed": "Take away the solutions that break a limit, using the lower-bound trick for each. Where two limits break at once, add those back.",
    "tier": "hard"
   },
   {
@@ -118,7 +142,7 @@
    "answer": 126,
    "verify": "import itertools\nresult = sum(1 for a in itertools.product(range(1, 7), repeat=4) if list(a) == sorted(a))",
    "nudges": [
-    "Such a sequence is determined by how many times each value occurs. What do those six counts add up to?"
+    "Try sequences $a_1 \\le a_2$ with values 1 to 3 and list them. Can you describe each by how many times each value occurs?"
    ],
    "showed": "Six counts adding up to 4: the same picture with 4 stars and 5 bars.",
    "tier": "hard"
@@ -130,7 +154,7 @@
    "answer": 56,
    "verify": "import itertools\nresult = sum(1 for c in itertools.combinations(range(1, 11), 3) if c[1] - c[0] > 1 and c[2] - c[1] > 1)",
    "nudges": [
-    "Describe a choice by the gaps: how many unchosen numbers before the first, between each two, and after the last. What do the gaps add up to, and which must be at least 1?"
+    "Try choosing 2 numbers from 1 to 5 with no two consecutive, and list them. Which freer choice, from a shorter row, gives the same count?"
    ],
    "showed": "Four gaps adding up to 7, the two inner ones at least 1: subtract the compulsory ones and share the remaining 5 freely among 4.",
    "tier": "hard"

@@ -25,19 +25,32 @@
    "showed": "Eleven."
   },
   {
-   "id": "what",
+   "id": "same-edge",
    "kind": "choice",
-   "prompt": "The grid is filled column by column, left to right. When column $j$ has just been completed, what do you need to know to continue?",
+   "prompt": "A grid is covered column by column, left to right. The first $j$ columns are completely covered, and some dominoes stick out into column $j + 1$. Take two different ways of covering the first $j$ columns that stick out into exactly the same cells of column $j + 1$. For counting the ways to finish the grid, the two ways are:",
    "options": [
-    "Which cells of column $j + 1$ are already covered by dominoes sticking out of column $j$",
-    "How every earlier column was covered",
-    "How many dominoes have been used"
+    "Equivalent: the finish does not depend on which one was used",
+    "Different: the finish depends on how the first columns were covered",
+    "Equivalent only if both used the same number of dominoes"
    ],
    "answer": 0,
    "nudges": [
-    "Which earlier dominoes can still interfere with later columns?"
+    "Take 3 rows. Which cells of column $j + 1$ are free in each case, and can the finish see anything else?",
+    "Could a domino lying in column $j - 1$ touch column $j + 2$?"
    ],
-   "showed": "Only the horizontal dominoes that start in column $j$ reach further, and they reach exactly one column. That pattern of covered cells is a mask."
+   "showed": "Only the cells that are already covered in column $j + 1$ can matter. That set of cells is a mask."
+  },
+  {
+   "id": "follow",
+   "kind": "number",
+   "prompt": "A column has 4 rows. Rows 1 and 2 are already covered by dominoes sticking in from the left. The free cells of this column must be covered either by vertical dominoes inside the column, or by horizontal dominoes that stick into the next column. How many different sets of cells of the next column can end up covered this way?",
+   "answer": 2,
+   "verify": "def nexts(free, n):\n    out = set()\n    def go(r, m):\n        if r == n: out.add(m); return\n        if r not in free: go(r + 1, m); return\n        go(r + 1, m | (1 << r))\n        if r + 1 < n and r + 1 in free:\n            go(r + 2, m)\n    go(0, 0); return out\nresult = len(nexts({2, 3}, 4))",
+   "nudges": [
+    "Row 3 sticks out to the right. What must happen to row 4?",
+    "Row 3 and row 4 are joined by a vertical domino. What sticks out?"
+   ],
+   "showed": "Two: nothing, or both rows. The table of masks over a column has to move from one mask to such successors."
   },
   {
    "id": "masks",
@@ -68,11 +81,11 @@
   {
    "id": "h-four",
    "kind": "number",
-   "prompt": "In how many ways can a 4 by 7 grid be covered?",
+   "prompt": "A rectangle of 4 rows and 7 columns is covered completely with dominoes (each a 1 by 2 tile, lying either way, no overlaps, no gaps). In how many ways can this be done?",
    "answer": 781,
    "verify": "import functools\ndef tilings(n, m):\n    full = (1 << n * m) - 1\n    @functools.lru_cache(None)\n    def go(mask):\n        if mask == full: return 1\n        cell = next(i for i in range(n * m) if not mask >> i & 1); r, c = divmod(cell, m); total = 0\n        if c + 1 < m and not mask >> (cell + 1) & 1: total += go(mask | 1 << cell | 1 << (cell + 1))\n        if r + 1 < n: total += go(mask | 1 << cell | 1 << (cell + m))\n        return total\n    return go(0)\ndef profile(n, m):\n    @functools.lru_cache(None)\n    def col(j, mask):\n        if j == m: return 1 if mask == 0 else 0\n        out = {}\n        def fill(i, cur, nxt):\n            if i == n: out[nxt] = out.get(nxt, 0) + 1; return\n            if cur >> i & 1: fill(i + 1, cur, nxt); return\n            fill(i + 1, cur | 1 << i, nxt | 1 << i)\n            if i + 1 < n and not cur >> (i + 1) & 1: fill(i + 2, cur | 3 << i, nxt)\n        fill(0, mask, 0)\n        return sum(k * col(j + 1, nxt) for nxt, k in out.items())\n    return col(0, 0)\nassert all(profile(a, b) == tilings(a, b) for a, b in [(2, 3), (3, 4), (2, 5), (4, 4), (3, 6)])\nresult = profile(4, 7)",
    "nudges": [
-    "From one mask, which masks of the next column can follow?"
+    "Think of the leftmost column. Which tiles can lie in it, and what must the second column then look like?"
    ],
    "showed": "For each mask, fill the free cells of the column with vertical dominoes or with horizontal ones that mark the next column.",
    "tier": "hard"
@@ -106,5 +119,6 @@
   "name": "A profile of what sticks out",
   "statement": "Go through the grid column by column. The only memory needed is which cells of the next column are already covered by tiles sticking out of this one: a mask.",
   "remark": "The mask runs along the short side."
- }
+ },
+ "cold": "h-four"
 }

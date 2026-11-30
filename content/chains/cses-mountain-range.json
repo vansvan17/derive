@@ -14,58 +14,92 @@
    "showed": "A route of several glides, each one going down."
   },
   {
-   "id": "direct",
-   "kind": "number",
-   "prompt": "From the mountain of height 35 (the fourth one), how many mountains can be reached with a single glide?",
-   "answer": 4,
-   "verify": "import functools\ndef brute(h):\n    n = len(h)\n    @functools.lru_cache(None)\n    def f(i):\n        best = 1\n        for d in (1, -1):\n            j = i + d\n            while 0 <= j < n and h[j] < h[i]: best = max(best, 1 + f(j)); j += d\n        return best\n    return max(f(i) for i in range(n))\ndef reach(h, i):\n    n = len(h); c = 0\n    for d in (1, -1):\n        j = i + d\n        while 0 <= j < n and h[j] < h[i]: c += 1; j += d\n    return c\nM = (20, 15, 17, 35, 25, 40, 12, 19, 13, 12)\nresult = reach(M, 3)",
-   "nudges": [
-    "What stops a glide to the left? To the right?"
+   "id": "reach-all",
+   "kind": "list",
+   "prompt": "Same ten mountains as before, with heights 20, 15, 17, 35, 25, 40, 12, 19, 13, 12. For each mountain in turn, from the left, give how many mountains it can reach with a single glide.",
+   "answer": [
+    2,
+    0,
+    1,
+    4,
+    0,
+    9,
+    0,
+    3,
+    1,
+    0
    ],
-   "showed": "Everything to its left, and to the right only up to the mountain of height 40."
+   "verify": "M = (20, 15, 17, 35, 25, 40, 12, 19, 13, 12)\ndef reach(h, i):\n    n = len(h); c = 0\n    for d in (1, -1):\n        j = i + d\n        while 0 <= j < n and h[j] < h[i]: c += 1; j += d\n    return c\nresult = [reach(M, i) for i in range(len(M))]",
+   "nudges": [
+    "For the mountain of height 25 (the fifth), look left: which mountains can it reach, and what stops it?",
+    "Look at the mountain of height 12 (the seventh): what stops it on each side?"
+   ],
+   "showed": "Each mountain reaches a connected stretch around itself, ending where something at least as tall blocks it.",
+   "ordered": true
   },
   {
-   "id": "range",
-   "kind": "choice",
-   "prompt": "In general, which mountains can be reached from a mountain with one glide?",
-   "options": [
-    "All mountains in the stretch between the nearest mountain to its left that is at least as tall and the nearest such mountain to its right",
-    "Only its two neighbours",
-    "All lower mountains anywhere"
-   ],
-   "answer": 0,
+   "id": "order-build",
+   "kind": "build",
+   "prompt": "Five mountains in a row have heights 9, 4, 7, 5 and 8. A glide goes from a mountain to a lower one, and only if every mountain in between is lower than the starting one. For each mountain you will work out the longest route that starts there, and the answer for a mountain is built from the answers of the mountains it can glide to. Type the five heights in an order of work so that, when you reach a mountain, every mountain it can glide to is already done.",
+   "accept": "def ok(v):\n    H = [9, 4, 7, 5, 8]\n    if sorted(v) != sorted(H): return 'Use each of the five heights exactly once.'\n    pos = {h: i for i, h in enumerate(H)}\n    done = set()\n    for x in v:\n        i = pos[x]\n        for d in (1, -1):\n            j = i + d\n            while 0 <= j < 5 and H[j] < H[i]:\n                if H[j] not in done: return f'When you reach the height {x}, the height {H[j]}, which it can glide to, is not done yet.'\n                j += d\n        done.add(x)\n    return ''\n",
+   "verify": {
+    "works": [
+     [
+      4,
+      5,
+      7,
+      8,
+      9
+     ],
+     [
+      5,
+      4,
+      7,
+      8,
+      9
+     ]
+    ],
+    "fails": [
+     [
+      9,
+      4,
+      7,
+      5,
+      8
+     ],
+     [
+      4,
+      5,
+      7,
+      9,
+      8
+     ],
+     [
+      4,
+      5
+     ]
+    ]
+   },
    "nudges": [
-    "Inside that stretch, is any mountain as tall as the starting one?"
+    "Which mountain can glide to all four others? Should it be first or last?",
+    "Try left to right, 9 4 7 5 8. Which mountain does the 9 need that is not done?"
    ],
-   "showed": "Inside the stretch everything is lower, so every mountain in it is a valid landing place; the stretch ends where something at least as tall blocks the way."
-  },
-  {
-   "id": "order",
-   "kind": "choice",
-   "prompt": "Let best($i$) be the largest number of mountains on a route starting at mountain $i$. It is 1 plus the largest best over the stretch. In which order can the mountains be evaluated?",
-   "options": [
-    "By increasing height: everything a mountain can reach is lower than it",
-    "From left to right",
-    "In any order"
-   ],
-   "answer": 0,
-   "nudges": [
-    "Which values does best($i$) depend on?"
-   ],
-   "showed": "The order of evaluation is by height, not by position. The states are in a row, but the dependencies are not."
+   "showed": "Whatever you typed, every mountain came after the ones it can glide to. The mountains stand in a row, but the work does not follow the row."
   },
   {
    "id": "query",
    "kind": "choice",
-   "prompt": "For each mountain you need the largest best over a stretch of positions, among values already computed. What provides that?",
+   "prompt": "The answer for a mountain needs the largest answer among the mountains in a contiguous stretch of positions, using only answers already computed. The answers are filled in one at a time, and a query comes after each fill. Which structure suits this?",
    "options": [
-    "A segment tree for range maximum, updated as each mountain is evaluated",
-    "A running maximum",
-    "Sorting"
+    "A segment tree for range maximum with point updates",
+    "A running maximum over everything computed so far",
+    "A sparse table built once in advance",
+    "Sorting the answers"
    ],
    "answer": 0,
    "nudges": [
-    "The stretch is contiguous, but the values arrive in order of height. What kind of query is that?"
+    "The stretch is somewhere in the middle. Can a running maximum answer that?",
+    "A sparse table is built once. Do the answers exist yet when it would be built?"
    ],
    "showed": "Range maximum with point updates. Mountains not yet evaluated are taller or equal and outside the stretch, so they do not disturb the query."
   },
@@ -84,11 +118,11 @@
   {
    "id": "h-sixteen",
    "kind": "number",
-   "prompt": "Heights 5, 9, 3, 8, 2, 7, 1, 10, 4, 6, 11, 2, 9, 3, 8, 1. What is the largest number of mountains you can visit?",
+   "prompt": "Sixteen mountains stand in a row with heights 5, 9, 3, 8, 2, 7, 1, 10, 4, 6, 11, 2, 9, 3, 8, 1. A glide goes from a mountain to a lower one, and only if every mountain in between is lower than the starting one. You may glide any number of times, starting anywhere. What is the largest number of mountains you can visit, counting the first?",
    "answer": 6,
    "verify": "import functools\ndef brute(h):\n    n = len(h)\n    @functools.lru_cache(None)\n    def f(i):\n        best = 1\n        for d in (1, -1):\n            j = i + d\n            while 0 <= j < n and h[j] < h[i]: best = max(best, 1 + f(j)); j += d\n        return best\n    return max(f(i) for i in range(n))\ndef reach(h, i):\n    n = len(h); c = 0\n    for d in (1, -1):\n        j = i + d\n        while 0 <= j < n and h[j] < h[i]: c += 1; j += d\n    return c\nM = (20, 15, 17, 35, 25, 40, 12, 19, 13, 12)\nresult = brute((5, 9, 3, 8, 2, 7, 1, 10, 4, 6, 11, 2, 9, 3, 8, 1))",
    "nudges": [
-    "Where would a long route start?"
+    "Where can the mountain of height 11 glide to? Which of those has the longest route from it?"
    ],
    "showed": "Start high and step down through as many levels as the stretches allow.",
    "tier": "hard"
@@ -98,5 +132,6 @@
   "name": "Evaluate in order of height",
   "statement": "The states are the mountains, but a mountain depends on lower ones, wherever they stand. Process by increasing height; what a mountain can reach is the stretch between its nearest neighbours that are at least as tall.",
   "remark": "The best value over a stretch needs a range-maximum structure."
- }
+ },
+ "cold": "h-sixteen"
 }

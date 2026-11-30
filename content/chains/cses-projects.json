@@ -40,19 +40,43 @@
    "showed": "With weights, a choice has to be weighed against what it excludes."
   },
   {
-   "id": "rule",
-   "kind": "choice",
-   "prompt": "Sort the projects by last day. Let best($i$) be the largest reward using only the first $i$ projects in that order. For project $i$ with first day $a$ and reward $p$:",
-   "options": [
-    "best($i$) = max(best($i-1$), $p$ + best($k$)), where $k$ is the number of projects whose last day is before $a$",
-    "best($i$) = best($i-1$) + $p$",
-    "best($i$) = max(best($i-1$), $p$)"
+   "id": "prefix",
+   "kind": "list",
+   "prompt": "The four projects (2, 4, 4), (3, 6, 6), (6, 8, 2), (5, 7, 3) are put in order of their last day: (2, 4, 4), (3, 6, 6), (5, 7, 3), (6, 8, 2). For each $i$ from 1 to 4, what is the largest total reward if you may only use the first $i$ projects of this order? Answer with four numbers.",
+   "answer": [
+    4,
+    6,
+    7,
+    7
    ],
-   "answer": 0,
+   "verify": "import itertools\ndef slow(ps):\n    best = 0\n    for k in range(len(ps) + 1):\n        for c in itertools.combinations(ps, k):\n            s = sorted(c)\n            if all(s[i][1] < s[i + 1][0] for i in range(len(s) - 1)): best = max(best, sum(p for _, _, p in c))\n    return best\nP = sorted([(2, 4, 4), (3, 6, 6), (6, 8, 2), (5, 7, 3)], key=lambda t: t[1])\nresult = [slow(P[:i]) for i in range(1, 5)]",
    "nudges": [
-    "Project $i$ is either skipped or taken. If taken, which earlier projects can go with it?"
+    "For $i = 3$: do the first two projects together with the third give more than the first two alone?"
    ],
-   "showed": "Skip it, or take it together with the best of everything that ends before it starts. Those are exactly a prefix of the sorted order."
+   "showed": "4, 6, 7, 7. The third project raises the total and the fourth does not.",
+   "ordered": true
+  },
+  {
+   "id": "take-last",
+   "kind": "number",
+   "prompt": "Among the same four projects, consider only selections that include the last one, (6, 8, 2). What is the largest total reward among those?",
+   "answer": 6,
+   "verify": "import itertools\ndef slow(ps):\n    best = 0\n    for k in range(len(ps) + 1):\n        for c in itertools.combinations(ps, k):\n            s = sorted(c)\n            if all(s[i][1] < s[i + 1][0] for i in range(len(s) - 1)): best = max(best, sum(p for _, _, p in c))\n    return best\nP = sorted([(2, 4, 4), (3, 6, 6), (6, 8, 2), (5, 7, 3)], key=lambda t: t[1])\nresult = max(sum(p for _, _, p in c) for k in range(len(P) + 1) for c in itertools.combinations(P, k) if P[3] in c and all(sorted(c)[i][1] < sorted(c)[i + 1][0] for i in range(len(c) - 1)))",
+   "nudges": [
+    "Which of the other three projects share a day with (6, 8, 2)?"
+   ],
+   "showed": "6. Taking it costs you every project that clashes with it, so it is worth less than the best of the first three."
+  },
+  {
+   "id": "k",
+   "kind": "number",
+   "prompt": "For the project (6, 8, 2) in the order by last day, how many of the other projects end before day 6 starts? (They are the ones that can go with it without a clash.)",
+   "answer": 1,
+   "verify": "P = [(2, 4, 4), (3, 6, 6), (5, 7, 3), (6, 8, 2)]\nresult = sum(1 for a, b, p in P if b < 6)",
+   "nudges": [
+    "Which projects have a last day below 6?"
+   ],
+   "showed": "1: only (2, 4, 4). Those projects form the beginning of the sorted order."
   },
   {
    "id": "find",
@@ -68,6 +92,19 @@
     "The last days are sorted. What does that allow?"
    ],
    "showed": "A binary search per project; the whole thing is $n \\log n$."
+  },
+  {
+   "id": "h-cold",
+   "kind": "number",
+   "prompt": "Six projects are given as (first day, last day, reward): (1, 4, 3), (2, 7, 8), (5, 9, 4), (8, 11, 6), (10, 12, 5), (3, 5, 4). You can attend one project at a time, and two projects that share a day clash. You may skip projects. What is the largest total reward?",
+   "answer": 14,
+   "verify": "import itertools\ndef slow(ps):\n    best = 0\n    for k in range(len(ps) + 1):\n        for c in itertools.combinations(ps, k):\n            s = sorted(c)\n            if all(s[i][1] < s[i + 1][0] for i in range(len(s) - 1)): best = max(best, sum(p for _, _, p in c))\n    return best\nP = sorted([(2, 4, 4), (3, 6, 6), (6, 8, 2), (5, 7, 3)], key=lambda t: t[1])\nresult = slow([(1, 4, 3), (2, 7, 8), (5, 9, 4), (8, 11, 6), (10, 12, 5), (3, 5, 4)])",
+   "nudges": [
+    "Which projects clash with (2, 7, 8)? What is the best you can add around it?",
+    "Try the selection (1, 4), (5, 9), (10, 12). What total does it give?"
+   ],
+   "showed": "Weigh each project against everything it clashes with.",
+   "tier": "hard"
   },
   {
    "id": "h-twelve",
@@ -98,5 +135,6 @@
   "name": "Sort by end, then take or skip",
   "statement": "Sorted by ending day, each project is either skipped or taken together with the best result among projects that end before it starts, found by binary search.",
   "remark": "Two projects that share a day clash."
- }
+ },
+ "cold": "h-cold"
 }

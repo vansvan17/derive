@@ -25,34 +25,38 @@
    "showed": "Taking the larger end, 2, hands over the 100. The right move is the smaller end."
   },
   {
-   "id": "state",
+   "id": "history",
    "kind": "choice",
-   "prompt": "After some moves, what describes the situation completely?",
+   "prompt": "The row is 4, 5, 1, 3, 2. In play A, the first player takes 4 and the second takes 2. In play B, the first player takes 2 and the second takes 4. Both plays leave 5, 1, 3 with the first player to move, but the scores so far differ. For the best play from here, the two plays are:",
    "options": [
-    "The stretch of the row that is left (the mover is determined by its length)",
-    "The two scores",
-    "The list of moves so far"
+    "The same: only the stretch left and who moves matters",
+    "Different: the scores so far change what is best",
+    "Different: the order of the earlier moves changes what is best"
    ],
    "answer": 0,
    "nudges": [
-    "Which numbers can still be taken?"
+    "From 5, 1, 3, list the first player's two options. Does any of them mention the earlier scores?"
    ],
    "showed": "Stretches of the row: about $n^2/2$ of them."
   },
   {
-   "id": "lead",
-   "kind": "choice",
-   "prompt": "Let D($l$, $r$) be the best possible value of (points of the player to move) minus (points of the other) collected from the stretch $l..r$ onwards. If the mover takes $x_l$:",
-   "options": [
-    "the result is $x_l$ - D($l+1$, $r$)",
-    "the result is $x_l$ + D($l+1$, $r$)",
-    "the result is D($l+1$, $r$)"
+   "id": "dtable",
+   "kind": "list",
+   "prompt": "For a stretch of the row, let D be the best possible value of (points of the player to move) minus (points of the other player), counted from this stretch onwards, when both play as well as possible. For the row 4, 5, 1, 3 give D for these five stretches, in this order: 4, 5 / 5, 1 / 1, 3 / 4, 5, 1 / 5, 1, 3.",
+   "answer": [
+    1,
+    4,
+    2,
+    0,
+    3
    ],
-   "answer": 0,
+   "verify": "import functools\nx = (4, 5, 1, 3)\n@functools.lru_cache(None)\ndef d(l, r): return 0 if l > r else max(x[l] - d(l + 1, r), x[r] - d(l, r - 1))\nresult = [d(0, 1), d(1, 2), d(2, 3), d(0, 2), d(1, 3)]",
    "nudges": [
-    "After the move, whose turn is it, and what is D for that player?"
+    "For 4, 5: the mover takes 4 or takes 5. What does the other player get afterwards, and what is the difference?",
+    "For 4, 5, 1: if the mover takes the 4, what is left, and who moves on it?"
    ],
-   "showed": "The opponent becomes the mover on the rest, and their lead counts against you. So D($l$, $r$) = max($x_l$ - D($l+1$, $r$), $x_r$ - D($l$, $r-1$))."
+   "showed": "1, 4, 2, 0, 3. In each case your gain from a move was reduced by the other player's lead on what is left.",
+   "ordered": true
   },
   {
    "id": "score",
@@ -79,11 +83,11 @@
   {
    "id": "h-eight",
    "kind": "number",
-   "prompt": "The row is 7, -2, 5, 9, -6, 3, 8, 1. What does the first player score with best play?",
+   "prompt": "A row of numbers is given: 7, -2, 5, 9, -6, 3, 8, 1. Two players alternate; on each turn the player takes the first or the last number of the row and adds it to their own score. Both want their own score as high as possible. What does the first player score?",
    "answer": 20,
    "verify": "import functools\ndef lead(x):\n    @functools.lru_cache(None)\n    def d(l, r): return 0 if l > r else max(x[l] - d(l + 1, r), x[r] - d(l, r - 1))\n    return d(0, len(x) - 1)\ndef first(x): return (sum(x) + lead(x)) // 2\ndef slow(x):\n    @functools.lru_cache(None)\n    def f(l, r, mine, theirs, turn):\n        if l > r: return mine\n        a = f(l + 1, r, mine + x[l] * (turn == 0), theirs + x[l] * (turn == 1), 1 - turn)\n        b = f(l, r - 1, mine + x[r] * (turn == 0), theirs + x[r] * (turn == 1), 1 - turn)\n        if turn == 0: return max(a, b)\n        # the second player maximises their own score, which minimises the first player's share of a fixed total\n        return min(a, b)\n    return f(0, len(x) - 1, 0, 0, 0)\nx = (7, -2, 5, 9, -6, 3, 8, 1)\nassert first(x) == slow(x)\nresult = first(x)",
    "nudges": [
-    "Do negative numbers change the rule?"
+    "Try the row 7, -2, 5: what are the first player's two options, and what does the second player do after each?"
    ],
    "showed": "Negative numbers need no special care: the rule is about differences.",
    "tier": "hard"
@@ -106,5 +110,6 @@
   "name": "The mover's lead on an interval",
   "statement": "For a game on a shrinking interval, store the best possible difference (mover minus opponent). Taking an end gives that number minus the opponent's best lead on what remains.",
   "remark": "The first player's score is half of the total plus the lead."
- }
+ },
+ "cold": "h-eight"
 }

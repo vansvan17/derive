@@ -6944,5 +6944,93 @@
     "1 2 3 4 2 2"
    ]
   ]
+ },
+ {
+  "id": "bead-necklaces",
+  "title": "Round beads",
+  "track": "toolbox",
+  "seconds": 2.0,
+  "needs": [
+   "symmetry",
+   "totient"
+  ],
+  "statement": "A jeweller strings $n$ beads on a closed loop. Each bead has one of $m$ colours. Two loops are the **same necklace** if one can be turned (rotated in its own plane, without flipping it over) to look exactly like the other. Flipping over is **not** allowed, so a loop and its mirror image can be different necklaces.\n\nFor every query, count the different necklaces, modulo $10^9 + 7$.\n\n**Input.** The first line contains $q$ ($1 \\le q \\le 10^4$), the number of queries. Each of the next $q$ lines contains $n$ and $m$ ($1 \\le n \\le 10^6$, $1 \\le m \\le 10^9$).\n\n**Output.** For each query, print the number of different necklaces modulo $10^9 + 7$, one per line.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\n\nfrom itertools import product\nfrom math import gcd\nP = 10**9 + 7\ndef gen(rng, size):\n    if size == 'small':\n        q = rng.randint(1, 4)\n        qs = [(rng.randint(1, 6), rng.randint(1, 3)) for _ in range(q)]\n    elif size == 'medium':\n        qs = [(rng.randint(1, 2000), rng.randint(1, 10**9)) for _ in range(30)]\n    else:\n        pool = [720720, 1000000, 999983, 524288, 997920, 831600, 1, 2, 999999, 950000, 982800, 666666]\n        qs = []\n        for i in range(10000):\n            if i % 2 == 0:\n                n = rng.choice(pool)\n            else:\n                n = rng.randint(900000, 10**6)\n            qs.append((n, rng.choice([1, 10**9, 2, rng.randint(1, 10**9)])))\n    return str(len(qs)) + \"\\n\" + \"\\n\".join(\"%d %d\" % x for x in qs) + \"\\n\"\n_cache = {}\ndef one(n, m):\n    # n and m are given; divisors of n by trial division, phi from the prime factors of n\n    if n not in _cache:\n        ps = []; x = n; p = 2\n        while p * p <= x:\n            if x % p == 0:\n                ps.append(p)\n                while x % p == 0: x //= p\n            p += 1\n        if x > 1: ps.append(x)\n        ds = []\n        d = 1\n        while d * d <= n:\n            if n % d == 0:\n                ds.append(d)\n                if d * d != n: ds.append(n // d)\n            d += 1\n        _cache[n] = (ps, ds)\n    ps, ds = _cache[n]\n    tot = 0\n    for d in ds:\n        e = n // d\n        ph = e\n        for p in ps:\n            if e % p == 0: ph = ph // p * (p - 1)\n        tot += ph * pow(m, d, P)\n    return tot % P * pow(n, P - 2, P) % P\ndef solve(text):\n    v = ints(text)\n    return \"\\n\".join(str(one(v[1 + 2 * i], v[2 + 2 * i])) for i in range(v[0])) + \"\\n\"\ndef brute(text):\n    v = ints(text); out = []\n    for i in range(v[0]):\n        n, m = v[1 + 2 * i], v[2 + 2 * i]\n        seen = set()\n        for s in product(range(m), repeat=n):\n            seen.add(min(s[k:] + s[:k] for k in range(n)))\n        out.append(str(len(seen) % P))\n    return \"\\n\".join(out) + \"\\n\"\n",
+  "hints": [
+   "Take $n = 4$ beads and 2 colours, and list all 16 strings. Group them into necklaces by hand. How many strings are in each group? Is it always 4?",
+   "Turn the necklace by 0, 1, 2 and 3 places. For each turn, count the strings that look the same after it. What do you get, and what is their sum divided by 4?",
+   "Average the number of unchanged strings over all $n$ turns. Turning by $k$ places leaves $m^{\\gcd(k,n)}$ strings unchanged. Many $k$ share one gcd: for each divisor $d$ of $n$ there are $\\varphi(n/d)$ turns with gcd $d$. Sum over the divisors only, and divide by $n$ using the modular inverse."
+  ],
+  "samples": [
+   [
+    "2\n4 2\n3 3\n",
+    "6\n11\n"
+   ],
+   [
+    "3\n1 5\n6 2\n5 1\n",
+    "5\n14\n1\n"
+   ]
+  ]
+ },
+ {
+  "id": "switch-panel",
+  "title": "The switch panel",
+  "track": "toolbox",
+  "seconds": 2.0,
+  "needs": [
+   "xor-cancels"
+  ],
+  "statement": "A control room has $n$ lamps, all off, and $m$ switches. Flipping a switch toggles every lamp in a fixed set that belongs to that switch (a lamp that is on goes off, and a lamp that is off comes on). Each switch is used **either once or not at all**; the order does not matter.\n\nYou are given a target: for each lamp, whether it must end up on or off. Decide whether some choice of switches gives exactly the target. If so, print one such choice.\n\n**Input.** The first line contains $n$ and $m$ ($1 \\le n, m \\le 600$). The next $n$ lines describe lamp $1, \\dots, n$: line $i$ is a string of $m$ characters, where character $j$ is `1` if switch $j$ toggles lamp $i$ and `0` otherwise. The last line is a string of $n$ characters: character $i$ is `1` if lamp $i$ must end on and `0` if it must end off.\n\n**Output.** If the target cannot be reached, print `-1`. Otherwise print a string of $m$ characters: character $j$ is `1` if you use switch $j$ and `0` if not. If several choices work, print any of them.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\n\nimport random\ndef gen(rng, size):\n    if size == 'small':\n        n = rng.randint(1, 6); m = rng.randint(1, 8)\n    elif size == 'medium':\n        n = rng.randint(5, 40); m = rng.randint(5, 40)\n    else:\n        n = rng.choice([600, 599, 300, 600]); m = rng.choice([600, 599, 600, 450])\n    dens = rng.choice([0.5, 0.5, 0.05, 0.9]) if size == 'large' else rng.choice([0.2, 0.5, 0.8])\n    rows = [[1 if rng.random() < dens else 0 for _ in range(m)] for _ in range(n)]\n    if size == 'large' and rng.random() < 0.3 and n > 2:\n        rows[-1] = rows[0][:]            # repeated rows: elimination meets dependent rows\n    x = [rng.randint(0, 1) for _ in range(m)]\n    t = [sum(r[j] & x[j] for j in range(m)) & 1 for r in rows]\n    if rng.random() < 0.4:\n        t[rng.randrange(n)] ^= 1         # most likely unreachable now\n    return \"%d %d\\n\" % (n, m) + \"\\n\".join(\"\".join(map(str, r)) for r in rows) + \"\\n\" + \"\".join(map(str, t)) + \"\\n\"\ndef parse(text):\n    t = text.split(); n, m = int(t[0]), int(t[1])\n    return n, m, t[2:2 + n], t[2 + n]\ndef solve(text):\n    n, m, rows, tg = parse(text)\n    # one integer per lamp: bit j = switch j, bit m = target\n    eq = [int(rows[i][::-1] + \"\", 2) | (int(tg[i]) << m) for i in range(n)]\n    piv = []; basis = []\n    for col in range(m):\n        k = -1\n        for i in range(len(basis), n):\n            if eq[i] >> col & 1: k = i; break\n        if k < 0: continue\n        r = len(basis)\n        eq[r], eq[k] = eq[k], eq[r]\n        for i in range(n):\n            if i != r and eq[i] >> col & 1: eq[i] ^= eq[r]\n        basis.append(0); piv.append(col)\n    for i in range(len(basis), n):\n        if eq[i] == (1 << m): return \"-1\\n\"\n    x = [\"0\"] * m\n    for r, col in enumerate(piv):\n        x[col] = str(eq[r] >> m & 1)\n    return \"\".join(x) + \"\\n\"\ndef brute(text):\n    n, m, rows, tg = parse(text)\n    for mask in range(1 << m):\n        ok = True\n        for i in range(n):\n            s = sum(int(rows[i][j]) & (mask >> j & 1) for j in range(m)) & 1\n            if s != int(tg[i]): ok = False; break\n        if ok:\n            return \"\".join(str(mask >> j & 1) for j in range(m)) + \"\\n\"\n    return \"-1\\n\"\ndef check(text, output, expected):\n    n, m, rows, tg = parse(text)\n    o = output.split()\n    if expected.strip() == \"-1\":\n        return \"\" if o == [\"-1\"] else \"The target cannot be reached, so the answer is -1.\"\n    if o == [\"-1\"]: return \"The target can be reached, but you printed -1.\"\n    if len(o) != 1 or len(o[0]) != m or any(c not in \"01\" for c in o[0]):\n        return \"Print one string of exactly m characters, each 0 or 1.\"\n    for i in range(n):\n        s = sum(int(rows[i][j]) & int(o[0][j]) for j in range(m)) & 1\n        if s != int(tg[i]): return \"Lamp %d does not end up as wanted.\" % (i + 1)\n    return \"\"\n",
+  "hints": [
+   "Take 2 lamps and 2 switches: lamp 1 is toggled by both switches, lamp 2 by switch 2 only. Try every target (4 of them). Which are reachable, and how many ways reach each?",
+   "Think of each lamp as one equation: the sum (mod 2) of the used switches that touch it must equal the target. Take lamp 1's equation and use it to get rid of switch 1 from every other lamp's equation. What do you do with two equations that become identical, or with an equation that is left saying 0 = 1?",
+   "This is a system of linear equations modulo 2, solved by elimination: pick a row with the first unknown, XOR it into all other rows that have that unknown, then move on to the next unknown. Rows that end up with no unknowns must have target 0. Unknowns without a pivot can be 0. Use `bitset` so a row XOR is fast."
+  ],
+  "samples": [
+   [
+    "2 2\n11\n01\n11\n",
+    "01\n"
+   ],
+   [
+    "3 3\n110\n011\n101\n100\n",
+    "-1\n"
+   ],
+   [
+    "3 2\n10\n01\n11\n111\n",
+    "-1\n"
+   ]
+  ]
+ },
+ {
+  "id": "strangers",
+  "title": "Strangers",
+  "track": "toolbox",
+  "seconds": 2.0,
+  "needs": [
+   "inclusion-exclusion",
+   "sieve"
+  ],
+  "statement": "There are $n$ guests at a party. Guest $i$ wears a badge with a number $a_i$. Two guests are **strangers** if their badge numbers have no common divisor larger than $1$, that is $\\gcd(a_i, a_j) = 1$. Different guests may wear the same number. (Two guests who both wear $1$ are strangers; two guests who both wear a number larger than $1$ are not.)\n\nCount the pairs of guests $(i, j)$ with $i < j$ who are strangers.\n\n**Input.** The first line contains $n$ ($1 \\le n \\le 2 \\cdot 10^5$). The second line contains $a_1, \\dots, a_n$ ($1 \\le a_i \\le 10^6$).\n\n**Output.** One number: the number of pairs $(i, j)$ with $i < j$ and $\\gcd(a_i, a_j) = 1$.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\n\nfrom math import gcd\ndef gen(rng, size):\n    if size == 'small':\n        n = rng.randint(1, 8); hi = rng.choice([3, 12, 30])\n        a = [rng.randint(1, hi) for _ in range(n)]\n    elif size == 'medium':\n        n = rng.randint(50, 300); hi = rng.choice([100, 1000, 10**6])\n        a = [rng.randint(1, hi) for _ in range(n)]\n    else:\n        n = 200000; mode = rng.choice([0, 1, 2, 3, 4])\n        if mode == 0: a = [rng.randint(1, 10**6) for _ in range(n)]\n        elif mode == 1: a = [rng.choice([210, 420, 630, 840, 2310, 30030, 510510, 1, 999983]) * rng.randint(1, 1) for _ in range(n)]\n        elif mode == 2: a = [rng.randint(1, 10**6 // 30) * 30 for _ in range(n)] ; a[0] = 1; a[1] = 7\n        elif mode == 3: a = [rng.choice([1, 2, 3, 5, 7, 11, 999983, 999979]) for _ in range(n)]\n        else: a = [rng.choice([1, 10**6, 720720, 999999, 982800, rng.randint(1, 10**6)]) for _ in range(n)]\n    return \"%d\\n%s\\n\" % (n, \" \".join(map(str, a)))\ndef solve(text):\n    v = ints(text); n = v[0]; a = v[1:1 + n]\n    N = max(a)\n    cnt = [0] * (N + 1)\n    for x in a: cnt[x] += 1\n    # Moebius by a linear sieve\n    mu = [0] * (N + 1); mu[1] = 1; comp = bytearray(N + 1); primes = []\n    for i in range(2, N + 1):\n        if not comp[i]: primes.append(i); mu[i] = -1\n        for p in primes:\n            if i * p > N: break\n            comp[i * p] = 1\n            if i % p == 0: mu[i * p] = 0; break\n            mu[i * p] = -mu[i]\n    ans = 0\n    for d in range(1, N + 1):\n        if mu[d]:\n            c = sum(cnt[d::d])\n            ans += mu[d] * (c * (c - 1) // 2)\n    return str(ans) + \"\\n\"\ndef brute(text):\n    v = ints(text); n = v[0]; a = v[1:1 + n]\n    return str(sum(1 for i in range(n) for j in range(i + 1, n) if gcd(a[i], a[j]) == 1)) + \"\\n\"\n",
+  "hints": [
+   "Take the values 2, 3, 4, 6, 9. List the coprime pairs. Then for $d = 1, 2, 3$ count the pairs where both values are multiples of $d$. How could the answer come from those three numbers?",
+   "Pairs that are not coprime share at least one prime. Pairs sharing 2 and pairs sharing 3 overlap when the pair shares both. What do you do about the overlap, and how does the correction go for three primes?",
+   "Inclusion-exclusion over the primes: for every $d$ that is a product of different primes, add the pairs with both values multiples of $d$ if $d$ has an even number of primes, subtract if odd (that sign is $\\mu(d)$, and $\\mu(d) = 0$ if a prime repeats). For each $d$ the number of multiples among the values is found by walking $d, 2d, 3d, \\dots$ in a table of counts."
+  ],
+  "samples": [
+   [
+    "5\n2 3 4 6 9\n",
+    "4\n"
+   ],
+   [
+    "4\n1 1 6 10\n",
+    "5\n"
+   ],
+   [
+    "3\n7 7 7\n",
+    "0\n"
+   ]
+  ]
  }
 ]

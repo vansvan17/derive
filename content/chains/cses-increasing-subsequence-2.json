@@ -25,19 +25,23 @@
    "showed": "Every non-empty subset: $2^4 - 1$."
   },
   {
-   "id": "rule",
-   "kind": "choice",
-   "prompt": "Let c($i$) be the number of increasing subsequences that end exactly at position $i$. Then c($i$) is:",
-   "options": [
-    "1 plus the sum of c($j$) over earlier positions $j$ with a smaller value",
-    "the sum of c($j$) over all earlier positions",
-    "1 plus c($i - 1$)"
+   "id": "ends",
+   "kind": "list",
+   "prompt": "In 3, 1, 4, 2, 5 count, for each position in turn, the increasing subsequences that end exactly at that position (the element alone counts). Give five numbers, one per position. A subsequence keeps the order of positions and its values must strictly rise.",
+   "answer": [
+    1,
+    1,
+    3,
+    2,
+    8
    ],
-   "answer": 0,
+   "verify": "import itertools\na = (3, 1, 4, 2, 5)\nres = []\nfor i in range(len(a)):\n    c = 0\n    for k in range(1, i + 2):\n        for t in itertools.combinations(range(i + 1), k):\n            if t[-1] == i and all(a[p] < a[q] for p, q in zip(t, t[1:])): c += 1\n    res.append(c)\nresult = res",
    "nudges": [
-    "A subsequence ending at $i$ is either the element alone, or ...?"
+    "Which subsequences end at the 4? Which earlier elements can sit right before it?",
+    "For the last 5, can you reuse the counts you already have?"
    ],
-   "showed": "Alone, or an increasing subsequence ending at an earlier, smaller element with this one added."
+   "showed": "1, 1, 3, 2, 8. Each count was built out of earlier counts.",
+   "ordered": true
   },
   {
    "id": "equal",
@@ -51,24 +55,26 @@
    "showed": "Only the three single elements: \"smaller\" is strict."
   },
   {
-   "id": "fast",
+   "id": "fast2",
    "kind": "choice",
-   "prompt": "Computing each sum by a loop over earlier positions is quadratic. What structure gives \"the sum of c over all earlier elements with value below $x$\" quickly?",
+   "prompt": "For each new element you need the total of the earlier counts over elements with a smaller value, and then you record the new count at that element's value. You do this $2 \\cdot 10^5$ times. Which structure does both operations in $O(\\log n)$ each?",
    "options": [
-    "A Fenwick tree indexed by value: add c($i$) at the value of element $i$, and ask for the prefix sum below $x$",
-    "A stack",
-    "Sorting the array"
+    "A Fenwick tree indexed by value (ranks), with point additions and prefix sums",
+    "A segment tree that stores maxima over ranges of values",
+    "A sorted array of earlier values, searched by binary search",
+    "A stack of earlier elements"
    ],
    "answer": 0,
    "nudges": [
-    "Earlier in position is handled by processing left to right. What is left is a sum over a range of what?"
+    "Which of these can add a number at a position and then total everything below another position?",
+    "Does a maximum help when you need a total?"
    ],
-   "showed": "Processing left to right takes care of \"earlier\"; the tree takes care of \"smaller\". Values up to $10^9$ are replaced by their ranks first."
+   "showed": "Left to right takes care of \"earlier\", the tree takes care of \"smaller\". Values up to $10^9$ are replaced by their ranks first."
   },
   {
    "id": "h-six",
    "kind": "number",
-   "prompt": "How many increasing subsequences does 5, 1, 4, 2, 3, 6 have?",
+   "prompt": "An increasing subsequence keeps the order of positions, and its values rise strictly. Single elements count, and equal values at different positions count separately. How many increasing subsequences does 5, 1, 4, 2, 3, 6 have?",
    "answer": 21,
    "verify": "import itertools\ndef slow(a): return sum(1 for k in range(1, len(a) + 1) for c in itertools.combinations(a, k) if all(x < y for x, y in zip(c, c[1:])))\ndef fast(a):\n    cnt = []\n    for i, x in enumerate(a): cnt.append(1 + sum(cnt[j] for j in range(i) if a[j] < x))\n    return sum(cnt)\nassert fast((5, 1, 4, 2, 3, 6)) == slow((5, 1, 4, 2, 3, 6))\nresult = fast((5, 1, 4, 2, 3, 6))",
    "nudges": [
@@ -94,5 +100,6 @@
   "name": "Sum over smaller values",
   "statement": "The number of increasing subsequences ending at an element is one plus the sum of the counts at earlier, smaller elements: a prefix sum over values, kept in a Fenwick tree.",
   "remark": "Values up to a billion are first replaced by their ranks."
- }
+ },
+ "cold": "h-six"
 }

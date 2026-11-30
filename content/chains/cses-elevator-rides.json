@@ -25,50 +25,53 @@
    "showed": "About a million sets: small enough to have a table entry each."
   },
   {
-   "id": "value",
-   "kind": "choice",
-   "prompt": "For a set of people already taken up, the fewest rides alone is not enough to continue well. What else should be stored with it?",
-   "options": [
-    "The smallest possible weight in the last ride, among the ways that use the fewest rides",
-    "The order in which people went up",
-    "The total weight taken up"
+   "id": "lasts",
+   "kind": "list",
+   "prompt": "The elevator carries at most 10. Three people weighing 8, 5 and 4 are taken up in as few rides as possible, which is 2. The rides come one after another, and each person rides once. List every possible weight of the last ride, smallest first.",
+   "answer": [
+    8,
+    9
    ],
-   "answer": 0,
+   "verify": "import itertools\ndef fewest(w, x):\n    for k in range(1, len(w) + 1):\n        for a in itertools.product(range(k), repeat=len(w)):\n            loads = [sum(wi for wi, ai in zip(w, a) if ai == r) for r in range(k)]\n            if all(0 < l <= x for l in loads): return k\ndef lasts(w, x):\n    k = fewest(w, x); out = set()\n    for a in itertools.product(range(k), repeat=len(w)):\n        loads = [sum(wi for wi, ai in zip(w, a) if ai == r) for r in range(k)]\n        if all(0 < l <= x for l in loads): out.add(loads[-1])\n    return sorted(out)\nresult = lasts((8, 5, 4), 10)",
    "nudges": [
-    "Two ways use 3 rides for the same people; in one the last ride holds 9, in the other 2. Which is better for adding the next person?"
+    "Which people can share a ride? Then which group can go last?"
    ],
-   "showed": "The value is a pair: (rides, weight in the last ride), compared in that order."
+   "showed": "8 or 9, depending on which group goes last.",
+   "ordered": true
   },
   {
-   "id": "step",
-   "kind": "choice",
-   "prompt": "A person of weight $w$ is added to a set whose value is (rides $r$, last weight $l$), with limit $x$. The new value is:",
-   "options": [
-    "($r$, $l + w$) if $l + w \\le x$, otherwise ($r + 1$, $w$)",
-    "($r + 1$, $w$) always",
-    "($r$, $l + w$) always"
-   ],
-   "answer": 0,
-   "nudges": [
-    "Does the person fit into the last ride?"
-   ],
-   "showed": "Join the last ride if possible, otherwise open a new one. Earlier rides are never reopened; the order of adding people covers that."
-  },
-  {
-   "id": "work",
+   "id": "later",
    "kind": "number",
-   "prompt": "With 20 people there are $2^{20}$ sets. For each set the program tries each person in the set as the one who was added last. Counting 20 tries for every set, how many tries is that in all?",
-   "answer": 20971520,
-   "verify": "result = 20 * 2 ** 20",
+   "prompt": "Continue the same story: a fourth person weighing 2 now has to go up too, after the first three. Over the two possible ways of having taken up the first three, what is the smallest total number of rides?",
+   "answer": 2,
+   "verify": "import itertools\ndef fewest(w, x):\n    for k in range(1, len(w) + 1):\n        for a in itertools.product(range(k), repeat=len(w)):\n            loads = [sum(wi for wi, ai in zip(w, a) if ai == r) for r in range(k)]\n            if all(0 < l <= x for l in loads): return k\ndef lasts(w, x):\n    k = fewest(w, x); out = set()\n    for a in itertools.product(range(k), repeat=len(w)):\n        loads = [sum(wi for wi, ai in zip(w, a) if ai == r) for r in range(k)]\n        if all(0 < l <= x for l in loads): out.add(loads[-1])\n    return sorted(out)\nresult = fewest((8, 5, 4, 2), 10)",
    "nudges": [
-    "How many sets, and how many tries for each?"
+    "Take the way where the last ride held 9. Can the person of weight 2 join it? And the way where it held 8?"
    ],
-   "showed": "Twenty million steps."
+   "showed": "2: the two ways both use 2 rides so far, but only one leaves room for the new person. Fewest rides alone does not tell them apart."
+  },
+  {
+   "id": "step2",
+   "kind": "list",
+   "prompt": "Limit 10. One way of taking up some people uses 3 rides, with 6 in the last ride. Another way for the same people also uses 3 rides, with 4 in the last ride. A new person of weight 5 goes up next. For each way give the number of rides and the weight in the last ride afterwards. Answer with four numbers: rides and last weight for the first way, then the same for the second.",
+   "answer": [
+    4,
+    5,
+    3,
+    9
+   ],
+   "verify": "def add(r, l, w, x): return (r, l + w) if l + w <= x else (r + 1, w)\nresult = list(add(3, 6, 5, 10)) + list(add(3, 4, 5, 10))",
+   "nudges": [
+    "In the first way, does the 5 fit next to the 6?",
+    "What does the new ride hold if it is opened?"
+   ],
+   "showed": "(4, 5) and (3, 9). Join the last ride if it fits, otherwise open a new one.",
+   "ordered": true
   },
   {
    "id": "h-six",
    "kind": "number",
-   "prompt": "Six people weigh 5, 5, 4, 4, 3 and 3, and the limit is 12. What is the smallest number of rides?",
+   "prompt": "An elevator carries at most 12 in total per ride, and six people must all go up. They weigh 5, 5, 4, 4, 3 and 3. What is the smallest number of rides?",
    "answer": 2,
    "verify": "import itertools\ndef rides(w, x):\n    n = len(w); best = [(n + 1, 0)] * (1 << n); best[0] = (1, 0)\n    for m in range(1, 1 << n):\n        for i in range(n):\n            if m >> i & 1:\n                r, last = best[m ^ (1 << i)]\n                cand = (r, last + w[i]) if last + w[i] <= x else (r + 1, w[i])\n                if cand < best[m]: best[m] = cand\n    return best[-1][0]\ndef slow(w, x):\n    n = len(w)\n    for k in range(1, n + 1):\n        for assign in itertools.product(range(k), repeat=n):\n            if all(sum(w[i] for i in range(n) if assign[i] == g) <= x for g in range(k)): return k\nassert rides((5, 5, 4, 4, 3, 3), 12) == slow((5, 5, 4, 4, 3, 3), 12)\nresult = rides((5, 5, 4, 4, 3, 3), 12)",
    "nudges": [
@@ -94,5 +97,6 @@
   "name": "A pair as the value",
   "statement": "For each set of people already taken up, store the pair (rides used, weight in the last ride), smallest first. Adding a person either fits in the last ride or starts a new one.",
   "remark": "A million sets times twenty people is the whole computation."
- }
+ },
+ "cold": "h-six"
 }

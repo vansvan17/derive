@@ -26,7 +26,7 @@
    "nudges": [
     "Right and down both show A. Which do you take?"
    ],
-   "showed": "With a tie you cannot choose yet. So do not choose: keep both."
+   "showed": "A tie cannot be settled at this point; what lies beyond decides."
   },
   {
    "id": "keep",
@@ -46,7 +46,7 @@
   {
    "id": "sizes",
    "kind": "list",
-   "prompt": "A 4 by 4 grid, rows from the top: ABAC / BAAB / AABA / CABA. Start with the set containing only the upper-left cell. At each move, take all cells reachable by one move from the set, and keep those with the smallest letter. Give the sizes of the set at the start and after each of the 6 moves.",
+   "prompt": "A 4 by 4 grid, rows from the top: ABAC / BAAB / AABA / CABA. A walk goes from the upper-left cell, one step right or down each time. After $k$ steps, call a cell **alive** if some walk of $k$ steps ending there has spelled the smallest word possible for $k$ steps (compared among all walks of $k$ steps). Give the number of alive cells at the start and after each of the 6 steps.",
    "answer": [
     1,
     2,
@@ -58,9 +58,10 @@
    ],
    "verify": "def frontier(grid):\n    n = len(grid); cur = {(0, 0)}; sizes = [1]\n    for _ in range(2 * n - 2):\n        nxt = {(r + dr, c + dc) for r, c in cur for dr, dc in ((1, 0), (0, 1)) if r + dr < n and c + dc < n}\n        best = min(grid[r][c] for r, c in nxt)\n        cur = {(r, c) for r, c in nxt if grid[r][c] == best}; sizes.append(len(cur))\n    return sizes\nimport itertools\ndef all_paths(grid):\n    n = len(grid); out = []\n    for downs in itertools.combinations(range(2 * n - 2), n - 1):\n        r = c = 0; s = grid[0][0]\n        for i in range(2 * n - 2):\n            if i in downs: r += 1\n            else: c += 1\n            s += grid[r][c]\n        out.append(s)\n    return out\nG = [\"ABAC\", \"BAAB\", \"AABA\", \"CABA\"]\nresult = frontier(G)",
    "nudges": [
-    "After the first move both neighbours hold B. How many cells are in the set?"
+    "After one step the walks spell AB (right) or AB (down). Are both cells alive?",
+    "After two steps, which walks spell the smallest word of three letters?"
    ],
-   "showed": "The set grows on ties and shrinks again when the letters decide.",
+   "showed": "The count grows on ties and shrinks again when the letters decide.",
    "ordered": true
   },
   {
@@ -77,12 +78,12 @@
   {
    "id": "h-count",
    "kind": "number",
-   "prompt": "In the 4 by 4 grid above, how many different walks spell the alphabetically smallest word?",
+   "prompt": "A 4 by 4 grid of letters, rows from the top: ABAC / BAAB / AABA / CABA. A walk starts in the upper-left cell and ends in the lower-right cell, moving one cell right or down each step, and spells the letters of the cells it visits. Among all walks, the alphabetically smallest word is spelled by how many different walks?",
    "answer": 3,
    "verify": "def frontier(grid):\n    n = len(grid); cur = {(0, 0)}; sizes = [1]\n    for _ in range(2 * n - 2):\n        nxt = {(r + dr, c + dc) for r, c in cur for dr, dc in ((1, 0), (0, 1)) if r + dr < n and c + dc < n}\n        best = min(grid[r][c] for r, c in nxt)\n        cur = {(r, c) for r, c in nxt if grid[r][c] == best}; sizes.append(len(cur))\n    return sizes\nimport itertools\ndef all_paths(grid):\n    n = len(grid); out = []\n    for downs in itertools.combinations(range(2 * n - 2), n - 1):\n        r = c = 0; s = grid[0][0]\n        for i in range(2 * n - 2):\n            if i in downs: r += 1\n            else: c += 1\n            s += grid[r][c]\n        out.append(s)\n    return out\nG = [\"ABAC\", \"BAAB\", \"AABA\", \"CABA\"]\np = all_paths(G)\nresult = p.count(min(p))",
    "nudges": [
-    "Is the set after the last move enough to answer this?",
-    "What would you carry along with each cell of the set?"
+    "Write out the word of a few walks. Which letters can the second, third and fourth positions hold in the smallest word?",
+    "Where can walks that spell the same smallest prefix be after four steps?"
    ],
    "showed": "Carry, with each cell of the set, the number of best walks reaching it: a count laid over the frontier.",
    "tier": "hard"
@@ -108,5 +109,6 @@
   "name": "Advance a frontier of the best",
   "statement": "When the value being optimised is a string, do not store strings. Move diagonal by diagonal, keeping only the cells that can still lie on a best path.",
   "remark": "All candidates on a diagonal have spelled the same string so far, which is why the cells alone are enough."
- }
+ },
+ "cold": "h-count"
 }

@@ -25,24 +25,24 @@
    "showed": "Twenty billion: too slow. Something smarter than \"look at all earlier positions\" is needed."
   },
   {
-   "id": "which",
-   "kind": "choice",
-   "prompt": "Two increasing subsequences found so far both have length 3; one ends in 6, the other in 9. Which is worth keeping for extending later?",
-   "options": [
-    "The one ending in 6: anything that can follow 9 can also follow 6",
-    "The one ending in 9",
-    "Both are needed"
+   "id": "which2",
+   "kind": "list",
+   "prompt": "Two increasing subsequences of length 3 have been found, one ending in 6 and one ending in 9. The rest of the row is 7, 8, 10. Keep each in turn and extend it as far as you can with elements from the rest of the row. What is the longest length you reach, first for the one ending in 6, then for the one ending in 9?",
+   "answer": [
+    6,
+    4
    ],
-   "answer": 0,
+   "verify": "def best(end, rest, base=3):\n    cur = end; n = base\n    for x in rest:\n        if x > cur: cur = x; n += 1\n    return n\nresult = [best(6, (7, 8, 10)), best(9, (7, 8, 10))]",
    "nudges": [
-    "Which later elements can extend each of them?"
+    "After the 6, which of 7, 8, 10 can you take? After the 9?"
    ],
-   "showed": "For each length, only the smallest possible last value matters."
+   "showed": "6 and 4. The one ending lower never does worse.",
+   "ordered": true
   },
   {
    "id": "tails",
    "kind": "list",
-   "prompt": "Process 7, 3, 5, 3, 6 from left to right, keeping for every length the smallest last value of an increasing subsequence of that length. What is the list after these five elements (for lengths 1, 2, 3)?",
+   "prompt": "For each length, keep only the increasing subsequence whose last value you would most like to extend later, and write down its last value. Process 7, 3, 5, 3, 6 from left to right. What are the kept last values after these five elements, for lengths 1, 2 and 3?",
    "answer": [
     3,
     5,
@@ -50,26 +50,28 @@
    ],
    "verify": "import bisect, itertools\ndef lis(a):\n    t = []\n    for x in a:\n        i = bisect.bisect_left(t, x)\n        if i == len(t): t.append(x)\n        else: t[i] = x\n    return t\ndef slow(a):\n    best = [1] * len(a)\n    for i in range(len(a)):\n        for j in range(i):\n            if a[j] < a[i]: best[i] = max(best[i], best[j] + 1)\n    return max(best, default=0)\nA = (7, 3, 5, 3, 6, 2, 9, 8)\nresult = lis((7, 3, 5, 3, 6))",
    "nudges": [
-    "After 7 and 3, what is the best last value for length 1?"
+    "After 7 and 3, what is the best last value for length 1? After 5, what appears for length 2?"
    ],
    "showed": "The list is itself increasing, which is what makes binary search possible.",
    "ordered": true
   },
   {
-   "id": "place",
-   "kind": "choice",
-   "prompt": "A new element $x$ arrives. What happens to the list?",
-   "options": [
-    "$x$ replaces the first entry that is at least $x$; if there is none, $x$ is appended",
-    "$x$ replaces the first entry that is larger than $x$",
-    "$x$ is always appended"
+   "id": "update",
+   "kind": "list",
+   "prompt": "Continue with the kept last values 3, 5, 6 (lengths 1, 2, 3, from the row 7, 3, 5, 3, 6). The elements 4, 6 and 7 now arrive one after another. Give the kept last values after all three, for every length.",
+   "answer": [
+    3,
+    4,
+    6,
+    7
    ],
-   "answer": 0,
+   "verify": "import itertools\na = (7, 3, 5, 3, 6, 4, 6, 7)\nbest = {}\nfor k in range(1, len(a) + 1):\n    for c in itertools.combinations(a, k):\n        if all(x < y for x, y in zip(c, c[1:])):\n            best[k] = min(best.get(k, 99), c[-1])\nresult = [best[k] for k in sorted(best)]",
    "nudges": [
-    "Which is the longest subsequence that $x$ can extend?",
-    "What if an entry equal to $x$ is already there?"
+    "After 4 arrives, which length gets a smaller last value? Which lengths stay as they were?",
+    "The element 6 arrives when 6 is already kept for length 3. What does it change?"
    ],
-   "showed": "The first entry that is not smaller than $x$. With \"larger than\" instead, equal elements would be chained, which is the non-decreasing version."
+   "showed": "3, 4, 6, 7: the 4 improves length 2, the second 6 changes nothing because the rise must be strict, and the 7 opens length 4.",
+   "ordered": true
   },
   {
    "id": "h-equal",
@@ -86,11 +88,11 @@
   {
    "id": "h-hundred",
    "kind": "number",
-   "prompt": "The sequence $a_i = 37 i \\bmod 101$ for $i = 1, \\dots, 100$. What is the length of its longest strictly increasing subsequence?",
+   "prompt": "Pick elements of a row, keeping their order, so that the values rise strictly. For the row $a_i = 37 i \\bmod 101$ with $i = 1, \\dots, 100$ (it starts 37, 74, 10, 47, 84, ...), what is the largest number of elements you can pick?",
    "answer": 14,
    "verify": "import bisect, itertools\ndef lis(a):\n    t = []\n    for x in a:\n        i = bisect.bisect_left(t, x)\n        if i == len(t): t.append(x)\n        else: t[i] = x\n    return t\ndef slow(a):\n    best = [1] * len(a)\n    for i in range(len(a)):\n        for j in range(i):\n            if a[j] < a[i]: best[i] = max(best[i], best[j] + 1)\n    return max(best, default=0)\nA = (7, 3, 5, 3, 6, 2, 9, 8)\na = [37 * i % 101 for i in range(1, 101)]\nassert len(lis(a)) == slow(a)\nresult = len(lis(a))",
    "nudges": [
-    "How many list operations does this take?"
+    "Write out the first ten elements. Which long rising run can you pick from them?"
    ],
    "showed": "A hundred binary searches.",
    "tier": "hard"
@@ -100,5 +102,6 @@
   "name": "The smallest ending for each length",
   "statement": "Keep, for every length, the smallest value an increasing subsequence of that length can end with. The list is sorted, and each new element changes one entry, found by binary search.",
   "remark": "For strictly increasing, replace the first entry that is not smaller than the new element."
- }
+ },
+ "cold": "h-hundred"
 }

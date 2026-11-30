@@ -806,6 +806,14 @@ class App(unittest.TestCase):
         from datetime import datetime
         from derive import training
         day1, day2 = datetime(2026, 12, 1, 10, 0), datetime(2026, 12, 2, 9, 0)
+        with self.service.store() as store:               # a day before the start leaves nothing owed and no log
+            early = training.status(self.service, store, datetime(2026, 11, 30, 10, 0))
+            self.assertEqual(early['done'], 0)
+            fresh = training.status(self.service, store, day1)
+            self.assertTrue(all(not i['owed'] for i in fresh['items']))
+            self.assertEqual(fresh['past'], [])
+            self.assertIn('2 real problems', fresh['items'][-1]['title'])
+            store.run('DELETE FROM settings WHERE key IN (?, ?)', (training.KEY, training.LOG))
         with self.service.store() as store:
             first = training.status(self.service, store, day1)
             self.assertEqual((first['date'], first['done'], first['streak']), ('2026-12-01', 0, 0))

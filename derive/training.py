@@ -14,6 +14,7 @@ KEY, LOG = 'training', 'training_log'
 LANE_A = ('inv', 'con', 'nt', 'grd', 'game')                # what decided most ranks: operations, constructions, numbers, greedy, games
 LANE_B = ('seq', 'bit', 'cnt', 'gr', 'bs', 'dp', 'str', 'alg')
 OWED_MAX, DAY_MAX, SOLVE_DEBT_MAX = 4, 7, 2
+START = '2026-12-01'                                        # training starts here: nothing from earlier days is owed or logged
 
 
 def today(at=None):
@@ -114,9 +115,22 @@ def status(service, store, at=None):
             done = sum(1 for i in plan['items'] if _done(service, store, i, old))
             log = [e for e in (store.get(LOG) or []) if e['date'] != old]
             store.set(LOG, ([{'date': old, 'done': done, 'total': len(plan['items'])}] + log)[:120])
-            owed = [{**i, 'owed': i.get('owed') or old} for i in left][:OWED_MAX]
+            owed = [{**i, 'owed': i.get('owed') or old} for i in left][:OWED_MAX] if old >= START else []
             debt = sum(max(0, i.get('count', 1) - _solved_on(store, old)) for i in plan['items'] if i['kind'] == 'solve')
-        plan = _build(service, store, day, owed, debt if plan else 0)
+        carried = plan['date'] if plan else ''
+        plan = _build(service, store, day, owed, debt if plan and plan['date'] >= START else 0)
+        plan['carried_from'] = carried
+        store.set(KEY, plan)
+    # Anything marked as owed from before the start day is just today's work: the mark and the extra problems go.
+    changed = False
+    for item in plan['items']:
+        if item.get('owed') and item['owed'] < START:
+            item.pop('owed'); changed = True
+        if item['kind'] == 'solve' and item.get('owed_count') and plan.get('carried_from', '0') < START:
+            item['count'] = max(1, item['count'] - item['owed_count']); item['owed_count'] = 0; changed = True
+    if [e for e in (store.get(LOG) or []) if e['date'] < START]:
+        store.set(LOG, [e for e in (store.get(LOG) or []) if e['date'] >= START])
+    if changed:
         store.set(KEY, plan)
     rows = []
     for item in plan['items']:

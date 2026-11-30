@@ -6084,5 +6084,93 @@
     "1"
    ]
   ]
+ },
+ {
+  "id": "far-apart-sums",
+  "title": "Lanterns on a long road",
+  "track": "toolbox",
+  "seconds": 1.0,
+  "statement": "A very long road has $10^9$ marker posts, numbered $0, 1, \\dots, 10^9 - 1$. All of them start with no lanterns. A lamplighter makes $q$ requests, but each request is written in a disguise that depends on the answer to the last question he asked.\n\nLet $L$ be the answer to the most recent request of the second kind, taken modulo $10^9$. Before any such request, $L = 0$. The requests are:\n\n- `1 a x`: put $x$ more lanterns on post $p = (a + L) \\bmod 10^9$.\n- `2 a b`: let $l = (a + L) \\bmod 10^9$ and $r = (b + L) \\bmod 10^9$. If $l > r$, swap them. Print the total number of lanterns on the posts $l, l+1, \\dots, r$ (both ends included). This printed number is the new answer; afterwards $L$ is this number taken modulo $10^9$.\n\n**Input.** The first line contains $q$ ($1 \\le q \\le 10^5$). Each of the next $q$ lines is one request in the form above, with $0 \\le a, b < 10^9$ and $1 \\le x \\le 10^9$. The last request is of the second kind.\n\n**Output.** One line for each request of the second kind: the number of lanterns it asks for. Answers can be as large as about $10^{14}$.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\n\nimport bisect\nN = 10 ** 9\n\ndef gen(rng, size):\n    q = rng.randint(1, 8) if size == 'small' else rng.randint(100, 2000) if size == 'medium' else 100000\n    top = 9 if size == 'small' else 10 ** 9\n    shape = rng.choice(['spread', 'cluster', 'edges', 'spread'])\n    if size == 'small': shape = rng.choice(['spread', 'cluster'])\n    base = rng.randint(0, N - 60)\n    if shape == 'cluster' and rng.random() < 0.5: base = N - 60\n    def pos():\n        if shape == 'spread': return rng.randint(0, N - 1)\n        if shape == 'cluster': return base + rng.randint(0, 50)\n        return rng.choice([0, 1, N - 1, N - 2, rng.randint(0, N - 1)])\n    ops = []\n    for i in range(q):\n        if size == 'large': pu = 0.9 if i < q * 0.55 else 0.1\n        else: pu = 0.5\n        if rng.random() < pu or i == 0 and size == 'small' and q == 1 and False:\n            ops.append((1, pos(), rng.randint(1, top)))\n        else:\n            if size == 'large' and rng.random() < 0.6: a, b = rng.randint(0, N // 4), rng.randint(3 * N // 4, N - 1)\n            elif rng.random() < 0.5: a, b = rng.randint(0, N - 1), rng.randint(0, N - 1)\n            else: a, b = min(N - 1, max(0, pos() + rng.randint(-1, 1))), min(N - 1, max(0, pos() + rng.randint(-1, 1)))\n            ops.append((2, a, b))\n    if ops[-1][0] == 1: ops[-1] = (2, 0, N - 1)\n    pts = sorted(set(o[1] for o in ops if o[0] == 1))\n    fw = [0] * (len(pts) + 1)\n    lines = [str(q)]\n    last = 0\n    for o in ops:\n        if o[0] == 1:\n            lines.append(f\"1 {(o[1] - last) % N} {o[2]}\")\n            i = bisect.bisect_left(pts, o[1]) + 1\n            while i < len(fw): fw[i] += o[2]; i += i & -i\n        else:\n            lo, hi = min(o[1], o[2]), max(o[1], o[2])\n            def pre(k):\n                s = 0\n                while k > 0: s += fw[k]; k -= k & -k\n                return s\n            ans = pre(bisect.bisect_right(pts, hi)) - pre(bisect.bisect_left(pts, lo))\n            lines.append(f\"2 {(o[1] - last) % N} {(o[2] - last) % N}\")\n            last = ans % N\n    return '\\n'.join(lines) + '\\n'\n\ndef solve(text):\n    v = ints(text); q = v[0]; k = 1; fw = {}; last = 0; out = []\n    def pre(i):\n        s = 0\n        while i > 0: s += fw.get(i, 0); i -= i & -i\n        return s\n    for _ in range(q):\n        if v[k] == 1:\n            i = (v[k + 1] + last) % N + 1\n            while i <= N: fw[i] = fw.get(i, 0) + v[k + 2]; i += i & -i\n            k += 3\n        else:\n            l, r = (v[k + 1] + last) % N, (v[k + 2] + last) % N\n            if l > r: l, r = r, l\n            ans = pre(r + 1) - pre(l)\n            out.append(ans); last = ans % N; k += 3\n    return '\\n'.join(map(str, out))\n\ndef brute(text):\n    v = ints(text); q = v[0]; k = 1; d = {}; last = 0; out = []\n    for _ in range(q):\n        if v[k] == 1:\n            p = (v[k + 1] + last) % N\n            d[p] = d.get(p, 0) + v[k + 2]\n        else:\n            l, r = (v[k + 1] + last) % N, (v[k + 2] + last) % N\n            if l > r: l, r = r, l\n            ans = sum(x for p, x in d.items() if l <= p <= r)\n            out.append(ans); last = ans % N\n        k += 3\n    return '\\n'.join(map(str, out))\n",
+  "hints": [
+   "Suppose the requests had no disguise and you could read them all first. How would you make the positions small enough for an ordinary array? Then ask: why does the disguise (using the last answer) break that?",
+   "A segment tree over $0 \\dots 10^9 - 1$ has about $2 \\cdot 10^9$ nodes, but one update touches only about 30 of them. What if a node is created only at the moment an update walks through it?",
+   "Keep nodes in a vector: each has a sum and two child numbers (0 means missing). An update walks from the root down to the leaf, adding to every node on the way and creating missing children. A query stops at a missing node and counts 0 there. Memory is about $30 q$ nodes. Use 64 bits."
+  ],
+  "needs": [
+   "segment-tree"
+  ],
+  "samples": [
+   [
+    "5\n1 3 5\n1 1000 2\n2 0 999999999\n1 0 4\n2 3 3\n",
+    "7\n0"
+   ],
+   [
+    "1\n2 5 7\n",
+    "0"
+   ],
+   [
+    "4\n1 999999999 6\n1 0 7\n2 999999999 5\n2 0 0\n",
+    "6\n0"
+   ]
+  ]
+ },
+ {
+  "id": "orchard-rows",
+  "title": "Apples in the orchard",
+  "track": "toolbox",
+  "seconds": 1.0,
+  "statement": "An orchard is a grid of $n$ rows and $m$ columns of trees. Rows are numbered from 1 at the top and columns from 1 at the left. At first every tree has 0 apples. A farmer handles $q$ requests:\n\n- `1 r c d`: the tree in row $r$, column $c$ gains $d$ apples. $d$ can be negative (apples were picked); the number of apples on a tree may then be negative too, and that is fine.\n- `2 r1 c1 r2 c2`: print the total number of apples on all trees in rows $r_1 \\dots r_2$ and columns $c_1 \\dots c_2$ (both ends included).\n\n**Input.** The first line contains $n$, $m$, $q$ ($1 \\le n, m \\le 1000$, $1 \\le q \\le 10^5$). Each of the next $q$ lines is a request as above, with $1 \\le r \\le n$, $1 \\le c \\le m$, $|d| \\le 10^9$, $1 \\le r_1 \\le r_2 \\le n$, $1 \\le c_1 \\le c_2 \\le m$. The last request is of the second kind.\n\n**Output.** One line for each request of the second kind.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\n\ndef gen(rng, size):\n    if size == 'small': n, m, q = rng.randint(1, 4), rng.randint(1, 4), rng.randint(1, 8)\n    elif size == 'medium': n, m, q = rng.randint(10, 60), rng.randint(10, 60), rng.randint(100, 1500)\n    else: n, m, q = 1000, rng.choice([1000, 1000, 999]), 100000\n    top = 9 if size == 'small' else 10 ** 9\n    lines = [f\"{n} {m} {q}\"]\n    for i in range(q):\n        if size == 'large': pu = 0.5\n        else: pu = 0.5\n        if rng.random() < pu and not (i == q - 1):\n            lines.append(f\"1 {rng.randint(1, n)} {rng.randint(1, m)} {rng.randint(-top, top)}\")\n        else:\n            if size == 'large' and rng.random() < 0.7:\n                r1, r2, c1, c2 = rng.randint(1, 10), rng.randint(n - 10, n), rng.randint(1, 10), rng.randint(m - 10, m)\n            else:\n                r1, r2 = sorted((rng.randint(1, n), rng.randint(1, n))); c1, c2 = sorted((rng.randint(1, m), rng.randint(1, m)))\n            lines.append(f\"2 {r1} {c1} {r2} {c2}\")\n    return '\\n'.join(lines) + '\\n'\n\ndef solve(text):\n    v = ints(text); n, m, q = v[0], v[1], v[2]; k = 3\n    fw = [[0] * (m + 1) for _ in range(n + 1)]\n    def pre(r, c):\n        s = 0\n        while r > 0:\n            row = fw[r]; j = c\n            while j > 0: s += row[j]; j -= j & -j\n            r -= r & -r\n        return s\n    out = []\n    for _ in range(q):\n        if v[k] == 1:\n            r, c, d = v[k + 1], v[k + 2], v[k + 3]; k += 4\n            while r <= n:\n                row = fw[r]; j = c\n                while j <= m: row[j] += d; j += j & -j\n                r += r & -r\n        else:\n            r1, c1, r2, c2 = v[k + 1:k + 5]; k += 5\n            out.append(pre(r2, c2) - pre(r1 - 1, c2) - pre(r2, c1 - 1) + pre(r1 - 1, c1 - 1))\n    return '\\n'.join(map(str, out))\n\ndef brute(text):\n    v = ints(text); n, m, q = v[0], v[1], v[2]; k = 3\n    g = [[0] * (m + 1) for _ in range(n + 1)]; out = []\n    for _ in range(q):\n        if v[k] == 1: g[v[k + 1]][v[k + 2]] += v[k + 3]; k += 4\n        else:\n            r1, c1, r2, c2 = v[k + 1:k + 5]; k += 5\n            out.append(sum(g[r][c] for r in range(r1, r2 + 1) for c in range(c1, c2 + 1)))\n    return '\\n'.join(map(str, out))\n",
+  "hints": [
+   "Try a $3 \\times 3$ grid. Write the sum of the rectangle from the top-left corner to each cell. How can you get the sum of a rectangle in the middle out of four of those numbers?",
+   "That works if the grid never changes. When a cell changes, how many of those top-left sums change? Think about a one-line Fenwick tree: it also changes only about $\\log$ slots. Can you have a Fenwick tree whose slots are themselves Fenwick trees?",
+   "Use a table fw[i][j]. A change at $(r,c)$ runs the Fenwick loop over $i$ starting at $r$, and inside it the Fenwick loop over $j$ starting at $c$. A top-left sum runs both loops downwards. A rectangle needs four of these sums, with signs plus, minus, minus, plus. Each request takes about $\\log n \\cdot \\log m$ steps."
+  ],
+  "needs": [
+   "fenwick"
+  ],
+  "samples": [
+   [
+    "3 3 4\n1 1 1 5\n1 2 2 7\n1 3 3 -2\n2 1 1 2 2\n",
+    "12"
+   ],
+   [
+    "1 1 2\n1 1 1 4\n2 1 1 1 1\n",
+    "4"
+   ],
+   [
+    "2 3 5\n1 1 3 10\n1 2 1 6\n2 1 1 2 3\n1 1 3 -10\n2 1 2 2 3\n",
+    "16\n0"
+   ]
+  ]
+ },
+ {
+  "id": "different-pieces",
+  "title": "Different pieces of a necklace",
+  "track": "toolbox",
+  "seconds": 1.0,
+  "statement": "A jeweller has a necklace written as a string $s$ of lower-case English letters. A *piece* is a block of one or more neighbouring letters of $s$. Two pieces count as the same if they spell the same word, even when they sit in different places of the string.\n\nFor example, in `aba` the pieces are `a` (at position 1), `b`, `a` (at position 3), `ab`, `ba`, `aba`. The word `a` appears twice, so there are 5 different pieces.\n\n**Input.** One line with the string $s$ ($1 \\le |s| \\le 10^5$, lower-case letters only).\n\n**Output.** One number: how many different words are spelled by pieces of $s$.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\n\ndef gen(rng, size):\n    if size == 'small': n = rng.randint(1, 9); alpha = rng.choice(['a', 'ab', 'abc'])\n    elif size == 'medium': n = rng.randint(50, 300); alpha = rng.choice(['a', 'ab', 'abc', 'abcdefghijklmnopqrstuvwxyz'])\n    else:\n        n = 100000\n        shape = rng.choice(['same', 'period', 'binary', 'random', 'block'])\n        if shape == 'same': return 'a' * n + '\\n'\n        if shape == 'period': return ('ab' * n)[:n - 1] + 'c\\n'\n        if shape == 'binary': return ''.join(rng.choice('ab') for _ in range(n)) + '\\n'\n        if shape == 'block': return ('a' * 300 + 'b') * (n // 301) + 'a' * (n - 301 * (n // 301)) + '\\n'\n        return ''.join(rng.choice('abcdefghijklmnopqrstuvwxyz') for _ in range(n)) + '\\n'\n    return ''.join(rng.choice(alpha) for _ in range(n)) + '\\n'\n\ndef solve(text):\n    s = text.split()[0]; n = len(s)\n    rank = [ord(c) for c in s]; sa = list(range(n)); k = 1; M = max(n, 130) + 2\n    while True:\n        key = [rank[i] * M + (rank[i + k] + 1 if i + k < n else 0) for i in range(n)]\n        sa.sort(key=key.__getitem__)\n        new = [0] * n\n        for t in range(1, n): new[sa[t]] = new[sa[t - 1]] + (key[sa[t]] != key[sa[t - 1]])\n        rank = new\n        if rank[sa[-1]] == n - 1: break\n        k *= 2\n    lcp = 0; total = 0\n    for i in range(n):                      # Kasai\n        if rank[i] > 0:\n            j = sa[rank[i] - 1]\n            while i + lcp < n and j + lcp < n and s[i + lcp] == s[j + lcp]: lcp += 1\n            total += lcp\n            if lcp: lcp -= 1\n        else: lcp = 0\n    return str(n * (n + 1) // 2 - total)\n\ndef brute(text):\n    s = text.split()[0]\n    return str(len({s[i:j] for i in range(len(s)) for j in range(i + 1, len(s) + 1)}))\n",
+  "hints": [
+   "Take the string `aba` and list all pieces with repeats, then the different ones. Now take `aaaa`. How many pieces are there in total, and how many different ones? What made the number smaller?",
+   "Write all suffixes of the string in dictionary order. Every piece is the start of some suffix. If two suffixes next to each other in this order begin with the same 3 letters, what does that say about the pieces of length 1 to 3 starting there?",
+   "Sort the suffixes. Going down the sorted list, each suffix of length $L$ brings $L$ pieces, but the first $h$ of them were already seen, where $h$ is how long it agrees with the suffix just above it. So the answer is $n(n+1)/2$ minus the sum of those $h$. Sort by doubling (pairs of ranks) and get all $h$ in $O(n)$ with Kasai's trick: from suffix $i$ to $i+1$, $h$ drops by at most 1."
+  ],
+  "needs": [],
+  "samples": [
+   [
+    "aba\n",
+    "5"
+   ],
+   [
+    "a\n",
+    "1"
+   ],
+   [
+    "aaaa\n",
+    "4"
+   ]
+  ]
  }
 ]

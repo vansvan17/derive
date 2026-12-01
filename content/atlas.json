@@ -20,7 +20,7 @@
    "a prime modulus and a multiplier that is not a multiple of p",
    "a list that must hit every nonzero remainder exactly once"
   ],
-  "idea": "Mod a prime p, take a not divisible by p. Then a, 2a, ..., (p-1)a leave the remainders 1, ..., p-1 each exactly once, in a new order. Two of them cannot match, because p dividing $a(x-y)$ would force p to divide $x-y$. Twelve different values in twelve places fill every place.",
+  "idea": "Mod a prime p, take a not divisible by p. Then a, 2a, ..., (p-1)a leave the remainders 1, ..., p-1 each exactly once, in a new order. Two of them cannot match, because p dividing $a(x-y)$ would force p to divide $x-y$. So the $p-1$ values are all different. There are only $p-1$ nonzero remainders, so every one appears.",
   "example": "**Question:** Mod 7, multiply 1 to 6 by 3. What is the sum of the six remainders?\n\n- $3,6,9,12,15,18$ reduced mod 7 are 3, 6, 2, 5, 1, 4.\n- Each of 1 to 6 appears once, only in a new order.\n- So the sum is $1+2+\\dots+6=21$, and the product is $6!$, with no need to compute either.\n\n**Answer:** 21.",
   "uses": [
    "fix the sum or product of a shuffled list: the multiples of a are a rearrangement, so both equal those of 1 to p-1",
@@ -43,7 +43,7 @@
    "a power whose exponent is a product of huge numbers: reduce the exponent mod p-1, not mod p"
   ],
   "trap": "Reducing the exponent mod p instead of mod p-1, or forgetting that a multiple of p has remainder 0 for every positive exponent.",
-  "code": "ll power(ll a, ll e, ll m) {   // a^e mod m by repeated squaring\n  ll r = 1; a %= m;\n  while (e > 0) {\n    if (e & 1) r = r * a % m;\n    a = a * a % m;\n    e >>= 1;\n  }\n  return r;\n}\n// a^(b^c) mod p, p prime, p does not divide a:\n// power(a, power(b, c, p - 1), p)"
+  "code": "ll power(ll a, ll e, ll m) {   // ll = long long; a^e mod m by repeated squaring\n  ll r = 1; a %= m;\n  while (e > 0) {\n    if (e & 1) r = r * a % m;\n    a = a * a % m;\n    e >>= 1;\n  }\n  return r;\n}\n// a^(b^c) mod p, p prime, p does not divide a:\n// power(a, power(b, c, p - 1), p)"
  },
  "mod-inverse": {
   "trigger": [
@@ -71,7 +71,7 @@
   "example": "**Question:** Piles of 21 and 15. Take the smaller pile away from the larger until they are equal. What size?\n\n- 21, 15 becomes 6, 15.\n- 6, 15 becomes 6, 9, then 6, 3, then 3, 3.\n- The common divisors of the first pair are 1 and 3. They stay 1 and 3 after every move.\n\n**Answer:** 3, which is $\\gcd(21,15)$.",
   "uses": [
    "the numbers a game can ever produce: all are multiples of the gcd, and the gcd itself appears",
-   "$\\gcd(2^{30}-1,\\,2^{18}-1)$: subtracting gives $2^{12}-1$, and the exponents follow the same subtraction steps",
+   "$\\gcd(2^{30}-1,\\,2^{18}-1)$: subtracting gives $2^{18}(2^{12}-1)$, and the odd number $2^{18}-1$ shares nothing with $2^{18}$, so the gcd is $\\\\gcd(2^{12}-1,2^{18}-1)$: the exponents follow the same subtraction steps",
    "a gcd of two expressions in n: subtract a multiple of one from the other until a constant is left"
   ],
   "trap": "Saying the gcd changes when you subtract: it does not, only the numbers get smaller."
@@ -90,7 +90,7 @@
    "cutting a rectangle into the largest squares: all squares of one side at once, then continue with the leftover strip"
   ],
   "trap": "Believing Euclid can take about n steps: it takes about $\\log n$, and the slowest case is two neighbouring Fibonacci numbers.",
-  "code": "ll gcd(ll a, ll b) { return b ? gcd(b, a % b) : a; }\n// lcm without overflow: divide first\nll lcm(ll a, ll b) { return a / gcd(a, b) * b; }"
+  "code": "// ll = long long\nll gcd(ll a, ll b) { return b ? gcd(b, a % b) : a; }\n// lcm without overflow: divide first\nll lcm(ll a, ll b) { return a / gcd(a, b) * b; }"
  },
  "bezout": {
   "trigger": [
@@ -101,12 +101,12 @@
   "idea": "The numbers $ax+by$, for whole x and y of any sign, are exactly the multiples of $d=\\gcd(a,b)$. Every combination is a multiple of d. And d itself is a combination, found by reading the division steps of Euclid backwards. Scale it to reach any multiple of d.",
   "example": "**Question:** Find whole x, y with $21x+15y=3$.\n\n- Division steps: $21=1\\cdot15+6$ and $15=2\\cdot6+3$.\n- From the second: $3=15-2\\cdot6$.\n- Replace 6 using the first: $6=21-15$, so $3=15-2(21-15)=3\\cdot15-2\\cdot21$.\n\n**Answer:** $x=-2,\\ y=3$. Check: $-42+45=3$.",
   "uses": [
-   "inverse of a mod m when m is not prime: solve $ax+my=1$",
+   "inverse of a mod m when m is not prime and $\\\\gcd(a,m)=1$: solve $ax+my=1$",
    "which positions a jump of size s reaches on a ring of m: those that are multiples of $\\gcd(s,m)$",
    "counting solutions of $3x+5y=100$ with x, y at least 0: one solution gives the next by $(x-5,\\,y+3)$"
   ],
   "trap": "Forgetting that the solution may need negative x or y: with coins that cannot be negative, small multiples of d can be impossible.",
-  "code": "ll extgcd(ll a, ll b, ll &x, ll &y) {   // returns g, sets a*x + b*y = g\n  if (b == 0) { x = 1; y = 0; return a; }\n  ll x1, y1;\n  ll g = extgcd(b, a % b, x1, y1);\n  x = y1;\n  y = x1 - (a / b) * y1;\n  return g;\n}"
+  "code": "ll extgcd(ll a, ll b, ll &x, ll &y) {   // ll = long long; returns g, sets a*x + b*y = g\n  if (b == 0) { x = 1; y = 0; return a; }\n  ll x1, y1;\n  ll g = extgcd(b, a % b, x1, y1);\n  x = y1;\n  y = x1 - (a / b) * y1;\n  return g;\n}"
  },
  "divisor-count": {
   "trigger": [
@@ -122,7 +122,7 @@
    "divisors of 20!: get each prime's exponent in 20!, then multiply the (exponent + 1)"
   ],
   "trap": "Multiplying the exponents instead of the exponents plus one, because an exponent of 0 is also a choice.",
-  "code": "ll cnt = 1;\nfor (ll p = 2; p * p <= n; p++) {\n  if (n % p) continue;\n  int e = 0;\n  while (n % p == 0) { n /= p; e++; }\n  cnt *= e + 1;\n}\nif (n > 1) cnt *= 2;   // one prime left over, exponent 1"
+  "code": "// n = the number; cnt ends as its number of divisors\nll cnt = 1;\nfor (ll p = 2; p * p <= n; p++) {\n  if (n % p) continue;\n  int e = 0;\n  while (n % p == 0) { n /= p; e++; }\n  cnt *= e + 1;\n}\nif (n > 1) cnt *= 2;   // one prime left over, exponent 1"
  },
  "harmonic-multiples": {
   "trigger": [
@@ -138,7 +138,7 @@
    "counting pairs of array values where one divides the other: count by value, then for each value loop over its multiples"
   ],
   "trap": "Doing a divisibility test for every pair, which costs $n^2$, instead of stepping through multiples.",
-  "code": "for (int d = 1; d <= n; d++)\n  for (int m = d; m <= n; m += d)\n    f[m] += g[d];   // d divides m"
+  "code": "// f, g = arrays indexed 1..n\nfor (int d = 1; d <= n; d++)\n  for (int m = d; m <= n; m += d)\n    f[m] += g[d];   // d divides m"
  },
  "gcd-chain": {
   "trigger": [
@@ -151,10 +151,10 @@
   "uses": [
    "the number of different gcds among all subarrays: carry the list for the current right end and collect every value",
    "the number of subarrays with gcd exactly g: add the counts for the value g in each list",
-   "the longest stretch whose gcd is above 1: this survives shrinking, so two pointers can do it"
+   "the longest stretch whose gcd is above 1: for each right end, add the counts of the list entries with value above 1"
   ],
   "trap": "Looking at every left end for each right end, which costs $n^2$, when only about 30 different values exist.",
-  "code": "vector<pair<ll,ll>> cur;   // (gcd value, how many left ends give it)\nfor (ll x : a) {\n  for (auto &p : cur) p.first = gcd(p.first, x);\n  cur.push_back({x, 1});\n  vector<pair<ll,ll>> nxt;\n  for (auto &p : cur) {\n    if (!nxt.empty() && nxt.back().first == p.first) nxt.back().second += p.second;\n    else nxt.push_back(p);\n  }\n  cur = nxt;   // every gcd of a stretch ending at x\n}"
+  "code": "// a = the array, gcd = std::gcd\nvector<pair<ll,ll>> cur;   // (gcd value, how many left ends give it)\nfor (ll x : a) {\n  for (auto &p : cur) p.first = gcd(p.first, x);\n  cur.push_back({x, 1});\n  vector<pair<ll,ll>> nxt;\n  for (auto &p : cur) {\n    if (!nxt.empty() && nxt.back().first == p.first) nxt.back().second += p.second;\n    else nxt.push_back(p);\n  }\n  cur = nxt;   // every gcd of a stretch ending at x\n}"
  },
  "mod-halves": {
   "trigger": [
@@ -170,7 +170,7 @@
    "the number of steps of Euclid: it is at most about $2\\log_2$ of the input"
   ],
   "trap": "Thinking a remainder can leave a number nearly unchanged many times: it cannot, because each real change at least halves it.",
-  "code": "// pm[i] = min(m[0..i]), never goes up\nint i = 0;\nwhile (i < n && x > 0) {\n  int lo = i, hi = n;   // first j >= i with pm[j] <= x\n  while (lo < hi) {\n    int mid = (lo + hi) / 2;\n    if (pm[mid] <= x) hi = mid; else lo = mid + 1;\n  }\n  if (lo == n) break;\n  x %= m[lo];\n  i = lo + 1;\n}"
+  "code": "// m[0..n-1] = the moduli in order, x = the value, pm[i] = min(m[0..i])\nint i = 0;\nwhile (i < n && x > 0) {\n  int lo = i, hi = n;   // first j >= i with pm[j] <= x\n  while (lo < hi) {\n    int mid = (lo + hi) / 2;\n    if (pm[mid] <= x) hi = mid; else lo = mid + 1;\n  }\n  if (lo == n) break;\n  x %= m[lo];\n  i = lo + 1;\n}"
  },
  "crt": {
   "trigger": [
@@ -186,7 +186,7 @@
    "conditions with moduli up to $10^9$: merge them one at a time, using 128-bit arithmetic if needed"
   ],
   "trap": "Using the formula when the moduli share a factor: for 0 mod 4 and 3 mod 6 there is no solution at all, because the conditions disagree mod 2.",
-  "code": "// x = r1 (mod m1) and x = r2 (mod m2), gcd(m1, m2) = 1\n// inv(a, m): inverse of a mod m\nll t = (r2 - r1) % m2 * inv(m1 % m2, m2) % m2;\nif (t < 0) t += m2;\nll x = r1 + m1 * t;   // the answer, unique mod m1 * m2"
+  "code": "// x = r1 (mod m1) and x = r2 (mod m2), 0 <= r1 < m1\n// works ONLY when gcd(m1, m2) = 1\n// inv(a, m) = inverse of a mod m (an extended-gcd helper, assumed given)\nll t = (r2 - r1) % m2 * inv(m1 % m2, m2) % m2;\nif (t < 0) t += m2;\nll x = r1 + m1 * t;   // smallest answer, unique mod m1 * m2"
  },
  "parity-invariant": {
   "trigger": [
@@ -214,7 +214,7 @@
   "uses": [
    "numbers on a board, with a move that replaces a and b by $a+b-1$: total minus count never changes, so the last number is known",
    "a move that replaces a and b by $ab+a+b$: the product of (each number + 1) is preserved",
-   "a token moving by (3,1), (1,3) or (-2,-2): x + y changes by a multiple of 4, so it stays a multiple of 4"
+   "a token moving by (3,1), (1,3) or (-2,-2): x + y changes by a multiple of 4, so from (0,0) it is always a multiple of 4"
   ],
   "trap": "Choosing a quantity that is not preserved, so test it on one move first: it should change by 0 or by a multiple of m every time."
  },
@@ -229,7 +229,7 @@
   "uses": [
    "bubble sort by neighbour swaps: the number of out-of-order pairs drops by one per swap",
    "splitting a pile into two and scoring the product of the sizes: every pair of stones is separated once, so the total is fixed",
-   "moving a guest who has at least 2 enemies at his own table: the number of enemy pairs at the same table drops by at least 1"
+   "Two tables: move a guest with at least 2 enemies at his table to the other. The number of enemy pairs at one table drops by at least 1."
   ],
   "trap": "Showing only that the quantity decreases: it must also be a whole number that cannot go below a floor, or the process could go on for ever."
  },
@@ -243,8 +243,8 @@
   "example": "**Question:** A 4 by 4 board has two opposite corner cells removed. Can the other 14 cells be covered by dominoes (each covers two cells that share a side)?\n\n- Colour like a chessboard. Opposite corners have the same colour, say dark.\n- The board had 8 dark and 8 light cells. Now there are 6 dark and 8 light.\n- Every domino covers exactly one dark and one light cell, so 7 dominoes need 7 of each.\n\n**Answer:** No. (A computer count of the ways also gives 0.)",
   "uses": [
    "a board covered by pieces of 3 in a row: colour cell (r, c) by $(r+c)\\bmod3$, since each piece covers all three colours once",
-   "a T-shaped piece of four cells: it covers 1 or 3 dark cells, always odd, so nine of them cover an odd total",
-   "a knight's round trip over a 5 by 5 board: each move changes colour, so the trip has an even number of moves, but 25 are needed"
+   "a T-shaped piece of four cells: it covers 1 or 3 dark cells, always odd. Nine of them cover an odd number, but a 6 by 6 board has 18 dark cells",
+   "a knight's closed trip that visits every cell of a 5 by 5 board: each move changes colour, so the trip has an even number of moves, but 25 are needed"
   ],
   "trap": "Concluding that a board can be covered because its colour counts match: the counts only rule coverings out."
  },
@@ -262,7 +262,7 @@
    "Turn one row of cards into another with swaps: relabel so the target is sorted, then count loops."
   ],
   "trap": "Multiplying the loop lengths instead of taking the least common multiple when asking when everything returns.",
-  "code": "vector<bool> seen(n + 1);\nint c = 0;\nfor (int i = 1; i <= n; i++) {\n    if (seen[i]) continue;\n    c++;\n    for (int j = i; !seen[j]; j = p[j]) seen[j] = true;\n}\n// fewest swaps to sort = n - c"
+  "code": "// p[1..n] = the permutation\nvector<bool> seen(n + 1);\nint c = 0;\nfor (int i = 1; i <= n; i++) {\n    if (seen[i]) continue;\n    c++;\n    for (int j = i; !seen[j]; j = p[j]) seen[j] = true;\n}\n// fewest swaps to sort = n - c"
  },
  "permutation-parity": {
   "trigger": [
@@ -308,7 +308,7 @@
    "Rotations of a word: the smallest rotation is the note."
   ],
   "trap": "Using a note that is almost right, such as dividing by the gcd but not fixing the sign, which splits one group into two.",
-  "code": "set<pair<int,int>> notes;\nfor (auto [x, y] : v) {\n    int g = __gcd(abs(x), abs(y));\n    x /= g; y /= g;\n    if (x < 0 || (x == 0 && y < 0)) { x = -x; y = -y; }\n    notes.insert({x, y});\n}\n// notes.size() = number of different lines"
+  "code": "// v = vector of pairs (x, y), none equal to (0, 0)\nset<pair<int,int>> notes;\nfor (auto [x, y] : v) {\n    int g = gcd(abs(x), abs(y));\n    x /= g; y /= g;\n    if (x < 0 || (x == 0 && y < 0)) { x = -x; y = -y; }\n    notes.insert({x, y});\n}\n// notes.size() = number of different lines"
  },
  "small-cases": {
   "trigger": [
@@ -369,7 +369,7 @@
    "A row of 100 numbers: a stretch with sum divisible by m is forced up to m = 100, and not for 101."
   ],
   "trap": "Leaving out the empty beginning (total 0), which gives only n totals for n remainders so nothing is forced.",
-  "code": "vector<int> seen(m, -1);\nseen[0] = 0;\nlong long s = 0;\nfor (int i = 1; i <= n; i++) {\n    s = ((s + a[i]) % m + m) % m;\n    if (seen[s] >= 0) {  // stretch seen[s]+1 .. i has sum divisible by m\n        break;\n    }\n    seen[s] = i;\n}"
+  "code": "// a[1..n] = the row, m = the modulus\nvector<int> seen(m, -1);\nseen[0] = 0;\nlong long s = 0;\nfor (int i = 1; i <= n; i++) {\n    s = ((s + a[i]) % m + m) % m;\n    if (seen[s] >= 0) {  // stretch seen[s]+1 .. i has sum divisible by m\n        break;\n    }\n    seen[s] = i;\n}"
  },
  "contribution": {
   "trigger": [
@@ -385,7 +385,7 @@
    "Sum of the sizes of all subsets of n elements: each element lies in half of the subsets."
   ],
   "trap": "Multiplying i times n - i + 1 in 32-bit integers or without a modulus, when the product alone can be about 10^10.",
-  "code": "const long long MOD = 1e9 + 7;\nlong long ans = 0;\nfor (int i = 1; i <= n; i++) {\n    long long cnt = 1LL * i * (n - i + 1) % MOD;\n    ans = (ans + a[i] % MOD * cnt) % MOD;\n}"
+  "code": "// a[1..n] = the array\nconst long long MOD = 1e9 + 7;\nlong long ans = 0;\nfor (int i = 1; i <= n; i++) {\n    long long cnt = 1LL * i * (n - i + 1) % MOD;\n    ans = (ans + a[i] % MOD * cnt) % MOD;\n}"
  },
  "complement": {
   "trigger": [
@@ -474,7 +474,7 @@
   "uses": [
    "Sums over all arrays of the product of one weight per position: multiply the per-position sums.",
    "Sum of products of neighbours over a huge range of values: carry $X=\\sum T(v)$ and $Y=\\sum v\\,T(v)$ through each step.",
-   "Sums of $b$ and $b^2$ over $1..m$ modulo a prime: use the closed forms and a modular inverse of 6."
+   "Sums of $b$ and $b^2$ over $1..m$ modulo a prime: use the closed forms and a modular inverse of 6 (prime above 3)."
   ],
   "trap": "Carrying only the plain total of the last-entry totals: two sets of totals with the same plain total can give different next totals."
  },
@@ -492,7 +492,7 @@
    "Deadlines: the smallest largest lateness comes from doing tasks in order of deadline."
   ],
   "trap": "Sorting by one obvious value, for example length alone, when the swap difference involves two values.",
-  "code": "// sort by the swap rule, written with multiplication (no division)\nsort(v.begin(), v.end(), [](const Job& a, const Job& b) {\n    return a.t * b.w < b.t * a.w;\n});\nlong long time = 0, cost = 0;\nfor (auto& j : v) {\n    time += j.t;\n    cost += j.w * time;\n}"
+  "code": "// v = vector of Job {long long t, w;} (time, weight); sort by the swap rule\n// written with multiplication (no division)\nsort(v.begin(), v.end(), [](const Job& a, const Job& b) {\n    return a.t * b.w < b.t * a.w;\n});\nlong long time = 0, cost = 0;\nfor (auto& j : v) {\n    time += j.t;\n    cost += j.w * time;\n}"
  },
  "stays-ahead": {
   "trigger": [
@@ -505,7 +505,7 @@
   "uses": [
    "Smallest number of points so that every interval contains one: put a point at the earliest end of an interval not yet covered.",
    "Smallest number of jumps: track the farthest stone reachable with $k$ jumps.",
-   "Cutting a row into the most blocks with sum $K$: cut at the first place a block ends."
+   "The most separate blocks of a row that each have sum $K$: cut at the first place a block ends."
   ],
   "trap": "Using a rule that sounds right but loses (shortest meeting first, or earliest start first): the comparison step fails."
  },
@@ -523,7 +523,7 @@
    "Tasks of one day each with profit: keep the most profitable ones under the deadlines."
   ],
   "trap": "Removing the first or the newest item instead of the worst one, or sorting by anything but the deadline.",
-  "code": "// tasks sorted by deadline; keep a max-heap of accepted hours\npriority_queue<int> pq;\nlong long total = 0;\nfor (auto& [h, d] : tasks) {\n    pq.push(h);\n    total += h;\n    if (total > d) {       // too much work: undo the longest\n        total -= pq.top();\n        pq.pop();\n    }\n}\nint answer = pq.size();"
+  "code": "// tasks = pairs (hours, deadline) sorted by deadline; keep a max-heap of accepted hours\npriority_queue<int> pq;\nlong long total = 0;\nfor (auto& [h, d] : tasks) {\n    pq.push(h);\n    total += h;\n    if (total > d) {       // too much work: undo the longest\n        total -= pq.top();\n        pq.pop();\n    }\n}\nint answer = pq.size();"
  },
  "pair-off": {
   "trigger": [
@@ -531,12 +531,12 @@
    "no two neighbouring items equal / teams of different kinds",
    "the smallest number left, or whether everything can be paired"
   ],
-  "idea": "Only the most frequent value can cause trouble. If it appears $f$ times among $n$ items, at least $2f - n$ of it stay. An odd $n$ always leaves one. The smallest number left is the larger of $n \\bmod 2$ and $2f - n$.\nTo reach it, sort the items and pair position $i$ with position $i + \\lceil n/2 \\rceil$.",
+  "idea": "Only the most frequent value can cause trouble. If it appears $f$ times among $n$ items, at least $2f - n$ of it stay. An odd $n$ always leaves one. The smallest number left is the larger of $n \\bmod 2$ and $2f - n$.\nTo reach it when $2f \\le n$, sort the items and pair position $i$ with position $i + \\lceil n/2 \\rceil$. When $2f > n$, pair each other item with a copy of the frequent value.",
   "example": "One move removes two numbers with different values. Smallest number left from 1, 1, 1, 1, 2, 3?\n\n- $n = 6$ and the value 1 appears $f = 4$ times.\n- Each of 2 and 3 can take only one 1 away, so two 1s stay: $2f - n = 2$.\n- $n \\bmod 2 = 0$. The larger of 0 and 2 is 2.\n- Reached: remove (1,2) and (1,3).\n\nAnswer: **2**.",
   "uses": [
    "Arranging items in a row with no two equal neighbours: possible exactly when $f \\le \\lceil n/2 \\rceil$.",
    "Deleting neighbouring different bits from a 0-1 row: the length left is the difference of the counts.",
-   "Counting lists where everything can be removed: bad lists are those where one value fills more than half."
+   "Counting lists of even length where everything can be removed: bad lists are those where one value fills more than half."
   ],
   "trap": "Pairing without a rule (first with last, or neighbours), which can pair equal numbers and leave extras.",
   "code": "// n numbers, f = how many times the most frequent value appears\nint left = max(n % 2, 2 * f - n);"
@@ -550,12 +550,12 @@
   "idea": "With $t$ teams, a type holding $c$ students can supply at most $\\min(c, t)$ of them, one per team. Then $t$ teams are possible exactly when $\\sum \\min(c, t) \\ge k\\,t$.\nDeal the usable students out in a circle to show it is enough. The test passes for small $t$ and fails for large $t$, so binary search on $t$.",
   "example": "Types hold 6, 2, 2 and 1 students. A team has 3 students of different types. Largest number of teams?\n\n- Test $t = 3$: supplies $\\min(6,3)+\\min(2,3)+\\min(2,3)+\\min(1,3) = 3+2+2+1 = 8$.\n- Three teams need $3 \\cdot 3 = 9$. Fails.\n- Test $t = 2$: $2+2+2+1 = 7 \\ge 6$. Passes.\n\nAnswer: **2** (head count alone said 3).",
   "uses": [
-   "Two types with $10^9$ students and three small ones: the small types limit the teams, here to their total of 9.",
+   "Teams of 3, two types of $10^9$ students, a few small types: the big types give $2t$, so the small ones must give $t$. Teams are at most the small total.",
    "Teams of $k$ distinct types in a pool with huge counts: binary search on $t$.",
-   "Teams with one senior and two juniors: apply the same supply test to the juniors."
+   "$t$ days with $k$ different dishes each, from stocks $c_i$: a dish is used once a day, so the same test applies."
   ],
   "trap": "Trusting the head count divided by $k$: one type with many students cannot fill more than one place per team.",
-  "code": "// count[i] = students of type i; teams of k different types\nlong long lo = 0, hi = total / k + 1;   // lo works, hi does not\nwhile (hi - lo > 1) {\n    long long t = (lo + hi) / 2, sup = 0;\n    for (long long c : count) sup += min(c, t);\n    if (sup >= k * t) lo = t; else hi = t;\n}\n// answer: lo"
+  "code": "// count[i] = students of type i, total = their sum; teams of k different types\nlong long lo = 0, hi = total / k + 1;   // lo works, hi does not\nwhile (hi - lo > 1) {\n    long long t = (lo + hi) / 2, sup = 0;\n    for (long long c : count) sup += min(c, t);\n    if (sup >= k * t) lo = t; else hi = t;\n}\n// answer: lo"
  },
  "search-answer": {
   "trigger": [
@@ -570,8 +570,8 @@
    "$k$-th smallest entry of a multiplication table: halve on $x$, count entries at most $x$.",
    "Machines with different speeds making 100 items: halve on the time $t$, count items made."
   ],
-  "trap": "Using it when the answers do not form one run (yes, no, yes), or searching a range that starts below the smallest possible value.",
-  "code": "long long lo = 0, hi = N + 1;   // lo is a no, hi is a yes\nwhile (hi - lo > 1) {\n    long long mid = (lo + hi) / 2;\n    if (ok(mid)) hi = mid; else lo = mid;\n}\n// hi is the smallest x with ok(x)"
+  "trap": "Using it when the answers do not form one run (yes, no, yes), or searching a range that does not contain the answer.",
+  "code": "long long lo = 0, hi = N + 1;   // ok(x) = the yes/no check, N = a safe upper bound; lo is a no, hi is a yes\nwhile (hi - lo > 1) {\n    long long mid = (lo + hi) / 2;\n    if (ok(mid)) hi = mid; else lo = mid;\n}\n// hi is the smallest x with ok(x). For the largest x that works, swap the roles: lo is a yes, hi is a no."
  },
  "bs-invariant": {
   "trigger": [
@@ -582,12 +582,12 @@
   "idea": "Keep two markers: `lo` where the answer is no, `hi` where it is yes. Start with pretend positions outside the range, so \"all no\" and \"all yes\" are not special cases. Test the middle and move the marker with the matching answer.\nStop when they are neighbours. Then `hi` is the first yes. The list need not be sorted, only the question must flip once.",
   "example": "Sorted list 2, 3, 5, 8, 13, 21, 34, 55 at positions 1 to 8. First position with value at least 20?\n\n- Start `lo = 0`, `hi = 9`.\n- mid = 4, value 8: no, so `lo = 4`.\n- mid = 6, value 21: yes, so `hi = 6`.\n- mid = 5, value 13: no, so `lo = 5`.\n- Neighbours 5 and 6: `hi` is the answer.\n\nAnswer: position **6**.",
   "uses": [
-   "Smallest value in a rotated sorted list: ask \"is it smaller than the first value?\".",
-   "Top of a list that rises then falls: ask \"is it larger than the next value?\".",
+   "Smallest value in a rotated sorted list of different values: ask \"is it smaller than the first value?\".",
+   "Top of a list that strictly rises then strictly falls: ask \"is it larger than the next value?\".",
    "Count copies of a value: two searches (first at least $v$, first at least $v+1$) and subtract."
   ],
-  "trap": "Writing `lo = mid` with `while (lo < hi)`: neighbours never move, and the loop stops only when `hi - lo == 1`.",
-  "code": "int lo = 0, hi = n + 1;          // pretend no before, pretend yes after\nwhile (hi - lo > 1) {\n    int mid = (lo + hi) / 2;\n    if (a[mid] >= x) hi = mid;   // positions 1..n, a[mid] is a yes\n    else lo = mid;\n}\n// hi = first position with a[hi] >= x, or n + 1"
+  "trap": "Writing `while (lo < hi)` with `lo = mid`: when `hi = lo + 1` the middle equals `lo`, nothing moves, and the loop never ends.",
+  "code": "int lo = 0, hi = n + 1;          // pretend no before, pretend yes after\nwhile (hi - lo > 1) {\n    int mid = (lo + hi) / 2;\n    if (a[mid] >= x) hi = mid;   // a[1..n], x = wanted value\n    else lo = mid;\n}\n// hi = first position with a[hi] >= x, or n + 1"
  },
  "bs-max-min": {
   "trigger": [
@@ -598,7 +598,7 @@
   "idea": "Ask: can every one of them be at least $x$? Answer it with a greedy pass that always takes the earliest choice that works. Taking it as left as possible never hurts what comes after.\nThe answers form yes, yes, no, no as $x$ grows. Search for the last $x$ that says yes.",
   "example": "Stalls at 1, 3, 4, 7, 10 and 3 cows. Largest possible smallest distance between two cows?\n\n- Greedy for distance $d$: cow at 1, then the first stall at least $d$ further, and so on.\n- $d = 3$: cows at 1, 4, 7, 10. That is 4 cows, at least 3. Yes.\n- $d = 4$: cows at 1, 7. Only 2. No.\n\nAnswer: **3**.",
   "uses": [
-   "Cut a row into exactly 3 parts so the smallest part sum is largest: close a part as soon as it reaches $x$.",
+   "Cut a row of non-negative numbers into exactly 3 parts so the smallest part sum is largest: close a part as soon as it reaches $x$.",
    "Remove 2 stones from a river so the shortest jump is longest: drop each stone closer than $x$ to the last kept.",
    "Any \"maximise the minimum\" where a greedy fill checks one $x$ in one pass."
   ],
@@ -615,11 +615,11 @@
   "example": "Multiplication table with 3 rows and 3 columns (9 entries, repeats counted). What is the 5th smallest entry?\n\n- Entries at most $x$ in row $i$: $\\min(3, \\lfloor x/i \\rfloor)$.\n- $x = 2$: $2 + 1 + 0 = 3$, less than 5.\n- $x = 3$: $3 + 1 + 1 = 5$, at least 5.\n- Check by listing: 1, 2, 2, 3, 3, 4, 6, 6, 9. The 5th is 3.\n\nAnswer: **3**.",
   "uses": [
    "The $k$-th smallest difference among $n$ numbers: count pairs with difference at most $x$ with two pointers.",
-   "The $k$-th smallest stretch sum: count pairs of running totals with a bounded difference.",
+   "The $k$-th smallest stretch sum of positive numbers: count pairs of running totals with a bounded difference.",
    "The $k$-th smallest meal price over two sorted lists: two pointers count pairs with sum at most $x$."
   ],
   "trap": "Counting entries with $< x$ instead of $\\le x$, which gives the wrong rank at repeated values.",
-  "code": "// c(x) = how many values are <= x, e.g. a table with n rows and m columns\nauto c = [&](long long x) {\n    long long cnt = 0;\n    for (long long i = 1; i <= n; i++) cnt += min(m, x / i);\n    return cnt;\n};\nlong long lo = 0, hi = n * m;       // c(lo) < k <= c(hi)\nwhile (hi - lo > 1) {\n    long long mid = (lo + hi) / 2;\n    if (c(mid) >= k) hi = mid; else lo = mid;\n}\n// answer: hi"
+  "code": "// c(x) = how many values are <= x, e.g. a table with n rows and m columns\n// (n, m, k are long long)\nauto c = [&](long long x) {\n    long long cnt = 0;\n    for (long long i = 1; i <= n; i++) cnt += min(m, x / i);\n    return cnt;\n};\nlong long lo = 0, hi = n * m;       // c(lo) < k <= c(hi)\nwhile (hi - lo > 1) {\n    long long mid = (lo + hi) / 2;\n    if (c(mid) >= k) hi = mid; else lo = mid;\n}\n// answer: hi"
  },
  "bs-real": {
   "trigger": [
@@ -635,7 +635,7 @@
    "Any \"maximise a ratio\" where a fixed $x$ turns the ratio into a sum."
   ],
   "trap": "Looping `while (hi - lo > 1e-9)`: near $10^9$ doubles are about $10^{-7}$ apart, so it may never stop.",
-  "code": "double lo = 0, hi = 1e9;\nfor (int it = 0; it < 100; it++) {         // fixed number of rounds\n    double x = (lo + hi) / 2, best = -1e18;\n    vector<double> P(n + 1, 0);\n    for (int i = 0; i < n; i++) P[i + 1] = P[i] + a[i] - x;\n    double mn = 1e18;\n    for (int j = L; j <= n; j++) {         // stretch length at least L\n        mn = min(mn, P[j - L]);\n        best = max(best, P[j] - mn);\n    }\n    if (best >= 0) lo = x; else hi = x;\n}\n// answer: lo"
+  "code": "double lo = 0, hi = 1e9;                   // a[0..n-1] are the numbers, at most 1e9\nfor (int it = 0; it < 100; it++) {         // fixed number of rounds\n    double x = (lo + hi) / 2, best = -1e18;\n    vector<double> P(n + 1, 0);\n    for (int i = 0; i < n; i++) P[i + 1] = P[i] + a[i] - x;\n    double mn = 1e18;\n    for (int j = L; j <= n; j++) {         // stretch length at least L\n        mn = min(mn, P[j - L]);\n        best = max(best, P[j] - mn);\n    }\n    if (best >= 0) lo = x; else hi = x;\n}\n// answer: lo"
  },
  "prefix-sums": {
   "trigger": [
@@ -667,7 +667,7 @@
    "sum divisible by $k$: pair running totals with the same remainder mod $k$"
   ],
   "trap": "Forgetting to record the empty beginning (total 0) first, which loses every stretch that starts at position 1.",
-  "code": "map<long long, long long> cnt;\ncnt[0] = 1;                  // the empty beginning\nlong long s = 0, ans = 0;\nfor (long long x : a) {\n    s += x;\n    ans += cnt[s - T];       // look up before recording\n    cnt[s]++;\n}"
+  "code": "map<long long, long long> cnt;      // a = the row, T = the wanted sum\ncnt[0] = 1;                  // the empty beginning\nlong long s = 0, ans = 0;\nfor (long long x : a) {\n    s += x;\n    ans += cnt[s - T];       // look up before recording\n    cnt[s]++;\n}"
  },
  "difference-array": {
   "trigger": [
@@ -683,7 +683,7 @@
    "a value at one position after many range additions: read it once from the totals"
   ],
   "trap": "The minus update goes at $r+1$, not at $r$, so the array needs one spare slot.",
-  "code": "vector<long long> d(n + 2, 0);\nfor (auto [l, r, v] : upd) { d[l] += v; d[r + 1] -= v; }\nvector<long long> a(n + 1, 0);\nfor (int i = 1; i <= n; i++) a[i] = a[i - 1] + d[i];"
+  "code": "vector<long long> d(n + 2, 0);            // upd holds the updates {l, r, v}\nfor (auto [l, r, v] : upd) { d[l] += v; d[r + 1] -= v; }\nvector<long long> a(n + 1, 0);\nfor (int i = 1; i <= n; i++) a[i] = a[i - 1] + d[i];"
  },
  "two-pointers": {
   "trigger": [
@@ -699,7 +699,7 @@
    "sorted array, count triples forming a triangle: fix the longest and move fingers in from both ends"
   ],
   "trap": "Negative numbers break it: extending a stretch can lower its sum, so the left end no longer only moves right.",
-  "code": "long long s = 0, cnt = 0; int l = 0;\nfor (int r = 0; r < n; r++) {\n    s += a[r];\n    while (s > S) s -= a[l++];   // shrink until it fits\n    cnt += r - l + 1;            // stretches ending at r\n}"
+  "code": "long long s = 0, cnt = 0; int l = 0;   // a[0..n-1] not negative, S = the limit\nfor (int r = 0; r < n; r++) {\n    s += a[r];\n    while (s > S) s -= a[l++];   // shrink until it fits\n    cnt += r - l + 1;            // stretches ending at r\n}"
  },
  "prefix-xor": {
   "trigger": [
@@ -715,7 +715,7 @@
    "largest XOR of a stretch: the largest XOR of two running values, found with a binary trie"
   ],
   "trap": "Using $R_l$ instead of $R_{l-1}$ cancels one element too many, and the empty beginning $R_0=0$ must be counted.",
-  "code": "map<int, long long> cnt;\ncnt[0] = 1;\nint r = 0; long long ans = 0;\nfor (int x : a) {\n    r ^= x;\n    ans += cnt[r ^ T];   // earlier value that pairs with r\n    cnt[r]++;\n}"
+  "code": "map<int, long long> cnt;            // a = the row, T = the wanted XOR\ncnt[0] = 1;\nint r = 0; long long ans = 0;\nfor (int x : a) {\n    r ^= x;\n    ans += cnt[r ^ T];   // earlier value that pairs with r\n    cnt[r]++;\n}"
  },
  "dp-state": {
   "trigger": [
@@ -744,7 +744,7 @@
   "uses": [
    "number of subsets of 1 to 20 that sum to 100: downward loop, each number once",
    "number of ways to make 100 from several coin values: coins outside, totals upward inside",
-   "fewest coins for a total with odd coin values: the table over totals, since largest-first can fail"
+   "fewest coins for a total with unusual coin values: the table over totals, since largest-first can fail"
   ],
   "trap": "Using the upward loop for items that may be taken only once, or putting totals in the outer loop when counting combinations, which counts orders.",
   "code": "vector<long long> best(C + 1, 0);       // best value with weight at most s\nfor (int i = 0; i < n; i++)\n    for (int s = C; s >= w[i]; s--)     // downward: each item once\n        best[s] = max(best[s], best[s - w[i]] + v[i]);\n// for unlimited copies, loop s = w[i] .. C upward instead"
@@ -763,7 +763,7 @@
    "count orderings with a rule, where the rule only looks at the set used so far"
   ],
   "trap": "Putting the person into the state as well, when the number of bits already gives it, or forgetting the current town when the next cost depends on it.",
-  "code": "vector<int> dp(1 << n, INF);\ndp[0] = 0;\nfor (int m = 0; m < (1 << n); m++) {\n    int i = __builtin_popcount(m);       // next person\n    if (i >= n || dp[m] >= INF) continue;\n    for (int j = 0; j < n; j++)\n        if (!(m >> j & 1))\n            dp[m | 1 << j] = min(dp[m | 1 << j], dp[m] + c[i][j]);\n}\n// answer: dp[(1 << n) - 1]"
+  "code": "vector<int> dp(1 << n, INF);   // c[i][j] = cost of person i on job j, INF = huge\ndp[0] = 0;\nfor (int m = 0; m < (1 << n); m++) {\n    int i = __builtin_popcount(m);       // next person\n    if (i >= n || dp[m] >= INF) continue;\n    for (int j = 0; j < n; j++)\n        if (!(m >> j & 1))\n            dp[m | 1 << j] = min(dp[m | 1 << j], dp[m] + c[i][j]);\n}\n// answer: dp[(1 << n) - 1]"
  },
  "interval-dp": {
   "trigger": [
@@ -795,7 +795,7 @@
    "exactly two digits equal to 5 in a range: remember how many fives so far"
   ],
   "trap": "Letting leading zeros count as real digits, which wrongly rejects a number like 0000101 for its zeros.",
-  "code": "string s; int T; long long memo[20][200][2];   // fill memo with -1\nlong long go(int i, int sum, bool tight) {\n    if (sum > T) return 0;\n    if (i == (int)s.size()) return sum == T;\n    long long &r = memo[i][sum][tight];\n    if (r >= 0) return r;\n    r = 0;\n    int hi = tight ? s[i] - '0' : 9;           // cap only while tight\n    for (int d = 0; d <= hi; d++)\n        r += go(i + 1, sum + d, tight && d == hi);\n    return r;\n}"
+  "code": "string s; int T; long long memo[20][200][2];   // s = N as text, T = wanted sum, memo = -1\n// answer for 0..N: go(0, 0, true)\nlong long go(int i, int sum, bool tight) {\n    if (sum > T) return 0;\n    if (i == (int)s.size()) return sum == T;\n    long long &r = memo[i][sum][tight];\n    if (r >= 0) return r;\n    r = 0;\n    int hi = tight ? s[i] - '0' : 9;           // cap only while tight\n    for (int d = 0; d <= hi; d++)\n        r += go(i + 1, sum + d, tight && d == hi);\n    return r;\n}"
  },
  "tree-dp": {
   "trigger": [
@@ -811,7 +811,7 @@
    "in a perfect binary tree, each step down adds $n-2s$, so the largest sum is at a leaf"
   ],
   "trap": "Computing the answer for each vertex from scratch, or taking the subtree size from the wrong side of the edge.",
-  "code": "void dfs1(int u, int p, int d) {      // sizes, and the answer for the root\n    sz[u] = 1; A[0] += d;\n    for (int v : g[u]) if (v != p) { dfs1(v, u, d + 1); sz[u] += sz[v]; }\n}\nvoid dfs2(int u, int p) {             // push the answer down one edge\n    for (int v : g[u]) if (v != p) { A[v] = A[u] + n - 2 * sz[v]; dfs2(v, u); }\n}"
+  "code": "// vertices 0..n-1, root 0, g = adjacency lists; run dfs1(0, -1, 0), then dfs2(0, -1)\nvoid dfs1(int u, int p, int d) {      // sizes, and the answer for the root\n    sz[u] = 1; A[0] += d;\n    for (int v : g[u]) if (v != p) { dfs1(v, u, d + 1); sz[u] += sz[v]; }\n}\nvoid dfs2(int u, int p) {             // push the answer down one edge\n    for (int v : g[u]) if (v != p) { A[v] = A[u] + n - 2 * sz[v]; dfs2(v, u); }\n}"
  },
  "state-graph": {
   "trigger": [
@@ -827,7 +827,7 @@
    "A grid walk where you may break one wall: the situation is the cell plus whether the wall was used."
   ],
   "trap": "Leaving out a fact that the rules depend on (such as whether the one allowed wall is already used), which makes two different situations look the same.",
-  "code": "map<State, int> dist;\nqueue<State> q;\ndist[start] = 0; q.push(start);\nwhile (!q.empty()) {\n    State u = q.front(); q.pop();\n    if (u == goal) break;\n    for (State v : next(u))\n        if (!dist.count(v)) { dist[v] = dist[u] + 1; q.push(v); }\n}\n// dist[goal] = fewest moves"
+  "code": "// State is any type that can be a map key; next(u) lists the states one move from u\nmap<State, int> dist;\nqueue<State> q;\ndist[start] = 0; q.push(start);\nwhile (!q.empty()) {\n    State u = q.front(); q.pop();\n    if (u == goal) break;\n    for (State v : next(u))\n        if (!dist.count(v)) { dist[v] = dist[u] + 1; q.push(v); }\n}\n// dist[goal] = fewest moves"
  },
  "reverse-time": {
   "trigger": [
@@ -859,7 +859,7 @@
    "Remove the fewest edges to allow a split: every odd cycle must lose an edge."
   ],
   "trap": "Colouring only from one start vertex in a graph that has several connected pieces, and also forgetting that each extra piece doubles the number of valid colourings.",
-  "code": "vector<int> col(n + 1, -1);\nbool ok = true;\nfor (int s = 1; s <= n; s++) {\n    if (col[s] != -1) continue;\n    col[s] = 0; queue<int> q; q.push(s);\n    while (!q.empty()) {\n        int v = q.front(); q.pop();\n        for (int w : adj[v]) {\n            if (col[w] == -1) { col[w] = col[v] ^ 1; q.push(w); }\n            else if (col[w] == col[v]) ok = false;\n        }\n    }\n}"
+  "code": "vector<int> col(n + 1, -1);   // adj[v] = neighbours of v, vertices 1..n\nbool ok = true;\nfor (int s = 1; s <= n; s++) {\n    if (col[s] != -1) continue;\n    col[s] = 0; queue<int> q; q.push(s);\n    while (!q.empty()) {\n        int v = q.front(); q.pop();\n        for (int w : adj[v]) {\n            if (col[w] == -1) { col[w] = col[v] ^ 1; q.push(w); }\n            else if (col[w] == col[v]) ok = false;\n        }\n    }\n}"
  },
  "xor-cancels": {
   "trigger": [
@@ -875,7 +875,7 @@
    "swap two variables without a spare: x ^= y, y ^= x, x ^= y"
   ],
   "trap": "Expecting XOR to behave like a sum: the running XOR does not grow, so it only pairs equal values and never orders them.",
-  "code": "int x = 0;\nfor (int i = 0; i <= n; i++) x ^= i;   // all of 0..n\nfor (int v : a) x ^= v;                  // pairs cancel\n// x is now the missing number"
+  "code": "int x = 0;                             // a = the list\nfor (int i = 0; i <= n; i++) x ^= i;   // all of 0..n\nfor (int v : a) x ^= v;                  // pairs cancel\n// x is now the missing number"
  },
  "bits-independent": {
   "trigger": [
@@ -884,7 +884,7 @@
    "a bitwise operation mixed into a sum that is too big to enumerate"
   ],
   "idea": "AND, OR and XOR have no carries. Bit $k$ of the result depends only on bit $k$ of the inputs. So handle one bit position at a time: count how many inputs have that bit, count the pairs or subsets that make the result bit 1, and multiply by $2^k$.",
-  "example": "**Question.** Add up $a \\oplus b$ over all six pairs from $\\{1,2,3,4\\}$. XOR has a 1 in a place when the two numbers differ there.\n\n- Place worth 1: the numbers with a 1 there are 1 and 3, so $c = 2$ and 2 do not. Pairs that differ: $2 \\cdot 2 = 4$. Contribution $1 \\cdot 4 = 4$.\n- Place worth 2: the numbers are 2 and 3, so $c = 2$. Pairs that differ: 4. Contribution $2 \\cdot 4 = 8$.\n- Place worth 4: only 4 has it, so $c = 1$. Pairs that differ: $1 \\cdot 3 = 3$. Contribution $4 \\cdot 3 = 12$.\n\n**Answer:** $4 + 8 + 12 = 24$.",
+  "example": "**Question.** Add up $a \\oplus b$ over all six pairs from $\\{1,2,3,4\\}$. XOR has a 1 in a place when the two numbers differ there.\n\n- Place worth 1: the numbers with a 1 there are 1 and 3, so $c = 2$. The other 2 numbers do not have it. Pairs that differ: $2 \\cdot 2 = 4$. Contribution $1 \\cdot 4 = 4$.\n- Place worth 2: the numbers are 2 and 3, so $c = 2$. Pairs that differ: 4. Contribution $2 \\cdot 4 = 8$.\n- Place worth 4: only 4 has it, so $c = 1$. Pairs that differ: $1 \\cdot 3 = 3$. Contribution $4 \\cdot 3 = 12$.\n\n**Answer:** $4 + 8 + 12 = 24$.",
   "uses": [
    "Sum of XOR over all pairs of an array: place $k$ gives $2^k c_k (n - c_k)$.",
    "Sum of the XOR of every subset: if some element has the bit, exactly half of the subsets have it odd times.",
@@ -907,7 +907,7 @@
    "Going through every subset of every set: total work $3^n$, since each item is in neither, in the set only, or in both."
   ],
   "trap": "Looping over all subsets of every mask for $n = 20$: that is $3^{20}$, about 3.5 billion, far too slow.",
-  "code": "for (int m = 0; m < (1 << n); m++) {\n    long long tot = 0;\n    for (int i = 0; i < n; i++)\n        if (m >> i & 1) tot += w[i];       // item i is in set m\n    if (tot == target) cnt++;\n}\n// visit every subset s of a mask m, largest first, ending with 0\nfor (int s = m; ; s = (s - 1) & m) {\n    /* use s here */\n    if (s == 0) break;\n}"
+  "code": "// w[i] = weight of item i, target = wanted total, cnt = number of sets found\nfor (int m = 0; m < (1 << n); m++) {\n    long long tot = 0;\n    for (int i = 0; i < n; i++)\n        if (m >> i & 1) tot += w[i];       // item i is in set m\n    if (tot == target) cnt++;\n}\n// visit every subset s of a mask m, largest first, ending with 0\nfor (int s = m; ; s = (s - 1) & m) {\n    /* use s here */\n    if (s == 0) break;\n}"
  },
  "sum-xor-and": {
   "trigger": [
@@ -976,11 +976,11 @@
    "some quantity changes by the same amount (or at most that) in every move",
    "you must show no play does better and also show one that does"
   ],
-  "idea": "A full answer has two halves. A bound says no play does better than some value. A strategy says one play reaches it. The two together are the answer.\nLook for a quantity that every move changes by a fixed amount, or by at most that amount. If you have two bounds, the answer is the smaller one when a play reaches it.",
+  "idea": "A full answer has two halves. A bound says no play does better than some value. A strategy says one play reaches it. The two together are the answer.\nLook for a quantity that every move changes by a fixed amount, or by at most that amount. With two upper bounds on a maximum, the smaller one is the answer when a play reaches it. With two lower bounds on a minimum, the larger one.",
   "example": "Piles of 1, 2 and 10 stones. A move takes one stone from each of two different piles. Most moves?\n\n- Bound 1: each move removes 2 stones, 13 in all, so at most 6 moves.\n- Bound 2: each move takes a stone from outside the big pile, and only $1 + 2 = 3$ stones lie outside it. At most 3 moves.\n- Play: (1,10), (2,10), (2,10). Three moves.\n\nAnswer: **3**.",
   "uses": [
    "Smallest number of neighbour swaps to sort: the number of pairs in the wrong order is a bound, and a swap fixes one.",
-   "Schedule on machines: the answer is the larger of the longest job and the total work divided by machines, rounded up.",
+   "Schedule on machines when jobs may be paused and moved: the answer is the larger of the longest job and the total work divided by machines, rounded up.",
    "Rooks that cover a board: if a row is empty, every column needs a rook."
   ],
   "trap": "Proving only the bound or only a strategy, and calling the answer done."
@@ -998,7 +998,7 @@
    "No two chosen numbers add to a multiple of 5: whole remainder classes are paired, remainder 1 with 4 and remainder 2 with 3.",
    "No chosen number is exactly double another: numbers form doubling chains, and in each chain you take every other one."
   ],
-  "trap": "Forgetting numbers that are paired with nobody (such as 8 in 1 to 15 with sum 16), or the numbers that clash with themselves."
+  "trap": "Forgetting numbers that are paired with nobody (such as 8 in 1 to 15 with sum 16). They can always be taken, once: 8 would need a second 8."
  },
  "order-of-work": {
   "trigger": [
@@ -1009,8 +1009,8 @@
   "idea": "A piece that is finished becomes a wall for ever. So choose the order of places so that a finished piece never cuts off a place that is still empty. Fill the cells deepest inside first. Once the order is right, each piece is an ordinary shortest-route problem that treats finished pieces as walls.",
   "example": "A yard has 2 rows and 3 columns. Row 1 is the bottom row. The garage cells are the bottom row (cells 1, 2, 3 from left to right) and the top-left cell (cell 4). The other two top cells are open. A cart can be parked in a garage cell only if it can walk in from an open cell through unparked cells. In how many of the 24 orders can all four cells be filled?\n\n- Cells 2, 3 and 4 each touch an open cell, so they can go at any time.\n- Cell 1 (bottom-left) touches only cell 2 and cell 4. It is cut off if both are already parked.\n- So the bad orders are exactly those where cell 1 comes after both 2 and 4. That is 1 of the 3 equally likely positions of cell 1 among 1, 2, 4: 8 of the 24.\n- Example of a bad order: 2, 3, 4, 1. Example of a good order: 1, 2, 3, 4.\n\nAnswer: 16 orders.",
   "uses": [
-   "A dead-end corridor of 5 bays: only the order 5, 4, 3, 2, 1 works, the far end first.",
-   "Garage cells chosen in reading order (row by row, from the bottom): always fine, since the cell above or to the right is still unparked.",
+   "A dead-end corridor of 5 bays entered at bay 1: only the order 5, 4, 3, 2, 1 works, the far end first.",
+   "A solid block of garage cells with open cells above it: fill row by row from the bottom, since the cell above is still unparked.",
    "A move budget: with 40 pieces and routes that never repeat a cell on an 8 by 8 yard, at most 40 x 63 = 2520 moves."
   ],
   "trap": "Choosing the order by which piece is closest to its place, so an early finished piece seals off a later place."
@@ -1060,7 +1060,7 @@
    "How many numbers have exactly three different prime factors: each prime adds 1 to its multiples."
   ],
   "trap": "Running the sieve again for every query instead of once up to the largest number asked.",
-  "code": "vector<int> spf(N + 1, 0);               // spf[x] = smallest prime factor of x\nfor (int i = 2; i <= N; i++)\n    if (spf[i] == 0)                     // i is prime\n        for (int j = i; j <= N; j += i)\n            if (spf[j] == 0) spf[j] = i;\n// factorise x with N >= x\nwhile (x > 1) {\n    int p = spf[x];\n    /* p is a prime factor */\n    x /= p;\n}"
+  "code": "vector<int> spf(N + 1, 0);               // N = largest number asked               // spf[x] = smallest prime factor of x\nfor (int i = 2; i <= N; i++)\n    if (spf[i] == 0)                     // i is prime\n        for (int j = i; j <= N; j += i)\n            if (spf[j] == 0) spf[j] = i;\n// factorise x with N >= x\nwhile (x > 1) {\n    int p = spf[x];\n    /* p is a prime factor */\n    x /= p;\n}"
  },
  "ncr-mod": {
   "trigger": [
@@ -1068,7 +1068,7 @@
    "many queries with $n$ up to $10^6$",
    "a count of paths or arrangements too big to store"
   ],
-  "idea": "You cannot divide modulo a prime, but you can multiply by an inverse: a number that undoes multiplication. Precompute $i!$ for all $i$ and the inverse of each $i!$. Find one inverse by fast power, then step down using $\\text{inv}[i-1] = \\text{inv}[i] \\cdot i$. Each answer is $n! \\cdot \\text{inv}[k] \\cdot \\text{inv}[n-k]$.",
+  "idea": "You cannot just divide remainders, but you can multiply by an inverse: a number that undoes multiplication. Precompute $i!$ for all $i$ and the inverse of each $i!$. Find one inverse by fast power, then step down using $\\text{inv}[i-1] = \\text{inv}[i] \\cdot i$. Each answer is $n! \\cdot \\text{inv}[k] \\cdot \\text{inv}[n-k]$.",
   "example": "**Question.** What is $\\binom{10}{3}$ modulo 13?\n\n- $10! \\equiv 6$, $3! = 6$, $7! = 5040 \\equiv 9$ (all modulo 13).\n- Inverse of 6: $6 \\cdot 11 = 66 = 5 \\cdot 13 + 1$, so it is 11.\n- Inverse of 9: $9 \\cdot 3 = 27 = 2 \\cdot 13 + 1$, so it is 3.\n- Multiply: $6 \\cdot 11 \\cdot 3 = 198 = 15 \\cdot 13 + 3$.\n\n**Answer:** 3. Check: $\\binom{10}{3} = 120 = 9 \\cdot 13 + 3$.",
   "uses": [
    "Number of monotone routes across a grid: one binomial, $\\binom{2000}{1000}$.",
@@ -1076,7 +1076,7 @@
    "$\\binom{n}{k}$ when $n$ is not below the prime: split into digits in base $p$."
   ],
   "trap": "Using the tables when $n \\ge p$ (for a small prime), or taking the modulus only at the end so the factorial overflows.",
-  "code": "long long fact[N + 1], inv[N + 1];\nvoid build() {\n    fact[0] = 1;\n    for (int i = 1; i <= N; i++) fact[i] = fact[i-1] * i % P;\n    inv[N] = power(fact[N], P - 2, P);     // one inverse, by fast power\n    for (int i = N; i > 0; i--) inv[i-1] = inv[i] * i % P;\n}\nlong long C(int n, int k) {\n    if (k < 0 || k > n) return 0;\n    return fact[n] * inv[k] % P * inv[n - k] % P;\n}"
+  "code": "// P = the prime, N >= largest n, power(b, e, P) = fast power\nlong long fact[N + 1], inv[N + 1];\nvoid build() {\n    fact[0] = 1;\n    for (int i = 1; i <= N; i++) fact[i] = fact[i-1] * i % P;\n    inv[N] = power(fact[N], P - 2, P);     // one inverse, by fast power\n    for (int i = N; i > 0; i--) inv[i-1] = inv[i] * i % P;\n}\nlong long C(int n, int k) {\n    if (k < 0 || k > n) return 0;\n    return fact[n] * inv[k] % P * inv[n - k] % P;\n}"
  },
  "dsu": {
   "trigger": [
@@ -1092,7 +1092,7 @@
    "Deletions processed backwards: run the story in reverse and only add."
   ],
   "trap": "Writing find as plain recursion with no balancing, so a chain of $10^5$ merges makes a path that is slow or overflows the stack.",
-  "code": "int par[N], sz[N];                       // start: par[i] = i, sz[i] = 1\nint find(int x) {\n    while (par[x] != x) { par[x] = par[par[x]]; x = par[x]; }\n    return x;\n}\nbool join(int a, int b) {\n    a = find(a); b = find(b);\n    if (a == b) return false;            // already together: a cycle\n    if (sz[a] < sz[b]) swap(a, b);\n    par[b] = a; sz[a] += sz[b];          // smaller group under larger\n    return true;\n}"
+  "code": "int par[N], sz[N];                       // N = number of things; start: par[i] = i, sz[i] = 1\nint find(int x) {\n    while (par[x] != x) { par[x] = par[par[x]]; x = par[x]; }\n    return x;\n}\nbool join(int a, int b) {\n    a = find(a); b = find(b);\n    if (a == b) return false;            // already together: a cycle\n    if (sz[a] < sz[b]) swap(a, b);\n    par[b] = a; sz[a] += sz[b];          // smaller group under larger\n    return true;\n}"
  },
  "mst": {
   "trigger": [
@@ -1108,7 +1108,7 @@
    "Is the graph connected at all: fewer than $n - 1$ joins means no."
   ],
   "trap": "Adding the cost of an edge without first testing that its ends are in different groups, or summing costs in 32 bits.",
-  "code": "sort(e.begin(), e.end());                // e holds {cost, u, v}\nlong long total = 0; int used = 0;\nfor (auto [w, u, v] : e)\n    if (join(u, v)) { total += w; used++; }   // ends were apart\n// used < n - 1 means the graph is not connected"
+  "code": "sort(e.begin(), e.end());                // e holds {cost, u, v}; join = union-find merge\nlong long total = 0; int used = 0;\nfor (auto [w, u, v] : e)\n    if (join(u, v)) { total += w; used++; }   // ends were apart\n// used < n - 1 means the graph is not connected"
  },
  "topo-order": {
   "trigger": [
@@ -1140,7 +1140,7 @@
    "Equal lengths: breadth-first search, no priority queue."
   ],
   "trap": "A negative edge breaks the proof: a longer-looking start can still win, so the finished value is not final.",
-  "code": "vector<long long> dist(n + 1, LLONG_MAX);\npriority_queue<pair<long long,int>, vector<pair<long long,int>>, greater<>> pq;\ndist[s] = 0; pq.push({0, s});\nwhile (!pq.empty()) {\n    auto [d, v] = pq.top(); pq.pop();\n    if (d > dist[v]) continue;           // old entry, skip\n    for (auto [u, w] : adj[v])\n        if (d + w < dist[u]) { dist[u] = d + w; pq.push({dist[u], u}); }\n}"
+  "code": "vector<long long> dist(n + 1, LLONG_MAX);   // adj[v] = pairs (u, w), s = start\npriority_queue<pair<long long,int>, vector<pair<long long,int>>, greater<>> pq;\ndist[s] = 0; pq.push({0, s});\nwhile (!pq.empty()) {\n    auto [d, v] = pq.top(); pq.pop();\n    if (d > dist[v]) continue;           // old entry, skip\n    for (auto [u, w] : adj[v])\n        if (d + w < dist[u]) { dist[u] = d + w; pq.push({dist[u], u}); }\n}"
  },
  "fenwick": {
   "trigger": [
@@ -1156,7 +1156,7 @@
    "Range update with point query: run it on the difference array."
   ],
   "trap": "Starting positions at 0: the low-bit walk needs positions numbered from 1.",
-  "code": "long long t[N + 1];                      // positions 1..n\nvoid add(int i, long long x) {\n    for (; i <= n; i += i & -i) t[i] += x;   // boxes that cover position i\n}\nlong long prefix(int i) {\n    long long s = 0;\n    for (; i > 0; i -= i & -i) s += t[i];\n    return s;\n}\n// sum of l..r: prefix(r) - prefix(l - 1)"
+  "code": "long long t[N + 1];                      // positions 1..n, N >= n\nvoid add(int i, long long x) {\n    for (; i <= n; i += i & -i) t[i] += x;   // boxes that cover position i\n}\nlong long prefix(int i) {\n    long long s = 0;\n    for (; i > 0; i -= i & -i) s += t[i];\n    return s;\n}\n// sum of l..r: prefix(r) - prefix(l - 1)"
  },
  "segment-tree": {
   "trigger": [
@@ -1172,7 +1172,7 @@
    "Add a pending mark on each block and whole-range changes work too."
   ],
   "trap": "Taking the min over blocks that only partly lie inside the range, or leaving the range half-open and closed mixed up.",
-  "code": "// t has 2*sz entries, leaf i is t[sz + i]\nvoid update(int i, long long x) {\n    for (t[i += sz] = x; i > 1; i >>= 1)\n        t[i >> 1] = min(t[i], t[i ^ 1]);     // recompute the parent\n}\nlong long query(int l, int r) {              // min over [l, r)\n    long long res = LLONG_MAX;\n    for (l += sz, r += sz; l < r; l >>= 1, r >>= 1) {\n        if (l & 1) res = min(res, t[l++]);\n        if (r & 1) res = min(res, t[--r]);\n    }\n    return res;\n}"
+  "code": "// sz = n, t has 2*sz entries, leaf i is t[sz + i]\nvoid update(int i, long long x) {\n    for (t[i += sz] = x; i > 1; i >>= 1)\n        t[i >> 1] = min(t[i], t[i ^ 1]);     // recompute the parent\n}\nlong long query(int l, int r) {              // min over [l, r)\n    long long res = LLONG_MAX;\n    for (l += sz, r += sz; l < r; l >>= 1, r >>= 1) {\n        if (l & 1) res = min(res, t[l++]);\n        if (r & 1) res = min(res, t[--r]);\n    }\n    return res;\n}"
  },
  "sparse-table": {
   "trigger": [
@@ -1188,7 +1188,7 @@
    "Lowest common ancestor through an Euler tour of a tree."
   ],
   "trap": "Using it for sums, where the overlap is counted twice, or for an array that gets updates.",
-  "code": "const int LOG = 18;\nvector<long long> M[LOG];                // M[k][i] = min of a[i .. i+2^k-1]\nvoid build() {\n    M[0] = a;\n    for (int k = 1; (1 << k) <= n; k++)\n        for (int i = 0; i + (1 << k) <= n; i++)\n            M[k].push_back(min(M[k-1][i], M[k-1][i + (1 << (k-1))]));\n}\nlong long query(int l, int r) {          // inclusive, 0-based\n    int k = 31 - __builtin_clz(r - l + 1);\n    return min(M[k][l], M[k][r - (1 << k) + 1]);\n}"
+  "code": "const int LOG = 20;                      // a[0..n-1], n < 2^20\nvector<long long> M[LOG];                // M[k][i] = min of a[i .. i+2^k-1]\nvoid build() {\n    M[0] = a;\n    for (int k = 1; (1 << k) <= n; k++)\n        for (int i = 0; i + (1 << k) <= n; i++)\n            M[k].push_back(min(M[k-1][i], M[k-1][i + (1 << (k-1))]));\n}\nlong long query(int l, int r) {          // inclusive, 0-based\n    int k = 31 - __builtin_clz(r - l + 1);\n    return min(M[k][l], M[k][r - (1 << k) + 1]);\n}"
  },
  "lca-lifting": {
   "trigger": [
@@ -1204,7 +1204,7 @@
    "Any doubling table: jumps along a repeated function, not only a tree."
   ],
   "trap": "Jumping when both land on the same vertex: that may overshoot, so jump only when they land on different vertices.",
-  "code": "const int LOG = 18;\nint up[LOG][N], depth[N];                // up[0][v] = parent, root's parent is root\nvoid build() {\n    for (int k = 1; k < LOG; k++)\n        for (int v = 1; v <= n; v++) up[k][v] = up[k-1][up[k-1][v]];\n}\nint lca(int a, int b) {\n    if (depth[a] < depth[b]) swap(a, b);\n    for (int k = 0; k < LOG; k++)\n        if ((depth[a] - depth[b]) >> k & 1) a = up[k][a];\n    if (a == b) return a;\n    for (int k = LOG - 1; k >= 0; k--)\n        if (up[k][a] != up[k][b]) { a = up[k][a]; b = up[k][b]; }\n    return up[0][a];\n}"
+  "code": "const int LOG = 18, N = 200001;   // vertices are 1..n, depth[root] = 0\nint up[LOG][N], depth[N];                // up[0][v] = parent, root's parent is root\nvoid build() {\n    for (int k = 1; k < LOG; k++)\n        for (int v = 1; v <= n; v++) up[k][v] = up[k-1][up[k-1][v]];\n}\nint lca(int a, int b) {\n    if (depth[a] < depth[b]) swap(a, b);\n    for (int k = 0; k < LOG; k++)\n        if ((depth[a] - depth[b]) >> k & 1) a = up[k][a];\n    if (a == b) return a;\n    for (int k = LOG - 1; k >= 0; k--)\n        if (up[k][a] != up[k][b]) { a = up[k][a]; b = up[k][b]; }\n    return up[0][a];\n}"
  },
  "string-hash": {
   "trigger": [
@@ -1220,7 +1220,7 @@
    "Compare a pattern with every position of a text in $O(1)$ each."
   ],
   "trap": "A small or fixed modulus collides on purpose-made tests, and a negative remainder after subtraction needs the modulus added back.",
-  "code": "typedef unsigned long long ull;\nconst ull MOD = (1ULL << 61) - 1;\null mul(ull a, ull b) { return (__uint128_t)a * b % MOD; }\nvector<ull> H, pw;                       // H[i] = hash of the first i letters\nvoid build() {\n    H.assign(n + 1, 0); pw.assign(n + 1, 1);\n    for (int i = 0; i < n; i++) {\n        H[i+1] = (mul(H[i], B) + s[i]) % MOD;\n        pw[i+1] = mul(pw[i], B);\n    }\n}\null get(int l, int r) {                  // hash of s[l..r), 0-based\n    return (H[r] + MOD - mul(H[l], pw[r - l])) % MOD;\n}"
+  "code": "typedef unsigned long long ull;\nconst ull MOD = (1ULL << 61) - 1;\null mul(ull a, ull b) { return (__uint128_t)a * b % MOD; }\nvector<ull> H, pw;   // s, n: the text and its length; B: random base below MOD\n                     // H[i] = hash of the first i letters, pw[i] = B^i\nvoid build() {\n    H.assign(n + 1, 0); pw.assign(n + 1, 1);\n    for (int i = 0; i < n; i++) {\n        H[i+1] = (mul(H[i], B) + s[i]) % MOD;\n        pw[i+1] = mul(pw[i], B);\n    }\n}\null get(int l, int r) {                  // hash of s[l..r), 0-based\n    return (H[r] + MOD - mul(H[l], pw[r - l])) % MOD;\n}"
  },
  "bridges": {
   "trigger": [
@@ -1236,7 +1236,7 @@
    "Count critical roads on a map given by DFS parents plus a few extra roads."
   ],
   "trap": "Skipping the edge you came from by comparing the parent vertex instead of the edge index, which breaks when two roads join the same pair of towns.",
-  "code": "void dfs(int v, int pe) {\n    tin[v] = low[v] = ++timer;\n    for (auto [w, id] : adj[v]) {\n        if (id == pe) continue;\n        if (tin[w]) low[v] = min(low[v], tin[w]);\n        else {\n            dfs(w, id);\n            low[v] = min(low[v], low[w]);\n            if (low[w] > tin[v]) bridge[id] = true;\n        }\n    }\n}"
+  "code": "// adj[v] = list of (neighbour, edge id); tin, low start at 0; call dfs(root, -1)\nvoid dfs(int v, int pe) {\n    tin[v] = low[v] = ++timer;\n    for (auto [w, id] : adj[v]) {\n        if (id == pe) continue;\n        if (tin[w]) low[v] = min(low[v], tin[w]);\n        else {\n            dfs(w, id);\n            low[v] = min(low[v], low[w]);\n            if (low[w] > tin[v]) bridge[id] = true;\n        }\n    }\n}"
  },
  "multi-source": {
   "trigger": [
@@ -1252,7 +1252,7 @@
    "Escaping a fire: one search from all burning cells gives the fire's arrival time at every cell. Enter a cell only if you arrive earlier."
   ],
   "trap": "Starting the search with only one source in the queue and then taking the minimum over repeated searches, which costs sources times cells.",
-  "code": "vector<int> dist(n + 1, -1);\nqueue<int> q;\nfor (int s : sources) { dist[s] = 0; q.push(s); }\nwhile (!q.empty()) {\n    int v = q.front(); q.pop();\n    for (int w : adj[v])\n        if (dist[w] < 0) { dist[w] = dist[v] + 1; q.push(w); }\n}"
+  "code": "// sources = list of special vertices, adj = neighbour lists, vertices 1..n\nvector<int> dist(n + 1, -1);\nqueue<int> q;\nfor (int s : sources) { dist[s] = 0; q.push(s); }\nwhile (!q.empty()) {\n    int v = q.front(); q.pop();\n    for (int w : adj[v])\n        if (dist[w] < 0) { dist[w] = dist[v] + 1; q.push(w); }\n}"
  },
  "win-lose-states": {
   "trigger": [
@@ -1268,7 +1268,7 @@
    "Two piles and a move on one or both: list the losing pairs and look at their differences."
   ],
   "trap": "Looking for a clever strategy before computing the first 20 labels by brute force.",
-  "code": "vector<bool> win(n + 1, false);          // win[i]: the mover with i stones wins\nfor (int i = 1; i <= n; i++)\n    for (int mv : moves)\n        if (mv <= i && !win[i - mv]) { win[i] = true; break; }"
+  "code": "// moves = the allowed numbers of stones to remove\nvector<bool> win(n + 1, false);          // win[i]: the mover with i stones wins\nfor (int i = 1; i <= n; i++)\n    for (int mv : moves)\n        if (mv <= i && !win[i - mv]) { win[i] = true; break; }"
  },
  "fixed-length-game": {
   "trigger": [
@@ -1276,7 +1276,7 @@
    "a game that ends when a counter reaches a fixed value: heaps, numbers, edges, rooks",
    "moves that look hard, but each one removes or adds exactly one object"
   ],
-  "idea": "Find a quantity that changes by exactly one with every move and ends at a known value. Then every play has the same number of moves. Only the parity of that number matters: if it is odd the first player makes the last move, if even the second does. No search is needed.",
+  "idea": "Find a quantity that changes by exactly one with every move and ends at a known value. Then every play has the same number of moves. Only the parity of that number matters: if it is odd the first player makes the last move, if even the second does. This assumes the player who cannot move loses. No search is needed.",
   "example": "**Question.** One heap of 15 stones. A move splits one heap into two non-empty heaps. A player who cannot move loses. Who wins?\n\n- Count heaps. Each move adds exactly one heap.\n- Start: 1 heap. The game ends when all heaps are single stones: 15 heaps.\n- Moves made: $15 - 1 = 14$, however the players choose.\n- Move 14 is even, so the second player makes the last move. The first player then cannot move.\n\n**Answer:** the second player wins.",
   "uses": [
    "A graph where a move deletes an edge and it must stay connected: it ends at a tree, so the number of moves is edges minus $(n-1)$.",
@@ -1292,11 +1292,11 @@
    "a game with a board and pieces placed in turn without overlapping"
   ],
   "idea": "If the position has a symmetry, answer each move by its mirror image. You then always have a move, so you never lose. Check first whether some move is its own mirror image. The player who makes that move first becomes the copier, so take it if you can.",
-  "example": "**Question.** Seven coins lie in a row. A move removes one coin, or two coins next to each other. Whoever removes the last coin wins. Who wins?\n\n- The row has a middle coin, which is its own mirror image.\n- The first player removes the middle coin (the fourth). Two separate rows of 3 coins remain.\n- Now the first player copies: whatever the opponent removes in one row, remove the matching coins in the other row.\n- The copy is always possible, because the two rows are identical after each of the first player's moves.\n- So the first player always has a move, and the opponent runs out first.\n\n**Answer:** the first player wins. (Checked by a computer search over all positions.)",
+  "example": "**Question.** Seven coins lie in a row. A move removes one coin, or two coins that are side by side in the row (a gap breaks them apart). Whoever removes the last coin wins. Who wins?\n\n- The row has a middle coin, which is its own mirror image.\n- The first player removes the middle coin (the fourth). Two separate rows of 3 coins remain.\n- Now the first player copies: whatever the opponent removes in one row, remove the matching coins in the other row.\n- The copy is always possible, because the two rows are identical after each of the first player's moves.\n- So the first player always has a move, and the opponent runs out first.\n\n**Answer:** the first player wins. (Checked by a computer search over all positions.)",
   "uses": [
    "Two equal piles of stones: the second player copies.",
    "A table with a centre where coins are placed: the first player takes the centre, then copies.",
-   "Dominoes on a board: the second player uses the half-turn about the centre unless a domino can sit on the centre itself."
+   "Dominoes on a board with an even number of rows and of columns: the second player copies by the half-turn about the centre. If one side is odd and one even, a domino can sit on the centre, and the first player takes it."
   ],
   "trap": "Forgetting the move that is its own mirror image (the middle coin, the centre): it decides who becomes the copier."
  },
@@ -1314,7 +1314,7 @@
    "Walking a tree to collect coins: an edge is walked twice exactly when the far side contains a coin."
   ],
   "trap": "Forgetting to multiply by the edge length when the roads have different lengths.",
-  "code": "long long total = 0;\nint dfs(int v, int p) {\n    int s = 1;\n    for (int w : adj[v]) if (w != p) s += dfs(w, v);\n    if (p) total += 1LL * s * (n - s);   // edge from v up to its parent\n    return s;\n}"
+  "code": "long long total = 0;   // adj = neighbour lists, vertices 1..n, roads of length 1; call dfs(1, 0)\nint dfs(int v, int p) {\n    int s = 1;\n    for (int w : adj[v]) if (w != p) s += dfs(w, v);\n    if (p) total += 1LL * s * (n - s);   // edge from v up to its parent\n    return s;\n}"
  },
  "nim-xor": {
   "trigger": [
@@ -1330,7 +1330,7 @@
    "a quick check of who wins when many equal piles are given (equal pairs cancel)"
   ],
   "trap": "Using plain XOR when the move rule changes, for example at most 3 stones per move: then each pile needs its own value under the new rule.",
-  "code": "int x = 0;\nfor (int p : piles) x ^= p;\nif (x == 0) puts(\"second wins\");\nelse {\n    for (int p : piles)\n        if ((p ^ x) < p)   // this pile has the top bit of x\n            printf(\"take %d from %d\\n\", p - (p ^ x), p);\n}"
+  "code": "int x = 0;   // piles = the pile sizes\nfor (int p : piles) x ^= p;\nif (x == 0) puts(\"second wins\");\nelse {\n    for (int p : piles)\n        if ((p ^ x) < p)   // this pile has the top bit of x\n            printf(\"take %d from %d\\n\", p - (p ^ x), p);\n}"
  },
  "runs-boundaries": {
   "trigger": [
@@ -1346,7 +1346,7 @@
    "choose one flip so that a longest alternating subsequence gets longest: each flip adds at most two blocks"
   ],
   "trap": "Counting characters instead of boundaries, so that long blocks look expensive when only the number of blocks matters.",
-  "code": "int ans = 0;\nfor (int i = 0; i < n; i++)\n    if (s[i] == '1' && (i == 0 || s[i-1] == '0')) ans++;   // a block of 1s starts here"
+  "code": "int ans = 0;   // moves to turn the 0/1 string s (length n) into all 0s\nfor (int i = 0; i < n; i++)\n    if (s[i] == '1' && (i == 0 || s[i-1] == '0')) ans++;   // a block of 1s starts here"
  },
  "binary-inversions": {
   "trigger": [
@@ -1373,9 +1373,9 @@
   "idea": "Give one character +1 and the other -1, and keep the running total, a walk that starts at 0. A substring has equal counts exactly when the walk has the same height at its two ends. A bracket string is correct exactly when the walk never goes below 0 and ends at 0.",
   "example": "**Question.** How many substrings of aabbab have equally many a and b?\n\n- Score a as +1 and b as -1. Heights after 0 to 6 letters: 0, 1, 2, 1, 0, 1, 0.\n- A substring between two height positions is balanced when the two heights are equal.\n- Height 0 appears at indices 0, 4, 6: 3 pairs.\n- Height 1 appears at indices 1, 3, 5: 3 pairs.\n- Height 2 appears once: 0 pairs.\n\n**Answer.** $3 + 3 = 6$ substrings (checked by trying all 21 substrings).",
   "uses": [
-   "fewest insertions to make brackets correct: the dip below 0 gives the opening brackets needed, the final height gives the closing ones",
-   "count cyclic shifts that are correct: start right after a lowest point; the answer is how often the lowest height is reached",
-   "fewest swaps of any two characters to fix a bracket string: each swap repairs two units of the dip"
+   "fewest insertions to make brackets correct: the dip below 0 gives the opening brackets needed, the final height plus the dip gives the closing ones",
+   "count cyclic shifts that are correct: if the walk ends at 0, start right after a lowest point; the answer is how often the lowest height is reached",
+   "fewest swaps of any two characters to fix a bracket string with equal counts: each swap repairs two units of the dip"
   ],
   "trap": "Forgetting the starting height 0 as a position of its own, which loses every balanced substring that begins at the start of the string.",
   "code": "map<int,long long> seen;\nseen[0] = 1;                    // the start counts as a height\nint h = 0; long long ans = 0;\nfor (char c : s) {\n    h += (c == '(') ? 1 : -1;\n    ans += seen[h]++;           // earlier equal heights give balanced substrings\n}"
@@ -1438,7 +1438,7 @@
   "uses": [
    "fewest insertions to make a string a palindrome: also the length minus the longest palindromic subsequence",
    "longest palindromic subsequence is the longest common subsequence of the string and its reverse",
-   "a weighted version where letters have weights: dropping an end must stay allowed, since heavy letters may sit inside"
+   "a weighted version with positive weights: the same rule, adding the weights of the two kept ends"
   ],
   "trap": "Taking the better-of-two rule even when the ends are equal and forgetting that equal ends can always both be kept.",
   "code": "vector<vector<int>> d(n, vector<int>(n, 0));   // d[i][j]: best for s[i..j]\nfor (int i = n - 1; i >= 0; i--) {\n    d[i][i] = 1;\n    for (int j = i + 1; j < n; j++)\n        d[i][j] = (s[i] == s[j]) ? d[i+1][j-1] + 2\n                                 : max(d[i+1][j], d[i][j-1]);\n}"
@@ -1453,7 +1453,7 @@
   "example": "**Question.** The string aabaabaa (length 8) is a palindrome. Which palindromic prefixes does it have, and what shifts follow?\n\n- Prefixes of length 1 to 7 that read the same both ways: a (1), aa (2), aabaa (5).\n- Length 8 is the whole string.\n- For each prefix of length $m$, the string has the shift $8 - m$: shifts 7, 6 and 3.\n- Check shift 3: the string is aab written out and cut off: aab aab aa. Every character equals the one 3 places later.\n\n**Answer.** Palindromic prefixes of length 1, 2, 5, and shifts 7, 6, 3 (the full list of shifts $p$ with $1 \\le p \\le 7$ is exactly 3, 6, 7).",
   "uses": [
    "fewest characters to add in front of a string to make it a palindrome: find the longest palindromic beginning, mirror the rest",
-   "a string made by a rule like Fibonacci strings: the number of palindromic substrings cannot exceed the length, and some reach it",
+   "a string made by a rule like Fibonacci strings: the number of different palindromic substrings cannot exceed the length, and some reach it",
    "a palindrome of length 12 with a palindromic prefix of length 8: shift 4, so a block of 4 repeated, and the block is itself a palindrome"
   ],
   "trap": "Counting equal palindromes at different places as different strings, when the bound of at most $n$ is for different strings."
@@ -1472,7 +1472,7 @@
    "count triples with gcd 1: use $M(g)=(\\lfloor n/g\\rfloor)^3$ for ordered triples, and the same subtraction"
   ],
   "trap": "Forgetting to subtract E(2g), E(3g), ...: M(g) alone counts pairs with gcd g, 2g, 3g and so on.",
-  "code": "// occ[v] = how many array elements equal v\nfor (int g = n; g >= 1; g--) {\n  ll c = 0;\n  for (int m = g; m <= n; m += g) c += occ[m];   // elements divisible by g\n  e[g] = c * (c - 1) / 2;\n  for (int m = 2 * g; m <= n; m += g) e[g] -= e[m];\n}"
+  "code": "// n = largest value, occ[v] = how many array elements equal v\n// e[g] = number of pairs of positions with gcd exactly g\nfor (int g = n; g >= 1; g--) {\n  ll c = 0;\n  for (int m = g; m <= n; m += g) c += occ[m];   // elements divisible by g\n  e[g] = c * (c - 1) / 2;\n  for (int m = 2 * g; m <= n; m += g) e[g] -= e[m];\n}"
  },
  "floor-blocks": {
   "trigger": [
@@ -1496,7 +1496,7 @@
    "a huge exponent mod a composite number",
    "a modulus where the cycle of powers is needed but it is not prime"
   ],
-  "idea": "$\\varphi(n)$ counts the numbers from 1 to n that share no factor with n. Each prime p dividing n removes the fraction 1/p: $\\varphi(n)=n\\prod(1-1/p)$. If a shares no factor with n, then $a^{\\varphi(n)}\\equiv1 \\pmod n$, so exponents reduce mod $\\varphi(n)$.",
+  "idea": "$\\varphi(n)$ counts the numbers from 1 to n that share no factor with n. Each prime p dividing n removes the fraction 1/p: $\\varphi(n)=n\\prod(1-1/p)$. If $a$ shares no factor with $n$, then $a^{\\varphi(n)}\\equiv1 \\pmod n$, so exponents reduce mod $\\varphi(n)$.",
   "example": "**Question:** What is $7^{100} \\bmod 36$?\n\n- $36=2^2\\cdot3^2$, so $\\varphi(36)=36\\cdot\\frac12\\cdot\\frac23=12$.\n- 7 shares no factor with 36, so $7^{12}\\equiv1$.\n- $100=12\\cdot8+4$, so $7^{100}\\equiv7^4=2401$.\n- $2401=66\\cdot36+25$.\n\n**Answer:** 25.",
   "uses": [
    "the last three digits of $3^{3^{27}}$: reduce the exponent mod $\\varphi(1000)=400$",
@@ -1535,8 +1535,8 @@
    "sum divisible by $k$: table of remainders, an element with remainder $r$ needs remainder $(k-r)\\bmod k$",
    "stretches with a given sum: the table holds earlier running totals"
   ],
-  "trap": "Recording the element before the look-up pairs it with itself, and the answer can reach $10^{10}$, so it needs 64 bits.",
-  "code": "unordered_map<long long, long long> seen;\nlong long ans = 0;\nfor (long long x : a) {\n    auto it = seen.find(S - x);\n    if (it != seen.end()) ans += it->second;   // look up first\n    seen[x]++;                                  // then record\n}"
+  "trap": "Recording the element before the look-up pairs it with itself, and the answer can pass $2^{31}$ (for $10^5$ elements), so it needs 64 bits.",
+  "code": "unordered_map<long long, long long> seen;   // S = the target sum, a = the list\nlong long ans = 0;\nfor (long long x : a) {\n    auto it = seen.find(S - x);\n    if (it != seen.end()) ans += it->second;   // look up first\n    seen[x]++;                                  // then record\n}"
  },
  "nearest-greater": {
   "trigger": [
@@ -1549,7 +1549,7 @@
   "uses": [
    "sum of the smallest element of every stretch: each element's reach to both sides comes from two stack sweeps",
    "largest rectangle under a histogram: for each board, the nearest lower board on each side",
-   "people who see each other: each newcomer sees everyone it pops, plus the first one left"
+   "people of different heights who see each other: each newcomer sees everyone it pops, plus the first one left"
   ],
   "trap": "Getting the tie rule wrong: pop on at most to find strictly greater, and pop on strictly less to find greater or equal.",
   "code": "vector<int> st, L(n);            // st holds positions\nfor (int i = 0; i < n; i++) {\n    while (!st.empty() && a[st.back()] <= a[i]) st.pop_back();\n    L[i] = st.empty() ? -1 : st.back();   // -1 means none\n    st.push_back(i);\n}"
@@ -1584,7 +1584,7 @@
    "best earlier value among the last $k$ positions inside a DP"
   ],
   "trap": "Pushing the new position and checking the front before removing the expired position, or storing values instead of positions.",
-  "code": "deque<int> q;                     // positions, values decreasing\nfor (int i = 0; i < n; i++) {\n    while (!q.empty() && a[q.back()] <= a[i]) q.pop_back();\n    q.push_back(i);\n    if (q.front() <= i - k) q.pop_front();   // left the window\n    if (i >= k - 1) out.push_back(a[q.front()]);\n}"
+  "code": "deque<int> q;                     // positions, values decreasing; out = the answers\nfor (int i = 0; i < n; i++) {\n    while (!q.empty() && a[q.back()] <= a[i]) q.pop_back();\n    q.push_back(i);\n    if (q.front() <= i - k) q.pop_front();   // left the window\n    if (i >= k - 1) out.push_back(a[q.front()]);\n}"
  },
  "best-so-far": {
   "trigger": [
@@ -1628,10 +1628,10 @@
   "example": "Row 4 2 5 1 3. Fewest swaps of neighbours to sort it?\n\n- List the out-of-order pairs: (4,2), (4,1), (4,3), (2,1), (5,1), (5,3).\n- That is 6 pairs. A sorted row has 0.\n- Each neighbour swap fixes at most one pair, so at least 6 swaps are needed.\n- Swapping neighbours that are out of order always fixes one, so 6 swaps are enough.\n\nAnswer: 6.",
   "uses": [
    "move the first number to the end of a permutation of 1 to $n$: the count changes by $(n-x)-(x-1)$ where $x$ is that number",
-   "the row repeated $k$ times: $k$ times its own count plus the same amount for each pair of copies",
+   "the row repeated $k$ times: $k$ times its own count, plus for each of the $\\binom k2$ pairs of copies the number of pairs of positions (any order) with $a_i>a_j$",
    "reverse a block in place: only pairs inside the block change"
   ],
-  "trap": "With repeated values an equal pair is not an inversion, and the counts reach $10^{10}$, so they need 64 bits.",
+  "trap": "With repeated values an equal pair is not an inversion, and the counts can pass $2^{31}$ (for $10^5$ elements), so they need 64 bits.",
   "code": "vector<int> t(n + 1);   // Fenwick tree over values 1..n, a is a permutation\nauto add = [&](int i) { for (; i <= n; i += i & -i) t[i]++; };\nauto get = [&](int i) { int s = 0; for (; i > 0; i -= i & -i) s += t[i]; return s; };\nlong long inv = 0;\nfor (int i = 0; i < n; i++) {\n    inv += i - get(a[i]);   // earlier elements larger than a[i]\n    add(a[i]);\n}"
  },
  "pat-label": {
@@ -1777,7 +1777,7 @@
    "a sum over all orderings or over all subsets"
   ],
   "idea": "Match each object with a partner so that every pair is easy: the same total, a cancelling effect, or one good and one bad. Check that the matching covers everything. Anything that is its own partner is handled on its own.",
-  "example": "**Question.** Add up $\\lfloor 7k/15 \\rfloor$ for $k = 1, 2, \\dots, 14$, where $\\lfloor x \\rfloor$ is $x$ rounded down.\n\n- Pair $k$ with $15 - k$. This covers the 14 values as 7 pairs, and no $k$ is its own partner.\n- $7k/15$ is never a whole number for these $k$.\n- The two values $7k/15$ and $7(15-k)/15$ add to exactly 7. Their fractional parts add to 1.\n- So the two rounded-down values add to $7 - 1 = 6$.\n- Check one pair: $k = 1$ gives 0 and $k = 14$ gives 6. Sum 6.\n- Seven pairs of 6.\n\n**Answer.** $7 \\cdot 6 = 42$ (the sum computed directly also gives 42).",
+  "example": "**Question.** Add up $\\lfloor 7k/15 \\rfloor$ for $k = 1, 2, \\dots, 14$, where $\\lfloor x \\rfloor$ is $x$ rounded down.\n\n- Pair $k$ with $15 - k$. This covers the 14 values as 7 pairs, and no $k$ is its own partner.\n- $7k/15$ is never a whole number for these $k$, because 7 and 15 share no factor and $0<k<15$.\n- The two values $7k/15$ and $7(15-k)/15$ add to exactly 7. Their fractional parts add to 1.\n- So the two rounded-down values add to $7 - 1 = 6$.\n- Check one pair: $k = 1$ gives 0 and $k = 14$ gives 6. Sum 6.\n- Seven pairs of 6.\n\n**Answer.** $7 \\cdot 6 = 42$ (the sum computed directly also gives 42).",
   "uses": [
    "product of all divisors of n: pair d with n/d, each product is n, and a divisor that is its own partner (the square root) counts once",
    "half of all subsets have even size: pair each subset with the one that toggles element 1",

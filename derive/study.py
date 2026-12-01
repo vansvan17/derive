@@ -89,6 +89,15 @@ def reference(content, task_id):
     return content.references.get(task_id)
 
 
+def climb(service, store, idea):
+    """The chain of an idea as the gradual part of studying it: how many of its questions are done."""
+    chain = service.content.chains.get(idea)
+    if not chain:
+        return None
+    done = service.done_steps(store, idea)
+    return {'id': idea, 'done': sum(1 for s in chain['steps'] if s['id'] in done), 'of': len(chain['steps']), 'hard': sum(1 for s in chain['steps'] if s.get('tier') == 'hard')}
+
+
 def atlas_list(service, store):
     content, derived = service.content, service.derived(store)
     groups = []
@@ -117,7 +126,7 @@ def atlas_card(service, store, idea_id, review=False):
     worked = sorted((p for p in content.parked.values() if idea_id in p['ideas']), key=lambda p: p['rating'])[:3]
     tasks = [t for t in content.tasks.values() if idea_id in (t.get('needs') or []) and t.get('track', 'core') not in ('predictions',)][:8]
     out = {'id': idea_id, 'name': idea['name'], 'statement': idea['statement'], 'state': card_state(store, idea_id), 'has_chain': idea_id in content.chains,
-           'derived': idea_id in service.derived(store), 'trigger': card['trigger'], 'uses': card['uses']}
+           'derived': idea_id in service.derived(store), 'trigger': card['trigger'], 'uses': card['uses'], 'climb': climb(service, store, idea_id)}
     if review:                                               # the front of the card only: no name, since the name is often the idea
         return {'id': idea_id, 'trigger': card['trigger'], 'uses': card['uses']}
     out.update({'idea': card['idea'], 'example': card['example'], 'trap': card['trap'], 'code': card.get('code'),

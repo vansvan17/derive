@@ -156,7 +156,7 @@ def _describe(service, store, item, day):
         read = study.card_state(store, idea) != 'new'
         got = sum(1 for p in problems if p['state'] == 'solved')
         return {'kind': 'idea', 'label': dict(LEVELS).get(item.get('level'), 'Idea'), 'level': item.get('level'), 'href': '#/atlas/' + idea, 'title': content.ideas[idea]['name'], 'idea': idea,
-                'read': read, 'problems': problems,
+                'read': read, 'problems': problems, 'climb': study.climb(service, store, idea),
                 'warmups': [{'title': p['title'], 'rating': p['rating'], 'url': p['url']} for p in sorted(content.parked.values(), key=lambda p: int(p['rating'])) if idea in p['ideas']][:3],
                 'tasks': [{'id': t['id'], 'title': t['title'], 'href': study.tool_href(content, t['id']), 'solved': t['id'] in solved_tasks} for t in _idea_tasks(content, idea)][:4],
                 'progress': ('card read' if read else 'card not read yet') + (f' · {got} of {len(problems)} problems solved' if problems else '')}

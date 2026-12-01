@@ -65,6 +65,12 @@ class Content:
         # Toolbox pages: techniques that are recognised and written rather than derived.
         path = self.root / 'content/advanced.json'
         self.advanced = json.loads(path.read_text()) if path.exists() else {'groups': []}
+        # Study mode: one card per idea (when to think of it, the idea, a tiny worked example, the trap), and an accepted
+        # C++ program for tasks, both shown on request before she has done the work herself.
+        path = self.root / 'content/atlas.json'
+        self.atlas = json.loads(path.read_text()) if path.exists() else {}
+        path = self.root / 'content/references.json'
+        self.references = json.loads(path.read_text()) if path.exists() else {}
         path = self.root / 'content/tools.json'
         self.tools = {t['id']: t for t in json.loads(path.read_text())} if path.exists() else {}
         # Real problems read and tagged but below the working level: never handed out under Solve, used by the recognition drill.
@@ -224,6 +230,14 @@ def problems(content):
             faults.append(f'pattern {p["id"]}: unknown move')
         if not any(t.get('pattern') == p['id'] for t in content.tasks.values()):
             faults.append(f'pattern {p["id"]}: needs tasks to use it on')
+    for i, card in content.atlas.items():                    # study mode: a card belongs to an idea and has all its parts
+        if i not in content.ideas:
+            faults.append(f'card {i}: no such idea')
+        if any(not card.get(k) for k in ('trigger', 'idea', 'example', 'uses', 'trap')):
+            faults.append(f'card {i}: needs trigger, idea, example, uses and trap')
+    for i in content.references:
+        if i not in content.tasks:
+            faults.append(f'reference {i}: no such task')
     for task in content.tasks.values():
         if task.get('track') == 'transfer' and task.get('pattern') not in pattern_ids:
             faults.append(f'task {task["id"]}: a transfer task belongs to a pattern')

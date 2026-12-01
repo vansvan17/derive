@@ -26,7 +26,7 @@ export async function renderTool(ctx, id) {
   const root = ctx.root, alive = () => ctx.root === root;
   let tool = await api('/tool/' + encodeURIComponent(id));
   if (!alive()) return;
-  const reference = () => tool.reference ? `<section class="surface"><h2>A reference version</h2><p class="muted small">Yours is accepted, so here is one clean way to write it. Compare the loop structure and the edge cases with your own.</p><pre class="tool-code">${e(tool.reference)}</pre></section>` : '<p class="muted small">A reference version appears here once your own program is accepted.</p>';
+  const reference = () => tool.reference ? `<section class="surface"><h2>A reference version</h2><p class="muted small">${tool.written ? 'Yours is accepted, so here is one clean way to write it. Compare the loop structure and the edge cases with your own.' : 'Read it until you could explain every line. Then fold it away and type your own from memory; do not copy it across.'}</p><details ${tool.written ? 'open' : 'open'} class="after-set"><summary>The code</summary><pre class="tool-code">${e(tool.reference)}</pre></details></section>` : '<section class="surface"><h2>Rather see the code first?</h2><p class="muted small">Study mode: read a clean version, close it, then type your own from memory and get it judged. It comes back in two days to be written again without looking.</p><p><button class="btn btn-secondary btn-sm" type="button" data-show-code>Show me the code</button></p></section>';
   const state = t => t.state === 'solved' ? '<span class="badge badge-success">accepted</span>' : t.state === 'gave up' ? '<span class="badge">given up</span>' : t.state === 'open' ? '<span class="badge badge-primary">open</span>' : '';
   const practice = () => !(tool.practice || []).length ? '' : `<section class="surface"><h2>Practise it</h2><p class="muted small">Standard tasks on CSES that use this page. They open on CSES; submit there.</p><ul class="plain-list">${tool.practice.map(t => `<li><a href="${e(t.url)}" target="_blank" rel="noopener noreferrer">${e(t.title)}</a> <span class="muted small">· ${e(t.site)}</span></li>`).join('')}</ul></section>`;
   const real = () => !tool.problems_total ? '' : !tool.written ? `<p class="muted small">${tool.problems_total} Codeforces problem${tool.problems_total === 1 ? '' : 's'} that use${tool.problems_total === 1 ? 's' : ''} this will be listed here once your own program is accepted.</p>`
@@ -35,6 +35,10 @@ export async function renderTool(ctx, id) {
       <ul class="plain-list">${tool.problems.map(t => `<li>${t.state === 'new' ? `<button class="link-btn" type="button" data-open-problem="${e(t.id)}">${e(t.title)}</button>` : `<a href="#/problem/${e(t.id)}">${e(t.title)}</a>`} <span class="muted small">· ${e(t.site)} · rated ${e(t.rating)}</span> ${state(t)}</li>`).join('')}</ul></details></section>`;
   const after = () => practice() + reference() + real();
   root.addEventListener('click', async event => {
+    if (event.target.closest('[data-show-code]') && alive()) {
+      try { await ctx.post('/task/reference', {id: tool.task}); tool = await api('/tool/' + encodeURIComponent(id)); root.querySelector('[data-reference]').innerHTML = after(); } catch (error) { ctx.toast(error.message, 'error'); }
+      return;
+    }
     const b = event.target.closest('[data-open-problem]'); if (!b || !alive()) return;
     try { const opened = await ctx.post('/problem/open', {id: b.dataset.openProblem, tool: tool.id}); ctx.navigate('#/problem/' + opened.id); } catch (error) { ctx.toast(error.message, 'error'); }
   });

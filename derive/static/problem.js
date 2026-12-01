@@ -63,6 +63,7 @@ export async function renderProblem(ctx, id) {
     <section class="surface" aria-label="Notes"><h2>Scratch notes ${ctx.star('problem-notes', p.id)}</h2><p class="muted small">Small cases, observations, dead ends. Saved as you type.</p><textarea class="input notes" data-notes rows="5" spellcheck="false" placeholder="n = 1: …">${e(p.notes || '')}</textarea></section>
     <section class="surface" data-help></section>
     <section class="surface" data-finish></section>
+    <div data-study></div>
     <div data-after></div>
     </div><div class="split-pane split-code reading">
     <section class="surface editor-card" aria-label="Code">
@@ -129,7 +130,12 @@ export async function renderProblem(ctx, id) {
       ? `<p class="muted small">Submit on ${e(p.site)}. When it is accepted there, check here: the app reads your public submission list${handle ? ` for <strong>${e(handle)}</strong>` : ''}.</p>${handle ? '' : `<p class="inline-error">Add your ${e(p.site)} handle in <a href="#/settings">Settings</a> first.</p>`}`
       : `<p class="muted small">${e(p.site)} has no public submission list, so this one is your word. It counts as applied, never as a cold solve.</p>`}
       <div class="step-actions">${p.verifiable ? `<button class="btn btn-primary" type="button" data-check ${handle ? '' : 'disabled'}>Check my submissions</button>` : `<button class="btn btn-primary" type="button" data-report>It was accepted</button>`}
+      ${p.studied ? '' : '<button class="btn btn-ghost" type="button" data-study-it>Study it: read what cracks it, then write it</button>'}
       <button class="btn btn-ghost" type="button" data-giveup>Give up and see what cracked it</button></div>`;
+    host.querySelector('[data-study-it]')?.addEventListener('click', async () => {
+      if (!await dialog({title: 'Study this problem?', body: 'You will see the observations that crack it and the ideas behind it, and the problem stays open for you to write. It is then recorded as studied, not as a cold solve, and its ideas come back later in a different problem.', confirm: 'Show me'})) return;
+      try { p = await post('/problem/study', {id}); paintAll(); $('[data-study]').scrollIntoView({behavior: 'smooth'}); } catch (error) { toast(error.message, 'error'); }
+    });
     host.querySelector('[data-check]')?.addEventListener('click', async event => {
       event.target.disabled = true;
       try {
@@ -179,7 +185,16 @@ export async function renderProblem(ctx, id) {
       try { p = await post('/problem/cause', {id, cause: event.target.value}); toast('Recorded.', 'success'); } catch (error) { toast(error.message, 'error'); }
     });
   }
-  function paintAll() { paintCommit(); paintHelp(); paintFinish(); paintAfter(); }
+  function paintStudy() {
+    const host = $('[data-study]');
+    if (!p.studied || p.finished) { host.innerHTML = ''; return; }
+    host.innerHTML = `<section class="surface reveal"><p class="eyebrow">Study mode</p><h2>What cracks it</h2>
+      <ol class="observations">${p.observations.map(o => `<li>${inline(o)}</li>`).join('')}</ol>
+      <h3>It rests on</h3><ul class="plain-list">${p.ideas.map(i => `<li><strong>${e(i.name)}</strong> · <a href="#/atlas/${e(i.id)}">its card</a></li>`).join('')}</ul>
+      ${p.editorial ? `<p><a href="${e(p.editorial)}" target="_blank" rel="noopener noreferrer">Editorial</a></p>` : ''}
+      <p class="muted small">Now close this in your head and write the solution yourself. Submit it on the site and check below as usual.</p></section>`;
+  }
+  function paintAll() { paintCommit(); paintHelp(); paintFinish(); paintStudy(); paintAfter(); }
 
   /* ----- notes and code, saved as typed ----- */
   $('[data-notes]').addEventListener('input', event => { clearTimeout(noteTimer); noteTimer = setTimeout(() => post('/problem/notes', {id, notes: event.target.value}).catch(() => {}), 800); });

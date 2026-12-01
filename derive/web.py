@@ -23,7 +23,7 @@ import uuid
 import webbrowser
 
 from datetime import datetime, timezone
-from . import breaks, contest, evidence, grader, recognise, session, stars, sync, tasks, training, tutor
+from . import breaks, contest, evidence, grader, recognise, session, stars, study, sync, tasks, training, tutor
 from .checks import CheckError, check
 from .content import Content
 from .runner import Executable, JudgeError, same_output
@@ -288,7 +288,7 @@ class Service:
                 raise ApiError('That problem is not listed under a Toolbox page you have written.', 404)
             known = 'tool:' + tool
         else:
-            if not problem or idea not in problem['ideas'] or idea not in self.derived(store):
+            if not problem or idea not in problem['ideas'] or (idea not in self.derived(store) and study.card_state(store, idea) == 'new'):
                 raise ApiError('That problem is not listed under a chain you have finished.', 404)
             known = idea
         if not store.one('SELECT 1 FROM attempts WHERE problem=?', (problem['id'],)):
@@ -504,8 +504,14 @@ class Service:
             'cold': bool(row['cold']), 'verdict_source': row['verdict_source'], 'cause': row['cause'], 'notes': row['notes'], 'move': row['move'], 'move_made': row['move_made'], 'lesson': row['lesson'],
             'returned_for': bool(row['returned_for']), 'finished': finished, 'topic_known': bool(row['topic_known']),
         })
-        if row['editorial_at'] or finished:
+        studied = bool(row['studied_at'])
+        out['studied'] = studied
+        if row['editorial_at'] or finished or studied:
             out['editorial'] = problem.get('editorial')
+        if studied and not finished:
+            # Study mode: she chose to read what cracks it. Names are shown, since reading them is the point.
+            out['observations'] = problem['observations']
+            out['ideas'] = [{'id': i, 'derived': True, 'name': self.content.ideas[i]['name'], 'has_chain': i in self.content.chains} for i in problem['ideas']]
         if finished:
             # Only now: what cracked it, and which ideas it rested on.
             out['observations'] = problem['observations']
@@ -541,7 +547,7 @@ class Service:
 
     def finish(self, store, problem, row, source, submission=None, before_open=False):
         tutored = store.one("SELECT 1 FROM tutor_uses WHERE scope='problem' AND owner=? AND gated=1", (problem['id'],))
-        helped = bool(self.nudges_open(store, 'problem', problem['id'], '-') or row['editorial_at'] or tutored)
+        helped = bool(self.nudges_open(store, 'problem', problem['id'], '-') or row['editorial_at'] or tutored or row['studied_at'])
         cold = source == 'judge' and not helped and not before_open and not row['topic_known']    # however long it took: no help is no help
         store.run('UPDATE attempts SET solved_at=?, verdict_source=?, submission=?, cold=? WHERE problem=?',
                   (now(), source, submission, int(cold), problem['id']))
@@ -581,6 +587,42 @@ class Service:
         store.run('UPDATE attempts SET gave_up_at=?, cold=0 WHERE problem=?', (now(), problem['id']))
         evidence.schedule_returns(self.content, store, problem, 'gave up')
         return self.problem(store, problem['id'])
+
+    def study_problem(self, store, data):
+        """Study mode: read what cracks the problem now, then write it. It stays open, and it can no longer be a cold solve."""
+        problem, row = self.attempt(store, data.get('id'))
+        if row['solved_at'] or row['gave_up_at']:
+            raise ApiError('This problem is already finished.', 409)
+        if not row['studied_at']:
+            store.run('UPDATE attempts SET studied_at=?, cold=0 WHERE problem=?', (now(), problem['id']))
+            evidence.schedule_returns(self.content, store, problem, 'studied')
+        return self.problem(store, problem['id'])
+
+    def task_reference(self, store, data):
+        """Study mode: show the code of a task before her own is accepted. It is owed again, unaided, two days later."""
+        task_id = data.get('id')
+        code = study.reference(self.content, task_id) if task_id in self.content.tasks else None
+        if not code:
+            raise ApiError('There is no reference program for this task.', 404)
+        if not store.one('SELECT 1 FROM tasks_done WHERE task=?', (task_id,)):
+            study.view_code(store, task_id)
+        return {'reference': code}
+
+    def atlas_open(self, store, data):
+        if data.get('id') not in self.content.atlas:
+            raise ApiError('No such card.', 404)
+        study.open_card(store, data['id'])
+        return study.atlas_card(self, store, data['id'])
+
+    def atlas_rate(self, store, data):
+        if data.get('id') not in self.content.atlas:
+            raise ApiError('No such card.', 404)
+        study.rate_card(store, data['id'], bool(data.get('knew')))
+        return self.atlas_review(store)
+
+    def atlas_review(self, store):
+        due = [i for i in study.cards_due(store) if i in self.content.atlas]
+        return {'left': len(due), 'card': study.atlas_card(self, store, due[0], review=True) if due else None}
 
     def cause(self, store, data):
         problem, row = self.attempt(store, data.get('id'))
@@ -679,7 +721,9 @@ class Service:
         opened = self.nudges_open(store, 'task', task_id, '-')
         # Only the hints already opened are sent; the rest stay on the server.
         shown = tasks.public(task, store)
-        return {**shown, 'statement': task['statement'], 'samples': task['samples'], 'seconds': task.get('seconds', 1.0),
+        code = study.reference(self.content, task_id)
+        seen = study.code_seen(store, task_id)
+        return {**shown, 'has_reference': bool(code), 'reference': code if code and (seen or shown['solved']) else None, 'reference_seen': seen, 'statement': task['statement'], 'samples': task['samples'], 'seconds': task.get('seconds', 1.0),
                 'hints': task['hints'][:opened], 'hints_total': len(task['hints']), 'basis': self.task_basis(store, task_id), 'behind': self.task_behind(store, task),
                 'found': self.task_found(task, shown['solved'], opened)}
 
@@ -786,7 +830,9 @@ class Service:
         out['written'] = written
         out['marks'] = tool.get('marks', [])
         # The reference version is for comparing with your own, so it appears only once yours is accepted.
-        out['reference'] = tool['reference'] if written else None
+        seen = study.code_seen(store, tool['task'])
+        out['reference'] = tool['reference'] if written or seen else None
+        out['reference_seen'] = seen
         # Real problems that use the technique: listed only once her own version is accepted, like the reference.
         mine = sorted(self.content.problems_for_tool(tool_id), key=lambda p: p['rating'])
         rows = evidence.attempts(store)
@@ -1298,6 +1344,15 @@ class Service:
                 return training.status(self, store)
             if path == '/advanced':
                 return self.advanced_page(store)
+            if path == '/atlas':
+                return study.atlas_list(self, store)
+            if path == '/atlas/review':
+                return self.atlas_review(store)
+            if path.startswith('/atlas/'):
+                card = study.atlas_card(self, store, path[7:])
+                if not card:
+                    raise ApiError('No such card.', 404)
+                return card
             if path == '/cses':
                 return self.cses_page(store)
             if path == '/tools':
@@ -1331,7 +1386,7 @@ class Service:
             raise ApiError('Send a JSON object.')
         routes = {'/chain/answer': self.answer, '/chain/skip': self.skip_easy, '/chain/aside': self.set_aside, '/nudge': self.nudge, '/chain/proof': self.submit_proof, '/chain/proof/read': self.read_proof, '/proof/verdict': self.manual_verdict,
                   '/problem/commit': self.commit, '/problem/editorial': self.editorial, '/problem/check': self.check_submissions,
-                  '/problem/report': self.report, '/problem/giveup': self.give_up, '/problem/cause': self.cause, '/problem/move': self.move,
+                  '/problem/report': self.report, '/problem/giveup': self.give_up, '/problem/study': self.study_problem, '/task/reference': self.task_reference, '/atlas/open': self.atlas_open, '/atlas/rate': self.atlas_rate, '/problem/cause': self.cause, '/problem/move': self.move,
                   '/code': self.save_code, '/run': self.queue_run,
                   '/tutor/prompt': self.tutor_prompt, '/tutor/ask': self.tutor_ask, '/puzzle/answer': self.puzzle_answer, '/task/judge': self.task_judge, '/task/hint': self.task_hint,
                   '/problem/open': self.open_from_chain, '/break/try': self.break_try, '/break/nudge': self.break_nudge}

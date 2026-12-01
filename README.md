@@ -51,6 +51,7 @@ Nothing leaves your computer except the calls listed below, and there is no acco
 | Toolbox | 63 standard techniques, each with a task you write against the local judge |
 | Code | 191 tasks judged on this computer: 161 short ones (four interactive, where your program talks with the judge) and a 30-task implementation ladder of long, exact statements with no trick, from sorting records to a spreadsheet |
 | Think it up | 19 problems that need an idea of your own, in five rungs, 32 problems to use a way of thinking on, and 6 twists where the obvious way is blocked; each shows how it could have been found once you are through it |
+| Study mode | the other way in: an idea atlas of 114 cards (when to think of it, the idea, a small worked example, the trap), a "show me the code" button on tasks and Toolbox pages, and "study it" on real problems; whatever was read comes back days later to be recalled or rewritten unaided, and none of it counts as cold |
 | Advanced | one list of 78 hard topics by area: where each is taught here and how far you are; every one is written |
 | Predictions | 48 original problems in the style of an ICPC regional (guesses, not real problems) |
 | Break it | 14 wrong programs to find a failing input for |

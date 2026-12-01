@@ -891,6 +891,57 @@ class App(unittest.TestCase):
         self.assertEqual(self.post('/training/contest', {'on': True})[1]['total'], 1)
         self.assertEqual(self.post('/training/contest', {'on': False})[1]['contest'], False)
 
+    def test_study_mode_shows_cards_code_and_what_cracks_a_problem_and_brings_them_back(self):
+        from derive import study
+        atlas = self.get('/atlas')
+        self.assertEqual(atlas['read'], 0)
+        self.assertGreaterEqual(atlas['total'], 100)
+        idea = atlas['groups'][0]['cards'][0]['id']
+        front = self.get('/atlas/' + idea)
+        self.assertEqual(front['state'], 'new')                                 # looking at the data does not start the clock
+        card = self.post('/atlas/open', {'id': idea})[1]
+        self.assertTrue(card['idea'] and card['example'] and card['trap'] and len(card['trigger']) >= 2)
+        self.assertEqual(self.get('/atlas')['read'], 1)
+        self.assertEqual(self.get('/atlas/review'), {'left': 0, 'card': None})  # not due for three days
+        with self.service.store() as store:
+            store.run("UPDATE studied SET due='2000-01-01T00:00:00+00:00' WHERE kind='card'")
+        due = self.get('/atlas/review')
+        self.assertEqual((due['left'], due['card']['id']), (1, idea))
+        self.assertNotIn('idea', due['card'])                                   # only the front of the card until she asks
+        self.assertEqual(self.get('/training')['comeback']['cards'], 1)
+        self.assertEqual(self.post('/atlas/rate', {'id': idea, 'knew': True})[1]['left'], 0)
+        with self.service.store() as store:
+            self.assertEqual(store.one("SELECT stage FROM studied WHERE kind='card' AND ref=?", (idea,))['stage'], 1)
+        self.assertEqual(self.post('/atlas/open', {'id': 'nothing'})[0], 404)
+        # the code of a task, before her own is accepted
+        task = next(t for t in self.service.content.references)
+        page = self.get('/task/' + task)
+        self.assertTrue(page['has_reference'])
+        self.assertIsNone(page['reference'])
+        shown = self.post('/task/reference', {'id': task})[1]
+        self.assertIn('#include', shown['reference'])
+        self.assertEqual(self.get('/task/' + task)['reference'], shown['reference'])
+        self.assertEqual(self.get('/training')['comeback']['code'], [])          # owed again only after two days
+        with self.service.store() as store:
+            store.run("UPDATE studied SET due='2000-01-01T00:00:00+00:00' WHERE kind='code'")
+            self.assertEqual(study.code_due(store), [task])
+            store.run('INSERT INTO task_tries(at, task, verdict) VALUES(?,?,?)', ('2026-12-02T00:00:00+00:00', task, 'AC'))
+            self.assertEqual(study.code_due(store), [])                          # written again and accepted: paid
+        tool = next(iter(self.service.content.tools.values()))
+        self.assertIsNone(self.get('/tool/' + tool['id'])['reference'])
+        self.post('/task/reference', {'id': tool['task']})
+        self.assertEqual(self.get('/tool/' + tool['id'])['reference'], tool['reference'])
+        # a real problem: read what cracks it, keep it open, and it is no longer cold
+        problem = self.post('/problem/next', {})[1]['id']
+        self.assertNotIn('observations', self.get('/problem/' + problem))
+        studied = self.post('/problem/study', {'id': problem})[1]
+        self.assertTrue(studied['studied'] and studied['observations'] and not studied['finished'])
+        self.assertTrue(all(i['name'] for i in studied['ideas']))
+        with self.service.store() as store:
+            row = store.one('SELECT * FROM attempts WHERE problem=?', (problem,))
+            self.assertEqual((row['cold'], bool(row['studied_at']), row['solved_at']), (0, True, None))
+            self.assertTrue(store.one("SELECT 1 FROM returns WHERE reason='studied'"))
+
     def test_the_advanced_section_points_at_what_is_taught_and_hides_names_not_yet_derived(self):
         page = self.get('/advanced')
         topics = [t for g in page['groups'] for t in g['topics']]

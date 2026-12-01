@@ -34,6 +34,9 @@ CREATE TABLE IF NOT EXISTS code(owner TEXT NOT NULL, language TEXT NOT NULL, fil
 -- an idea that must come back inside a different problem, and when
 CREATE TABLE IF NOT EXISTS returns(id INTEGER PRIMARY KEY, idea TEXT NOT NULL, due TEXT NOT NULL, reason TEXT NOT NULL,
   created TEXT NOT NULL, done_at TEXT, done_by TEXT);
+-- study mode: a card that was read, or the code of a task that was looked at, and when it is due to be recalled
+CREATE TABLE IF NOT EXISTS studied(kind TEXT NOT NULL, ref TEXT NOT NULL, at TEXT NOT NULL, due TEXT NOT NULL,
+  stage INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(kind, ref));
 -- background runs of the learner's code and proof grading
 CREATE TABLE IF NOT EXISTS jobs(id TEXT PRIMARY KEY, kind TEXT NOT NULL, status TEXT NOT NULL, created TEXT NOT NULL,
   updated TEXT NOT NULL, payload TEXT NOT NULL, result TEXT);
@@ -92,6 +95,8 @@ class Store:
             self.db.execute('ALTER TABLE attempts ADD COLUMN move TEXT')
             self.db.execute('ALTER TABLE attempts ADD COLUMN move_made INTEGER')
             self.db.execute("ALTER TABLE attempts ADD COLUMN lesson TEXT NOT NULL DEFAULT ''")
+        if 'studied_at' not in {r[1] for r in self.db.execute('PRAGMA table_info(attempts)')}:    # she read what cracks the problem before solving it
+            self.db.execute('ALTER TABLE attempts ADD COLUMN studied_at TEXT')
         self.db.commit()
 
     def close(self):

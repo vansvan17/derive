@@ -1,0 +1,77 @@
+/* Study mode: the idea atlas. One card per idea, read openly: when to think of it, the idea, a tiny worked example,
+   the trap. A card that was read comes back a few days later with only its front shown, to be recalled from memory. */
+
+const STATE = {new: '', studied: '<span class="badge badge-success">read</span>', due: '<span class="badge badge-warning">recall due</span>'};
+
+export async function renderAtlas(ctx, id) {
+  if (id === 'review') return review(ctx);
+  if (id) return card(ctx, id);
+  const {api, escape: e} = ctx;
+  const root = ctx.root;
+  const page = await api('/atlas');
+  if (ctx.root !== root) return;
+  root.innerHTML = `<header class="page-head"><div><p class="eyebrow">Study mode</p><h1>Idea atlas</h1>
+    <p class="muted">Every idea as a card you can simply read: when to think of it, what it is, one small worked example, the usual mistake. Read a few, then recall them when they come back. Opening a card shows its name, so if you would rather derive an idea yourself, do its chain first.</p></div>
+    <div>${page.due ? `<a class="btn btn-primary" href="#/atlas/review">Recall ${page.due} due</a>` : ''}</div></header>
+    <section class="surface"><p><strong>${page.read} of ${page.total} cards read.</strong> ${page.due ? `${page.due} due to be recalled.` : 'Nothing due to be recalled right now.'}</p>
+      <p class="muted small">A good day in study mode: read three cards, do one task or problem for each, then try one problem cold.</p></section>
+    ${page.groups.map(g => `<section class="surface"><h2>${e(g.title)}</h2><ul class="plain-list">${g.cards.map(c => `<li><a href="#/atlas/${e(c.id)}">${e(c.name)}</a> ${STATE[c.state]}${c.derived ? ' <span class="muted small">· derived</span>' : ''}</li>`).join('')}</ul></section>`).join('')}`;
+}
+
+async function card(ctx, id) {
+  const {post, escape: e, inline, markdown, toast} = ctx;
+  const root = ctx.root;
+  let c;
+  try { c = await post('/atlas/open', {id}); } catch (error) { root.innerHTML = `<section class="surface"><p>${e(error.message)}</p><p><a href="#/atlas">Back to the atlas</a></p></section>`; return; }
+  if (ctx.root !== root) return;
+  const state = t => t.state === 'solved' ? ' <span class="badge badge-success">solved</span>' : t.state === 'open' ? ' <span class="badge badge-primary">open</span>' : t.state === 'gave up' ? ' <span class="badge">given up</span>' : '';
+  root.innerHTML = `<header class="page-head"><div><p class="eyebrow"><a href="#/atlas">Idea atlas</a></p><h1>${e(c.name)}</h1><p class="muted">${inline(c.statement)}</p></div></header>
+    <section class="surface reading"><h2>Think of it when you see</h2><ul>${c.trigger.map(t => `<li>${inline(t)}</li>`).join('')}</ul>
+      <h2>The idea</h2>${markdown(c.idea)}
+      <h2>A small example</h2>${markdown(c.example)}
+      <h2>The same idea in other clothes</h2><ul>${c.uses.map(t => `<li>${inline(t)}</li>`).join('')}</ul>
+      <h2>The usual mistake</h2><p>${inline(c.trap)}</p>
+      ${c.code ? `<h2>In code</h2><pre class="tool-code">${e(c.code)}</pre>` : ''}</section>
+    ${c.worked.length ? `<section class="surface"><h2>Real problems, worked</h2><p class="muted small">Easier Codeforces problems where this idea is the key. Read the statement on Codeforces, then open how it falls.</p>
+      ${c.worked.map(w => `<details class="after-set"><summary><a href="${e(w.url)}" target="_blank" rel="noopener noreferrer">${e(w.title)}</a> <span class="muted small">· rated ${e(w.rating)}</span> · how it falls</summary><ol class="observations">${w.observations.map(o => `<li>${inline(o)}</li>`).join('')}</ol></details>`).join('')}</section>` : ''}
+    <section class="surface"><h2>Now use it</h2>
+      ${c.tasks.length ? `<h3>Tasks judged here</h3><ul class="plain-list">${c.tasks.map(t => `<li><a href="${e(t.href)}">${e(t.title)}</a></li>`).join('')}</ul>` : ''}
+      ${c.problems.length ? `<h3>Codeforces problems in the Solve set that need it</h3><p class="muted small">Opening one from here tells you its idea, so it counts as applied, not cold. On its page you can also study how it falls before writing it.</p>
+        <ul class="plain-list">${c.problems.map(p => `<li><button class="link-btn" type="button" data-open-problem="${e(p.id)}">${e(p.title)}</button> <span class="muted small">· rated ${e(p.rating)}</span>${state(p)}</li>`).join('')}</ul>` : ''}
+      ${!c.tasks.length && !c.problems.length ? '<p class="muted">No task or problem is tied to this idea yet.</p>' : ''}
+      ${c.has_chain && !c.derived ? `<p class="muted small">Want it deeper? <a href="#/chain/${e(c.id)}">Work through its chain</a>: the hard questions at the end are still worth doing after reading the card.</p>` : ''}</section>
+    <p class="muted small">This card comes back in a few days with only its top part showing, for you to recall the rest.</p>`;
+  root.querySelectorAll('[data-open-problem]').forEach(b => b.addEventListener('click', async () => {
+    try { const opened = await post('/problem/open', {id: b.dataset.openProblem, idea: c.id}); ctx.navigate('#/problem/' + opened.id); } catch (error) { toast(error.message, 'error'); }
+  }));
+}
+
+async function review(ctx) {
+  const {api, post, escape: e, inline, markdown, toast} = ctx;
+  const root = ctx.root;
+  const draw = async page => {
+    if (ctx.root !== root) return;
+    if (!page.card) { root.innerHTML = `<header class="page-head"><div><p class="eyebrow"><a href="#/atlas">Idea atlas</a></p><h1>Recall</h1></div></header><section class="surface"><p><strong>Nothing is due.</strong> Cards come back 3 days after you read them, then after 7, 14 and 30 days if you knew them.</p><p><a class="btn btn-secondary" href="#/atlas">Back to the atlas</a></p></section>`; return; }
+    const c = page.card;
+    root.innerHTML = `<header class="page-head"><div><p class="eyebrow"><a href="#/atlas">Idea atlas</a> · ${page.left} due</p><h1>Recall: ${e(c.name)}</h1>
+      <p class="muted">Say or write the idea, one small example and the usual mistake before you look. Then judge yourself honestly.</p></div></header>
+      <section class="surface reading"><h2>You would think of it when you see</h2><ul>${c.trigger.map(t => `<li>${inline(t)}</li>`).join('')}</ul>
+        <label class="field">Your recall (not checked, only for you)<textarea rows="4" spellcheck="false" placeholder="The idea in two lines, and a tiny example"></textarea></label>
+        <div class="step-actions"><button class="btn btn-primary" type="button" data-show>Show the card</button></div></section><div data-back></div>`;
+    root.querySelector('[data-show]').addEventListener('click', async event => {
+      event.target.disabled = true;
+      const full = await api('/atlas/' + encodeURIComponent(c.id));
+      if (ctx.root !== root) return;
+      root.querySelector('[data-back]').innerHTML = `<section class="surface reading"><h2>The idea</h2>${markdown(full.idea)}<h2>A small example</h2>${markdown(full.example)}<h2>The usual mistake</h2><p>${inline(full.trap)}</p>
+        ${full.code ? `<h2>In code</h2><pre class="tool-code">${e(full.code)}</pre>` : ''}
+        <div class="step-actions"><button class="btn btn-primary" type="button" data-rate="1">I had it</button><button class="btn btn-secondary" type="button" data-rate="">I did not have it</button></div>
+        <p class="muted small">"I had it" brings the card back after a longer gap. "I did not" brings it back tomorrow.</p></section>`;
+      ctx.typeset?.(root);
+      root.querySelectorAll('[data-rate]').forEach(b => b.addEventListener('click', async () => {
+        try { await draw(await post('/atlas/rate', {id: c.id, knew: !!b.dataset.rate})); window.scrollTo(0, 0); } catch (error) { toast(error.message, 'error'); }
+      }));
+    });
+    ctx.typeset?.(root);
+  };
+  await draw(await api('/atlas/review'));
+}

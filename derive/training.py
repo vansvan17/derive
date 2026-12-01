@@ -7,7 +7,7 @@ Nothing is locked. What is not done today is owed tomorrow, and the page says so
 from __future__ import annotations
 from datetime import datetime, timedelta, date as Date
 
-from . import evidence, session
+from . import evidence, session, study
 
 KEY, LOG, CONTESTS, UPSOLVE = 'training', 'training_log', 'contest_days', 'upsolve'
 # Two lanes, one chain a day from each, so the ad hoc work never crowds out tables, graphs and counting.
@@ -168,7 +168,7 @@ def status(service, store, at=None):
         say = 'Nothing done yet today. Start with the first line; do not choose, just begin.'
     else:
         say = f'{done} of {len(rows)} done. Keep going down the list.'
-    return {'date': day, 'items': rows, 'done': done, 'total': total, 'streak': streak, 'say': say, 'contest': contest, 'contest_yesterday': (Date.fromisoformat(day) - timedelta(days=1)).isoformat() in (store.get(CONTESTS) or []), 'upsolve': store.get(UPSOLVE) or [],
+    return {'date': day, 'items': rows, 'done': done, 'total': total, 'streak': streak, 'say': say, 'comeback': study.comeback(service, store), 'contest': contest, 'contest_yesterday': (Date.fromisoformat(day) - timedelta(days=1)).isoformat() in (store.get(CONTESTS) or []), 'upsolve': store.get(UPSOLVE) or [],
             'regional_date': target if left is not None else '', 'days_left': left,
             'plan': [{'kind': i['kind'], 'id': i['id']} for i in plan['items'] if i['kind'] != 'solve' and not _done(service, store, i, day)],
             'past': log[:14]}

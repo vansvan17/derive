@@ -11,6 +11,7 @@ import {renderTasks, renderTask, renderPredictions, renderLadder} from './tasks.
 import {renderTools, renderTool} from './tools.js';
 import {renderCses} from './cses.js';
 import {renderAdvanced} from './advanced.js';
+import {renderAtlas} from './atlas.js';
 import {renderToday, todayBanner} from './today.js';
 import {renderBreaks, renderBreak} from './breaks.js';
 import {renderNotebook} from './notebook.js';
@@ -140,7 +141,7 @@ export const MOD = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl+';
 /* The sidebar, in groups. Each entry: route, icon, label. */
 const NAV = [
   ['', [['today', 'flag', 'Today'], ['', 'map', 'The map'], ['session', 'person', 'Sit with a tutor']]],
-  ['Learn', [['derive', 'chain', 'Derive'], ['tools', 'box', 'Toolbox'], ['cses', 'layers', 'CSES DP'], ['advanced', 'peak', 'Advanced']]],
+  ['Learn', [['derive', 'chain', 'Derive'], ['tools', 'box', 'Toolbox'], ['cses', 'layers', 'CSES DP'], ['advanced', 'peak', 'Advanced'], ['atlas', 'layers', 'Idea atlas']]],
   ['Practise', [['solve', 'target', 'Solve'], ['code', 'code', 'Code'], ['puzzles', 'question', 'Puzzles'], ['think', 'bulb', 'Think it up'], ['break', 'bolt', 'Break it'], ['recognise', 'eye', 'Recognise']]],
   ['Contest', [['contest', 'clock', 'Contest'], ['predictions', 'compass', 'Predictions']]],
   ['You', [['revise', 'star', 'Revise'], ['mastery', 'chart', 'What you can do'], ['settings', 'sliders', 'Settings']]],
@@ -279,6 +280,7 @@ async function route() {
     else if (name === 'recognise') await renderRecognise(ctx);
     else if (name === 'cses') await renderCses(ctx);
     else if (name === 'advanced') await renderAdvanced(ctx);
+    else if (name === 'atlas') await renderAtlas(ctx, rest[0] || '');
     else if (name === 'tool' && rest[0]) await renderTool(ctx, rest[0]);
     else if (name === 'code') await renderTasks(ctx);
     else if (name === 'predictions') await renderPredictions(ctx);

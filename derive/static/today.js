@@ -25,6 +25,10 @@ export async function renderToday(ctx) {
         <p class="step-actions"><button class="btn btn-secondary btn-sm" type="button" data-contest="${page.contest ? '' : '1'}">${page.contest ? 'Not a contest day after all' : 'Today is a contest day'}</button>
         ${page.contest_yesterday ? '' : '<button class="btn btn-ghost btn-sm" type="button" data-contest-yesterday>Yesterday was a contest day</button>'}
         <span class="muted small">On a contest day the contest is the work. The day counts as full and nothing from it is owed.</span></p></section>
+      ${page.comeback.cards || page.comeback.code.length ? `<section class="surface"><h2>Come back to</h2>
+        <p class="muted small">Things you read in study mode, due to be done from memory. Not counted in the day.</p>
+        <ul class="rows tool-rows">${page.comeback.cards ? `<li class="row"><span class="row-mark"></span><span class="row-main"><a class="row-title" href="#/atlas/review">Recall ${page.comeback.cards} idea card${page.comeback.cards === 1 ? '' : 's'}</a><span class="row-when">Idea atlas</span></span></li>` : ''}
+        ${page.comeback.code.map(t => `<li class="row"><span class="row-mark"></span><span class="row-main"><a class="row-title" href="${e(t.href)}">${e(t.title)}</a><span class="row-when">Write it again without looking at the code</span></span></li>`).join('')}</ul></section>` : ''}
       <section class="surface"><h2>Upsolve</h2>
         <p class="muted small">Problems from a contest that you did not solve in time. Add them here straight after the contest and solve them within a few days, without the editorial if you can. This list is yours: it is not counted in the day, the streak or your level.</p>
         ${open.length ? `<ul class="rows tool-rows">${open.map(up).join('')}</ul>` : '<p class="muted">Nothing waiting.</p>'}

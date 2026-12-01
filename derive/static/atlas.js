@@ -14,8 +14,23 @@ export async function renderAtlas(ctx, id) {
     <p class="muted">Every idea as a card you can simply read: when to think of it, what it is, one small worked example, the usual mistake. Read a few, then recall them when they come back. Opening a card shows its name, so if you would rather derive an idea yourself, do its chain first.</p></div>
     <div>${page.due ? `<a class="btn btn-primary" href="#/atlas/review">Recall ${page.due} due</a>` : ''}</div></header>
     <section class="surface"><p><strong>${page.read} of ${page.total} cards read.</strong> ${page.due ? `${page.due} due to be recalled.` : 'Nothing due to be recalled right now.'}</p>
-      <p class="muted small">A good day in study mode: read three cards, do one task or problem for each, then try one problem cold.</p></section>
-    ${page.groups.map(g => `<section class="surface"><h2>${e(g.title)}</h2><ul class="plain-list">${g.cards.map(c => `<li><a href="#/atlas/${e(c.id)}">${e(c.name)}</a> ${STATE[c.state]}${c.derived ? ' <span class="muted small">· derived</span>' : ''}</li>`).join('')}</ul></section>`).join('')}`;
+      <p class="muted small">A good day in study mode: read three cards, do one task or problem for each, then try one problem cold.</p>
+      <p class="atlas-key"><span><i class="atlas-dot"></i> not read yet</span><span><i class="atlas-dot is-studied"></i> read</span><span><i class="atlas-dot is-due"></i> recall due</span></p></section>
+    <div class="atlas-grid">${page.groups.map(g => `<section class="atlas-area"><h2>${e(g.title)} <span>${g.cards.filter(c => c.state !== 'new').length} of ${g.cards.length}</span></h2>
+      <ul class="atlas-rows">${g.cards.map(c => `<li><span class="atlas-dot is-${c.state}" title="${c.state === 'new' ? 'not read yet' : c.state === 'due' ? 'recall due' : 'read'}"></span><a href="#/atlas/${e(c.id)}">${e(c.name)}</a>${c.state === 'due' ? STATE.due : ''}</li>`).join('')}</ul></section>`).join('')}</div>`;
+}
+
+/* The parts of a card, each in its own block. `only` limits it to the front (for recall) or the back. */
+function blocks(c, {e, inline, markdown}, only = 'all') {
+  const label = (n, text) => `<p class="atlas-label"><span class="atlas-num">${n}</span>${text}</p>`;
+  const front = `<section class="atlas-block atlas-when">${label(1, 'When to think of it')}<ul>${c.trigger.map(t => `<li>${inline(t)}</li>`).join('')}</ul></section>`;
+  const uses = `<section class="atlas-block atlas-uses">${label(4, 'The same idea in other clothes')}<ul>${c.uses.map(t => `<li>${inline(t)}</li>`).join('')}</ul></section>`;
+  if (only === 'front') return front + uses;
+  const back = `<section class="atlas-block atlas-idea">${label(2, 'The idea')}${markdown(c.idea)}</section>
+    <section class="atlas-block atlas-example">${label(3, 'A small example')}${markdown(c.example)}</section>`;
+  const tail = `<section class="atlas-block atlas-trap">${label(5, 'The usual mistake')}<p>${inline(c.trap)}</p></section>
+    ${c.code ? `<section class="atlas-block atlas-code">${label(6, 'In code')}<pre>${e(c.code)}</pre></section>` : ''}`;
+  return only === 'back' ? back + tail : front + back + uses + tail;
 }
 
 async function card(ctx, id) {
@@ -26,12 +41,7 @@ async function card(ctx, id) {
   if (ctx.root !== root) return;
   const state = t => t.state === 'solved' ? ' <span class="badge badge-success">solved</span>' : t.state === 'open' ? ' <span class="badge badge-primary">open</span>' : t.state === 'gave up' ? ' <span class="badge">given up</span>' : '';
   root.innerHTML = `<header class="page-head"><div><p class="eyebrow"><a href="#/atlas">Idea atlas</a></p><h1>${e(c.name)}</h1><p class="muted">${inline(c.statement)}</p></div></header>
-    <section class="surface reading"><h2>Think of it when you see</h2><ul>${c.trigger.map(t => `<li>${inline(t)}</li>`).join('')}</ul>
-      <h2>The idea</h2>${markdown(c.idea)}
-      <h2>A small example</h2>${markdown(c.example)}
-      <h2>The same idea in other clothes</h2><ul>${c.uses.map(t => `<li>${inline(t)}</li>`).join('')}</ul>
-      <h2>The usual mistake</h2><p>${inline(c.trap)}</p>
-      ${c.code ? `<h2>In code</h2><pre class="tool-code">${e(c.code)}</pre>` : ''}</section>
+    <div class="atlas-card">${blocks(c, {e, inline, markdown})}</div>
     ${c.worked.length ? `<section class="surface"><h2>Real problems, worked</h2><p class="muted small">Easier Codeforces problems where this idea is the key. Read the statement on Codeforces, then open how it falls.</p>
       ${c.worked.map(w => `<details class="after-set"><summary><a href="${e(w.url)}" target="_blank" rel="noopener noreferrer">${e(w.title)}</a> <span class="muted small">· rated ${e(w.rating)}</span> · how it falls</summary><ol class="observations">${w.observations.map(o => `<li>${inline(o)}</li>`).join('')}</ol></details>`).join('')}</section>` : ''}
     <section class="surface"><h2>Now use it</h2>
@@ -56,16 +66,14 @@ async function review(ctx) {
     const c = page.card;
     root.innerHTML = `<header class="page-head"><div><p class="eyebrow"><a href="#/atlas">Idea atlas</a> · ${page.left} due</p><h1>Recall</h1>
       <p class="muted">Which idea is this? Say or write its name, the idea, one small example and the usual mistake before you look. Then judge yourself honestly.</p></div></header>
-      <section class="surface reading"><h2>You would think of it when you see</h2><ul>${c.trigger.map(t => `<li>${inline(t)}</li>`).join('')}</ul>
-        <h2>It also shows up as</h2><ul>${c.uses.map(t => `<li>${inline(t)}</li>`).join('')}</ul>
-        <label class="field">Your recall (not checked, only for you)<textarea rows="4" spellcheck="false" placeholder="The idea in two lines, and a tiny example"></textarea></label>
+      <div class="atlas-card">${blocks(c, {e, inline, markdown}, 'front')}</div>
+      <section class="surface reading"><label class="field">Your recall (not checked, only for you)<textarea rows="4" spellcheck="false" placeholder="The idea in two lines, and a tiny example"></textarea></label>
         <div class="step-actions"><button class="btn btn-primary" type="button" data-show>Show the card</button></div></section><div data-back></div>`;
     root.querySelector('[data-show]').addEventListener('click', async event => {
       event.target.disabled = true;
       const full = await api('/atlas/' + encodeURIComponent(c.id));
       if (ctx.root !== root) return;
-      root.querySelector('[data-back]').innerHTML = `<section class="surface reading"><p class="eyebrow">The card</p><h2>${e(full.name)}</h2>${markdown(full.idea)}<h2>A small example</h2>${markdown(full.example)}<h2>The usual mistake</h2><p>${inline(full.trap)}</p>
-        ${full.code ? `<h2>In code</h2><pre class="tool-code">${e(full.code)}</pre>` : ''}
+      root.querySelector('[data-back]').innerHTML = `<div class="atlas-card"><p class="eyebrow">The card</p><h2>${e(full.name)}</h2>${blocks(full, {e, inline, markdown}, 'back')}</div><section class="surface reading">
         <div class="step-actions"><button class="btn btn-primary" type="button" data-rate="1">I had it</button><button class="btn btn-secondary" type="button" data-rate="">I did not have it</button></div>
         <p class="muted small">"I had it" brings the card back after a longer gap. "I did not" brings it back tomorrow.</p></section>`;
       ctx.typeset?.(root);

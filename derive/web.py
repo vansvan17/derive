@@ -1082,7 +1082,7 @@ class Service:
             raise ApiError('Choose C++ or Python.')
         saved = {r['file']: r['code'] for r in store.all('SELECT * FROM code WHERE owner=? AND language=?', (owner, language))}
         template = (self.root / 'templates' / ('main.py' if language == 'python' else 'main.cpp')).read_text()
-        return {'language': language, 'files': {f: saved.get(f, template if f == 'main' else '') for f in FILES}}
+        return {'language': language, 'template': template, 'files': {f: saved.get(f, template if f == 'main' else '') for f in FILES}}
 
     def save_code(self, store, data):
         owner, language, file = data.get('id'), data.get('language'), data.get('file')

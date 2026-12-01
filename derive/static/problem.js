@@ -67,7 +67,7 @@ export async function renderProblem(ctx, id) {
     </div><div class="split-pane split-code reading">
     <section class="surface editor-card" aria-label="Code">
       <div class="editor-bar"><div class="file-tabs" role="tablist" aria-label="Files">${FILES.map(([k, label]) => `<button class="file-tab" role="tab" data-file="${k}" aria-selected="${k === 'main'}">${label}</button>`).join('')}</div>
-        <div class="editor-meta">${sideButton()}<span data-save role="status">Saved</span><label><span class="sr-only">Language</span><select data-language><option value="cpp">C++20</option><option value="python">Python</option></select></label></div></div>
+        <div class="editor-meta"><button class="btn btn-ghost btn-sm" type="button" data-reset-code title="Put the starting template back">Reset code</button>${sideButton()}<span data-save role="status">Saved</span><label><span class="sr-only">Language</span><select data-language><option value="cpp">C++20</option><option value="python">Python</option></select></label></div></div>
       <div class="editor-host" data-editor></div>
       <p class="editor-note" data-file-note hidden></p>
       <div class="custom-input"><label class="field" style="padding-top:.75rem">Input<textarea data-input rows="4" spellcheck="false" placeholder="Paste a sample from the problem page, or a case of your own."></textarea></label></div>
@@ -193,6 +193,14 @@ export async function renderProblem(ctx, id) {
   };
   const changed = value => { files[file] = value; dirty[file] = true; saveNode.textContent = 'Unsaved changes'; clearTimeout(saveTimer); saveTimer = setTimeout(flush, 900); };
   const NOTES = {brute: 'The obviously correct, slow solution. Stress compares your real solution against it.', gen: 'Reads one whole number (a seed) and prints one small random test. Use the seed to seed your random numbers.'};
+  $('[data-reset-code]').addEventListener('click', async () => {
+    const what = file === 'main' ? 'your solution' : 'this file';
+    if (!await dialog({title: 'Reset this file?', body: `Everything in ${what} is replaced by ${file === 'main' ? 'the starting template' : 'an empty file'}. The other files are left alone. This cannot be undone.`, confirm: 'Reset', danger: true})) return;
+    try {
+      const fresh = file === 'main' ? (await api(`/code/${encodeURIComponent(id)}?language=${language}`)).template : '';
+      editor.setValue(fresh); changed(fresh); clearTimeout(saveTimer); await flush(); toast('Reset.');
+    } catch (error) { toast(error.message, 'error'); }
+  });
   const showFile = name => {
     file = name;
     const pending = {...dirty};

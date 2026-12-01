@@ -28,7 +28,7 @@ export async function renderToday(ctx) {
       ${page.comeback.cards || page.comeback.code.length ? `<section class="surface"><h2>Come back to</h2>
         <p class="muted small">Things you read in study mode, due to be done from memory. Not counted in the day.</p>
         <ul class="rows tool-rows">${page.comeback.cards ? `<li class="row"><span class="row-mark"></span><span class="row-main"><a class="row-title" href="#/atlas/review">Recall ${page.comeback.cards} idea card${page.comeback.cards === 1 ? '' : 's'}</a><span class="row-when">Idea atlas</span></span></li>` : ''}
-        ${page.comeback.code.map(t => `<li class="row"><span class="row-mark"></span><span class="row-main"><a class="row-title" href="${e(t.href)}">${e(t.title)}</a><span class="row-when">Write it again without looking at the code</span></span></li>`).join('')}</ul></section>` : ''}
+        ${page.comeback.code.map(t => `<li class="row"><span class="row-mark"></span><span class="row-main"><a class="row-title" href="${e(t.href)}">${e(t.title)}</a><span class="row-when">Press Reset code, then write it again without looking</span></span></li>`).join('')}</ul></section>` : ''}
       <section class="surface"><h2>Upsolve</h2>
         <p class="muted small">Problems from a contest that you did not solve in time. Add them here straight after the contest and solve them within a few days, without the editorial if you can. This list is yours: it is not counted in the day, the streak or your level.</p>
         ${open.length ? `<ul class="rows tool-rows">${open.map(up).join('')}</ul>` : '<p class="muted">Nothing waiting.</p>'}

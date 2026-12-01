@@ -36,8 +36,9 @@ async function card(ctx, id) {
       ${c.worked.map(w => `<details class="after-set"><summary><a href="${e(w.url)}" target="_blank" rel="noopener noreferrer">${e(w.title)}</a> <span class="muted small">· rated ${e(w.rating)}</span> · how it falls</summary><ol class="observations">${w.observations.map(o => `<li>${inline(o)}</li>`).join('')}</ol></details>`).join('')}</section>` : ''}
     <section class="surface"><h2>Now use it</h2>
       ${c.tasks.length ? `<h3>Tasks judged here</h3><ul class="plain-list">${c.tasks.map(t => `<li><a href="${e(t.href)}">${e(t.title)}</a></li>`).join('')}</ul>` : ''}
-      ${c.problems.length ? `<h3>Codeforces problems in the Solve set that need it</h3><p class="muted small">Opening one from here tells you its idea, so it counts as applied, not cold. On its page you can also study how it falls before writing it.</p>
-        <ul class="plain-list">${c.problems.map(p => `<li><button class="link-btn" type="button" data-open-problem="${e(p.id)}">${e(p.title)}</button> <span class="muted small">· rated ${e(p.rating)}</span>${state(p)}</li>`).join('')}</ul>` : ''}
+      ${c.problems.length ? `<h3>Codeforces problems in the Solve set that need it</h3><details class="after-set"><summary>${c.problems.length} problem${c.problems.length === 1 ? '' : 's'} (opening this list tells you their topic)</summary>
+        <p class="muted small">Solve hands these out without a topic, which is how a solve counts as cold. One you open from here counts as applied instead, and on its page you can study how it falls before writing it. Leave the list closed if you would rather meet them cold.</p>
+        <ul class="plain-list">${c.problems.map(p => `<li><button class="link-btn" type="button" data-open-problem="${e(p.id)}">${e(p.title)}</button> <span class="muted small">· rated ${e(p.rating)}</span>${state(p)}</li>`).join('')}</ul></details>` : ''}
       ${!c.tasks.length && !c.problems.length ? '<p class="muted">No task or problem is tied to this idea yet.</p>' : ''}
       ${c.has_chain && !c.derived ? `<p class="muted small">Want it deeper? <a href="#/chain/${e(c.id)}">Work through its chain</a>: the hard questions at the end are still worth doing after reading the card.</p>` : ''}</section>
     <p class="muted small">This card comes back in a few days with only its top part showing, for you to recall the rest.</p>`;
@@ -53,16 +54,17 @@ async function review(ctx) {
     if (ctx.root !== root) return;
     if (!page.card) { root.innerHTML = `<header class="page-head"><div><p class="eyebrow"><a href="#/atlas">Idea atlas</a></p><h1>Recall</h1></div></header><section class="surface"><p><strong>Nothing is due.</strong> Cards come back 3 days after you read them, then after 7, 14 and 30 days if you knew them.</p><p><a class="btn btn-secondary" href="#/atlas">Back to the atlas</a></p></section>`; return; }
     const c = page.card;
-    root.innerHTML = `<header class="page-head"><div><p class="eyebrow"><a href="#/atlas">Idea atlas</a> · ${page.left} due</p><h1>Recall: ${e(c.name)}</h1>
-      <p class="muted">Say or write the idea, one small example and the usual mistake before you look. Then judge yourself honestly.</p></div></header>
+    root.innerHTML = `<header class="page-head"><div><p class="eyebrow"><a href="#/atlas">Idea atlas</a> · ${page.left} due</p><h1>Recall</h1>
+      <p class="muted">Which idea is this? Say or write its name, the idea, one small example and the usual mistake before you look. Then judge yourself honestly.</p></div></header>
       <section class="surface reading"><h2>You would think of it when you see</h2><ul>${c.trigger.map(t => `<li>${inline(t)}</li>`).join('')}</ul>
+        <h2>It also shows up as</h2><ul>${c.uses.map(t => `<li>${inline(t)}</li>`).join('')}</ul>
         <label class="field">Your recall (not checked, only for you)<textarea rows="4" spellcheck="false" placeholder="The idea in two lines, and a tiny example"></textarea></label>
         <div class="step-actions"><button class="btn btn-primary" type="button" data-show>Show the card</button></div></section><div data-back></div>`;
     root.querySelector('[data-show]').addEventListener('click', async event => {
       event.target.disabled = true;
       const full = await api('/atlas/' + encodeURIComponent(c.id));
       if (ctx.root !== root) return;
-      root.querySelector('[data-back]').innerHTML = `<section class="surface reading"><h2>The idea</h2>${markdown(full.idea)}<h2>A small example</h2>${markdown(full.example)}<h2>The usual mistake</h2><p>${inline(full.trap)}</p>
+      root.querySelector('[data-back]').innerHTML = `<section class="surface reading"><p class="eyebrow">The card</p><h2>${e(full.name)}</h2>${markdown(full.idea)}<h2>A small example</h2>${markdown(full.example)}<h2>The usual mistake</h2><p>${inline(full.trap)}</p>
         ${full.code ? `<h2>In code</h2><pre class="tool-code">${e(full.code)}</pre>` : ''}
         <div class="step-actions"><button class="btn btn-primary" type="button" data-rate="1">I had it</button><button class="btn btn-secondary" type="button" data-rate="">I did not have it</button></div>
         <p class="muted small">"I had it" brings the card back after a longer gap. "I did not" brings it back tomorrow.</p></section>`;

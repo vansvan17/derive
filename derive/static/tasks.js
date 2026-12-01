@@ -139,11 +139,11 @@ export async function mountTask(ctx, host, id, {onAccepted = null, heading = tru
   function paintCode() {
     const box = $('[data-code-first]');
     if (!box) return;
-    box.innerHTML = task.reference
-      ? `<section class="surface"><h2>A reference version</h2><p class="muted small">${task.solved ? 'Yours is accepted. Compare the structure and the edge cases with your own.' : 'Read it until you could explain every line. Then fold it away and type your own from memory; do not copy it across. It comes back in two days to be written again without looking.'}</p><details open class="after-set"><summary>The code</summary><pre class="tool-code">${e(task.reference)}</pre></details></section>`
+    box.innerHTML = task.reference_due ? `<section class="surface"><h2>Write it again, without the code</h2><p class="muted small">You read the code for this a couple of days ago. Press <strong>Reset code</strong> above the editor, write it from memory and get it judged. If you really cannot, you may look again, and it will come back in two days.</p><p><button class="btn btn-ghost btn-sm" type="button" data-show-code>I cannot: show me the code again</button></p></section>` : task.reference
+      ? `<section class="surface"><h2>A reference version</h2><p class="muted small">${task.solved ? 'Yours is accepted. Compare the structure and the edge cases with your own.' : 'Read it until you could explain every line. Then fold it away and type your own from memory; do not copy it across. It comes back in two days to be written again without looking.'}</p><details ${task.reference_seen ? '' : 'open'} class="after-set"><summary>The code</summary><pre class="tool-code">${e(task.reference)}</pre></details></section>`
       : `<section class="surface"><h2>Rather see the code first?</h2><p class="muted small">Study mode: read a clean accepted program, close it, then write your own from memory.</p><p><button class="btn btn-secondary btn-sm" type="button" data-show-code>Show me the code</button></p></section>`;
     box.querySelector('[data-show-code]')?.addEventListener('click', async () => {
-      try { task.reference = (await post('/task/reference', {id})).reference; paintCode(); } catch (error) { toast(error.message, 'error'); }
+      try { task.reference = (await post('/task/reference', {id})).reference; task.reference_due = false; const fresh = !task.reference_seen; task.reference_seen = true; paintCode(); if (fresh) box.querySelector('details').open = true; } catch (error) { toast(error.message, 'error'); }
     });
   }
   paintCode();

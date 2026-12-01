@@ -118,8 +118,8 @@ def atlas_card(service, store, idea_id, review=False):
     tasks = [t for t in content.tasks.values() if idea_id in (t.get('needs') or []) and t.get('track', 'core') not in ('predictions',)][:8]
     out = {'id': idea_id, 'name': idea['name'], 'statement': idea['statement'], 'state': card_state(store, idea_id), 'has_chain': idea_id in content.chains,
            'derived': idea_id in service.derived(store), 'trigger': card['trigger'], 'uses': card['uses']}
-    if review:
-        return out                                           # the front of the card only
+    if review:                                               # the front of the card only: no name, since the name is often the idea
+        return {'id': idea_id, 'trigger': card['trigger'], 'uses': card['uses']}
     out.update({'idea': card['idea'], 'example': card['example'], 'trap': card['trap'], 'code': card.get('code'),
                 'problems': [{'id': p['id'], 'title': p['title'], 'rating': p['rating'], 'state': state(p)} for p in real],
                 'worked': [{'title': p['title'], 'rating': p['rating'], 'url': p['url'], 'observations': p['observations']} for p in worked],

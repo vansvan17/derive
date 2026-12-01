@@ -602,9 +602,10 @@ class Service:
         """Study mode: show the code of a task before her own is accepted. It is owed again, unaided, two days later."""
         task_id = data.get('id')
         code = study.reference(self.content, task_id) if task_id in self.content.tasks else None
-        if not code:
-            raise ApiError('There is no reference program for this task.', 404)
-        if not store.one('SELECT 1 FROM tasks_done WHERE task=?', (task_id,)):
+        solved = bool(store.one('SELECT 1 FROM tasks_done WHERE task=?', (task_id,)))
+        if not code or (not solved and self.content.tasks[task_id].get('track', 'core') in ('predictions', 'ladder', 'twist', 'transfer')):
+            raise ApiError('There is no reference program to read for this task.', 404)
+        if not solved or task_id in study.code_due(store):
             study.view_code(store, task_id)
         return {'reference': code}
 
@@ -722,8 +723,11 @@ class Service:
         # Only the hints already opened are sent; the rest stay on the server.
         shown = tasks.public(task, store)
         code = study.reference(self.content, task_id)
-        seen = study.code_seen(store, task_id)
-        return {**shown, 'has_reference': bool(code), 'reference': code if code and (seen or shown['solved']) else None, 'reference_seen': seen, 'statement': task['statement'], 'samples': task['samples'], 'seconds': task.get('seconds', 1.0),
+        seen, due = study.code_seen(store, task_id), task_id in study.code_due(store)
+        # Code first is for techniques and implementation. Think problems and mocks keep their code until solved.
+        offered = bool(code) and (shown['solved'] or task.get('track', 'core') not in ('predictions', 'ladder', 'twist', 'transfer'))
+        # While the rewrite is due the code stays away, or it would not be a rewrite. Asking for it again restarts the two days.
+        return {**shown, 'has_reference': offered, 'reference': code if offered and (seen or shown['solved']) and not due else None, 'reference_seen': seen, 'reference_due': due, 'statement': task['statement'], 'samples': task['samples'], 'seconds': task.get('seconds', 1.0),
                 'hints': task['hints'][:opened], 'hints_total': len(task['hints']), 'basis': self.task_basis(store, task_id), 'behind': self.task_behind(store, task),
                 'found': self.task_found(task, shown['solved'], opened)}
 
@@ -830,9 +834,9 @@ class Service:
         out['written'] = written
         out['marks'] = tool.get('marks', [])
         # The reference version is for comparing with your own, so it appears only once yours is accepted.
-        seen = study.code_seen(store, tool['task'])
-        out['reference'] = tool['reference'] if written or seen else None
-        out['reference_seen'] = seen
+        seen, due = study.code_seen(store, tool['task']), tool['task'] in study.code_due(store)
+        out['reference'] = tool['reference'] if (written or seen) and not due else None
+        out['reference_seen'], out['reference_due'] = seen, due
         # Real problems that use the technique: listed only once her own version is accepted, like the reference.
         mine = sorted(self.content.problems_for_tool(tool_id), key=lambda p: p['rating'])
         rows = evidence.attempts(store)

@@ -908,6 +908,7 @@ class App(unittest.TestCase):
         due = self.get('/atlas/review')
         self.assertEqual((due['left'], due['card']['id']), (1, idea))
         self.assertNotIn('idea', due['card'])                                   # only the front of the card until she asks
+        self.assertNotIn('name', due['card'])                                   # and not its name, which often is the idea
         self.assertEqual(self.get('/training')['comeback']['cards'], 1)
         self.assertEqual(self.post('/atlas/rate', {'id': idea, 'knew': True})[1]['left'], 0)
         with self.service.store() as store:
@@ -925,8 +926,14 @@ class App(unittest.TestCase):
         with self.service.store() as store:
             store.run("UPDATE studied SET due='2000-01-01T00:00:00+00:00' WHERE kind='code'")
             self.assertEqual(study.code_due(store), [task])
+        self.assertIsNone(self.get('/task/' + task)['reference'])                # while the rewrite is due, the code stays away
+        self.assertTrue(self.get('/task/' + task)['reference_due'])
+        with self.service.store() as store:
             store.run('INSERT INTO task_tries(at, task, verdict) VALUES(?,?,?)', ('2026-12-02T00:00:00+00:00', task, 'AC'))
             self.assertEqual(study.code_due(store), [])                          # written again and accepted: paid
+        mock = next(t for t in self.service.content.references if self.service.content.tasks[t].get('track') in ('predictions', 'transfer'))
+        self.assertFalse(self.get('/task/' + mock)['has_reference'])              # think problems and mocks keep their code until solved
+        self.assertEqual(self.post('/task/reference', {'id': mock})[0], 404)
         tool = next(iter(self.service.content.tools.values()))
         self.assertIsNone(self.get('/tool/' + tool['id'])['reference'])
         self.post('/task/reference', {'id': tool['task']})

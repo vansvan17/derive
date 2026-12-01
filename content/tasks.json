@@ -9672,5 +9672,33 @@
     "0 ERR ERR\n"
    ]
   ]
+ },
+ {
+  "id": "count-inversions",
+  "title": "Pairs in the wrong order",
+  "track": "toolbox",
+  "seconds": 2.0,
+  "needs": [],
+  "statement": "A row of $n$ numbers $a_1, \\ldots, a_n$ is given. A pair of positions $i < j$ is **out of order** if $a_i > a_j$ (equal numbers are not out of order). Count the pairs that are out of order.\n\n**Input.** The first line contains $n$ ($1 \\le n \\le 2 \\cdot 10^5$). The second line contains $a_1, \\ldots, a_n$ ($1 \\le a_i \\le 10^9$).\n\n**Output.** One number: the count.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\ndef gen(rng, size):\n    n = rng.randint(1, 7) if size == 'small' else {'medium': 3000, 'large': 200000}[size]\n    kind = rng.randint(0, 3)\n    top = 3 if size == 'small' else rng.choice([5, 10 ** 9])\n    if kind == 0 and size != 'small':\n        a = list(range(n, 0, -1))                          # fully reversed: the answer needs 64 bits\n    elif kind == 1:\n        a = sorted(rng.randint(1, top) for _ in range(n))\n    else:\n        a = [rng.randint(1, top) for _ in range(n)]\n    return f\"{n}\\n{' '.join(map(str, a))}\\n\"\ndef solve(text):\n    v = ints(text); n = v[0]; a = v[1:1 + n]\n    rank = {x: i + 1 for i, x in enumerate(sorted(set(a)))}\n    tree = [0] * (len(rank) + 1); total = 0; seen = 0\n    for x in a:\n        r = rank[x]; i = r; le = 0\n        while i > 0: le += tree[i]; i -= i & -i\n        total += seen - le\n        i = r\n        while i <= len(rank): tree[i] += 1; i += i & -i\n        seen += 1\n    return str(total)\ndef brute(text):\n    v = ints(text); n = v[0]; a = v[1:1 + n]\n    return str(sum(1 for i in range(n) for j in range(i + 1, n) if a[i] > a[j]))\n",
+  "hints": [
+   "Checking every pair is about $2 \\cdot 10^{10}$ tests. Take the row 3 1 2 and sort it by swapping neighbours. How many swaps did you need, and how many pairs were out of order?",
+   "Split the row into a left half and a right half and suppose both are already sorted. When you merge them and take a number from the right half, how many numbers still waiting in the left half are larger than it?",
+   "Merge sort that adds (numbers left in the left half) each time it takes from the right half. On equal numbers take the left one first, so that equal pairs are not counted. How large can the answer be for $n = 2 \\cdot 10^5$?"
+  ],
+  "samples": [
+   [
+    "3\n3 1 2\n",
+    "2"
+   ],
+   [
+    "5\n2 2 1 1 2\n",
+    "4"
+   ],
+   [
+    "1\n7\n",
+    "0"
+   ]
+  ]
  }
 ]

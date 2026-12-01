@@ -1679,5 +1679,30 @@
   "example": "// way 1: tuples. A minus sign turns \"larger first\" into \"smaller first\"\nvector<array<long long, 3>> teams;                  // {-solved, penalty, number}\nsort(teams.begin(), teams.end());\n\n// way 2: your own comparison. \"must x come before y?\"\nsort(order.begin(), order.end(), [&](int x, int y) {\n    if (solved[x] != solved[y]) return solved[x] > solved[y];\n    if (penalty[x] != penalty[y]) return penalty[x] < penalty[y];\n    return x < y;                                   // false when x == y\n});\n\n// smallest on top: flip the comparison\npriority_queue<pair<long long, int>, vector<pair<long long, int>>, greater<>> pq;\n",
   "task": "ratio-order",
   "reference": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    int n;\n    scanf(\"%d\", &n);\n    vector<long long> a(n), b(n);\n    for (int i = 0; i < n; i++) scanf(\"%lld %lld\", &a[i], &b[i]);\n    vector<int> order(n);\n    iota(order.begin(), order.end(), 0);\n    // \"must i come before j?\"  a[i]/b[i] > a[j]/b[j] is the same as a[i]*b[j] > a[j]*b[i], with no division\n    sort(order.begin(), order.end(), [&](int i, int j) {\n        long long left = a[i] * b[j], right = a[j] * b[i];      // up to 10^18: fits in 64 bits\n        if (left != right) return left > right;\n        return i < j;                                           // equal values: the smaller number first\n    });\n    for (int i = 0; i < n; i++) printf(\"%d%c\", order[i] + 1, i + 1 < n ? ' ' : '\\n');\n}\n"
+ },
+ {
+  "id": "inversions",
+  "title": "Counting pairs in the wrong order",
+  "marks": [
+   "standard",
+   "common"
+  ],
+  "needs": [],
+  "when": [
+   "\"How many pairs i < j have a[i] > a[j]\"",
+   "The fewest swaps of neighbours to sort a row, or to turn one order into another",
+   "Counting crossings between two rows of matched points"
+  ],
+  "idea": "**The question:** in a row of numbers, count the pairs where the earlier number is larger than the later one. Such a pair is called an inversion.\n\n**Tiny example:** 3 1 2. The pairs are (3, 1), (3, 2), (1, 2). The first two are out of order, so the answer is 2.\n\n**Why it matters:** the count is exactly the number of swaps of neighbours needed to sort the row. Many problems that say \"fewest adjacent swaps\" are this in disguise.\n\n**Why the obvious way fails:** testing every pair is n² / 2 tests. For n = 200 000 that is 2·10^10.\n\n**Way 1: count while merge sorting.**\n\n- Sort the left half and the right half (each call also counts the pairs inside its half).\n- Merge them. Each time the next number comes from the **right** half, every number still waiting in the left half is larger than it and stands before it. Add that many.\n- On equal numbers, take the left one first. Then equal pairs are never counted.\n\n**Way 2: a Fenwick tree over values.**\n\n- Go through the row from left to right.\n- For each number x, ask the tree: how many earlier numbers are larger than x? That is (numbers seen so far) − (numbers seen that are at most x).\n- Then add x to the tree.\n- Values up to 10^9 do not fit as tree positions: replace each value by its rank first.\n\n**Which to use:** merge sort is shorter when you only need the total. The tree is better when you need the count per element, or when numbers arrive one at a time.\n\n**Cost:** n log n either way.",
+  "traps": [
+   "The answer is up to n(n-1)/2, about 2·10^10 for n = 200 000: 64 bits.",
+   "Equal numbers: with `<` where `<=` is needed, equal pairs get counted.",
+   "With the tree, forgetting to compress values up to 10^9.",
+   "To turn one arrangement into another, first rename the elements by their target positions, then count inversions.",
+   "Swaps of any two elements (not neighbours) is a different question: that one is answered by cycles."
+  ],
+  "example": "// inside merge: left half a[lo..mid), right half a[mid..hi), both sorted\nwhile (i < mid || j < hi) {\n    if (j == hi || (i < mid && a[i] <= a[j])) tmp[k++] = a[i++];\n    else { pairs += mid - i; tmp[k++] = a[j++]; }       // everything left in the left half is larger\n}\n",
+  "task": "count-inversions",
+  "reference": "#include <bits/stdc++.h>\nusing namespace std;\n\n// sorts a[lo..hi) and returns the number of pairs i < j in it with a[i] > a[j]\nlong long sortCount(vector<int> &a, vector<int> &tmp, int lo, int hi) {\n    if (hi - lo < 2) return 0;\n    int mid = (lo + hi) / 2;\n    long long pairs = sortCount(a, tmp, lo, mid) + sortCount(a, tmp, mid, hi);\n    int i = lo, j = mid, k = lo;\n    while (i < mid || j < hi) {\n        if (j == hi || (i < mid && a[i] <= a[j])) tmp[k++] = a[i++];       // equal: take the left one, no pair\n        else { pairs += mid - i; tmp[k++] = a[j++]; }                      // a[j] is smaller than everything left in the left half\n    }\n    for (k = lo; k < hi; k++) a[k] = tmp[k];\n    return pairs;\n}\n\nint main() {\n    int n;\n    scanf(\"%d\", &n);\n    vector<int> a(n), tmp(n);\n    for (auto &x : a) scanf(\"%d\", &x);\n    printf(\"%lld\\n\", sortCount(a, tmp, 0, n));\n}\n"
  }
 ]

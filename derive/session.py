@@ -83,7 +83,7 @@ def describe(service, store, stage):
     if stage['kind'] == 'tool':
         return {'kind': 'tool', 'title': content.tools[stage['id']]['title'], 'href': '#/tool/' + stage['id'], 'label': 'Toolbox'}
     task = content.tasks[stage['id']]
-    label = {'ladder': 'Think', 'transfer': 'Think', 'predictions': 'Mock'}.get(task.get('track'), 'Use it')
+    label = {'ladder': 'Think', 'transfer': 'Think', 'predictions': 'Mock', 'implement': 'Implement'}.get(task.get('track'), 'Use it')
     title = task['title'].split('. ', 1)[1] if task['title'].split('. ', 1)[0].isdigit() or len(task['title'].split('. ', 1)[0]) == 1 and '. ' in task['title'] else task['title']
     return {'kind': stage['kind'], 'title': title, 'href': '#/task/' + stage['id'], 'label': label}
 
@@ -131,7 +131,8 @@ def _pick(service, store, kind, state):
                 continue
             ideas, _ = content.task_basis(t['id'])
             if all(i in derived for i in ideas):
-                fits.append((0 if any(i in just for i in ideas) else 1, t['id']))   # first, one that rests on what she has just derived
+                # implementation practice comes first, easiest rung first; then one that rests on what she has just derived
+                fits.append(((0, t.get('rung', 9)) if t.get('track') == 'implement' else (1, 0) if any(i in just for i in ideas) else (2, 0), t['id']))
         return min(fits, key=lambda f: f[0])[1] if fits else None
     derived = service.derived(store)
     transfer = [t['id'] for t in content.tasks.values() if t.get('track') == 'transfer' and t.get('pattern') in derived and t['id'] not in solved and t['id'] not in skipped]

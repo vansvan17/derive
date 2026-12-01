@@ -48,6 +48,7 @@ class Content:
         self.tasks = {t['id']: t for t in json.loads(path.read_text())} if path.exists() else {}
         self.task_tracks = [{'id': 'core', 'title': 'Arrays and counting', 'about': 'Plain statements, no hint about technique. The obvious loop is too slow.'},
                             {'id': 'standard', 'title': 'Standard moves', 'about': 'Here the technique is named and nothing has to be discovered. The job is to write it quickly and get it accepted on the first submission.'},
+                            {'id': 'implement', 'title': 'Implementation: long statements, no trick', 'about': 'Nothing here needs a clever idea. Each statement is long and exact, and the whole job is to turn it into correct code: indices, ties, corner cases, formats. They go from short to the kind you would skip in a contest. Do them in order, and do not skip the long ones.'},
                             {'id': 'graphs', 'title': 'Graphs and trees, from the adjacency list up', 'about': 'A ladder: each task asks for exactly one thing, and each builds on the one before.'},
                             {'id': 'search', 'title': 'Halving on the answer', 'about': 'Each of these turns into a yes or no question that flips only once. The work is finding the question and getting the two ends right.'},
                             {'id': 'interactive', 'title': 'Talking to the judge', 'about': 'Interactive tasks: your program asks, the judge answers, and the number of questions is limited. Start with the Toolbox page "Talking to the judge" if you have never done one.'},

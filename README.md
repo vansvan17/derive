@@ -49,7 +49,7 @@ Nothing leaves your computer except the calls listed below, and there is no acco
 | Puzzles | 203, in seven sets |
 | Real problems | 126 from Codeforces, rated 1600 to 2500, each read with its editorial before being added |
 | Toolbox | 62 standard techniques, each with a task you write against the local judge |
-| Code | 153 short implementation tasks, judged on this computer; four of them interactive (your program talks with the judge) |
+| Code | 183 tasks judged on this computer: 153 short ones (four interactive, where your program talks with the judge) and a 30-task implementation ladder of long, exact statements with no trick, from sorting records to a spreadsheet |
 | Think it up | 19 problems that need an idea of your own, in five rungs, 32 problems to use a way of thinking on, and 6 twists where the obvious way is blocked; each shows how it could have been found once you are through it |
 | Advanced | one list of 77 hard topics by area: where each is taught here and how far you are; every one is written |
 | Predictions | 48 original problems in the style of an ICPC regional (guesses, not real problems) |

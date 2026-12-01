@@ -12,20 +12,35 @@ export async function renderToday(ctx) {
     const countdown = page.days_left === null ? '' : page.days_left > 0 ? `${page.days_left} day${page.days_left === 1 ? '' : 's'} to the regional.` : page.days_left === 0 ? 'The regional is today.' : '';
     const row = t => `<li class="row"><span class="row-mark${t.done ? ' is-done' : ''}">${t.done ? tick : ''}</span><span class="row-main"><a class="row-title" href="${e(t.href)}">${e(t.title)}</a>
       ${t.owed && !t.done ? `<span class="badge badge-warning">owed since ${e(t.owed)}</span>` : ''}<span class="row-when">${e(t.label)}${t.progress ? ' · ' + e(t.progress) : ''}</span></span></li>`;
-    const day = d => `<li><span class="muted small">${e(d.date)}</span> ${d.done >= d.total ? '<span class="badge badge-success">all done</span>' : `<span class="badge">${d.done} of ${d.total}</span>`}</li>`;
+    const up = u => `<li class="row"><span class="row-mark${u.done ? ' is-done' : ''}">${u.done ? tick : ''}</span><span class="row-main">${u.url ? `<a class="row-title" href="${e(u.url)}" target="_blank" rel="noopener noreferrer">${e(u.title)}</a>` : `<span class="row-title">${e(u.title)}</span>`}
+      <span class="row-when">from ${e(u.added)}${u.done ? ' · solved ' + e(u.done) : ''} · <button class="btn btn-ghost btn-sm" type="button" data-up-done="${u.id}" data-on="${u.done ? '' : '1'}">${u.done ? 'Not solved after all' : 'I solved it'}</button> <button class="btn btn-ghost btn-sm" type="button" data-up-remove="${u.id}">Remove</button></span></span></li>`;
+    const open = page.upsolve.filter(u => !u.done), closed = page.upsolve.filter(u => u.done);
+    const day = d => `<li><span class="muted small">${e(d.date)}</span> ${d.contest ? '<span class="badge badge-success">contest</span>' : d.done >= d.total ? '<span class="badge badge-success">all done</span>' : `<span class="badge">${d.done} of ${d.total}</span>`}</li>`;
     root.innerHTML = `<header class="page-head"><div><p class="eyebrow">${e(page.date)}${countdown ? ' · ' + e(countdown) : ''}</p><h1>Today</h1>
       <p class="muted">The day's work, in order. It is chosen for you from what decided ranks at past regionals: operations and invariants, constructions, number theory and greedy first. Work down the list.</p></div>
       <div>${page.plan.length ? '<button class="btn btn-primary" type="button" data-sit-today>Start a sitting on this</button>' : ''}</div></header>
       <section class="surface ${left ? 'notice' : ''}"><p><strong>${page.done} of ${page.total} done.</strong> ${e(page.say)}</p>
         <p class="muted small">${page.streak ? `${page.streak} full day${page.streak === 1 ? '' : 's'} in a row.` : 'No full day yet. Today can be the first.'}</p></section>
-      <section class="surface"><ul class="rows tool-rows">${page.items.map(row).join('')}</ul>
-        <p class="muted small">Once a week, replace the two Solve problems with a full mock: a Predictions set or a past regional, five hours, no help.</p></section>
+      <section class="surface">${page.contest ? '<p class="muted small">Optional today:</p>' : ''}<ul class="rows tool-rows">${page.items.map(row).join('')}</ul>
+        <p class="step-actions"><button class="btn btn-secondary btn-sm" type="button" data-contest="${page.contest ? '' : '1'}">${page.contest ? 'Not a contest day after all' : 'Today is a contest day'}</button>
+        <span class="muted small">On a contest day the contest is the work. The day counts as full and nothing from it is owed.</span></p></section>
+      <section class="surface"><h2>Upsolve</h2>
+        <p class="muted small">Problems from a contest that you did not solve in time. Add them here straight after the contest and solve them within a few days, without the editorial if you can. This list is yours: it is not counted in the day, the streak or your level.</p>
+        ${open.length ? `<ul class="rows tool-rows">${open.map(up).join('')}</ul>` : '<p class="muted">Nothing waiting.</p>'}
+        <form data-up-add class="step-actions"><label class="muted small">Problem <input type="text" name="title" maxlength="120" placeholder="Contest and letter, or its name" required></label>
+          <label class="muted small">Link (optional) <input type="url" name="url" maxlength="300" placeholder="https://"></label><button class="btn btn-secondary btn-sm">Add</button></form>
+        ${closed.length ? `<details><summary class="muted small">${closed.length} solved</summary><ul class="rows tool-rows">${closed.slice().reverse().map(up).join('')}</ul></details>` : ''}</section>
       <section class="surface"><h2>The regional</h2><form data-date class="step-actions"><label class="muted small">Date of the regional <input type="date" name="date" value="${e(page.regional_date)}"></label><button class="btn btn-secondary btn-sm">Save</button></form>
         ${page.past.length ? `<h2 style="margin-top:1rem">Earlier days</h2><ul class="plain-list">${page.past.map(day).join('')}</ul>` : ''}</section>`;
     root.querySelector('[data-date]').addEventListener('submit', async event => {
       event.preventDefault();
       try { draw(await post('/training/date', {date: new FormData(event.target).get('date')})); toast('Saved.'); } catch (error) { toast(error.message, 'error'); }
     });
+    const send = async (path, body) => { try { draw(await post(path, body)); } catch (error) { toast(error.message, 'error'); } };
+    root.querySelector('[data-contest]').addEventListener('click', event => send('/training/contest', {on: !!event.currentTarget.dataset.contest}));
+    root.querySelector('[data-up-add]').addEventListener('submit', event => { event.preventDefault(); const f = new FormData(event.target); send('/training/upsolve', {act: 'add', title: f.get('title'), url: f.get('url')}); });
+    root.querySelectorAll('[data-up-done]').forEach(b => b.addEventListener('click', () => send('/training/upsolve', {act: 'done', id: Number(b.dataset.upDone), on: !!b.dataset.on})));
+    root.querySelectorAll('[data-up-remove]').forEach(b => b.addEventListener('click', () => send('/training/upsolve', {act: 'remove', id: Number(b.dataset.upRemove)})));
     root.querySelector('[data-sit-today]')?.addEventListener('click', async () => {
       try {
         const next = await post('/session/start', {minutes: 120, goal: "Today's training, in the order on the Today page.", plan: page.plan, say: ''});

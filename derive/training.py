@@ -9,7 +9,7 @@ from datetime import datetime, timedelta, date as Date
 
 from . import evidence, session
 
-KEY, LOG = 'training', 'training_log'
+KEY, LOG, CONTESTS, UPSOLVE = 'training', 'training_log', 'contest_days', 'upsolve'
 # Two lanes, one chain a day from each, so the ad hoc work never crowds out tables, graphs and counting.
 LANE_A = ('inv', 'con', 'nt', 'grd', 'game')                # what decided most ranks: operations, constructions, numbers, greedy, games
 LANE_B = ('seq', 'bit', 'cnt', 'gr', 'bs', 'dp', 'str', 'alg')
@@ -111,12 +111,16 @@ def status(service, store, at=None):
         owed, debt = [], 0
         if plan:                                             # close the old day: log it and carry over what was left
             old = plan['date']
+            was_contest = old in (store.get(CONTESTS) or [])
             left = [i for i in plan['items'] if i['kind'] != 'solve' and not _done(service, store, i, old)]
             done = sum(1 for i in plan['items'] if _done(service, store, i, old))
             log = [e for e in (store.get(LOG) or []) if e['date'] != old]
-            store.set(LOG, ([{'date': old, 'done': done, 'total': len(plan['items'])}] + log)[:120])
+            entry = {'date': old, 'done': 1, 'total': 1, 'contest': True} if was_contest else {'date': old, 'done': done, 'total': len(plan['items'])}
+            store.set(LOG, ([entry] + log)[:120])
+            if was_contest:                                  # a contest day is a full day: nothing new becomes owed from it
+                left = [i for i in left if i.get('owed')]
             owed = [{**i, 'owed': i.get('owed') or old} for i in left][:OWED_MAX] if old >= START else []
-            debt = sum(max(0, i.get('count', 1) - _solved_on(store, old)) for i in plan['items'] if i['kind'] == 'solve')
+            debt = 0 if was_contest else sum(max(0, i.get('count', 1) - _solved_on(store, old)) for i in plan['items'] if i['kind'] == 'solve')
         carried = plan['date'] if plan else ''
         plan = _build(service, store, day, owed, debt if plan and plan['date'] >= START else 0)
         plan['carried_from'] = carried
@@ -143,13 +147,20 @@ def status(service, store, at=None):
     while cursor.isoformat() in by_date and by_date[cursor.isoformat()]['done'] >= by_date[cursor.isoformat()]['total']:
         streak += 1
         cursor -= timedelta(days=1)
-    done = sum(1 for r in rows if r['done'])
-    if rows and done == len(rows):
+    contest = day in (store.get(CONTESTS) or [])
+    done, total = sum(1 for r in rows if r['done']), len(rows)
+    if contest:                                              # the contest is the day's work; the list below it is optional
+        done, total = 1, 1
+        for r in rows:
+            r['owed'] = None
+    if rows and done == total:
         streak += 1
     target = (store.get('settings', {}) or {}).get('regional_date') or ''
     left = days_left(store, day)
     owed = sum(1 for r in rows if r['owed'] and not r['done'])
-    if done == len(rows):
+    if contest:
+        say = 'Contest day. The contest is today\'s work, and it counts as a full day. Afterwards, put every problem you could not solve on the upsolve list below. The rest of this list is optional today.'
+    elif done == len(rows):
         say = 'All of today is done. That is what a day of training looks like. Extra work is welcome; rest is too.'
     elif owed:
         say = f'{owed} thing{"s" if owed != 1 else ""} from an earlier day still owed. Do {"those" if owed != 1 else "that"} first: skipped work does not go away, it comes back here.'
@@ -157,7 +168,7 @@ def status(service, store, at=None):
         say = 'Nothing done yet today. Start with the first line; do not choose, just begin.'
     else:
         say = f'{done} of {len(rows)} done. Keep going down the list.'
-    return {'date': day, 'items': rows, 'done': done, 'total': len(rows), 'streak': streak, 'say': say,
+    return {'date': day, 'items': rows, 'done': done, 'total': total, 'streak': streak, 'say': say, 'contest': contest, 'upsolve': store.get(UPSOLVE) or [],
             'regional_date': target if left is not None else '', 'days_left': left,
             'plan': [{'kind': i['kind'], 'id': i['id']} for i in plan['items'] if i['kind'] != 'solve' and not _done(service, store, i, day)],
             'past': log[:14]}
@@ -171,3 +182,34 @@ def set_date(service, store, value):
     saved['regional_date'] = value
     store.set('settings', saved)
     return status(service, store)
+
+
+def set_contest(service, store, on, at=None):
+    """Mark today as a contest day, or take the mark back. Only ever makes the day lighter."""
+    day = today(at)
+    days = [d for d in (store.get(CONTESTS) or []) if d != day]
+    store.set(CONTESTS, ([day] if on else []) + days[:200])
+    return status(service, store, at)
+
+
+def upsolve(service, store, data, at=None):
+    """Her own list of contest problems to finish later. She types it and ticks it; nothing else in the app counts it."""
+    rows = store.get(UPSOLVE) or []
+    act = data.get('act')
+    if act == 'add':
+        title, url = str(data.get('title') or '').strip()[:120], str(data.get('url') or '').strip()[:300]
+        if not title:
+            raise ValueError('Give the problem a name.')
+        if url and not url.startswith(('https://', 'http://')):
+            raise ValueError('The link has to start with https://')
+        rows.append({'id': max([r['id'] for r in rows], default=0) + 1, 'title': title, 'url': url, 'added': today(at), 'done': ''})
+    elif act == 'done':
+        for r in rows:
+            if r['id'] == data.get('id'):
+                r['done'] = today(at) if data.get('on') else ''
+    elif act == 'remove':
+        rows = [r for r in rows if r['id'] != data.get('id')]
+    else:
+        raise ValueError('Unknown action.')
+    store.set(UPSOLVE, rows[-300:])
+    return status(service, store, at)

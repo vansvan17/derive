@@ -846,6 +846,40 @@ class App(unittest.TestCase):
         self.assertTrue(saved['days_left'] > 0)
         self.assertEqual(self.get('/training')['regional_date'], '2099-01-01')
 
+    def test_a_contest_day_is_a_full_day_with_nothing_owed_and_the_upsolve_list_is_never_counted(self):
+        from datetime import datetime
+        from derive import training
+        day1, day2, day3 = datetime(2026, 12, 1, 10, 0), datetime(2026, 12, 2, 9, 0), datetime(2026, 12, 3, 9, 0)
+        with self.service.store() as store:
+            store.run('DELETE FROM settings WHERE key IN (?, ?, ?, ?)', (training.KEY, training.LOG, training.CONTESTS, training.UPSOLVE))
+        with self.service.store() as store:
+            plain = training.status(self.service, store, day1)
+            self.assertFalse(plain['contest'])
+            on = training.set_contest(self.service, store, True, day1)
+            self.assertEqual((on['contest'], on['done'], on['total'], on['streak']), (True, 1, 1, 1))
+            self.assertEqual([i['title'] for i in on['items']], [i['title'] for i in plain['items']])   # the list is still there, as optional work
+            off = training.set_contest(self.service, store, False, day1)
+            self.assertEqual((off['contest'], off['done'], off['total'], off['streak']), (False, 0, plain['total'], 0))
+            training.set_contest(self.service, store, True, day1)
+            after = training.status(self.service, store, day2)
+            self.assertTrue(all(not i['owed'] for i in after['items']))                                # nothing is owed from a contest day
+            self.assertIn('2 real problems', after['items'][-1]['title'])                              # and no extra problems
+            self.assertEqual(after['past'][0], {'date': '2026-12-01', 'done': 1, 'total': 1, 'contest': True})
+            self.assertEqual(after['streak'], 1)
+            listed = training.upsolve(self.service, store, {'act': 'add', 'title': 'College round 3, D', 'url': 'https://example.com/d'}, day2)
+            self.assertEqual((listed['done'], listed['total'], listed['streak']), (after['done'], after['total'], after['streak']))
+            self.assertEqual(listed['upsolve'][0]['added'], '2026-12-02')
+            ticked = training.upsolve(self.service, store, {'act': 'done', 'id': listed['upsolve'][0]['id'], 'on': True}, day2)
+            self.assertEqual((ticked['upsolve'][0]['done'], ticked['done']), ('2026-12-02', after['done']))
+            later = training.status(self.service, store, day3)
+            self.assertEqual(len([i for i in later['items'] if i['owed']]), len(after['items']) - 1)    # an ordinary day still carries over as before
+            with self.assertRaises(ValueError):
+                training.upsolve(self.service, store, {'act': 'add', 'title': 'x', 'url': 'javascript:alert(1)'}, day2)
+            self.assertEqual(training.upsolve(self.service, store, {'act': 'remove', 'id': 1}, day3)['upsolve'], [])
+        self.assertEqual(self.post('/training/upsolve', {'act': 'add', 'title': ''})[0], 400)
+        self.assertEqual(self.post('/training/contest', {'on': True})[1]['total'], 1)
+        self.assertEqual(self.post('/training/contest', {'on': False})[1]['contest'], False)
+
     def test_the_advanced_section_points_at_what_is_taught_and_hides_names_not_yet_derived(self):
         page = self.get('/advanced')
         topics = [t for g in page['groups'] for t in g['topics']]

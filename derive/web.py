@@ -1369,6 +1369,13 @@ class Service:
                 return stars.toggle(self, store, data, ApiError)
             if path in ('/contest/start', '/contest/refresh', '/contest/end', '/contest/label', '/contest/stall', '/contest/lesson'):
                 return getattr(contest, path[9:])(self, store, data, ApiError)
+            if path == '/training/contest':
+                return training.set_contest(self, store, bool(data.get('on')))
+            if path == '/training/upsolve':
+                try:
+                    return training.upsolve(self, store, data)
+                except ValueError as error:
+                    raise ApiError(str(error), 400)
             if path == '/training/date':
                 try:
                     return training.set_date(self, store, data.get('date'))

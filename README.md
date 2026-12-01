@@ -43,11 +43,11 @@ Nothing leaves your computer except the calls listed below, and there is no acco
 
 | Part | State |
 |---|---|
-| Today | a fixed assignment for each day, chosen from what past Indian regionals rewarded; what is left undone is owed the next day |
+| Today | a fixed assignment for each day, chosen from what past Indian regionals rewarded; what is left undone is owed the next day; contest days count as full, and an upsolve list sits beside it |
 | Map | 103 ideas in 13 areas, every one with a chain |
 | Chains | 136: 103 on the map, 23 for CSES dynamic programming, 10 ways of thinking; each has a hard part |
 | Puzzles | 203, in seven sets |
-| Real problems | 113 from Codeforces, rated 1600 to 2500, each read with its editorial before being added |
+| Real problems | 126 from Codeforces, rated 1600 to 2500, each read with its editorial before being added |
 | Toolbox | 62 standard techniques, each with a task you write against the local judge |
 | Code | 153 short implementation tasks, judged on this computer; four of them interactive (your program talks with the judge) |
 | Think it up | 19 problems that need an idea of your own, in five rungs, 32 problems to use a way of thinking on, and 6 twists where the obvious way is blocked; each shows how it could have been found once you are through it |

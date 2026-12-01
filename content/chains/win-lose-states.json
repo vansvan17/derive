@@ -1,222 +1,222 @@
 {
- "idea": "win-lose-states",
- "opening": "Two players, a pile of stones, and the question of who wins if nobody makes a mistake.",
- "steps": [
-  {
-   "id": "three",
-   "kind": "choice",
-   "prompt": "A pile of stones. Two players take turns removing 1 or 2 stones; whoever takes the last stone wins. There are 3 stones and it is your move. Can you force a win?",
-   "options": [
-    "No: whatever I take, my opponent takes the rest",
-    "Yes, by taking 1",
-    "Yes, by taking 2"
-   ],
-   "answer": 0,
-   "nudges": [
-    "After each of your two possible moves, what can your opponent do?"
-   ],
-   "showed": "Both of your moves hand your opponent a win."
+  "idea": "win-lose-states",
+  "opening": "Two players, a pile of stones, and the question of who wins if nobody makes a mistake.",
+  "steps": [
+    {
+      "id": "three",
+      "kind": "choice",
+      "prompt": "A pile of stones. Two players take turns removing 1 or 2 stones; whoever takes the last stone wins. There are 3 stones and it is your move. Can you force a win?",
+      "options": [
+        "No: whatever I take, my opponent takes the rest",
+        "Yes, by taking 1",
+        "Yes, by taking 2"
+      ],
+      "answer": 0,
+      "nudges": [
+        "After each of your two possible moves, what can your opponent do?"
+      ],
+      "showed": "Both of your moves hand your opponent a win."
+    },
+    {
+      "id": "four",
+      "kind": "number",
+      "prompt": "Same game with 4 stones and your move. How many stones should you take to be sure of winning?",
+      "answer": 1,
+      "verify": "def losing(n, moves, memo={}):\n    key = (n, moves)\n    if key not in memo: memo[key] = not any(m <= n and losing(n - m, moves) for m in moves)\n    return memo[key]\nresult = next(m for m in (1, 2) if losing(4 - m, (1, 2)))",
+      "nudges": [
+        "Which pile size would you like to hand to your opponent?"
+      ],
+      "showed": "Take 1 and leave them the hopeless pile of 3."
+    },
+    {
+      "id": "pattern",
+      "kind": "list",
+      "prompt": "For which pile sizes from 1 to 12 does the player about to move lose (if the opponent plays perfectly)?",
+      "answer": [
+        3,
+        6,
+        9,
+        12
+      ],
+      "verify": "def losing(n, moves, memo={}):\n    key = (n, moves)\n    if key not in memo: memo[key] = not any(m <= n and losing(n - m, moves) for m in moves)\n    return memo[key]\nresult = [n for n in range(1, 13) if losing(n, (1, 2))]",
+      "nudges": [
+        "You know 3 is bad for the mover, and 4 and 5 are good. What about 6?"
+      ],
+      "showed": "Every multiple of 3."
+    },
+    {
+      "id": "lose",
+      "kind": "choice",
+      "prompt": "In any game of this kind, a position is losing for the player to move exactly when:",
+      "options": [
+        "every available move leads to a position that is winning for the opponent",
+        "some move leads to a position that is winning for the opponent",
+        "there are fewer moves available than the opponent has"
+      ],
+      "answer": 0,
+      "nudges": [
+        "What must be true of all your options if you cannot avoid defeat?"
+      ],
+      "showed": "No escape: every door leads to a room where the opponent wins."
+    },
+    {
+      "id": "win",
+      "kind": "choice",
+      "prompt": "And a position is winning for the player to move exactly when:",
+      "options": [
+        "some available move leads to a position that is losing for the opponent",
+        "every available move leads to a position that is losing for the opponent",
+        "the number of available moves is odd"
+      ],
+      "answer": 0,
+      "nudges": [
+        "How many good moves do you need?"
+      ],
+      "showed": "One good door is enough. These two rules let you label every position, starting from the end of the game."
+    },
+    {
+      "id": "hundred",
+      "kind": "number",
+      "prompt": "Back to taking 1 or 2 stones. The pile has 100 stones and it is your move. How many do you take?",
+      "answer": 1,
+      "verify": "def losing(n, moves, memo={}):\n    key = (n, moves)\n    if key not in memo: memo[key] = not any(m <= n and losing(n - m, moves) for m in moves)\n    return memo[key]\nresult = next(m for m in (1, 2) if losing(100 - m, (1, 2)))",
+      "nudges": [
+        "Which pile sizes are losing for the player to move, and which of them can you reach from 100?"
+      ],
+      "showed": "Leave 99, a multiple of 3, and keep answering so that each round removes 3."
+    },
+    {
+      "id": "other",
+      "kind": "number",
+      "prompt": "Change the rule: a move removes 1, 3 or 4 stones. Label the piles from the bottom up. How many pile sizes from 1 to 20 are losing for the player to move?",
+      "answer": 5,
+      "verify": "def losing(n, moves, memo={}):\n    key = (n, moves)\n    if key not in memo: memo[key] = not any(m <= n and losing(n - m, moves) for m in moves)\n    return memo[key]\nresult = sum(1 for n in range(1, 21) if losing(n, (1, 3, 4)))",
+      "nudges": [
+        "Is a pile of 2 winning or losing? And what follows for 3, 4, 5 in turn?"
+      ],
+      "showed": "Piles 2, 7, 9, 14 and 16: the pattern repeats every 7. You find such patterns by computing small cases, not by guessing."
+    },
+    {
+      "id": "chocolate",
+      "kind": "number",
+      "prompt": "A different game: a chocolate bar of 4 by 6 squares. A move takes one piece and breaks it along a line into two pieces. The player who makes the last possible break wins. How many breaks are made in the whole game, however it is played?",
+      "answer": 23,
+      "verify": "result = 4 * 6 - 1",
+      "nudges": [
+        "Break a 1 by 3 bar all the way into squares in two different orders. How many breaks each time?"
+      ],
+      "showed": "Each break adds exactly one piece, from 1 piece to 24."
+    },
+    {
+      "id": "fixed",
+      "kind": "choice",
+      "prompt": "So who wins the chocolate game?",
+      "options": [
+        "The first player, whatever either of them does",
+        "The second player, whatever either of them does",
+        "Whoever plays better, since the number of breaks depends on the choices"
+      ],
+      "answer": 0,
+      "nudges": [
+        "Who makes the 1st break, the 2nd, the 3rd? Who makes the 23rd?"
+      ],
+      "showed": "When every play has the same length, only its parity matters. Check for this before analysing strategy."
+    },
+    {
+      "id": "why",
+      "kind": "proof",
+      "prompt": "In the game where a move removes 1 or 2 stones and taking the last stone wins, prove that the player to move loses (against perfect play) exactly when the number of stones is a multiple of 3.",
+      "claims": [
+        "With 0 stones the player to move has already lost (the opponent took the last stone); 0 is a multiple of 3. This is the base of an induction on the number of stones.",
+        "If n is not a multiple of 3, the mover can take n mod 3 stones (which is 1 or 2), leaving a multiple of 3, which by the induction hypothesis is losing for the opponent: so n is winning.",
+        "If n > 0 is a multiple of 3, every move leaves n - 1 or n - 2 stones, neither a multiple of 3, hence by the induction hypothesis winning for the opponent: so n is losing."
+      ],
+      "nudges": [
+        "What is the smallest position, and who has lost there?",
+        "From a pile that is not a multiple of 3, which move would you make?",
+        "From a multiple of 3, where can a move take you?"
+      ],
+      "showed": "Label from the bottom up: multiples of 3 can only move to non-multiples, and non-multiples can always move to a multiple."
+    },
+    {
+      "id": "h-count",
+      "kind": "number",
+      "prompt": "Nothing here says which pattern to look for. A move removes 1, 3 or 4 stones from a pile; whoever takes the last stone wins. For how many pile sizes from 1 to 1000 does the player to move lose?",
+      "answer": 285,
+      "verify": "import functools, itertools, operator, sys\nsys.setrecursionlimit(100000)\ndef solver(moves):\n    @functools.lru_cache(None)\n    def win(s): return any(not win(t) for t in moves(s))\n    return win\ndef reach_set(start, moves):\n    seen, todo = {start}, [start]\n    while todo:\n        s = todo.pop()\n        for t in moves(s):\n            if t not in seen: seen.add(t); todo.append(t)\n    return seen\nw = solver(lambda n: tuple(n - k for k in (1, 3, 4) if k <= n))\nresult = sum(1 for n in range(1, 1001) if not w(n))",
+      "nudges": [
+        "What are the labels for piles 0 to 14?",
+        "Once the labels repeat with some period, how do you count up to 1000?"
+      ],
+      "showed": "Labelling from 0 gives L W L W W W W and then repeats with period 7: the losing piles are those with remainder 0 or 2. From 1 to 1000 there are 142 with remainder 0 and 143 with remainder 2.",
+      "tier": "hard"
+    },
+    {
+      "id": "h-huge",
+      "kind": "number",
+      "tier": "hard",
+      "prompt": "Same game (a move removes 1, 3 or 4 stones; last stone wins). For how many pile sizes $n$ from 1,000,000,000 to 1,000,000,099 (a hundred sizes) does the player to move lose?",
+      "answer": 29,
+      "verify": "lose = [True]  # lose[n]: the player to move loses with n stones (0 stones: already lost)\nfor n in range(1, 300):\n    lose.append(not any(m <= n and lose[n - m] for m in (1, 3, 4)))\nassert all(lose[n] == lose[n % 7 + 7] for n in range(7, 300))\nresult = sum(1 for n in range(10 ** 9, 10 ** 9 + 100) if lose[n % 7 + 7])",
+      "nudges": [
+        "You cannot label a billion piles. If you list the labels of piles 0 to 20, what do you notice?",
+        "Once you know which remainders are losing, how do you count the sizes in a stretch of 100 in a row?"
+      ],
+      "showed": "29. Only the remainder of $n$ modulo 7 matters. In a stretch of 100 consecutive sizes, 14 full cycles of 7 give 28 losing piles, and the 2 leftover sizes add one more."
+    },
+    {
+      "id": "h-last",
+      "kind": "number",
+      "tier": "hard",
+      "prompt": "Piles of stones. A move removes **1 or 4** stones, but you may **not remove the same number your opponent has just removed** (the first move is free). A player who has no legal move loses, including when the pile is empty. For how many pile sizes $n$ from 1 to 100 does the first player win?",
+      "answer": 80,
+      "verify": "import functools\n@functools.lru_cache(None)\ndef win(n, last):\n    return any(k <= n and k != last and not win(n - k, k) for k in (1, 4))\nresult = sum(1 for n in range(1, 101) if win(n, 0))",
+      "nudges": [
+        "The same pile can now be winning or losing depending on the opponent's last move. How would you label a position?",
+        "Label by hand the positions with 0 to 10 stones, for each possible last move. Which pile sizes lose for the first player?"
+      ],
+      "showed": "80. A position is a pile size together with the last amount removed. Without the restriction the losing sizes would be different; with it, the first player loses exactly at multiples of 5."
+    },
+    {
+      "id": "h-divisor",
+      "kind": "number",
+      "prompt": "A number n is on the board. A move subtracts a divisor of the current number other than the number itself; the player who cannot move (the number is 1) loses. For how many n from 2 to 100 does the first player win?",
+      "answer": 50,
+      "verify": "import functools, itertools, operator, sys\nsys.setrecursionlimit(100000)\ndef solver(moves):\n    @functools.lru_cache(None)\n    def win(s): return any(not win(t) for t in moves(s))\n    return win\ndef reach_set(start, moves):\n    seen, todo = {start}, [start]\n    while todo:\n        s = todo.pop()\n        for t in moves(s):\n            if t not in seen: seen.add(t); todo.append(t)\n    return seen\nw = solver(lambda n: tuple(n - d for d in range(1, n) if n % d == 0))\nresult = sum(1 for n in range(2, 101) if w(n))",
+      "nudges": [
+        "Label 1 to 10 by hand. Which numbers are winning for the mover and which are losing?",
+        "Look at your list of numbers for which the mover loses. What do they have in common?"
+      ],
+      "showed": "The mover loses exactly at the odd numbers, so the first player wins on the even ones. An odd number has only odd divisors, so it always becomes even; from an even number subtract 1 and hand back an odd one. The player facing even numbers never faces 1.",
+      "tier": "hard"
+    },
+    {
+      "id": "h-wythoff",
+      "kind": "number",
+      "prompt": "Two piles. A move removes any positive number from one pile, or the same positive number from both; whoever takes the last stone wins. How many positions (a, b) with 1 <= a <= b <= 20 are losing for the player to move?",
+      "answer": 8,
+      "verify": "import functools, itertools, operator, sys\nsys.setrecursionlimit(100000)\ndef solver(moves):\n    @functools.lru_cache(None)\n    def win(s): return any(not win(t) for t in moves(s))\n    return win\ndef reach_set(start, moves):\n    seen, todo = {start}, [start]\n    while todo:\n        s = todo.pop()\n        for t in moves(s):\n            if t not in seen: seen.add(t); todo.append(t)\n    return seen\nwy = solver(lambda s: tuple({tuple(sorted(t)) for t in [(s[0] - k, s[1]) for k in range(1, s[0] + 1)] + [(s[0], s[1] - k) for k in range(1, s[1] + 1)] + [(s[0] - k, s[1] - k) for k in range(1, min(s) + 1)]}))\nresult = sum(1 for a in range(1, 21) for b in range(a, 21) if not wy((a, b)))",
+      "nudges": [
+        "Find the losing positions with the smallest numbers first. Once (1, 2) is losing, which positions does it make winning?",
+        "Write the losing pairs you found in a list. What do you notice about the numbers in them?"
+      ],
+      "showed": "They are (1,2), (3,5), (4,7), (6,10), (8,13), (9,15), (11,18), (12,20). The k-th pair has difference k, and its smaller number is the smallest number not used in any earlier pair.",
+      "tier": "hard"
+    },
+    {
+      "id": "c-sticks",
+      "kind": "code",
+      "task": "stick-game",
+      "prompt": "Now make it run. Write a program for the task below; it is judged on large inputs with a time limit.",
+      "nudges": [],
+      "showed": "An array of win flags filled upward from 0: a pile wins if some allowed move lands on a losing pile. Stop at the first such move.",
+      "tier": "hard"
+    }
+  ],
+  "reveal": {
+    "name": "Winning and losing positions",
+    "statement": "In a finite two-player game with no draws: a position is losing for the mover if every move leads to a winning position, and winning if some move leads to a losing position. Labelling from the end of the game upward decides every position.",
+    "remark": "In contests: compute the labels by brute force for small cases, spot the pattern, then prove or trust it. First check whether the game has a fixed number of moves, in which case parity alone decides it."
   },
-  {
-   "id": "four",
-   "kind": "number",
-   "prompt": "Same game with 4 stones and your move. How many stones should you take to be sure of winning?",
-   "answer": 1,
-   "verify": "def losing(n, moves, memo={}):\n    key = (n, moves)\n    if key not in memo: memo[key] = not any(m <= n and losing(n - m, moves) for m in moves)\n    return memo[key]\nresult = next(m for m in (1, 2) if losing(4 - m, (1, 2)))",
-   "nudges": [
-    "Which pile size would you like to hand to your opponent?"
-   ],
-   "showed": "Take 1 and leave them the hopeless pile of 3."
-  },
-  {
-   "id": "pattern",
-   "kind": "list",
-   "prompt": "For which pile sizes from 1 to 12 does the player about to move lose (if the opponent plays perfectly)?",
-   "answer": [
-    3,
-    6,
-    9,
-    12
-   ],
-   "verify": "def losing(n, moves, memo={}):\n    key = (n, moves)\n    if key not in memo: memo[key] = not any(m <= n and losing(n - m, moves) for m in moves)\n    return memo[key]\nresult = [n for n in range(1, 13) if losing(n, (1, 2))]",
-   "nudges": [
-    "You know 3 is bad for the mover, and 4 and 5 are good. What about 6?"
-   ],
-   "showed": "Every multiple of 3."
-  },
-  {
-   "id": "lose",
-   "kind": "choice",
-   "prompt": "In any game of this kind, a position is losing for the player to move exactly when:",
-   "options": [
-    "every available move leads to a position that is winning for the opponent",
-    "some move leads to a position that is winning for the opponent",
-    "there are fewer moves available than the opponent has"
-   ],
-   "answer": 0,
-   "nudges": [
-    "What must be true of all your options if you cannot avoid defeat?"
-   ],
-   "showed": "No escape: every door leads to a room where the opponent wins."
-  },
-  {
-   "id": "win",
-   "kind": "choice",
-   "prompt": "And a position is winning for the player to move exactly when:",
-   "options": [
-    "some available move leads to a position that is losing for the opponent",
-    "every available move leads to a position that is losing for the opponent",
-    "the number of available moves is odd"
-   ],
-   "answer": 0,
-   "nudges": [
-    "How many good moves do you need?"
-   ],
-   "showed": "One good door is enough. These two rules let you label every position, starting from the end of the game."
-  },
-  {
-   "id": "hundred",
-   "kind": "number",
-   "prompt": "Back to taking 1 or 2 stones. The pile has 100 stones and it is your move. How many do you take?",
-   "answer": 1,
-   "verify": "def losing(n, moves, memo={}):\n    key = (n, moves)\n    if key not in memo: memo[key] = not any(m <= n and losing(n - m, moves) for m in moves)\n    return memo[key]\nresult = next(m for m in (1, 2) if losing(100 - m, (1, 2)))",
-   "nudges": [
-    "Which pile sizes are losing for the player to move, and which of them can you reach from 100?"
-   ],
-   "showed": "Leave 99, a multiple of 3, and keep answering so that each round removes 3."
-  },
-  {
-   "id": "other",
-   "kind": "number",
-   "prompt": "Change the rule: a move removes 1, 3 or 4 stones. Label the piles from the bottom up. How many pile sizes from 1 to 20 are losing for the player to move?",
-   "answer": 5,
-   "verify": "def losing(n, moves, memo={}):\n    key = (n, moves)\n    if key not in memo: memo[key] = not any(m <= n and losing(n - m, moves) for m in moves)\n    return memo[key]\nresult = sum(1 for n in range(1, 21) if losing(n, (1, 3, 4)))",
-   "nudges": [
-    "Is a pile of 2 winning or losing? And what follows for 3, 4, 5 in turn?"
-   ],
-   "showed": "Piles 2, 7, 9, 14 and 16: the pattern repeats every 7. You find such patterns by computing small cases, not by guessing."
-  },
-  {
-   "id": "chocolate",
-   "kind": "number",
-   "prompt": "A different game: a chocolate bar of 4 by 6 squares. A move takes one piece and breaks it along a line into two pieces. The player who makes the last possible break wins. How many breaks are made in the whole game, however it is played?",
-   "answer": 23,
-   "verify": "result = 4 * 6 - 1",
-   "nudges": [
-    "Break a 1 by 3 bar all the way into squares in two different orders. How many breaks each time?"
-   ],
-   "showed": "Each break adds exactly one piece, from 1 piece to 24."
-  },
-  {
-   "id": "fixed",
-   "kind": "choice",
-   "prompt": "So who wins the chocolate game?",
-   "options": [
-    "The first player, whatever either of them does",
-    "The second player, whatever either of them does",
-    "Whoever plays better, since the number of breaks depends on the choices"
-   ],
-   "answer": 0,
-   "nudges": [
-    "Who makes the 1st break, the 2nd, the 3rd? Who makes the 23rd?"
-   ],
-   "showed": "When every play has the same length, only its parity matters. Check for this before analysing strategy."
-  },
-  {
-   "id": "why",
-   "kind": "proof",
-   "prompt": "In the game where a move removes 1 or 2 stones and taking the last stone wins, prove that the player to move loses (against perfect play) exactly when the number of stones is a multiple of 3.",
-   "claims": [
-    "With 0 stones the player to move has already lost (the opponent took the last stone); 0 is a multiple of 3. This is the base of an induction on the number of stones.",
-    "If n is not a multiple of 3, the mover can take n mod 3 stones (which is 1 or 2), leaving a multiple of 3, which by the induction hypothesis is losing for the opponent: so n is winning.",
-    "If n > 0 is a multiple of 3, every move leaves n - 1 or n - 2 stones, neither a multiple of 3, hence by the induction hypothesis winning for the opponent: so n is losing."
-   ],
-   "nudges": [
-    "What is the smallest position, and who has lost there?",
-    "From a pile that is not a multiple of 3, which move would you make?",
-    "From a multiple of 3, where can a move take you?"
-   ],
-   "showed": "Label from the bottom up: multiples of 3 can only move to non-multiples, and non-multiples can always move to a multiple."
-  },
-  {
-   "id": "h-count",
-   "kind": "number",
-   "prompt": "Nothing here says which pattern to look for. A move removes 1, 3 or 4 stones from a pile; whoever takes the last stone wins. For how many pile sizes from 1 to 1000 does the player to move lose?",
-   "answer": 285,
-   "verify": "import functools, itertools, operator, sys\nsys.setrecursionlimit(100000)\ndef solver(moves):\n    @functools.lru_cache(None)\n    def win(s): return any(not win(t) for t in moves(s))\n    return win\ndef reach_set(start, moves):\n    seen, todo = {start}, [start]\n    while todo:\n        s = todo.pop()\n        for t in moves(s):\n            if t not in seen: seen.add(t); todo.append(t)\n    return seen\nw = solver(lambda n: tuple(n - k for k in (1, 3, 4) if k <= n))\nresult = sum(1 for n in range(1, 1001) if not w(n))",
-   "nudges": [
-    "What are the labels for piles 0 to 14?",
-    "Once the labels repeat with some period, how do you count up to 1000?"
-   ],
-   "showed": "Labelling from 0 gives L W L W W W W and then repeats with period 7: the losing piles are those with remainder 0 or 2. From 1 to 1000 there are 142 with remainder 0 and 143 with remainder 2.",
-   "tier": "hard"
-  },
-  {
-   "id": "h-huge",
-   "kind": "number",
-   "tier": "hard",
-   "prompt": "Same game (a move removes 1, 3 or 4 stones; last stone wins). For how many pile sizes $n$ from 1,000,000,000 to 1,000,000,099 (a hundred sizes) does the player to move lose?",
-   "answer": 29,
-   "verify": "lose = [True]  # lose[n]: the player to move loses with n stones (0 stones: already lost)\nfor n in range(1, 300):\n    lose.append(not any(m <= n and lose[n - m] for m in (1, 3, 4)))\nassert all(lose[n] == lose[n % 7 + 7] for n in range(7, 300))\nresult = sum(1 for n in range(10 ** 9, 10 ** 9 + 100) if lose[n % 7 + 7])",
-   "nudges": [
-    "You cannot label a billion piles. If you list the labels of piles 0 to 20, what do you notice?",
-    "Once you know which remainders are losing, how do you count the sizes in a stretch of 100 in a row?"
-   ],
-   "showed": "29. Only the remainder of $n$ modulo 7 matters. In a stretch of 100 consecutive sizes, 14 full cycles of 7 give 28 losing piles, and the 2 leftover sizes add one more."
-  },
-  {
-   "id": "h-last",
-   "kind": "number",
-   "tier": "hard",
-   "prompt": "Piles of stones. A move removes **1 or 4** stones, but you may **not remove the same number your opponent has just removed** (the first move is free). A player who has no legal move loses, including when the pile is empty. For how many pile sizes $n$ from 1 to 100 does the first player win?",
-   "answer": 80,
-   "verify": "import functools\n@functools.lru_cache(None)\ndef win(n, last):\n    return any(k <= n and k != last and not win(n - k, k) for k in (1, 4))\nresult = sum(1 for n in range(1, 101) if win(n, 0))",
-   "nudges": [
-    "The same pile can now be winning or losing depending on the opponent's last move. How would you label a position?",
-    "Label by hand the positions with 0 to 10 stones, for each possible last move. Which pile sizes lose for the first player?"
-   ],
-   "showed": "80. A position is a pile size together with the last amount removed. Without the restriction the losing sizes would be different; with it, the first player loses exactly at multiples of 5."
-  },
-  {
-   "id": "h-divisor",
-   "kind": "number",
-   "prompt": "A number n is on the board. A move subtracts a divisor of the current number other than the number itself; the player who cannot move (the number is 1) loses. For how many n from 2 to 100 does the first player win?",
-   "answer": 50,
-   "verify": "import functools, itertools, operator, sys\nsys.setrecursionlimit(100000)\ndef solver(moves):\n    @functools.lru_cache(None)\n    def win(s): return any(not win(t) for t in moves(s))\n    return win\ndef reach_set(start, moves):\n    seen, todo = {start}, [start]\n    while todo:\n        s = todo.pop()\n        for t in moves(s):\n            if t not in seen: seen.add(t); todo.append(t)\n    return seen\nw = solver(lambda n: tuple(n - d for d in range(1, n) if n % d == 0))\nresult = sum(1 for n in range(2, 101) if w(n))",
-   "nudges": [
-    "Label 1 to 10 by hand. Which numbers are winning for the mover and which are losing?",
-    "Look at your list of numbers for which the mover loses. What do they have in common?"
-   ],
-   "showed": "Exactly the even numbers. An odd number has only odd divisors, so it always becomes even; from an even number subtract 1 and hand back an odd one. The player on even numbers never faces 1.",
-   "tier": "hard"
-  },
-  {
-   "id": "h-wythoff",
-   "kind": "number",
-   "prompt": "Two piles. A move removes any positive number from one pile, or the same positive number from both; whoever takes the last stone wins. How many positions (a, b) with 1 <= a <= b <= 20 are losing for the player to move?",
-   "answer": 8,
-   "verify": "import functools, itertools, operator, sys\nsys.setrecursionlimit(100000)\ndef solver(moves):\n    @functools.lru_cache(None)\n    def win(s): return any(not win(t) for t in moves(s))\n    return win\ndef reach_set(start, moves):\n    seen, todo = {start}, [start]\n    while todo:\n        s = todo.pop()\n        for t in moves(s):\n            if t not in seen: seen.add(t); todo.append(t)\n    return seen\nwy = solver(lambda s: tuple({tuple(sorted(t)) for t in [(s[0] - k, s[1]) for k in range(1, s[0] + 1)] + [(s[0], s[1] - k) for k in range(1, s[1] + 1)] + [(s[0] - k, s[1] - k) for k in range(1, min(s) + 1)]}))\nresult = sum(1 for a in range(1, 21) for b in range(a, 21) if not wy((a, b)))",
-   "nudges": [
-    "Find the losing positions with the smallest numbers first. Once (1, 2) is losing, which positions does it make winning?",
-    "Write the losing pairs you found in a list. What do you notice about the numbers in them?"
-   ],
-   "showed": "They are (1,2), (3,5), (4,7), (6,10), (8,13), (9,15), (11,18), (12,20). The k-th pair has difference k, and its smaller number is the smallest number not used in any earlier pair.",
-   "tier": "hard"
-  },
-  {
-   "id": "c-sticks",
-   "kind": "code",
-   "task": "stick-game",
-   "prompt": "Now make it run. Write a program for the task below; it is judged on large inputs with a time limit.",
-   "nudges": [],
-   "showed": "An array of win flags filled upward from 0: a pile wins if some allowed move lands on a losing pile. Stop at the first such move.",
-   "tier": "hard"
-  }
- ],
- "reveal": {
-  "name": "Winning and losing positions",
-  "statement": "In a finite two-player game with no draws: a position is losing for the mover if every move leads to a winning position, and winning if some move leads to a losing position. Labelling from the end of the game upward decides every position.",
-  "remark": "In contests: compute the labels by brute force for small cases, spot the pattern, then prove or trust it. First check whether the game has a fixed number of moves, in which case parity alone decides it."
- },
- "cold": "h-count"
+  "cold": "h-count"
 }

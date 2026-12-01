@@ -1,211 +1,211 @@
 {
- "idea": "euclid",
- "opening": "Taking away one small pile at a time is too slow. Take many away at once.",
- "steps": [
-  {
-   "id": "many",
-   "kind": "number",
-   "prompt": "Piles of 100 and 7. How many times in a row is 7 taken from the first pile before it becomes smaller than 7?",
-   "answer": 14,
-   "verify": "result = 100 // 7",
-   "nudges": [
-    "How many sevens fit into 100?"
-   ],
-   "showed": "Fourteen moves in a row do the same thing."
+  "idea": "euclid",
+  "opening": "Taking away one small pile at a time is too slow. Take many away at once.",
+  "steps": [
+    {
+      "id": "many",
+      "kind": "number",
+      "prompt": "Piles of 100 and 7. How many times in a row is 7 taken from the first pile before it becomes smaller than 7?",
+      "answer": 14,
+      "verify": "result = 100 // 7",
+      "nudges": [
+        "How many sevens fit into 100?"
+      ],
+      "showed": "Fourteen moves in a row do the same thing."
+    },
+    {
+      "id": "left",
+      "kind": "number",
+      "prompt": "And how many stones are left in that pile then?",
+      "answer": 2,
+      "verify": "result = 100 % 7",
+      "nudges": [
+        "What is 100 minus fourteen sevens?"
+      ],
+      "showed": "Many subtractions at once are one division with remainder: $(a,b)$ becomes $(a \\bmod b,\\ b)$."
+    },
+    {
+      "id": "run",
+      "kind": "list",
+      "prompt": "Run the fast version on 1071 and 462: replace $(a,b)$ by $(b,\\ a\\bmod b)$ until the second number is 0. List the remainders you get, in order, ending with 0.",
+      "answer": [
+        147,
+        21,
+        0
+      ],
+      "verify": "out, a, b = [], 1071, 462\nwhile b:\n    a, b = b, a % b\n    out.append(b)\nresult = out",
+      "nudges": [
+        "What is $1071 \\bmod 462$?"
+      ],
+      "showed": "Three steps where subtraction took dozens. The last nonzero remainder, 21, is where the subtraction game on 1071 and 462 ended.",
+      "ordered": true
+    },
+    {
+      "id": "half-b",
+      "kind": "counterexample",
+      "prompt": "Someone guesses that the remainder $a\\bmod b$ is always less than half of $b$. Find a counterexample: $a\\ge b\\ge1$, both at most 50, with $a\\bmod b\\ge b/2$. Answer as $a$, $b$.",
+      "vars": [
+        "a",
+        "b"
+      ],
+      "bounds": {
+        "a": [
+          1,
+          50
+        ],
+        "b": [
+          1,
+          50
+        ]
+      },
+      "property": "2*(a % b) >= b",
+      "verify": {
+        "works": [
+          [
+            5,
+            3
+          ],
+          [
+            7,
+            4
+          ]
+        ],
+        "fails": [
+          [
+            6,
+            3
+          ],
+          [
+            9,
+            4
+          ]
+        ]
+      },
+      "nudges": [
+        "Try b = 3. Which remainders are possible?"
+      ],
+      "showed": "A remainder can be nearly as large as b.",
+      "require": "a >= b",
+      "require_message": "Keep a at least b."
+    },
+    {
+      "id": "half-a",
+      "kind": "number",
+      "prompt": "Count the pairs $1\\le b\\le a\\le60$ for which $a\\bmod b\\ge a/2$.",
+      "answer": 0,
+      "verify": "result = sum(1 for a in range(1, 61) for b in range(1, a + 1) if 2*(a % b) >= a)",
+      "nudges": [
+        "Take $a=20$. For $b=1,\\dots,20$ write $a\\bmod b$ and compare it with 10. What do you see?",
+        "When $b>a/2$, what is $a\\bmod b$ exactly?"
+      ],
+      "showed": "None. $a\\bmod b<a/2$ always, so every two steps the larger number at least halves."
+    },
+    {
+      "id": "steps",
+      "kind": "choice",
+      "prompt": "Each pair of steps at least halves the first number. For numbers below $2^k$, the number of steps is therefore at most about:",
+      "options": [
+        "$2k$",
+        "$2^k$",
+        "$k^2$"
+      ],
+      "answer": 0,
+      "nudges": [
+        "How many times can a number below 2^k be halved before it reaches 0?"
+      ],
+      "showed": "About 2 log2 of the input: at most about 400 steps even for a 60-digit number (which is below $2^{200}$)."
+    },
+    {
+      "id": "worst",
+      "kind": "number",
+      "prompt": "How many division steps does the pair 89, 55 take until the second number is 0?",
+      "answer": 9,
+      "verify": "n, a, b = 0, 89, 55\nwhile b:\n    a, b, n = b, a % b, n + 1\nresult = n",
+      "nudges": [
+        "What are the first three remainders? Do you recognise the sequence?"
+      ],
+      "showed": "Nine steps, and every quotient except the last was 1."
+    },
+    {
+      "id": "exponents",
+      "kind": "number",
+      "prompt": "What is $\\gcd(2^{40}-1,\\ 2^{24}-1)$?",
+      "answer": 255,
+      "verify": "import math\nresult = math.gcd(2**40 - 1, 2**24 - 1)",
+      "nudges": [
+        "Start smaller: what are $\\gcd(2^6 - 1, 2^4 - 1)$ and $\\gcd(2^6 - 1, 2^3 - 1)$?",
+        "Make a small table of $\\gcd(2^a - 1, 2^b - 1)$ for a few $a$ and $b$. How does the result depend on $a$ and $b$?"
+      ],
+      "showed": "255 = $2^8-1$, and 8 = $\\gcd(40,24)$."
+    },
+    {
+      "id": "argument",
+      "kind": "proof",
+      "prompt": "Prove that $a\\bmod b<a/2$ whenever $a\\ge b\\ge1$.",
+      "claims": [
+        "Case b <= a/2: the remainder is less than b, and b <= a/2, so it is less than a/2.",
+        "Case b > a/2: then b fits into a exactly once (since 2b > a >= b), so a mod b = a - b < a - a/2 = a/2.",
+        "The two cases cover every b with 1 <= b <= a."
+      ],
+      "nudges": [
+        "Which two cases for the size of b compared with a/2 are worth separating?",
+        "When b is more than half of a, how many times does b fit into a?"
+      ],
+      "showed": "The remainder is always under half of the number being divided."
+    },
+    {
+      "id": "h-symbolic",
+      "kind": "number",
+      "prompt": "For how many $n$ from 1 to 1000 is $\\gcd(n+7,\\ 2n+3)$ greater than 1?",
+      "answer": 91,
+      "verify": "import math\nresult = sum(1 for n in range(1, 1001) if math.gcd(n + 7, 2 * n + 3) > 1)",
+      "nudges": [
+        "Compute $\\gcd(n+7, 2n+3)$ for $n=1,\\dots,15$. Which values appear, and for which $n$ is it not 1?",
+        "Take away twice $n+7$ from $2n+3$. What is left, and does it depend on $n$?"
+      ],
+      "showed": "$(2n+3) - 2(n+7) = -11$, so the gcd divides 11 whatever $n$ is. It is 11 exactly when 11 divides $n+7$, that is $n \\equiv 4 \\pmod{11}$: $n = 4, 15, \\dots, 994$, which is 91 values.",
+      "tier": "hard"
+    },
+    {
+      "id": "h-worst",
+      "kind": "number",
+      "prompt": "Take pairs $(a,b)$ of positive whole numbers with $100\\ge a\\ge b\\ge 1$. The process replaces $(a,b)$ by $(b,\\ a\\bmod b)$ and counts one division each time, until the second number is 0. What is the largest number of divisions it can take over all such pairs?",
+      "answer": 9,
+      "verify": "best = 0\nfor a in range(1, 101):\n    for b in range(1, a + 1):\n        x, y, n = a, b, 0\n        while y: x, y, n = y, x % y, n + 1\n        best = max(best, n)\nresult = best",
+      "nudges": [
+        "Count the steps for 100 and 45, and for 100 and 61. Which has long quotients and which has quotients of 1?",
+        "Work backwards from the last step: what is the smallest pair that needs 1, 2, 3, 4 steps?"
+      ],
+      "showed": "All quotients equal to 1 is slowest, giving the pair (89, 55). Because those numbers grow by a factor of about 1.6 per step, the number of steps is at most about 5 times the number of decimal digits.",
+      "tier": "hard"
+    },
+    {
+      "id": "h-lcm",
+      "kind": "number",
+      "prompt": "What is the smallest positive number divisible by every number from 1 to 20?",
+      "answer": 232792560,
+      "verify": "import math\nresult = math.lcm(*range(1, 21))",
+      "nudges": [
+        "How is the least common multiple of two numbers related to their gcd?",
+        "For each prime, which power of it is needed?"
+      ],
+      "showed": "lcm(a, b) = ab / gcd(a, b), folded over 1..20. Equivalently take the highest power of each prime up to 20: 16 x 9 x 5 x 7 x 11 x 13 x 17 x 19.",
+      "tier": "hard"
+    },
+    {
+      "id": "c-run",
+      "kind": "code",
+      "task": "cx-euclid",
+      "prompt": "Now make it run. Write a program for the task below; it is judged on large inputs, so the idea has to be in the code.",
+      "nudges": [],
+      "showed": "A correct program does not cut one square at a time: it takes all squares of the current side in one division and continues with the remainder, as in the division process of this chain. The side of the last square is the gcd.",
+      "tier": "hard"
+    }
+  ],
+  "reveal": {
+    "name": "Euclid's algorithm",
+    "statement": "$\\gcd(a,b)=\\gcd(b,\\ a\\bmod b)$ and $\\gcd(a,0)=a$. Since $a\\bmod b<a/2$, the algorithm ends after $O(\\log\\min(a,b))$ steps.",
+    "remark": "In C++ this is std::gcd (or __gcd). Knowing why it is logarithmic is what lets you call it inside a loop without fear."
   },
-  {
-   "id": "left",
-   "kind": "number",
-   "prompt": "And how many stones are left in that pile then?",
-   "answer": 2,
-   "verify": "result = 100 % 7",
-   "nudges": [
-    "What is 100 minus fourteen sevens?"
-   ],
-   "showed": "Many subtractions at once are one division with remainder: $(a,b)$ becomes $(a \\bmod b,\\ b)$."
-  },
-  {
-   "id": "run",
-   "kind": "list",
-   "prompt": "Run the fast version on 1071 and 462: replace $(a,b)$ by $(b,\\ a\\bmod b)$ until the second number is 0. List the remainders you get, in order, ending with 0.",
-   "answer": [
-    147,
-    21,
-    0
-   ],
-   "verify": "out, a, b = [], 1071, 462\nwhile b:\n    a, b = b, a % b\n    out.append(b)\nresult = out",
-   "nudges": [
-    "What is $1071 \\bmod 462$?"
-   ],
-   "showed": "Three steps where subtraction took dozens. The last nonzero remainder, 21, is where the subtraction game on 1071 and 462 ended.",
-   "ordered": true
-  },
-  {
-   "id": "half-b",
-   "kind": "counterexample",
-   "prompt": "Someone guesses that the remainder $a\\bmod b$ is always less than half of $b$. Find a counterexample: $a\\ge b\\ge1$, both at most 50, with $a\\bmod b\\ge b/2$. Answer as $a$, $b$.",
-   "vars": [
-    "a",
-    "b"
-   ],
-   "bounds": {
-    "a": [
-     1,
-     50
-    ],
-    "b": [
-     1,
-     50
-    ]
-   },
-   "property": "2*(a % b) >= b",
-   "verify": {
-    "works": [
-     [
-      5,
-      3
-     ],
-     [
-      7,
-      4
-     ]
-    ],
-    "fails": [
-     [
-      6,
-      3
-     ],
-     [
-      9,
-      4
-     ]
-    ]
-   },
-   "nudges": [
-    "Try b = 3. Which remainders are possible?"
-   ],
-   "showed": "A remainder can be nearly as large as b.",
-   "require": "a >= b",
-   "require_message": "Keep a at least b."
-  },
-  {
-   "id": "half-a",
-   "kind": "number",
-   "prompt": "Count the pairs $1\\le b\\le a\\le60$ for which $a\\bmod b\\ge a/2$.",
-   "answer": 0,
-   "verify": "result = sum(1 for a in range(1, 61) for b in range(1, a + 1) if 2*(a % b) >= a)",
-   "nudges": [
-    "Take $a=20$. For $b=1,\\dots,20$ write $a\\bmod b$ and compare it with 10. What do you see?",
-    "When $b>a/2$, what is $a\\bmod b$ exactly?"
-   ],
-   "showed": "None. $a\\bmod b<a/2$ always, so every two steps the larger number at least halves."
-  },
-  {
-   "id": "steps",
-   "kind": "choice",
-   "prompt": "Each pair of steps at least halves the first number. For numbers below $2^k$, the number of steps is therefore at most about:",
-   "options": [
-    "$2k$",
-    "$2^k$",
-    "$k^2$"
-   ],
-   "answer": 0,
-   "nudges": [
-    "How many times can a number below 2^k be halved before it reaches 0?"
-   ],
-   "showed": "About 2 log2 of the input: at most about 400 steps even for a 60-digit number (which is below $2^{200}$)."
-  },
-  {
-   "id": "worst",
-   "kind": "number",
-   "prompt": "How many division steps does the pair 89, 55 take until the second number is 0?",
-   "answer": 9,
-   "verify": "n, a, b = 0, 89, 55\nwhile b:\n    a, b, n = b, a % b, n + 1\nresult = n",
-   "nudges": [
-    "What are the first three remainders? Do you recognise the sequence?"
-   ],
-   "showed": "Nine steps, and every quotient except the last was 1."
-  },
-  {
-   "id": "exponents",
-   "kind": "number",
-   "prompt": "What is $\\gcd(2^{40}-1,\\ 2^{24}-1)$?",
-   "answer": 255,
-   "verify": "import math\nresult = math.gcd(2**40 - 1, 2**24 - 1)",
-   "nudges": [
-    "Start smaller: what are $\\gcd(2^6 - 1, 2^4 - 1)$ and $\\gcd(2^6 - 1, 2^3 - 1)$?",
-    "Make a small table of $\\gcd(2^a - 1, 2^b - 1)$ for a few $a$ and $b$. How does the result depend on $a$ and $b$?"
-   ],
-   "showed": "255 = $2^8-1$, and 8 = $\\gcd(40,24)$."
-  },
-  {
-   "id": "argument",
-   "kind": "proof",
-   "prompt": "Prove that $a\\bmod b<a/2$ whenever $a\\ge b\\ge1$.",
-   "claims": [
-    "Case b <= a/2: the remainder is less than b, and b <= a/2, so it is less than a/2.",
-    "Case b > a/2: then b fits into a exactly once (since 2b > a >= b), so a mod b = a - b < a - a/2 = a/2.",
-    "The two cases cover every b with 1 <= b <= a."
-   ],
-   "nudges": [
-    "Which two cases for the size of b compared with a/2 are worth separating?",
-    "When b is more than half of a, how many times does b fit into a?"
-   ],
-   "showed": "The remainder is always under half of the number being divided."
-  },
-  {
-   "id": "h-symbolic",
-   "kind": "number",
-   "prompt": "For how many $n$ from 1 to 1000 is $\\gcd(n+7,\\ 2n+3)$ greater than 1?",
-   "answer": 91,
-   "verify": "import math\nresult = sum(1 for n in range(1, 1001) if math.gcd(n + 7, 2 * n + 3) > 1)",
-   "nudges": [
-    "Compute $\\gcd(n+7, 2n+3)$ for $n=1,\\dots,15$. Which values appear, and for which $n$ is it not 1?",
-    "Take away twice $n+7$ from $2n+3$. What is left, and does it depend on $n$?"
-   ],
-   "showed": "$(2n+3) - 2(n+7) = -11$, so the gcd divides 11 whatever $n$ is. It is 11 exactly when 11 divides $n+7$, that is $n \\equiv 4 \\pmod{11}$: $n = 4, 15, \\dots, 994$, which is 91 values.",
-   "tier": "hard"
-  },
-  {
-   "id": "h-worst",
-   "kind": "number",
-   "prompt": "Among all pairs of positive whole numbers up to 100, what is the largest number of divisions the process can take?",
-   "answer": 9,
-   "verify": "best = 0\nfor a in range(1, 101):\n    for b in range(1, a + 1):\n        x, y, n = a, b, 0\n        while y: x, y, n = y, x % y, n + 1\n        best = max(best, n)\nresult = best",
-   "nudges": [
-    "Count the steps for 100 and 45, and for 100 and 61. Which has long quotients and which has quotients of 1?",
-    "Work backwards from the last step: what is the smallest pair that needs 1, 2, 3, 4 steps?"
-   ],
-   "showed": "All quotients equal to 1 is slowest, giving the pair (89, 55). Because those numbers grow by a factor of about 1.6 per step, the number of steps is at most about 5 times the number of decimal digits.",
-   "tier": "hard"
-  },
-  {
-   "id": "h-lcm",
-   "kind": "number",
-   "prompt": "What is the smallest positive number divisible by every number from 1 to 20?",
-   "answer": 232792560,
-   "verify": "import math\nresult = math.lcm(*range(1, 21))",
-   "nudges": [
-    "How is the least common multiple of two numbers related to their gcd?",
-    "For each prime, which power of it is needed?"
-   ],
-   "showed": "lcm(a, b) = ab / gcd(a, b), folded over 1..20. Equivalently take the highest power of each prime up to 20: 16 x 9 x 5 x 7 x 11 x 13 x 17 x 19.",
-   "tier": "hard"
-  },
-  {
-   "id": "c-run",
-   "kind": "code",
-   "task": "cx-euclid",
-   "prompt": "Now make it run. Write a program for the task below; it is judged on large inputs, so the idea has to be in the code.",
-   "nudges": [],
-   "showed": "A correct program does not cut one square at a time: it takes all squares of the current side in one division and continues with the remainder, as in the division process of this chain. The side of the last square is the gcd.",
-   "tier": "hard"
-  }
- ],
- "reveal": {
-  "name": "Euclid's algorithm",
-  "statement": "$\\gcd(a,b)=\\gcd(b,\\ a\\bmod b)$ and $\\gcd(a,0)=a$. Since $a\\bmod b<a/2$, the algorithm ends after $O(\\log\\min(a,b))$ steps.",
-  "remark": "In C++ this is std::gcd (or __gcd). Knowing why it is logarithmic is what lets you call it inside a loop without fear."
- },
- "cold": "h-symbolic"
+  "cold": "h-symbolic"
 }

@@ -1,197 +1,197 @@
 {
- "idea": "bridges",
- "opening": "A road network, and the question of which single closures would cut it in two.",
- "steps": [
-  {
-   "id": "critical",
-   "kind": "list",
-   "prompt": "Seven towns and eight roads, numbered in this order: road 1 joins towns 1-2, road 2 joins 2-3, road 3 joins 3-1, road 4 joins 3-4, road 5 joins 4-5, road 6 joins 5-6, road 7 joins 6-4, road 8 joins 6-7. Call a road critical if closing it alone leaves some town unreachable from another. Which roads are critical? Give their numbers.",
-   "answer": [
-    4,
-    8
-   ],
-   "verify": "R = [(1, 2), (2, 3), (3, 1), (3, 4), (4, 5), (5, 6), (6, 4), (6, 7)]\ndef joined(rs, n=7):\n    p = list(range(n + 1))\n    def f(x):\n        while p[x] != x: x = p[x]\n        return x\n    for a, b in rs: p[f(a)] = f(b)\n    return len({f(v) for v in range(1, n + 1)}) == 1\ndef dfs():\n    seen, tree = {1}, []\n    def go(v):\n        for i, (a, b) in enumerate(R, 1):\n            u = b if a == v else a if b == v else None\n            if u and u not in seen: seen.add(u); tree.append(i); go(u)\n    go(1); return tree\nresult = [i for i in range(1, 9) if not joined(R[:i - 1] + R[i:])]",
-   "nudges": [
-    "Close road 1. Can you still get from town 1 to town 2?",
-    "Which roads have no detour around them?"
-   ],
-   "showed": "Roads 4 and 8. Every other road has a way round."
+  "idea": "bridges",
+  "opening": "A road network, and the question of which single closures would cut it in two.",
+  "steps": [
+    {
+      "id": "critical",
+      "kind": "list",
+      "prompt": "Seven towns and eight roads, numbered in this order: road 1 joins towns 1-2, road 2 joins 2-3, road 3 joins 3-1, road 4 joins 3-4, road 5 joins 4-5, road 6 joins 5-6, road 7 joins 6-4, road 8 joins 6-7. Call a road critical if closing it alone leaves some town unreachable from another. Which roads are critical? Give their numbers.",
+      "answer": [
+        4,
+        8
+      ],
+      "verify": "R = [(1, 2), (2, 3), (3, 1), (3, 4), (4, 5), (5, 6), (6, 4), (6, 7)]\ndef joined(rs, n=7):\n    p = list(range(n + 1))\n    def f(x):\n        while p[x] != x: x = p[x]\n        return x\n    for a, b in rs: p[f(a)] = f(b)\n    return len({f(v) for v in range(1, n + 1)}) == 1\ndef dfs():\n    seen, tree = {1}, []\n    def go(v):\n        for i, (a, b) in enumerate(R, 1):\n            u = b if a == v else a if b == v else None\n            if u and u not in seen: seen.add(u); tree.append(i); go(u)\n    go(1); return tree\nresult = [i for i in range(1, 9) if not joined(R[:i - 1] + R[i:])]",
+      "nudges": [
+        "Close road 1. Can you still get from town 1 to town 2?",
+        "Which roads have no detour around them?"
+      ],
+      "showed": "Roads 4 and 8. Every other road has a way round."
+    },
+    {
+      "id": "oncycle",
+      "kind": "choice",
+      "prompt": "A road lies on a cycle of roads. Can it be critical?",
+      "options": [
+        "No: the rest of the cycle still joins its two ends",
+        "Yes, if the cycle is long enough",
+        "Only if it is the last road of the cycle"
+      ],
+      "answer": 0,
+      "nudges": [
+        "If the road from $a$ to $b$ is closed, how else does the cycle connect $a$ and $b$?"
+      ],
+      "showed": "On a cycle means never critical."
+    },
+    {
+      "id": "nocycle",
+      "kind": "choice",
+      "prompt": "A road lies on no cycle at all. Is it critical?",
+      "options": [
+        "Yes: any other route between its ends would make a cycle through it",
+        "No: closing a single road never cuts a town off",
+        "It depends on how many roads the map has"
+      ],
+      "answer": 0,
+      "nudges": [
+        "Suppose closing it left its two ends connected. What would that other route and the road make together?"
+      ],
+      "showed": "So critical means exactly: on no cycle. The question is how to find these roads without trying each closure."
+    },
+    {
+      "id": "leftover",
+      "kind": "list",
+      "prompt": "Explore from town 1 depth-first: from each town, try its roads in order of road number, and walk a road only if it leads to a town not yet visited. The roads you walk form a tree. Which road numbers were never walked?",
+      "answer": [
+        3,
+        7
+      ],
+      "verify": "R = [(1, 2), (2, 3), (3, 1), (3, 4), (4, 5), (5, 6), (6, 4), (6, 7)]\ndef joined(rs, n=7):\n    p = list(range(n + 1))\n    def f(x):\n        while p[x] != x: x = p[x]\n        return x\n    for a, b in rs: p[f(a)] = f(b)\n    return len({f(v) for v in range(1, n + 1)}) == 1\ndef dfs():\n    seen, tree = {1}, []\n    def go(v):\n        for i, (a, b) in enumerate(R, 1):\n            u = b if a == v else a if b == v else None\n            if u and u not in seen: seen.add(u); tree.append(i); go(u)\n    go(1); return tree\nt = dfs()\nresult = [i for i in range(1, 9) if i not in t]",
+      "nudges": [
+        "From town 3, where does road 3 lead, and has that town been visited?"
+      ],
+      "showed": "Roads 3 and 7: each leads back to a town already visited."
+    },
+    {
+      "id": "upward",
+      "kind": "choice",
+      "prompt": "In a depth-first exploration of a two-way road map, a road that was not walked always joins a town to:",
+      "options": [
+        "one of its own ancestors in the tree of walked roads",
+        "a town in a different branch of the tree",
+        "its parent in the tree (the town directly above it)"
+      ],
+      "answer": 0,
+      "nudges": [
+        "If it led into a different, finished branch, why would that branch not have walked it first?"
+      ],
+      "showed": "Unwalked roads only go straight up the tree. This is what makes the next step work."
+    },
+    {
+      "id": "test",
+      "kind": "choice",
+      "prompt": "A walked road goes from town $p$ down to its child $v$. It is critical exactly when:",
+      "options": [
+        "no unwalked road leads from the branch of $v$ to $p$ or to something above $p$",
+        "$v$ has no children, so it is a leaf of the tree",
+        "$v$ was visited later than every other child of $p$"
+      ],
+      "answer": 0,
+      "nudges": [
+        "Close the road. What is the only way the part below it could still be attached to the rest?"
+      ],
+      "showed": "The subtree of $v$ either has its own way up past the road, or hangs by that road alone."
+    },
+    {
+      "id": "low5",
+      "kind": "number",
+      "prompt": "Number the towns in the order they were first visited (here that is just 1 to 7). The test above asks, for the road from town 4 to its child 5, whether an unwalked road leaves the branch of 5 (town 5 and everything below it) and lands on town 4 or higher up. Look at that branch. What is the smallest town number that an unwalked road starting inside the branch can reach? (If none leaves it, the answer is 5.)",
+      "answer": 4,
+      "verify": "R = [(1, 2), (2, 3), (3, 1), (3, 4), (4, 5), (5, 6), (6, 4), (6, 7)]\nseen, tree, par = {1}, set(), {1: 0}\ndef go(v):\n    for i, (a, b) in enumerate(R):\n        u = b if a == v else a if b == v else None\n        if u and u not in seen: seen.add(u); tree.add(i); par[u] = v; go(u)\ngo(1)\ndef below(v): return {v} | {w for w in par if par[w] and below_of(w, v)}\ndef below_of(w, v):\n    while w:\n        if w == v: return True\n        w = par[w]\n    return False\ndef low(v):\n    br = {w for w in par if below_of(w, v)}\n    best = v\n    for i, (a, b) in enumerate(R):\n        if i in tree: continue\n        for x, y in ((a, b), (b, a)):\n            if x in br and y not in br: best = min(best, y)\n    return best\nresult = low(5)",
+      "nudges": [
+        "Which towns are below 5 in the tree, and which unwalked road starts among them?"
+      ],
+      "showed": "Below 5 are 6 and 7, and road 7 leads from 6 up to 4. The branch can climb as high as town 4, which is the parent: so the road from 4 to 5 has a detour."
+    },
+    {
+      "id": "low7",
+      "kind": "number",
+      "prompt": "Now the road from town 6 to its child 7. What is the smallest town number that an unwalked road starting inside the branch of 7 can reach? (If none leaves it, the answer is 7.)",
+      "answer": 7,
+      "verify": "R = [(1, 2), (2, 3), (3, 1), (3, 4), (4, 5), (5, 6), (6, 4), (6, 7)]\nseen, tree, par = {1}, set(), {1: 0}\ndef go(v):\n    for i, (a, b) in enumerate(R):\n        u = b if a == v else a if b == v else None\n        if u and u not in seen: seen.add(u); tree.add(i); par[u] = v; go(u)\ngo(1)\ndef below(v): return {v} | {w for w in par if par[w] and below_of(w, v)}\ndef below_of(w, v):\n    while w:\n        if w == v: return True\n        w = par[w]\n    return False\ndef low(v):\n    br = {w for w in par if below_of(w, v)}\n    best = v\n    for i, (a, b) in enumerate(R):\n        if i in tree: continue\n        for x, y in ((a, b), (b, a)):\n            if x in br and y not in br: best = min(best, y)\n    return best\nresult = low(7)",
+      "nudges": [
+        "Does any unwalked road touch town 7?"
+      ],
+      "showed": "Town 7 can reach nothing but itself, and 7 is larger than its parent 6: the branch hangs by that road alone, so the road is critical. For the branch of 5 the answer 4 was not larger than its parent 4, so that road is safe. This best-reachable number is what depth-first codes call low."
+    },
+    {
+      "id": "shape",
+      "kind": "number",
+      "prompt": "A different map: five towns joined in a ring, and from one of them a tail of three more towns in a line. How many critical roads does it have?",
+      "answer": 3,
+      "verify": "R2 = [(1, 2), (2, 3), (3, 4), (4, 5), (5, 1), (5, 6), (6, 7), (7, 8)]\ndef joined(rs, n=8):\n    p = list(range(n + 1))\n    def f(x):\n        while p[x] != x: x = p[x]\n        return x\n    for a, b in rs: p[f(a)] = f(b)\n    return len({f(v) for v in range(1, n + 1)}) == 1\nresult = sum(1 for i in range(8) if not joined(R2[:i] + R2[i + 1:]))",
+      "nudges": [
+        "Which roads lie on a cycle?"
+      ],
+      "showed": "The three tail roads. The five ring roads protect each other."
+    },
+    {
+      "id": "why",
+      "kind": "proof",
+      "prompt": "A connected graph is explored depth-first, giving a tree of walked edges. Let the tree edge $e$ join $p$ to its child $v$, and let $S$ be the set of $v$ and all its descendants. Prove that removing $e$ disconnects the graph exactly when no other edge has one end in $S$ and the other outside $S$.",
+      "claims": [
+        "Without e, the tree edges inside S still connect all of S, and the remaining tree edges still connect everything outside S.",
+        "So after removing e the graph is connected exactly when some remaining edge joins S to the outside.",
+        "The only tree edge between S and the outside is e itself, so such an edge would have to be a non-tree edge with one end in S and one outside; if there is none, S is cut off, and if there is one, the two parts are joined."
+      ],
+      "nudges": [
+        "After removing $e$, is $S$ still connected within itself? Is the rest?",
+        "What would it take to join the two parts again?"
+      ],
+      "showed": "Two connected pieces, and the only question is whether anything else links them."
+    },
+    {
+      "id": "h-count",
+      "kind": "number",
+      "prompt": "Twelve towns stand in a line: road $i$ joins towns $i$ and $i+1$, for $i = 1$ to $11$. Two more roads are built: one joins towns 2 and 9, the other joins towns 5 and 12. How many roads are critical (closing that road alone leaves some town unreachable from another)?",
+      "answer": 1,
+      "verify": "def bridges(n, E):\n    def joined(es):\n        p = list(range(n + 1))\n        def f(x):\n            while p[x] != x: x = p[x]\n            return x\n        for a, b in es: p[f(a)] = f(b)\n        return len({f(v) for v in range(1, n + 1)}) == 1\n    return sum(1 for i in range(len(E)) if not joined(E[:i] + E[i + 1:]))\nE = [(i, i + 1) for i in range(1, 12)] + [(2, 9), (5, 12)]\nresult = bridges(12, E)",
+      "nudges": [
+        "Take the road joining towns 6 and 7. Is there a way round it? Which new road gives it?",
+        "Which roads of the line lie under neither of the new roads?"
+      ],
+      "showed": "Only the road between towns 1 and 2. The new roads overlap and together run over every other line road, so each of those lies on a long cycle even though the map looks like a line.",
+      "tier": "hard"
+    },
+    {
+      "id": "h-path",
+      "kind": "number",
+      "prompt": "Ten towns in a line (nine roads, road $i$ joins towns $i$ and $i+1$). One extra road is built between town $a$ and town $b$, where $b \\ge a + 2$. For how many choices of the pair $(a, b)$ are exactly 5 roads critical?",
+      "answer": 6,
+      "verify": "def bridges(n, E):\n    def joined(es):\n        p = list(range(n + 1))\n        def f(x):\n            while p[x] != x: x = p[x]\n            return x\n        for a, b in es: p[f(a)] = f(b)\n        return len({f(v) for v in range(1, n + 1)}) == 1\n    return sum(1 for i in range(len(E)) if not joined(E[:i] + E[i + 1:]))\nE0 = [(i, i + 1) for i in range(1, 10)]\nresult = sum(1 for a in range(1, 11) for b in range(a + 2, 11) if bridges(10, E0 + [(a, b)]) == 5)",
+      "nudges": [
+        "Try the extra road between towns 3 and 7. Which of the nine line roads stop being critical?",
+        "How many line roads stop being critical for the extra road 1-3? And for 1-4?"
+      ],
+      "showed": "The extra road lies over the $b - a$ line roads between its ends, so $9 - (b - a)$ line roads stay critical. Exactly 5 means $b - a = 4$, and $a$ can be 1 to 6.",
+      "tier": "hard"
+    },
+    {
+      "id": "h-tree",
+      "kind": "number",
+      "prompt": "A depth-first walk of a map numbers the towns 1 to 12 in the order it first visits them. The roads it walks join each town to its parent. The parents of towns 2, 3, ..., 12 are 1, 2, 3, 4, 5, 3, 7, 8, 2, 10, 11 (in that order). The only other roads are 6-4, 9-2 and 12-2. How many roads are critical?",
+      "answer": 2,
+      "verify": "def bridges(n, E):\n    def joined(es):\n        p = list(range(n + 1))\n        def f(x):\n            while p[x] != x: x = p[x]\n            return x\n        for a, b in es: p[f(a)] = f(b)\n        return len({f(v) for v in range(1, n + 1)}) == 1\n    return sum(1 for i in range(len(E)) if not joined(E[:i] + E[i + 1:]))\npar = [1, 2, 3, 4, 5, 3, 7, 8, 2, 10, 11]\nE = [(par[i - 2], i) for i in range(2, 13)] + [(6, 4), (9, 2), (12, 2)]\nresult = bridges(12, E)",
+      "nudges": [
+        "Take the walked road from 3 to 4. Which towns hang below 4, and does an unwalked road lead from them to 3 or higher up?",
+        "What do you find for the walked road from 2 to 3, and for the one from 2 to 10?"
+      ],
+      "showed": "Only the roads 1-2 and 3-4. The long roads 9-2 and 12-2 climb past every other walked road, and 6-4 only covers the two below it.",
+      "tier": "hard"
+    },
+    {
+      "id": "c-critical",
+      "kind": "code",
+      "task": "critical-roads",
+      "prompt": "Now make it run. Write a program for the task below; it is judged on large inputs with a time limit.",
+      "nudges": [],
+      "showed": "Entry times and low values from one depth-first search; skip the edge you arrived by (by its index, not by the parent vertex); a tree edge to v is critical when low[v] is greater than the entry time of its upper end.",
+      "tier": "hard"
+    }
+  ],
+  "reveal": {
+    "name": "Bridges",
+    "statement": "An edge is a bridge (its removal disconnects the graph) exactly when it lies on no cycle. With DFS entry times tin and low($v$) = the smallest tin reachable from the subtree of $v$ by at most one non-tree edge, the tree edge $p \\to v$ is a bridge exactly when low($v$) > tin($p$).",
+    "remark": "One DFS, $O(n + m)$. Contracting everything that is not a bridge turns any graph into a tree, which is how \"edges every path must use\" questions are usually answered."
   },
-  {
-   "id": "oncycle",
-   "kind": "choice",
-   "prompt": "A road lies on a cycle of roads. Can it be critical?",
-   "options": [
-    "No: the rest of the cycle still joins its two ends",
-    "Yes, if the cycle is long enough",
-    "Only if it is the last road of the cycle"
-   ],
-   "answer": 0,
-   "nudges": [
-    "If the road from $a$ to $b$ is closed, how else does the cycle connect $a$ and $b$?"
-   ],
-   "showed": "On a cycle means never critical."
-  },
-  {
-   "id": "nocycle",
-   "kind": "choice",
-   "prompt": "A road lies on no cycle at all. Is it critical?",
-   "options": [
-    "Yes: any other route between its ends would make a cycle through it",
-    "No: closing a single road never cuts a town off",
-    "It depends on how many roads the map has"
-   ],
-   "answer": 0,
-   "nudges": [
-    "Suppose closing it left its two ends connected. What would that other route and the road make together?"
-   ],
-   "showed": "So critical means exactly: on no cycle. The question is how to find these roads without trying each closure."
-  },
-  {
-   "id": "leftover",
-   "kind": "list",
-   "prompt": "Explore from town 1 depth-first: from each town, try its roads in order of road number, and walk a road only if it leads to a town not yet visited. The roads you walk form a tree. Which road numbers were never walked?",
-   "answer": [
-    3,
-    7
-   ],
-   "verify": "R = [(1, 2), (2, 3), (3, 1), (3, 4), (4, 5), (5, 6), (6, 4), (6, 7)]\ndef joined(rs, n=7):\n    p = list(range(n + 1))\n    def f(x):\n        while p[x] != x: x = p[x]\n        return x\n    for a, b in rs: p[f(a)] = f(b)\n    return len({f(v) for v in range(1, n + 1)}) == 1\ndef dfs():\n    seen, tree = {1}, []\n    def go(v):\n        for i, (a, b) in enumerate(R, 1):\n            u = b if a == v else a if b == v else None\n            if u and u not in seen: seen.add(u); tree.append(i); go(u)\n    go(1); return tree\nt = dfs()\nresult = [i for i in range(1, 9) if i not in t]",
-   "nudges": [
-    "From town 3, where does road 3 lead, and has that town been visited?"
-   ],
-   "showed": "Roads 3 and 7: each leads back to a town already visited."
-  },
-  {
-   "id": "upward",
-   "kind": "choice",
-   "prompt": "In a depth-first exploration of a two-way road map, a road that was not walked always joins a town to:",
-   "options": [
-    "one of its own ancestors in the tree of walked roads",
-    "a town in a different branch of the tree",
-    "a town that was visited earlier in the walk"
-   ],
-   "answer": 0,
-   "nudges": [
-    "If it led into a different, finished branch, why would that branch not have walked it first?"
-   ],
-   "showed": "Unwalked roads only go straight up the tree. This is what makes the next step work."
-  },
-  {
-   "id": "test",
-   "kind": "choice",
-   "prompt": "A walked road goes from town $p$ down to its child $v$. It is critical exactly when:",
-   "options": [
-    "no unwalked road leads from the branch of $v$ to $p$ or to something above $p$",
-    "$v$ has no children, so it is a leaf of the tree",
-    "$v$ was visited later than every other child of $p$"
-   ],
-   "answer": 0,
-   "nudges": [
-    "Close the road. What is the only way the part below it could still be attached to the rest?"
-   ],
-   "showed": "The subtree of $v$ either has its own way up past the road, or hangs by that road alone."
-  },
-  {
-   "id": "low5",
-   "kind": "number",
-   "prompt": "Number the towns in the order they were first visited (here that is just 1 to 7). The test above asks, for the road from town 4 to its child 5, whether an unwalked road leaves the branch of 5 (town 5 and everything below it) and lands on town 4 or higher up. Look at that branch. What is the smallest town number that an unwalked road starting inside the branch can reach? (If none leaves it, the answer is 5.)",
-   "answer": 4,
-   "verify": "R = [(1, 2), (2, 3), (3, 1), (3, 4), (4, 5), (5, 6), (6, 4), (6, 7)]\nseen, tree, par = {1}, set(), {1: 0}\ndef go(v):\n    for i, (a, b) in enumerate(R):\n        u = b if a == v else a if b == v else None\n        if u and u not in seen: seen.add(u); tree.add(i); par[u] = v; go(u)\ngo(1)\ndef below(v): return {v} | {w for w in par if par[w] and below_of(w, v)}\ndef below_of(w, v):\n    while w:\n        if w == v: return True\n        w = par[w]\n    return False\ndef low(v):\n    br = {w for w in par if below_of(w, v)}\n    best = v\n    for i, (a, b) in enumerate(R):\n        if i in tree: continue\n        for x, y in ((a, b), (b, a)):\n            if x in br and y not in br: best = min(best, y)\n    return best\nresult = low(5)",
-   "nudges": [
-    "Which towns are below 5 in the tree, and which unwalked road starts among them?"
-   ],
-   "showed": "Below 5 are 6 and 7, and road 7 leads from 6 up to 4. The branch can climb as high as town 4, which is the parent: so the road from 4 to 5 has a detour."
-  },
-  {
-   "id": "low7",
-   "kind": "number",
-   "prompt": "Now the road from town 6 to its child 7. What is the smallest town number that an unwalked road starting inside the branch of 7 can reach? (If none leaves it, the answer is 7.)",
-   "answer": 7,
-   "verify": "R = [(1, 2), (2, 3), (3, 1), (3, 4), (4, 5), (5, 6), (6, 4), (6, 7)]\nseen, tree, par = {1}, set(), {1: 0}\ndef go(v):\n    for i, (a, b) in enumerate(R):\n        u = b if a == v else a if b == v else None\n        if u and u not in seen: seen.add(u); tree.add(i); par[u] = v; go(u)\ngo(1)\ndef below(v): return {v} | {w for w in par if par[w] and below_of(w, v)}\ndef below_of(w, v):\n    while w:\n        if w == v: return True\n        w = par[w]\n    return False\ndef low(v):\n    br = {w for w in par if below_of(w, v)}\n    best = v\n    for i, (a, b) in enumerate(R):\n        if i in tree: continue\n        for x, y in ((a, b), (b, a)):\n            if x in br and y not in br: best = min(best, y)\n    return best\nresult = low(7)",
-   "nudges": [
-    "Does any unwalked road touch town 7?"
-   ],
-   "showed": "Town 7 can reach nothing but itself, and 7 is larger than its parent 6: the branch hangs by that road alone, so the road is critical. For the branch of 5 the answer 4 was not larger than its parent 4, so that road is safe. This best-reachable number is what depth-first codes call low."
-  },
-  {
-   "id": "shape",
-   "kind": "number",
-   "prompt": "A different map: five towns joined in a ring, and from one of them a tail of three more towns in a line. How many critical roads does it have?",
-   "answer": 3,
-   "verify": "R2 = [(1, 2), (2, 3), (3, 4), (4, 5), (5, 1), (5, 6), (6, 7), (7, 8)]\ndef joined(rs, n=8):\n    p = list(range(n + 1))\n    def f(x):\n        while p[x] != x: x = p[x]\n        return x\n    for a, b in rs: p[f(a)] = f(b)\n    return len({f(v) for v in range(1, n + 1)}) == 1\nresult = sum(1 for i in range(8) if not joined(R2[:i] + R2[i + 1:]))",
-   "nudges": [
-    "Which roads lie on a cycle?"
-   ],
-   "showed": "The three tail roads. The five ring roads protect each other."
-  },
-  {
-   "id": "why",
-   "kind": "proof",
-   "prompt": "A connected graph is explored depth-first, giving a tree of walked edges. Let the tree edge $e$ join $p$ to its child $v$, and let $S$ be the set of $v$ and all its descendants. Prove that removing $e$ disconnects the graph exactly when no other edge has one end in $S$ and the other outside $S$.",
-   "claims": [
-    "Without e, the tree edges inside S still connect all of S, and the remaining tree edges still connect everything outside S.",
-    "So after removing e the graph is connected exactly when some remaining edge joins S to the outside.",
-    "The only tree edge between S and the outside is e itself, so such an edge would have to be a non-tree edge with one end in S and one outside; if there is none, S is cut off, and if there is one, the two parts are joined."
-   ],
-   "nudges": [
-    "After removing $e$, is $S$ still connected within itself? Is the rest?",
-    "What would it take to join the two parts again?"
-   ],
-   "showed": "Two connected pieces, and the only question is whether anything else links them."
-  },
-  {
-   "id": "h-count",
-   "kind": "number",
-   "prompt": "Twelve towns stand in a line: road $i$ joins towns $i$ and $i+1$, for $i = 1$ to $11$. Two more roads are built: one joins towns 2 and 9, the other joins towns 5 and 12. How many roads are critical (closing that road alone leaves some town unreachable from another)?",
-   "answer": 1,
-   "verify": "def bridges(n, E):\n    def joined(es):\n        p = list(range(n + 1))\n        def f(x):\n            while p[x] != x: x = p[x]\n            return x\n        for a, b in es: p[f(a)] = f(b)\n        return len({f(v) for v in range(1, n + 1)}) == 1\n    return sum(1 for i in range(len(E)) if not joined(E[:i] + E[i + 1:]))\nE = [(i, i + 1) for i in range(1, 12)] + [(2, 9), (5, 12)]\nresult = bridges(12, E)",
-   "nudges": [
-    "Take the road joining towns 6 and 7. Is there a way round it? Which new road gives it?",
-    "Which roads of the line lie under neither of the new roads?"
-   ],
-   "showed": "Only the road between towns 1 and 2. The new roads overlap and together run over every other line road, so each of those lies on a long cycle even though the map looks like a line.",
-   "tier": "hard"
-  },
-  {
-   "id": "h-path",
-   "kind": "number",
-   "prompt": "Ten towns in a line (nine roads, road $i$ joins towns $i$ and $i+1$). One extra road is built between town $a$ and town $b$, where $b \\ge a + 2$. For how many choices of the pair $(a, b)$ are exactly 5 roads critical?",
-   "answer": 6,
-   "verify": "def bridges(n, E):\n    def joined(es):\n        p = list(range(n + 1))\n        def f(x):\n            while p[x] != x: x = p[x]\n            return x\n        for a, b in es: p[f(a)] = f(b)\n        return len({f(v) for v in range(1, n + 1)}) == 1\n    return sum(1 for i in range(len(E)) if not joined(E[:i] + E[i + 1:]))\nE0 = [(i, i + 1) for i in range(1, 10)]\nresult = sum(1 for a in range(1, 11) for b in range(a + 2, 11) if bridges(10, E0 + [(a, b)]) == 5)",
-   "nudges": [
-    "Try the extra road between towns 3 and 7. Which of the nine line roads stop being critical?",
-    "How many line roads stop being critical for the extra road 1-3? And for 1-4?"
-   ],
-   "showed": "The extra road lies over the $b - a$ line roads between its ends, so $9 - (b - a)$ line roads stay critical. Exactly 5 means $b - a = 4$, and $a$ can be 1 to 6.",
-   "tier": "hard"
-  },
-  {
-   "id": "h-tree",
-   "kind": "number",
-   "prompt": "A depth-first walk of a map numbers the towns 1 to 12 in the order it first visits them. The roads it walks join each town to its parent. The parents of towns 2, 3, ..., 12 are 1, 2, 3, 4, 5, 3, 7, 8, 2, 10, 11 (in that order). The only other roads are 6-4, 9-2 and 12-2. How many roads are critical?",
-   "answer": 2,
-   "verify": "def bridges(n, E):\n    def joined(es):\n        p = list(range(n + 1))\n        def f(x):\n            while p[x] != x: x = p[x]\n            return x\n        for a, b in es: p[f(a)] = f(b)\n        return len({f(v) for v in range(1, n + 1)}) == 1\n    return sum(1 for i in range(len(E)) if not joined(E[:i] + E[i + 1:]))\npar = [1, 2, 3, 4, 5, 3, 7, 8, 2, 10, 11]\nE = [(par[i - 2], i) for i in range(2, 13)] + [(6, 4), (9, 2), (12, 2)]\nresult = bridges(12, E)",
-   "nudges": [
-    "Take the walked road from 3 to 4. Which towns hang below 4, and does an unwalked road lead from them to 3 or higher up?",
-    "What do you find for the walked road from 2 to 3, and for the one from 2 to 10?"
-   ],
-   "showed": "Only the roads 1-2 and 3-4. The long roads 9-2 and 12-2 climb past every other walked road, and 6-4 only covers the two below it.",
-   "tier": "hard"
-  },
-  {
-   "id": "c-critical",
-   "kind": "code",
-   "task": "critical-roads",
-   "prompt": "Now make it run. Write a program for the task below; it is judged on large inputs with a time limit.",
-   "nudges": [],
-   "showed": "Entry times and low values from one depth-first search; skip the edge you arrived by (by its index, not by the parent vertex); a tree edge to v is critical when low[v] is greater than the entry time of its upper end.",
-   "tier": "hard"
-  }
- ],
- "reveal": {
-  "name": "Bridges",
-  "statement": "An edge is a bridge (its removal disconnects the graph) exactly when it lies on no cycle. With DFS entry times tin and low($v$) = the smallest tin reachable from the subtree of $v$ by at most one non-tree edge, the tree edge $p \\to v$ is a bridge exactly when low($v$) > tin($p$).",
-  "remark": "One DFS, $O(n + m)$. Contracting everything that is not a bridge turns any graph into a tree, which is how \"edges every path must use\" questions are usually answered."
- },
- "cold": "h-count"
+  "cold": "h-count"
 }

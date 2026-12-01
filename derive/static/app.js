@@ -213,7 +213,14 @@ function buildShell() {
 }
 
 /* ---------- What every page is handed ---------- */
-async function sync() { state.boot = await api('/bootstrap'); paintNav(); sittingAdopt(state.boot.session); return state.boot; }
+let build = null;
+async function sync() {
+  state.boot = await api('/bootstrap');
+  // The pages were updated since this tab loaded them: load the new ones, once, before showing anything stale.
+  if (build && state.boot.build && state.boot.build !== build) { location.reload(); await new Promise(() => {}); }
+  build = state.boot.build || build;
+  paintNav(); sittingAdopt(state.boot.session); return state.boot;
+}
 function navigate(hash) { const target = hash.startsWith('#') ? hash : '#' + hash; if (location.hash === target) route(); else location.hash = target; }
 /* ---------- Stars ----------
    Any page can drop in star(kind, ref). Pages rebuild their HTML often, so one listener on the document serves every button. */

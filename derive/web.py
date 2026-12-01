@@ -203,7 +203,9 @@ class Service:
         return {'csrf': self.csrf, 'settings': self.settings(store), 'grader_available': grader.available(), 'tutor_available': tutor.available(),
                 'counts': self.counts(store), 'band': evidence.band(self.content, store),
                 'open_problem': evidence.open_problem(store), 'next_chain': self.next_chain(store), 'stars': stars.keys(store),
-                'session': session.status(self, store), 'voice': self.voice_on(store), 'training': self.training_brief(store)}
+                'session': session.status(self, store), 'voice': self.voice_on(store), 'training': self.training_brief(store),
+                # changes whenever a page script or the stylesheet changes, so an open tab knows to reload itself
+                'build': str(max(int(f.stat().st_mtime) for f in self.static.glob('*.*')))}
 
     def training_brief(self, store):
         t = training.status(self, store)

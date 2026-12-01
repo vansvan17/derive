@@ -168,7 +168,7 @@ def status(service, store, at=None):
         say = 'Nothing done yet today. Start with the first line; do not choose, just begin.'
     else:
         say = f'{done} of {len(rows)} done. Keep going down the list.'
-    return {'date': day, 'items': rows, 'done': done, 'total': total, 'streak': streak, 'say': say, 'contest': contest, 'upsolve': store.get(UPSOLVE) or [],
+    return {'date': day, 'items': rows, 'done': done, 'total': total, 'streak': streak, 'say': say, 'contest': contest, 'contest_yesterday': (Date.fromisoformat(day) - timedelta(days=1)).isoformat() in (store.get(CONTESTS) or []), 'upsolve': store.get(UPSOLVE) or [],
             'regional_date': target if left is not None else '', 'days_left': left,
             'plan': [{'kind': i['kind'], 'id': i['id']} for i in plan['items'] if i['kind'] != 'solve' and not _done(service, store, i, day)],
             'past': log[:14]}
@@ -184,11 +184,23 @@ def set_date(service, store, value):
     return status(service, store)
 
 
-def set_contest(service, store, on, at=None):
-    """Mark today as a contest day, or take the mark back. Only ever makes the day lighter."""
-    day = today(at)
+def set_contest(service, store, on, at=None, yesterday=False):
+    """Mark today (or yesterday) as a contest day, or take the mark back. Only ever makes a day lighter."""
+    now = today(at)
+    day = (Date.fromisoformat(now) - timedelta(days=1)).isoformat() if yesterday else now
     days = [d for d in (store.get(CONTESTS) or []) if d != day]
     store.set(CONTESTS, ([day] if on else []) + days[:200])
+    if yesterday and on and day >= START:
+        status(service, store, at)                           # make sure today's plan exists before touching it
+        log = [e for e in (store.get(LOG) or []) if e['date'] != day]
+        store.set(LOG, sorted([{'date': day, 'done': 1, 'total': 1, 'contest': True}] + log, key=lambda e: e['date'], reverse=True)[:120])
+        plan = store.get(KEY)
+        for item in plan['items']:                           # nothing is owed from a contest day, and no extra problems
+            if item.get('owed') == day:
+                item.pop('owed')
+            if item['kind'] == 'solve' and item.get('owed_count') and plan.get('carried_from') == day:
+                item['count'] = max(1, item['count'] - item['owed_count']); item['owed_count'] = 0
+        store.set(KEY, plan)
     return status(service, store, at)
 
 

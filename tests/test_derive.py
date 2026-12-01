@@ -876,6 +876,17 @@ class App(unittest.TestCase):
             with self.assertRaises(ValueError):
                 training.upsolve(self.service, store, {'act': 'add', 'title': 'x', 'url': 'javascript:alert(1)'}, day2)
             self.assertEqual(training.upsolve(self.service, store, {'act': 'remove', 'id': 1}, day3)['upsolve'], [])
+        with self.service.store() as store:               # a contest day on which the app was never opened, marked the day after
+            store.run('DELETE FROM settings WHERE key IN (?, ?, ?)', (training.KEY, training.LOG, training.CONTESTS))
+        with self.service.store() as store:
+            training.status(self.service, store, day1)
+            late = training.status(self.service, store, day3)
+            self.assertTrue(any(i['owed'] for i in late['items']))
+            self.assertFalse(late['contest_yesterday'])
+            fixed = training.set_contest(self.service, store, True, day3, yesterday=True)
+            self.assertTrue(fixed['contest_yesterday'])
+            self.assertEqual(fixed['past'][0], {'date': '2026-12-02', 'done': 1, 'total': 1, 'contest': True})
+            self.assertEqual(len(fixed['items']), len(late['items']))                                   # only lighter: nothing is added
         self.assertEqual(self.post('/training/upsolve', {'act': 'add', 'title': ''})[0], 400)
         self.assertEqual(self.post('/training/contest', {'on': True})[1]['total'], 1)
         self.assertEqual(self.post('/training/contest', {'on': False})[1]['contest'], False)

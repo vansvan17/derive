@@ -23,6 +23,7 @@ export async function renderToday(ctx) {
         <p class="muted small">${page.streak ? `${page.streak} full day${page.streak === 1 ? '' : 's'} in a row.` : 'No full day yet. Today can be the first.'}</p></section>
       <section class="surface">${page.contest ? '<p class="muted small">Optional today:</p>' : ''}<ul class="rows tool-rows">${page.items.map(row).join('')}</ul>
         <p class="step-actions"><button class="btn btn-secondary btn-sm" type="button" data-contest="${page.contest ? '' : '1'}">${page.contest ? 'Not a contest day after all' : 'Today is a contest day'}</button>
+        ${page.contest_yesterday ? '' : '<button class="btn btn-ghost btn-sm" type="button" data-contest-yesterday>Yesterday was a contest day</button>'}
         <span class="muted small">On a contest day the contest is the work. The day counts as full and nothing from it is owed.</span></p></section>
       <section class="surface"><h2>Upsolve</h2>
         <p class="muted small">Problems from a contest that you did not solve in time. Add them here straight after the contest and solve them within a few days, without the editorial if you can. This list is yours: it is not counted in the day, the streak or your level.</p>
@@ -38,6 +39,7 @@ export async function renderToday(ctx) {
     });
     const send = async (path, body) => { try { draw(await post(path, body)); } catch (error) { toast(error.message, 'error'); } };
     root.querySelector('[data-contest]').addEventListener('click', event => send('/training/contest', {on: !!event.currentTarget.dataset.contest}));
+    root.querySelector('[data-contest-yesterday]')?.addEventListener('click', () => send('/training/contest', {on: true, yesterday: true}));
     root.querySelector('[data-up-add]').addEventListener('submit', event => { event.preventDefault(); const f = new FormData(event.target); send('/training/upsolve', {act: 'add', title: f.get('title'), url: f.get('url')}); });
     root.querySelectorAll('[data-up-done]').forEach(b => b.addEventListener('click', () => send('/training/upsolve', {act: 'done', id: Number(b.dataset.upDone), on: !!b.dataset.on})));
     root.querySelectorAll('[data-up-remove]').forEach(b => b.addEventListener('click', () => send('/training/upsolve', {act: 'remove', id: Number(b.dataset.upRemove)})));

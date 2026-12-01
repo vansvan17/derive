@@ -1370,7 +1370,7 @@ class Service:
             if path in ('/contest/start', '/contest/refresh', '/contest/end', '/contest/label', '/contest/stall', '/contest/lesson'):
                 return getattr(contest, path[9:])(self, store, data, ApiError)
             if path == '/training/contest':
-                return training.set_contest(self, store, bool(data.get('on')))
+                return training.set_contest(self, store, bool(data.get('on')), yesterday=bool(data.get('yesterday')))
             if path == '/training/upsolve':
                 try:
                     return training.upsolve(self, store, data)

@@ -801,46 +801,43 @@ class App(unittest.TestCase):
         self.assertIn('cannot be removed', wrong[1])                       # she is told which pair fails, not the answer
         self.assertFalse(checks.check(step, '1 2 3 4 5 6 7 8')[0])
 
-    def test_todays_training_is_set_once_a_day_and_unfinished_work_is_owed_the_next_day(self):
+    def test_the_day_is_three_ideas_easy_medium_and_hard_to_spot_and_an_unfinished_one_is_owed(self):
         from datetime import datetime
-        from derive import training
+        from derive import training, study
         day1, day2 = datetime(2026, 12, 1, 10, 0), datetime(2026, 12, 2, 9, 0)
-        with self.service.store() as store:               # a day before the start leaves nothing owed and no log
-            early = training.status(self.service, store, datetime(2026, 11, 30, 10, 0))
-            self.assertEqual(early['done'], 0)
-            fresh = training.status(self.service, store, day1)
-            self.assertTrue(all(not i['owed'] for i in fresh['items']))
-            self.assertEqual(fresh['past'], [])
-            self.assertIn('2 real problems', fresh['items'][-1]['title'])
-            store.run('DELETE FROM settings WHERE key IN (?, ?)', (training.KEY, training.LOG))
+        content = self.service.content
+        with self.service.store() as store:
+            store.run('DELETE FROM settings WHERE key IN (?, ?, ?)', (training.KEY, training.LOG, training.IDEAS))
         with self.service.store() as store:
             first = training.status(self.service, store, day1)
-            self.assertEqual((first['date'], first['done'], first['streak']), ('2026-12-01', 0, 0))
-            kinds = [i['kind'] for i in first['items']]
-            self.assertEqual(kinds.count('chain'), 2)
-            self.assertEqual(kinds[-1], 'solve')
-            self.assertTrue(all(not i['owed'] for i in first['items']))
+            self.assertEqual([i['level'] for i in first['items']], ['easy', 'medium', 'subtle'])
+            self.assertEqual([i['label'] for i in first['items']], ['Easy idea', 'Medium idea', 'Hard to spot'])
+            self.assertEqual((first['done'], first['total'], first['streak']), (0, 3, 0))
+            for item in first['items']:
+                self.assertEqual(content.atlas[item['idea']]['level'], item['level'])
+                self.assertFalse(item['read'])
+                self.assertEqual([p['rating'] for p in item['problems']], sorted(p['rating'] for p in item['problems']))   # easiest first
+            self.assertTrue(first['items'][0]['problems'])                                             # ideas with real problems come first
             self.assertEqual(training.status(self.service, store, day1)['items'], first['items'])      # the same all day
-            chain = first['plan'][0]['id']
-            self.assertFalse(any(self.service.content.ideas[chain]['name'] == i['title'] for i in first['items']))   # not named before derived
-            store.run('INSERT OR IGNORE INTO discoveries VALUES(?,?)', (chain, '2026-12-01T12:00:00+00:00'))
-            self.assertEqual(training.status(self.service, store, day1)['done'], 1)
+            self.assertEqual(first['plan'], [])
+            # the hard-to-spot idea is never machinery
+            self.assertFalse({'segment-tree', 'lca-lifting', 'fenwick', 'string-hash', 'digit-dp'} & {i for i, c in content.atlas.items() if c['level'] == 'subtle'})
+            easy = first['items'][0]
+            study.open_card(store, easy['idea'])                                                       # reading alone is not enough when it has problems
+            again = training.status(self.service, store, day1)
+            self.assertTrue(again['items'][0]['read'] and not again['items'][0]['done'])
+            problem = easy['problems'][0]['id']
+            store.run("INSERT INTO attempts(problem, opened_at, solved_at, cold) VALUES(?, '2026-12-01T05:00:00+00:00', '2026-12-01T06:00:00+00:00', 0)", (problem,))
+            done = training.status(self.service, store, day1)
+            self.assertTrue(done['items'][0]['done'])
+            self.assertEqual((done['done'], done['total']), (1, 3))
             second = training.status(self.service, store, day2)
-            owed = [i for i in second['items'] if i['owed']]
-            self.assertEqual({i['owed'] for i in owed}, {'2026-12-01'})
-            self.assertEqual(len(owed), len(first['items']) - 2)                                       # all but the derived chain and the Solve line
-            self.assertEqual(second['items'][0]['owed'], '2026-12-01')                                 # owed work comes first
-            self.assertEqual((second['past'][0]['date'], second['past'][0]['done']), ('2026-12-01', 1))
+            self.assertEqual([i['level'] for i in second['items']], ['easy', 'medium', 'subtle'])      # always in this order
+            self.assertEqual([bool(i['owed']) for i in second['items']], [False, True, True])          # the two unfinished ones are owed
+            self.assertEqual([i['idea'] for i in second['items'][1:]], [i['idea'] for i in first['items'][1:]])
+            self.assertNotEqual(second['items'][0]['idea'], easy['idea'])                              # a new easy idea, never a repeat
+            self.assertEqual((second['past'][0]['date'], second['past'][0]['done'], second['past'][0]['total']), ('2026-12-01', 1, 3))
             self.assertIn('owed', second['say'])
-            self.assertNotIn(chain, [p['id'] for p in second['plan']])
-            self.assertEqual([i['kind'] for i in second['items']].count('chain'), 2)                    # the owed chain uses one of the day's two chain slots
-            self.assertIn('4 real problems', second['items'][-1]['title'])                             # yesterday's two unsolved problems are owed as well
-            store.set('settings', {'regional_date': '2026-12-04'})                                     # two days before the regional: no new material
-            self.assertEqual(training.quota(training.days_left(store, '2026-12-02')), (0, 2))
-            self.assertEqual(training.quota(15), (1, 3))
-            lanes = training._chains(self.service, store, set(), 2)
-            areas = [self.service.content.ideas[i]['area'] for i in lanes if not self.service.done_steps(store, i) and self.service.content.ideas[i].get('track') != 'pattern']
-            self.assertFalse(len(areas) == 2 and areas[0] in training.LANE_A and areas[1] in training.LANE_A)   # not both from the same lane
         self.assertEqual(self.post('/training/date', {'date': 'soon'})[0], 400)
         saved = self.post('/training/date', {'date': '2099-01-01'})[1]
         self.assertTrue(saved['days_left'] > 0)
@@ -851,7 +848,7 @@ class App(unittest.TestCase):
         from derive import training
         day1, day2, day3 = datetime(2026, 12, 1, 10, 0), datetime(2026, 12, 2, 9, 0), datetime(2026, 12, 3, 9, 0)
         with self.service.store() as store:
-            store.run('DELETE FROM settings WHERE key IN (?, ?, ?, ?)', (training.KEY, training.LOG, training.CONTESTS, training.UPSOLVE))
+            store.run('DELETE FROM settings WHERE key IN (?, ?, ?, ?, ?)', (training.KEY, training.LOG, training.CONTESTS, training.UPSOLVE, training.IDEAS))
         with self.service.store() as store:
             plain = training.status(self.service, store, day1)
             self.assertFalse(plain['contest'])
@@ -863,7 +860,6 @@ class App(unittest.TestCase):
             training.set_contest(self.service, store, True, day1)
             after = training.status(self.service, store, day2)
             self.assertTrue(all(not i['owed'] for i in after['items']))                                # nothing is owed from a contest day
-            self.assertIn('2 real problems', after['items'][-1]['title'])                              # and no extra problems
             self.assertEqual(after['past'][0], {'date': '2026-12-01', 'done': 1, 'total': 1, 'contest': True})
             self.assertEqual(after['streak'], 1)
             listed = training.upsolve(self.service, store, {'act': 'add', 'title': 'College round 3, D', 'url': 'https://example.com/d'}, day2)
@@ -872,12 +868,12 @@ class App(unittest.TestCase):
             ticked = training.upsolve(self.service, store, {'act': 'done', 'id': listed['upsolve'][0]['id'], 'on': True}, day2)
             self.assertEqual((ticked['upsolve'][0]['done'], ticked['done']), ('2026-12-02', after['done']))
             later = training.status(self.service, store, day3)
-            self.assertEqual(len([i for i in later['items'] if i['owed']]), len(after['items']) - 1)    # an ordinary day still carries over as before
+            self.assertEqual(len([i for i in later['items'] if i['owed']]), 3)                         # an ordinary day still carries over as before
             with self.assertRaises(ValueError):
                 training.upsolve(self.service, store, {'act': 'add', 'title': 'x', 'url': 'javascript:alert(1)'}, day2)
             self.assertEqual(training.upsolve(self.service, store, {'act': 'remove', 'id': 1}, day3)['upsolve'], [])
         with self.service.store() as store:               # a contest day on which the app was never opened, marked the day after
-            store.run('DELETE FROM settings WHERE key IN (?, ?, ?)', (training.KEY, training.LOG, training.CONTESTS))
+            store.run('DELETE FROM settings WHERE key IN (?, ?, ?, ?)', (training.KEY, training.LOG, training.CONTESTS, training.IDEAS))
         with self.service.store() as store:
             training.status(self.service, store, day1)
             late = training.status(self.service, store, day3)

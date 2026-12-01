@@ -43,7 +43,7 @@ Nothing leaves your computer except the calls listed below, and there is no acco
 
 | Part | State |
 |---|---|
-| Today | a fixed assignment for each day, chosen from what past Indian regionals rewarded; what is left undone is owed the next day; contest days count as full, and an upsolve list sits beside it |
+| Today | three ideas a day from the atlas: an easy one, a medium one and one that is hard to spot (subtle, never heavy machinery), each with its card and the Codeforces problems that rest on it; an unfinished idea is owed the next day; contest days count as full, and an upsolve list sits beside it |
 | Map | 104 ideas in 13 areas, every one with a chain |
 | Chains | 137: 104 on the map, 23 for CSES dynamic programming, 10 ways of thinking; each has a hard part |
 | Puzzles | 203, in seven sets |

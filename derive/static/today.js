@@ -10,18 +10,31 @@ export async function renderToday(ctx) {
   const draw = page => {
     const left = page.total - page.done;
     const countdown = page.days_left === null ? '' : page.days_left > 0 ? `${page.days_left} day${page.days_left === 1 ? '' : 's'} to the regional.` : page.days_left === 0 ? 'The regional is today.' : '';
-    const row = t => `<li class="row"><span class="row-mark${t.done ? ' is-done' : ''}">${t.done ? tick : ''}</span><span class="row-main"><a class="row-title" href="${e(t.href)}">${e(t.title)}</a>
+    const pstate = t => t.state === 'solved' ? ' <span class="badge badge-success">solved</span>' : t.state === 'open' ? ' <span class="badge badge-primary">open</span>' : t.state === 'gave up' ? ' <span class="badge">given up</span>' : '';
+    // One idea of the day: its card, then the Codeforces problems that rest on it, easiest first.
+    const idea = t => `<section class="today-idea is-${e(t.level || 'medium')}${t.done ? ' is-done' : ''}">
+      <p class="atlas-label"><span class="atlas-num">${t.done ? '✓' : ({easy: 1, medium: 2, subtle: 3})[t.level] || ''}</span>${e(t.label)}${t.owed && !t.done ? ` <span class="badge badge-warning">owed since ${e(t.owed)}</span>` : ''}</p>
+      <h2><a href="${e(t.href)}">${e(t.title)}</a></h2>
+      <p class="muted small">${e(t.progress)}${t.done ? ' · done' : ''}</p>
+      <ol class="today-steps"><li>${t.read ? 'Card read.' : `<a class="btn btn-primary btn-sm" href="${e(t.href)}">Read the card</a>`}</li>
+        <li>${t.problems.length ? `Solve one of its Codeforces problems${t.problems.length > 1 ? ' (more if you have time)' : ''}:
+          <ul class="plain-list">${t.problems.map(q => `<li>${t.read ? (q.state === 'new' ? `<button class="link-btn" type="button" data-open-problem="${e(q.id)}" data-idea="${e(t.idea)}">${e(q.title)}</button>` : `<a href="#/problem/${e(q.id)}">${e(q.title)}</a>`) : e(q.title)} <span class="muted small">· rated ${e(q.rating)}</span>${pstate(q)}</li>`).join('')}</ul>${t.read ? '' : '<p class="muted small">They open once the card is read.</p>'}`
+          : t.tasks.length ? `No Codeforces problem is tied to this idea yet. Do one of its tasks instead:<ul class="plain-list">${t.tasks.map(q => `<li><a href="${e(q.href)}">${e(q.title)}</a>${q.solved ? ' <span class="badge badge-success">accepted</span>' : ''}</li>`).join('')}</ul>` : 'Nothing to solve is tied to this idea yet: reading the card is the work.'}</li></ol>
+      ${t.warmups.length ? `<p class="muted small">Easier Codeforces warm-ups on the same idea: ${t.warmups.map(w => `<a href="${e(w.url)}" target="_blank" rel="noopener noreferrer">${e(w.title)}</a> (${e(w.rating)})`).join(', ')}.</p>` : ''}
+      ${t.problems.length && t.tasks.length ? `<p class="muted small">Tasks judged here on it: ${t.tasks.map(q => `<a href="${e(q.href)}">${e(q.title)}</a>`).join(', ')}.</p>` : ''}</section>`;
+    const row = t => t.kind === 'idea' ? '' : `<li class="row"><span class="row-mark${t.done ? ' is-done' : ''}">${t.done ? tick : ''}</span><span class="row-main"><a class="row-title" href="${e(t.href)}">${e(t.title)}</a>
       ${t.owed && !t.done ? `<span class="badge badge-warning">owed since ${e(t.owed)}</span>` : ''}<span class="row-when">${e(t.label)}${t.progress ? ' · ' + e(t.progress) : ''}</span></span></li>`;
     const up = u => `<li class="row"><span class="row-mark${u.done ? ' is-done' : ''}">${u.done ? tick : ''}</span><span class="row-main">${u.url ? `<a class="row-title" href="${e(u.url)}" target="_blank" rel="noopener noreferrer">${e(u.title)}</a>` : `<span class="row-title">${e(u.title)}</span>`}
       <span class="row-when">from ${e(u.added)}${u.done ? ' · solved ' + e(u.done) : ''} · <button class="btn btn-ghost btn-sm" type="button" data-up-done="${u.id}" data-on="${u.done ? '' : '1'}">${u.done ? 'Not solved after all' : 'I solved it'}</button> <button class="btn btn-ghost btn-sm" type="button" data-up-remove="${u.id}">Remove</button></span></span></li>`;
     const open = page.upsolve.filter(u => !u.done), closed = page.upsolve.filter(u => u.done);
     const day = d => `<li><span class="muted small">${e(d.date)}</span> ${d.contest ? '<span class="badge badge-success">contest</span>' : d.done >= d.total ? '<span class="badge badge-success">all done</span>' : `<span class="badge">${d.done} of ${d.total}</span>`}</li>`;
     root.innerHTML = `<header class="page-head"><div><p class="eyebrow">${e(page.date)}${countdown ? ' · ' + e(countdown) : ''}</p><h1>Today</h1>
-      <p class="muted">The day's work, in order. It is chosen for you from what decided ranks at past regionals: operations and invariants, constructions, number theory and greedy first. Work down the list.</p></div>
+      <p class="muted">Three ideas a day: an easy one, a medium one, and one that is hard to spot. For each, read its card and then solve a Codeforces problem that rests on it.</p></div>
       <div>${page.plan.length ? '<button class="btn btn-primary" type="button" data-sit-today>Start a sitting on this</button>' : ''}</div></header>
       <section class="surface ${left ? 'notice' : ''}"><p><strong>${page.done} of ${page.total} done.</strong> ${e(page.say)}</p>
         <p class="muted small">${page.streak ? `${page.streak} full day${page.streak === 1 ? '' : 's'} in a row.` : 'No full day yet. Today can be the first.'}</p></section>
-      <section class="surface">${page.contest ? '<p class="muted small">Optional today:</p>' : ''}<ul class="rows tool-rows">${page.items.map(row).join('')}</ul>
+      ${page.contest ? '<p class="muted small">Optional today:</p>' : ''}${page.items.filter(t => t.kind === 'idea').map(idea).join('')}
+      <section class="surface">${page.items.some(t => t.kind !== 'idea') ? `<ul class="rows tool-rows">${page.items.map(row).join('')}</ul>` : ''}
         <p class="step-actions"><button class="btn btn-secondary btn-sm" type="button" data-contest="${page.contest ? '' : '1'}">${page.contest ? 'Not a contest day after all' : 'Today is a contest day'}</button>
         ${page.contest_yesterday ? '' : '<button class="btn btn-ghost btn-sm" type="button" data-contest-yesterday>Yesterday was a contest day</button>'}
         <span class="muted small">On a contest day the contest is the work. The day counts as full and nothing from it is owed.</span></p></section>
@@ -47,6 +60,9 @@ export async function renderToday(ctx) {
     root.querySelector('[data-up-add]').addEventListener('submit', event => { event.preventDefault(); const f = new FormData(event.target); send('/training/upsolve', {act: 'add', title: f.get('title'), url: f.get('url')}); });
     root.querySelectorAll('[data-up-done]').forEach(b => b.addEventListener('click', () => send('/training/upsolve', {act: 'done', id: Number(b.dataset.upDone), on: !!b.dataset.on})));
     root.querySelectorAll('[data-up-remove]').forEach(b => b.addEventListener('click', () => send('/training/upsolve', {act: 'remove', id: Number(b.dataset.upRemove)})));
+    root.querySelectorAll('[data-open-problem]').forEach(b => b.addEventListener('click', async () => {
+      try { const opened = await post('/problem/open', {id: b.dataset.openProblem, idea: b.dataset.idea}); ctx.navigate('#/problem/' + opened.id); } catch (error) { toast(error.message, 'error'); }
+    }));
     root.querySelector('[data-sit-today]')?.addEventListener('click', async () => {
       try {
         const next = await post('/session/start', {minutes: 120, goal: "Today's training, in the order on the Today page.", plan: page.plan, say: ''});

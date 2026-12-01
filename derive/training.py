@@ -40,6 +40,56 @@ def quota(left):
     return 0, 2                                              # the last days: no new material, a little solving, sleep
 
 
+# The day is three ideas from the atlas: one easy, one medium, and one that is hard to spot (subtle or easily mistaken
+# for something else; never heavy machinery). Each comes with the Codeforces problems that rest on it.
+LEVELS = (('easy', 'Easy idea'), ('medium', 'Medium idea'), ('subtle', 'Hard to spot'))
+IDEAS = 'training_ideas'                                    # ideas already given out on some day, so none repeats
+
+
+def _idea_problems(content, idea):
+    return sorted((p for p in content.problems.values() if idea in p['ideas']), key=lambda p: (p['rating'], p['id']))
+
+
+def _idea_tasks(content, idea):
+    return [t for t in content.tasks.values() if idea in (t.get('needs') or []) and t.get('track', 'core') != 'predictions']
+
+
+def _idea_done(service, store, idea):
+    """Read its card, then use it once: a real problem accepted if it has any, otherwise a task, otherwise reading is all."""
+    content = service.content
+    if study.card_state(store, idea) == 'new':
+        return False
+    problems = _idea_problems(content, idea)
+    if problems:
+        return any(store.one('SELECT 1 FROM attempts WHERE problem=? AND solved_at IS NOT NULL', (p['id'],)) for p in problems)
+    tasks = _idea_tasks(content, idea)
+    return not tasks or any(store.one('SELECT 1 FROM tasks_done WHERE task=?', (t['id'],)) for t in tasks)
+
+
+def _ideas(service, store, level, taken):
+    """Ideas of one level not yet given out: those with real problems first, then by what decides ranks."""
+    content = service.content
+    lanes = [*LANE_A, *LANE_B]
+    rank = lambda i: lanes.index(content.ideas[i]['area']) if content.ideas[i].get('area') in lanes else len(lanes)
+    ids = [i for i, c in content.atlas.items() if c.get('level') == level and i in content.ideas and i not in taken and not _idea_done(service, store, i)]
+    return sorted(ids, key=lambda i: (0 if _idea_problems(content, i) else 1, rank(i), list(content.atlas).index(i)))
+
+
+def _build_ideas(service, store, day, owed):
+    given = store.get(IDEAS) or []
+    taken = {*given, *(i['id'] for i in owed)}
+    items = list(owed)
+    for level, _ in LEVELS:
+        if any(i.get('level') == level for i in owed):       # an owed idea keeps its slot
+            continue
+        pool = _ideas(service, store, level, taken)
+        if pool:
+            items.append({'kind': 'idea', 'id': pool[0], 'level': level})
+            taken.add(pool[0])
+    store.set(IDEAS, [*given, *(i['id'] for i in items if i['id'] not in given)])
+    return {'date': day, 'items': items, 'style': 'ideas'}
+
+
 def _chains(service, store, taken, count):
     """Chains she can open now. Started ones first, then one from each lane in turn; a way of thinking leads its lane."""
     content, derived = service.content, service.derived(store)
@@ -75,6 +125,8 @@ def _build(service, store, day, owed, solve_debt=0):
 
 
 def _done(service, store, item, day):
+    if item['kind'] == 'idea':
+        return _idea_done(service, store, item['id'])
     if item['kind'] == 'chain':
         return item['id'] in service.derived(store)
     if item['kind'] == 'solve':
@@ -95,6 +147,19 @@ def _solved_on(store, day):
 
 
 def _describe(service, store, item, day):
+    if item['kind'] == 'idea':
+        content, idea = service.content, item['id']
+        rows = {r['problem']: r for r in store.all('SELECT problem, solved_at, gave_up_at FROM attempts')}
+        state = lambda p: 'new' if p['id'] not in rows else 'solved' if rows[p['id']]['solved_at'] else 'gave up' if rows[p['id']]['gave_up_at'] else 'open'
+        solved_tasks = {r['task'] for r in store.all('SELECT task FROM tasks_done')}
+        problems = [{'id': p['id'], 'title': p['title'], 'rating': p['rating'], 'state': state(p)} for p in _idea_problems(content, idea)]
+        read = study.card_state(store, idea) != 'new'
+        got = sum(1 for p in problems if p['state'] == 'solved')
+        return {'kind': 'idea', 'label': dict(LEVELS).get(item.get('level'), 'Idea'), 'level': item.get('level'), 'href': '#/atlas/' + idea, 'title': content.ideas[idea]['name'], 'idea': idea,
+                'read': read, 'problems': problems,
+                'warmups': [{'title': p['title'], 'rating': p['rating'], 'url': p['url']} for p in sorted(content.parked.values(), key=lambda p: int(p['rating'])) if idea in p['ideas']][:3],
+                'tasks': [{'id': t['id'], 'title': t['title'], 'href': study.tool_href(content, t['id']), 'solved': t['id'] in solved_tasks} for t in _idea_tasks(content, idea)][:4],
+                'progress': ('card read' if read else 'card not read yet') + (f' · {got} of {len(problems)} problems solved' if problems else '')}
     if item['kind'] == 'solve':
         got = _solved_on(store, day)
         extra = f' ({item["owed_count"]} of them owed from before)' if item.get('owed_count') else ''
@@ -120,9 +185,16 @@ def status(service, store, at=None):
             if was_contest:                                  # a contest day is a full day: nothing new becomes owed from it
                 left = [i for i in left if i.get('owed')]
             owed = [{**i, 'owed': i.get('owed') or old} for i in left][:OWED_MAX] if old >= START else []
+            if service.content.atlas:                        # the day is ideas now: older kinds of line are not carried over
+                owed = [i for i in owed if i['kind'] == 'idea'][:len(LEVELS)]
             debt = 0 if was_contest else sum(max(0, i.get('count', 1) - _solved_on(store, old)) for i in plan['items'] if i['kind'] == 'solve')
         carried = plan['date'] if plan else ''
-        plan = _build(service, store, day, owed, debt if plan and plan['date'] >= START else 0)
+        plan = _build_ideas(service, store, day, owed) if service.content.atlas else _build(service, store, day, owed, debt if plan and plan['date'] >= START else 0)
+        plan['carried_from'] = carried
+        store.set(KEY, plan)
+    if service.content.atlas and plan.get('style') != 'ideas':     # a plan made before the day became three ideas: make it again
+        carried = plan.get('carried_from', '')
+        plan = _build_ideas(service, store, day, [])
         plan['carried_from'] = carried
         store.set(KEY, plan)
     # Anything marked as owed from before the start day is just today's work: the mark and the extra problems go.
@@ -138,9 +210,11 @@ def status(service, store, at=None):
         store.set(KEY, plan)
     rows = []
     for item in plan['items']:
-        if item['kind'] != 'solve' and item['id'] not in (service.content.chains if item['kind'] == 'chain' else service.content.tasks):
+        if item['kind'] != 'solve' and item['id'] not in (service.content.atlas if item['kind'] == 'idea' else service.content.chains if item['kind'] == 'chain' else service.content.tasks):
             continue                                         # content that no longer exists is dropped quietly
         rows.append({**_describe(service, store, item, day), 'done': _done(service, store, item, day), 'owed': item.get('owed')})
+    order = [k for k, _ in LEVELS]                           # always shown easy, medium, hard to spot, whichever is owed
+    rows.sort(key=lambda r: order.index(r['level']) if r.get('kind') == 'idea' and r.get('level') in order else len(order))
     log = store.get(LOG) or []
     streak, cursor = 0, Date.fromisoformat(day) - timedelta(days=1)
     by_date = {e['date']: e for e in log}
@@ -165,12 +239,12 @@ def status(service, store, at=None):
     elif owed:
         say = f'{owed} thing{"s" if owed != 1 else ""} from an earlier day still owed. Do {"those" if owed != 1 else "that"} first: skipped work does not go away, it comes back here.'
     elif done == 0:
-        say = 'Nothing done yet today. Start with the first line; do not choose, just begin.'
+        say = 'Nothing done yet today. Start with the first idea: read its card, then do one of its problems.'
     else:
         say = f'{done} of {len(rows)} done. Keep going down the list.'
     return {'date': day, 'items': rows, 'done': done, 'total': total, 'streak': streak, 'say': say, 'comeback': study.comeback(service, store), 'contest': contest, 'contest_yesterday': (Date.fromisoformat(day) - timedelta(days=1)).isoformat() in (store.get(CONTESTS) or []), 'upsolve': store.get(UPSOLVE) or [],
             'regional_date': target if left is not None else '', 'days_left': left,
-            'plan': [{'kind': i['kind'], 'id': i['id']} for i in plan['items'] if i['kind'] != 'solve' and not _done(service, store, i, day)],
+            'plan': [{'kind': i['kind'], 'id': i['id']} for i in plan['items'] if i['kind'] not in ('solve', 'idea') and not _done(service, store, i, day)],
             'past': log[:14]}
 
 

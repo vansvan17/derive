@@ -1,0 +1,323 @@
+{
+ "idea": "inversions",
+ "opening": "How far a row of numbers is from sorted, and what happens to that distance when you swap, reverse, rotate or repeat the row.",
+ "steps": [
+  {
+   "id": "count",
+   "kind": "number",
+   "prompt": "A pair of positions $i < j$ is *out of order* when the number on the left is larger than the number on the right. How many pairs of positions are out of order in the row 4 2 5 1 3?",
+   "verify": "import itertools\ndef bad(p): return sum(1 for i in range(len(p)) for j in range(i + 1, len(p)) if p[i] > p[j])\ndef dist(start, goal):\n    seen, todo = {start: 0}, [start]\n    for s in todo:\n        if s == goal: return seen[s]\n        for i in range(len(s) - 1):\n            t = s[:i] + (s[i + 1], s[i]) + s[i + 2:]\n            if t not in seen: seen[t] = seen[s] + 1; todo.append(t)\ndef shifts(p): return [p[s:] + p[:s] for s in range(len(p))]\nresult = bad((4,2,5,1,3))",
+   "answer": 6,
+   "nudges": [
+    "Take the number 4. Which numbers to its right are smaller than 4? What do you get for 2, 5 and 1 in the same way?"
+   ],
+   "showed": "Six pairs. A sorted row has none."
+  },
+  {
+   "id": "nb",
+   "kind": "list",
+   "prompt": "In the row 2 5 3 1 4 you may swap two numbers that stand next to each other. There are four such swaps: positions 1 and 2, 2 and 3, 3 and 4, 4 and 5. For each one, find how much the number of pairs out of order changes (new count minus old count). Give the four changes in that order.",
+   "ordered": true,
+   "verify": "import itertools\ndef bad(p): return sum(1 for i in range(len(p)) for j in range(i + 1, len(p)) if p[i] > p[j])\ndef dist(start, goal):\n    seen, todo = {start: 0}, [start]\n    for s in todo:\n        if s == goal: return seen[s]\n        for i in range(len(s) - 1):\n            t = s[:i] + (s[i + 1], s[i]) + s[i + 2:]\n            if t not in seen: seen[t] = seen[s] + 1; todo.append(t)\ndef shifts(p): return [p[s:] + p[:s] for s in range(len(p))]\np=(2,5,3,1,4)\nresult=[bad(p[:i]+(p[i+1],p[i])+p[i+2:])-bad(p) for i in range(4)]",
+   "answer": [
+    1,
+    -1,
+    -1,
+    1
+   ],
+   "nudges": [
+    "Write the row after the first swap and count its pairs. How does that compare with 4 for the original? Do the same for the other three swaps?",
+    "Take any swap and look at a third number far away from the two. Is the order of that number against each of the two changed?"
+   ],
+   "showed": "Every neighbour swap moved the count by one step, up or down."
+  },
+  {
+   "id": "equal",
+   "kind": "list",
+   "prompt": "Now the numbers may repeat, and a pair is out of order only when the left number is strictly larger. In the row 2 2 1 2 2 you may swap two neighbours. For each of the four swaps (positions 1-2, 2-3, 3-4, 4-5) give the change in the number of pairs out of order, in that order.",
+   "ordered": true,
+   "verify": "import itertools\ndef bad(p): return sum(1 for i in range(len(p)) for j in range(i + 1, len(p)) if p[i] > p[j])\ndef dist(start, goal):\n    seen, todo = {start: 0}, [start]\n    for s in todo:\n        if s == goal: return seen[s]\n        for i in range(len(s) - 1):\n            t = s[:i] + (s[i + 1], s[i]) + s[i + 2:]\n            if t not in seen: seen[t] = seen[s] + 1; todo.append(t)\ndef shifts(p): return [p[s:] + p[:s] for s in range(len(p))]\np=(2,2,1,2,2)\nresult=[bad(p[:i]+(p[i+1],p[i])+p[i+2:])-bad(p) for i in range(4)]",
+   "answer": [
+    0,
+    -1,
+    1,
+    0
+   ],
+   "nudges": [
+    "Write the row after the first swap. What did the swap do to the row, and what does the count do?",
+    "For the swap of positions 2 and 3, count the pairs before and after. Is it one step again?"
+   ],
+   "showed": "Swapping two equal numbers changes nothing; swapping two different neighbours still changes the count by one."
+  },
+  {
+   "id": "fewest",
+   "kind": "number",
+   "prompt": "In the row 3 1 2 1 3 2 (numbers may repeat) one move swaps two neighbouring numbers. What is the fewest number of moves that puts the row in non-decreasing order (equal numbers may stay as they are)?",
+   "verify": "import itertools\ndef bad(p): return sum(1 for i in range(len(p)) for j in range(i + 1, len(p)) if p[i] > p[j])\ndef dist(start, goal):\n    seen, todo = {start: 0}, [start]\n    for s in todo:\n        if s == goal: return seen[s]\n        for i in range(len(s) - 1):\n            t = s[:i] + (s[i + 1], s[i]) + s[i + 2:]\n            if t not in seen: seen[t] = seen[s] + 1; todo.append(t)\ndef shifts(p): return [p[s:] + p[:s] for s in range(len(p))]\np=(3,1,2,1,3,2)\nresult=dist(p,tuple(sorted(p)))",
+   "answer": 6,
+   "nudges": [
+    "Count the pairs out of order (left strictly larger) in 3 1 2 1 3 2. How does that compare with the fewest moves you can find by hand?",
+    "Try 2 1 2 on its own: how many moves, and how many pairs out of order?"
+   ],
+   "showed": "The fewest moves match the count, repeats included."
+  },
+  {
+   "id": "rev1",
+   "kind": "list",
+   "prompt": "For the row 2 4 1 3 5, give two numbers: how many pairs are out of order in the row, and how many in the row written backwards (5 3 1 4 2).",
+   "ordered": true,
+   "verify": "import itertools\ndef bad(p): return sum(1 for i in range(len(p)) for j in range(i + 1, len(p)) if p[i] > p[j])\ndef dist(start, goal):\n    seen, todo = {start: 0}, [start]\n    for s in todo:\n        if s == goal: return seen[s]\n        for i in range(len(s) - 1):\n            t = s[:i] + (s[i + 1], s[i]) + s[i + 2:]\n            if t not in seen: seen[t] = seen[s] + 1; todo.append(t)\ndef shifts(p): return [p[s:] + p[:s] for s in range(len(p))]\np=(2,4,1,3,5)\nresult=[bad(p),bad(p[::-1])]",
+   "answer": [
+    3,
+    7
+   ],
+   "nudges": [
+    "For the backward row, which pairs of positions are out of order? Compare them with the pairs of the original row?"
+   ],
+   "showed": "The two counts, side by side."
+  },
+  {
+   "id": "rev",
+   "kind": "formula",
+   "prompt": "A row has $n$ different numbers and $c$ pairs out of order. After writing the row backwards, how many pairs are out of order? Answer with a formula in $n$ and $c$.",
+   "vars": {
+    "n": [
+     3,
+     7
+    ],
+    "c": [
+     0,
+     3
+    ]
+   },
+   "verify": "import itertools\ndef bad(p): return sum(1 for i in range(len(p)) for j in range(i + 1, len(p)) if p[i] > p[j])\ndef dist(start, goal):\n    seen, todo = {start: 0}, [start]\n    for s in todo:\n        if s == goal: return seen[s]\n        for i in range(len(s) - 1):\n            t = s[:i] + (s[i + 1], s[i]) + s[i + 2:]\n            if t not in seen: seen[t] = seen[s] + 1; todo.append(t)\ndef shifts(p): return [p[s:] + p[:s] for s in range(len(p))]\nn_,c_=n,c\nfor p in itertools.permutations(range(n_)):\n    if bad(p)==c_: result=bad(p[::-1]); break",
+   "answer": "n*(n-1)/2-c",
+   "nudges": [
+    "Take the sorted row 1 2 3 4 and the row 4 3 2 1. What are $c$ and the new count for each, and what do they add up to?",
+    "Take any two positions in a row of different numbers. How many of the two orders (original, backwards) have that pair out of order?"
+   ],
+   "showed": "Different numbers: the two counts always add up to the number of pairs of positions."
+  },
+  {
+   "id": "revdup",
+   "kind": "number",
+   "prompt": "Numbers may repeat now (a pair is out of order only when the left number is strictly larger). The row 3 1 2 2 1 is written backwards. How many pairs are out of order in the backward row?",
+   "verify": "import itertools\ndef bad(p): return sum(1 for i in range(len(p)) for j in range(i + 1, len(p)) if p[i] > p[j])\ndef dist(start, goal):\n    seen, todo = {start: 0}, [start]\n    for s in todo:\n        if s == goal: return seen[s]\n        for i in range(len(s) - 1):\n            t = s[:i] + (s[i + 1], s[i]) + s[i + 2:]\n            if t not in seen: seen[t] = seen[s] + 1; todo.append(t)\ndef shifts(p): return [p[s:] + p[:s] for s in range(len(p))]\nresult=bad((3,1,2,2,1)[::-1])",
+   "answer": 2,
+   "nudges": [
+    "Count the pairs out of order in 3 1 2 2 1 and in 1 2 2 1 3. Do they still add up to the number of pairs of positions, 10?",
+    "Look at the pair of positions that hold the two 2s. Is it out of order in either direction?"
+   ],
+   "showed": "Equal numbers are out of order in neither direction, so the rule from different numbers fails here."
+  },
+  {
+   "id": "first",
+   "kind": "list",
+   "prompt": "Take the row 3 1 4 2 5. Moving the first number to the end gives 1 4 2 5 3, and doing it again gives 4 2 5 3 1, and so on. Write the five rows you get by doing it 0, 1, 2, 3 and 4 times, and give the number of pairs out of order in each, in that order.",
+   "ordered": true,
+   "verify": "import itertools\ndef bad(p): return sum(1 for i in range(len(p)) for j in range(i + 1, len(p)) if p[i] > p[j])\ndef dist(start, goal):\n    seen, todo = {start: 0}, [start]\n    for s in todo:\n        if s == goal: return seen[s]\n        for i in range(len(s) - 1):\n            t = s[:i] + (s[i + 1], s[i]) + s[i + 2:]\n            if t not in seen: seen[t] = seen[s] + 1; todo.append(t)\ndef shifts(p): return [p[s:] + p[:s] for s in range(len(p))]\np=(3,1,4,2,5)\nresult=[bad(q) for q in shifts(p)]",
+   "answer": [
+    3,
+    3,
+    7,
+    5,
+    7
+   ],
+   "nudges": [
+    "Compare the first two rows. Only one number moved: which pairs involving it changed, and how?",
+    "Compare the counts of rows 1 and 2 with the number that was moved. How are they related?"
+   ],
+   "showed": "Only the pairs of the moved number change."
+  },
+  {
+   "id": "shiftf",
+   "kind": "formula",
+   "prompt": "A row is an arrangement of $1, 2, \\dots, n$ whose first number is $x$. Move that first number to the end; the other numbers keep their order. By how much does the number of pairs out of order change (new minus old)? Answer with a formula in $n$ and $x$.",
+   "vars": {
+    "n": [
+     3,
+     9
+    ],
+    "x": [
+     1,
+     3
+    ]
+   },
+   "verify": "import itertools\ndef bad(p): return sum(1 for i in range(len(p)) for j in range(i + 1, len(p)) if p[i] > p[j])\ndef dist(start, goal):\n    seen, todo = {start: 0}, [start]\n    for s in todo:\n        if s == goal: return seen[s]\n        for i in range(len(s) - 1):\n            t = s[:i] + (s[i + 1], s[i]) + s[i + 2:]\n            if t not in seen: seen[t] = seen[s] + 1; todo.append(t)\ndef shifts(p): return [p[s:] + p[:s] for s in range(len(p))]\nimport random\nrng=random.Random(5); vals=set()\nfor _ in range(6):\n    rest=[v for v in range(1,n+1) if v!=x]; rng.shuffle(rest)\n    p=tuple([x]+rest); q=p[1:]+p[:1]; vals.add(bad(q)-bad(p))\nassert len(vals)==1\nresult=vals.pop()",
+   "answer": "(n-x)-(x-1)",
+   "nudges": [
+    "For $n = 5$ and $x = 1$, then $x = 5$, then $x = 3$, what is the change in each case (use any rows you like)?",
+    "When $x$ moves to the end, which numbers were smaller than it, and which larger? What did the pairs with them become?"
+   ],
+   "showed": "The change depends only on $n$ and $x$, so all cyclic shifts can come from one count."
+  },
+  {
+   "id": "rename",
+   "kind": "number",
+   "prompt": "One move swaps two numbers that stand next to each other. What is the fewest number of moves that turns the row 3 5 1 4 2 into the row 2 4 1 5 3?",
+   "verify": "import itertools\ndef bad(p): return sum(1 for i in range(len(p)) for j in range(i + 1, len(p)) if p[i] > p[j])\ndef dist(start, goal):\n    seen, todo = {start: 0}, [start]\n    for s in todo:\n        if s == goal: return seen[s]\n        for i in range(len(s) - 1):\n            t = s[:i] + (s[i + 1], s[i]) + s[i + 2:]\n            if t not in seen: seen[t] = seen[s] + 1; todo.append(t)\ndef shifts(p): return [p[s:] + p[:s] for s in range(len(p))]\nresult=dist((3,5,1,4,2),(2,4,1,5,3))",
+   "answer": 10,
+   "nudges": [
+    "Try 2 3 1 into 3 1 2, then 3 1 2 into 2 3 1. Do they take the same number of moves?",
+    "Sorting a row is a question you can already answer. Could you rename the numbers, the same way in both rows, so that the target row reads 1 2 3 4 5? What does the start row read then?"
+   ],
+   "showed": "Changing the names turns the target into 1 2 3 4 5, so it is the same as sorting."
+  },
+  {
+   "id": "copies",
+   "kind": "formula",
+   "prompt": "The row 3 1 2 2 is written $k$ times in a row (for $k = 2$ you get 3 1 2 2 3 1 2 2). How many pairs of positions are out of order in the long row? Answer with a formula in $k$.",
+   "vars": {
+    "k": [
+     1,
+     6
+    ]
+   },
+   "verify": "import itertools\ndef bad(p): return sum(1 for i in range(len(p)) for j in range(i + 1, len(p)) if p[i] > p[j])\ndef dist(start, goal):\n    seen, todo = {start: 0}, [start]\n    for s in todo:\n        if s == goal: return seen[s]\n        for i in range(len(s) - 1):\n            t = s[:i] + (s[i + 1], s[i]) + s[i + 2:]\n            if t not in seen: seen[t] = seen[s] + 1; todo.append(t)\ndef shifts(p): return [p[s:] + p[:s] for s in range(len(p))]\np=(3,1,2,2)\nresult=bad(p*k)",
+   "answer": "3*k+5*k*(k-1)/2",
+   "nudges": [
+    "For $k = 2$ split the pairs into three kinds: inside the first copy, inside the second, and one in each copy. How many of each?",
+    "For $k = 3$, how many pairs of copies are there, and how many pairs out of order does one pair of copies contribute?"
+   ],
+   "showed": "Each copy has its own pairs, and each pair of copies adds the same amount."
+  },
+  {
+   "id": "make",
+   "kind": "build",
+   "prompt": "Type an arrangement of 1 to 6 (each number once) with exactly 5 pairs out of order, such that moving its first number to the end gives a row with exactly 8 pairs out of order. Type the six numbers, for example 3 1 2 4 5 6.",
+   "nudges": [
+    "Start from the sorted row. What does a neighbour swap do to the count, and how do you reach 5?",
+    "Which first number $x$ makes the count go up by 3 when it moves to the end?"
+   ],
+   "showed": "Several rows work.",
+   "accept": "def bad(p): return sum(1 for i in range(len(p)) for j in range(i + 1, len(p)) if p[i] > p[j])\ndef ok(v):\n    if sorted(v) != [1, 2, 3, 4, 5, 6]: return 'Use each of 1 to 6 exactly once.'\n    a = bad(v)\n    if a != 5: return f'That row has {a} pairs out of order, not 5.'\n    b = bad(v[1:] + v[:1])\n    return '' if b == 8 else f'After moving the first number it has {b}, not 8.'\n",
+   "verify": {
+    "works": [
+     [
+      2,
+      1,
+      4,
+      6,
+      5,
+      3
+     ]
+    ],
+    "fails": [
+     [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+     ],
+     [
+      3,
+      1,
+      2,
+      4,
+      5,
+      6
+     ],
+     [
+      1,
+      2,
+      3
+     ]
+    ]
+   }
+  },
+  {
+   "id": "h-part",
+   "kind": "number",
+   "tier": "hard",
+   "prompt": "A row of 9 different numbers has 13 pairs out of order. Six entries that stand next to each other have 4 pairs out of order among themselves. These six entries are written backwards in place; the other three entries stay where they are. How many pairs are out of order in the new row?",
+   "verify": "import itertools\ndef bad(p): return sum(1 for i in range(len(p)) for j in range(i + 1, len(p)) if p[i] > p[j])\nfound=set()\nfor p in itertools.permutations(range(9)):\n    if p[0] > 2: break\n    if bad(p) != 13: continue\n    for a in range(4):\n        if bad(p[a:a+6]) == 4:\n            found.add(bad(p[:a] + p[a:a+6][::-1] + p[a+6:]))\nassert len(found) == 1\nresult = found.pop()",
+   "answer": 20,
+   "nudges": [
+    "Take 3 1 4 2 5 and write the middle three entries backwards. Sort the 10 pairs of positions into three kinds: both inside the stretch, both outside, one inside and one outside. Which kinds changed between in order and out of order?",
+    "Pick an entry outside the stretch and an entry inside it. After the stretch is written backwards, is the outside entry still on the same side of the inside one?"
+   ],
+   "showed": "Only the pairs inside the stretch change: its 15 pairs of positions go from 4 out of order to 11. Every pair with an entry outside keeps its order."
+  },
+  {
+   "id": "h-total",
+   "kind": "number",
+   "prompt": "A pair of positions $i < j$ is *out of order* when the number on the left is larger than the number on the right. Take all 120 arrangements of the numbers 1, 2, 3, 4, 5 (each number once). Add up the number of pairs out of order over all of them. What is the total?",
+   "tier": "hard",
+   "verify": "import itertools\ndef bad(p): return sum(1 for i in range(len(p)) for j in range(i + 1, len(p)) if p[i] > p[j])\ndef dist(start, goal):\n    seen, todo = {start: 0}, [start]\n    for s in todo:\n        if s == goal: return seen[s]\n        for i in range(len(s) - 1):\n            t = s[:i] + (s[i + 1], s[i]) + s[i + 2:]\n            if t not in seen: seen[t] = seen[s] + 1; todo.append(t)\ndef shifts(p): return [p[s:] + p[:s] for s in range(len(p))]\nresult=sum(bad(p) for p in itertools.permutations(range(1,6)))",
+   "answer": 600,
+   "nudges": [
+    "Do the same for the 6 arrangements of 1, 2, 3. Look at one pair of positions, say 1 and 2: in how many of the 6 arrangements is it out of order?"
+   ],
+   "showed": "Every pair of positions is out of order in exactly half of the arrangements."
+  },
+  {
+   "id": "h-multi",
+   "kind": "number",
+   "prompt": "The numbers 1, 1, 2, 3 can be written in 12 different rows (swapping the two 1s does not give a new row). Add up the number of pairs out of order (left strictly larger) over these 12 rows. What is the total?",
+   "tier": "hard",
+   "verify": "import itertools\ndef bad(p): return sum(1 for i in range(len(p)) for j in range(i + 1, len(p)) if p[i] > p[j])\ndef dist(start, goal):\n    seen, todo = {start: 0}, [start]\n    for s in todo:\n        if s == goal: return seen[s]\n        for i in range(len(s) - 1):\n            t = s[:i] + (s[i + 1], s[i]) + s[i + 2:]\n            if t not in seen: seen[t] = seen[s] + 1; todo.append(t)\ndef shifts(p): return [p[s:] + p[:s] for s in range(len(p))]\nresult=sum(bad(p) for p in set(itertools.permutations((1,1,2,3))))",
+   "answer": 30,
+   "nudges": [
+    "Do the same for 1, 1, 2 (3 rows) and for 1, 2, 3 (6 rows). Is the total still half of the number of rows times the number of pairs of positions?",
+    "Look at the pair of positions 1 and 2 only. In how many of the 12 rows is it out of order?"
+   ],
+   "showed": "With repeats a pair can be equal, so the half rule has to be rebuilt."
+  },
+  {
+   "id": "h-turn",
+   "kind": "number",
+   "prompt": "One move swaps two neighbouring numbers. What is the fewest number of moves that turns the row 2 1 1 3 2 into the row 1 2 3 1 2? Equal numbers are not told apart: you only need the target to look like 1 2 3 1 2.",
+   "tier": "hard",
+   "verify": "import itertools\ndef bad(p): return sum(1 for i in range(len(p)) for j in range(i + 1, len(p)) if p[i] > p[j])\ndef dist(start, goal):\n    seen, todo = {start: 0}, [start]\n    for s in todo:\n        if s == goal: return seen[s]\n        for i in range(len(s) - 1):\n            t = s[:i] + (s[i + 1], s[i]) + s[i + 2:]\n            if t not in seen: seen[t] = seen[s] + 1; todo.append(t)\ndef shifts(p): return [p[s:] + p[:s] for s in range(len(p))]\nresult=dist((2,1,1,3,2),(1,2,3,1,2))",
+   "answer": 2,
+   "nudges": [
+    "Give the numbers of the target row different names so the row has no repeats. If you name the first 1 of the start row after the first 1 of the target, does it matter which choice you make for the two 1s?",
+    "Try 1 1 into 1 1 and then 2 1 2 into 1 2 2 with different namings. Does any naming cost fewer moves than naming the copies in order?"
+   ],
+   "showed": "Copies of equal numbers never need to cross: the k-th copy in the start goes to the k-th copy in the target."
+  },
+  {
+   "id": "h-cycle",
+   "kind": "number",
+   "prompt": "Take the row 5 8 3 7 1 6 2 4. Moving the first number to the end is one step; you may do it 0 to 7 times, giving 8 rows. What is the smallest number of pairs out of order among these 8 rows?",
+   "tier": "hard",
+   "verify": "import itertools\ndef bad(p): return sum(1 for i in range(len(p)) for j in range(i + 1, len(p)) if p[i] > p[j])\ndef dist(start, goal):\n    seen, todo = {start: 0}, [start]\n    for s in todo:\n        if s == goal: return seen[s]\n        for i in range(len(s) - 1):\n            t = s[:i] + (s[i + 1], s[i]) + s[i + 2:]\n            if t not in seen: seen[t] = seen[s] + 1; todo.append(t)\ndef shifts(p): return [p[s:] + p[:s] for s in range(len(p))]\np=(5,8,3,7,1,6,2,4)\nresult=min(bad(q) for q in shifts(p))",
+   "answer": 8,
+   "nudges": [
+    "Find the count of the starting row and the first step's change using the first number. Can you get the second row's count without counting again?",
+    "Where along the steps does the count go up, and where does it go down? Which first numbers give a drop?"
+   ],
+   "showed": "One count and one change per step give all eight counts."
+  },
+  {
+   "id": "h-exact",
+   "kind": "number",
+   "prompt": "How many arrangements of 1, 2, 3, 4, 5, 6, 7, 8 (each number once) have exactly 10 pairs out of order?",
+   "tier": "hard",
+   "verify": "import itertools\ndef bad(p): return sum(1 for i in range(len(p)) for j in range(i + 1, len(p)) if p[i] > p[j])\ndef dist(start, goal):\n    seen, todo = {start: 0}, [start]\n    for s in todo:\n        if s == goal: return seen[s]\n        for i in range(len(s) - 1):\n            t = s[:i] + (s[i + 1], s[i]) + s[i + 2:]\n            if t not in seen: seen[t] = seen[s] + 1; todo.append(t)\ndef shifts(p): return [p[s:] + p[:s] for s in range(len(p))]\nresult=sum(1 for p in itertools.permutations(range(8)) if bad(p)==10)",
+   "answer": 2493,
+   "nudges": [
+    "List the arrangements of 1, 2, 3 by their count (0, 1, 2, 3). Then do 1, 2, 3, 4. What do you notice when you build each new arrangement by placing the next number into the row of the smaller ones?",
+    "When the number 4 is placed into a row of 1, 2, 3, how many new pairs out of order can it create? Does where you place it depend on the earlier counts?"
+   ],
+   "showed": "A small program that adds one number at a time gives the answer quickly."
+  },
+  {
+   "id": "c-run",
+   "kind": "code",
+   "task": "cx-inversions",
+   "prompt": "Now make it run. Write a program for the task below; it is judged on large inputs, so the idea has to be in the code.",
+   "nudges": [],
+   "showed": "A correct program counts the pairs out of order once in $O(n \\log n)$, then moves the first number to the end $n-1$ times, adding $(n-x)-(x-1)$ for each, and keeps the smallest total. The counts reach about $10^{10}$, so they need 64 bits.",
+   "tier": "hard"
+  }
+ ],
+ "reveal": {
+  "name": "Inversions: the distance from sorted",
+  "statement": "The number of pairs in the wrong order is exactly the number of neighbour swaps needed to sort the row, also with repeated numbers. Reversing gives $n(n-1)/2 - c$, moving the first number to the end changes it by $(n-x)-(x-1)$, and any target row is reached by renaming the numbers by their place in the target.",
+  "remark": "Count it in $O(n \\log n)$ with a Fenwick tree, then update it for rotations instead of recounting. Over all arrangements each pair is out of order half the time, and one-at-a-time placement counts arrangements with exactly $k$ pairs."
+ },
+ "cold": "h-total"
+}

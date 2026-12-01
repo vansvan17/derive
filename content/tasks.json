@@ -9700,5 +9700,242 @@
     "0"
    ]
   ]
+ },
+ {
+  "id": "cx-inversions",
+  "title": "Carousel shelf",
+  "track": "core",
+  "needs": [
+   "inversions"
+  ],
+  "seconds": 1.0,
+  "statement": "A shelf holds $n$ books numbered $1, 2, \\dots, n$, each number exactly once, in some order from left to right. A pair of positions $i < j$ is *crooked* when the number at position $i$ is larger than the number at position $j$.\n\nA robot may repeat this move any number of times (also zero times): take the leftmost book and put it at the right end of the shelf. After $s$ moves, for $s = 0, 1, \\dots, n-1$, the shelf shows one of $n$ orders.\n\nFind the smallest number of crooked pairs among these $n$ orders.\n\n**Input.** The first line contains $n$ ($1 \\le n \\le 2 \\cdot 10^5$). The second line contains $n$ numbers: the order at the start. It is a permutation of $1, \\dots, n$.\n\n**Output.** One number: the smallest number of crooked pairs over the $n$ orders. It can be as large as about $10^{10}$.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\ndef gen(rng, size):\n    if size == 'small':\n        n = rng.randint(1, 8); p = list(range(1, n + 1)); rng.shuffle(p)\n    else:\n        n = 200000 if size == 'large' else 2000\n        if size == 'large': n -= rng.randint(0, 2)\n        p = list(range(1, n + 1))\n        typ = rng.choice(['rand', 'rev', 'sorted', 'revrot', 'rand'])\n        if typ == 'rand': rng.shuffle(p)\n        elif typ == 'rev': p.reverse()\n        elif typ == 'revrot':\n            p.reverse(); k = rng.randint(0, n - 1); p = p[k:] + p[:k]\n    return f\"{len(p)}\\n\" + ' '.join(map(str, p)) + '\\n'\ndef solve(text):\n    a = ints(text); n = a[0]; p = a[1:1 + n]\n    tree = [0] * (n + 1); cur = 0\n    for i, x in enumerate(p):\n        s = 0; j = x\n        while j > 0: s += tree[j]; j -= j & -j\n        cur += i - s\n        j = x\n        while j <= n: tree[j] += 1; j += j & -j\n    best = cur\n    for x in p[:-1]:\n        cur += (n - x) - (x - 1)\n        best = min(best, cur)\n    return str(best)\ndef brute(text):\n    a = ints(text); n = a[0]; p = a[1:1 + n]; best = None\n    for s in range(n):\n        q = p[s:] + p[:s]\n        c = sum(1 for i in range(n) for j in range(i + 1, n) if q[i] > q[j])\n        if best is None or c < best: best = c\n    return str(best)\n",
+  "hints": [
+   "Take 3 1 4 2 5 and write all five orders the robot can reach. Count the crooked pairs in each. Between two neighbouring orders, which pairs changed, and which book is involved?",
+   "When a book is moved from the left end to the right end, which books does it pass? Which of them were smaller than it and which larger, and what happens to the pairs with each group?",
+   "Count the crooked pairs once with a Fenwick tree in $O(n \\log n)$. Then for each move, if the moved book is $x$, add $(n-x)-(x-1)$ to the count and keep the minimum. Use 64-bit numbers."
+  ],
+  "samples": [
+   [
+    "5\n3 1 4 2 5\n",
+    "3"
+   ],
+   [
+    "1\n1\n",
+    "0"
+   ],
+   [
+    "4\n4 3 2 1\n",
+    "2"
+   ]
+  ]
+ },
+ {
+  "id": "inv-reshelve",
+  "title": "Reshelving with repeats",
+  "track": "core",
+  "needs": [
+   "inversions"
+  ],
+  "seconds": 1.0,
+  "statement": "A librarian has a shelf of $n$ books. Book number $i$ has a title code $a_i$; copies of the same title look identical. She wants the shelf to read $b_1, \\dots, b_n$ instead. In one move she swaps two books that stand next to each other.\n\nFind the smallest number of moves that turns the row $a$ into the row $b$, or $-1$ if it cannot be done.\n\n**Input.** The first line contains $n$ ($1 \\le n \\le 2 \\cdot 10^5$). The second line contains $a_1, \\dots, a_n$ and the third line contains $b_1, \\dots, b_n$ ($1 \\le a_i, b_i \\le 10^9$).\n\n**Output.** One number: the smallest number of moves, or $-1$.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\ndef gen(rng, size):\n    if size == 'small':\n        n = rng.randint(1, 6); k = rng.randint(1, 3)\n    elif size == 'medium':\n        n = rng.randint(100, 2000); k = rng.choice([2, 5, n])\n    else:\n        n = 200000; k = rng.choice([2, 3, 1000, 10**9])\n    mode = rng.randint(0, 2) if size == 'large' else 0\n    if size == 'large' and k == 10**9:\n        a = rng.sample(range(1, 10**9), n)\n    else:\n        a = [rng.randint(1, k) for _ in range(n)]\n    b = a[:]\n    if mode == 1:\n        b.sort(reverse=True); a.sort()\n    else:\n        rng.shuffle(b)\n    if size != 'large' and rng.random() < 0.15:\n        b[rng.randrange(n)] = rng.randint(1, k + 1)\n    return f\"{n}\\n{' '.join(map(str, a))}\\n{' '.join(map(str, b))}\\n\"\n\ndef solve(text):\n    v = ints(text); n = v[0]; a = v[1:n+1]; b = v[n+1:2*n+1]\n    if sorted(a) != sorted(b): return '-1'\n    ia = sorted(range(n), key=lambda i: (a[i], i))\n    ib = sorted(range(n), key=lambda i: (b[i], i))\n    tgt = [0] * n\n    for x, y in zip(ia, ib): tgt[x] = y + 1\n    tree = [0] * (n + 1); res = 0\n    for i, x in enumerate(tgt):\n        s = 0; j = x\n        while j: s += tree[j]; j -= j & -j\n        res += i - s\n        j = x\n        while j <= n: tree[j] += 1; j += j & -j\n    return str(res)\n\ndef brute(text):\n    v = ints(text); n = v[0]; a = tuple(v[1:n+1]); b = tuple(v[n+1:2*n+1])\n    seen = {a: 0}; q = [a]\n    for cur in q:\n        if cur == b: return str(seen[cur])\n        for i in range(n - 1):\n            nx = list(cur); nx[i], nx[i+1] = nx[i+1], nx[i]; nx = tuple(nx)\n            if nx not in seen: seen[nx] = seen[cur] + 1; q.append(nx)\n    return '-1'\n",
+  "hints": [
+   "Take a = 1 2 1 and b = 1 1 2, then a = 1 1 2 and b = 2 1 1. Try to turn a into b by hand and count the moves. In the second case there are two different ways to say which book goes where: do they cost the same?",
+   "Two identical books never need to swap with each other. So decide, once and for all, which copy in $a$ ends up as which copy in $b$. Which choice never costs extra: the first copy of a title in $a$ to the first copy in $b$, or the first to the last?",
+   "Give every book of $a$ the position it must reach in $b$ (the $k$-th copy of a title in $a$ goes to the $k$-th copy in $b$). If some title has different counts in the two rows, print -1. Now each move fixes at most one pair that is in the wrong order, so the answer is the number of pairs $i < j$ with target$_i >$ target$_j$. Count them with a sum tree or merge sort, in 64-bit numbers (it can reach about $2 \\cdot 10^{10}$)."
+  ],
+  "samples": [
+   [
+    "3\n1 2 1\n1 1 2\n",
+    "1"
+   ],
+   [
+    "3\n1 1 2\n2 1 1\n",
+    "2"
+   ],
+   [
+    "2\n1 2\n1 1\n",
+    "-1"
+   ]
+  ]
+ },
+ {
+  "id": "inv-flips",
+  "title": "Turning stretches around",
+  "track": "core",
+  "needs": [
+   "inversions",
+   "permutation-parity"
+  ],
+  "seconds": 1.0,
+  "statement": "$n$ tiles numbered $1, \\dots, n$ (each number once) lie in a row. A tile pair is **crossed** if the tile on the left carries a bigger number than the tile on the right. Every night a worker picks a stretch of tiles from position $l$ to position $r$ and turns it around: the tile at $l$ swaps places with the tile at $r$, the tile at $l+1$ with the tile at $r-1$, and so on.\n\nAfter each night, say whether the number of crossed pairs in the whole row is odd or even.\n\n**Input.** The first line contains $n$ and $q$ ($1 \\le n, q \\le 2 \\cdot 10^5$). The second line contains the numbers of the tiles from left to right. Each of the next $q$ lines contains $l$ and $r$ ($1 \\le l \\le r \\le n$); positions start at 1.\n\n**Output.** $q$ lines: after each night print `odd` or `even`.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\ndef gen(rng, size):\n    if size == 'small':\n        n = rng.randint(1, 8); q = rng.randint(1, 8)\n    elif size == 'medium':\n        n = rng.randint(50, 1000); q = rng.randint(50, 1000)\n    else:\n        n = q = 200000\n    p = list(range(1, n + 1))\n    if size != 'large' or rng.random() < 0.7: rng.shuffle(p)\n    out = [f\"{n} {q}\", ' '.join(map(str, p))]\n    for _ in range(q):\n        mode = rng.randint(0, 3)\n        if mode == 0 and n >= 4:\n            l = rng.randint(1, n - 3); r = l + 3          # length 4: never flips\n        elif mode == 1 and n >= 3:\n            l = rng.randint(1, n - 2); r = l + 2          # length 3: flips\n        elif mode == 2:\n            l = rng.randint(1, n); r = l\n        else:\n            l = rng.randint(1, n); r = rng.randint(l, n)\n        out.append(f\"{l} {r}\")\n    return '\\n'.join(out) + '\\n'\n\ndef solve(text):\n    v = ints(text); n, q = v[0], v[1]; p = [x - 1 for x in v[2:2+n]]\n    seen = [False] * n; cyc = 0\n    for i in range(n):\n        if not seen[i]:\n            cyc += 1\n            while not seen[i]: seen[i] = True; i = p[i]\n    par = (n - cyc) & 1\n    out = []; pos = 2 + n\n    for _ in range(q):\n        k = v[pos+1] - v[pos] + 1; pos += 2\n        par ^= (k * (k - 1) // 2) & 1\n        out.append('odd' if par else 'even')\n    return '\\n'.join(out)\n\ndef brute(text):\n    v = ints(text); n, q = v[0], v[1]; a = v[2:2+n]; out = []; pos = 2 + n\n    for _ in range(q):\n        l, r = v[pos], v[pos+1]; pos += 2\n        a[l-1:r] = a[l-1:r][::-1]\n        c = sum(1 for i in range(n) for j in range(i + 1, n) if a[i] > a[j])\n        out.append('odd' if c % 2 else 'even')\n    return '\\n'.join(out)\n",
+  "hints": [
+   "Take 1 2 3 4 5 6 and turn around stretches of length 2, 3, 4 and 5, each time on a fresh sorted row. Count the crossed pairs after each. Which lengths give an odd number?",
+   "Now turn around a stretch of length 3 inside a row that already has some crossed pairs, for example 3 1 4 2 5 with the stretch 2..4. Does the parity change by the same amount as on a sorted row? What happens to the pairs with one tile inside the stretch and one outside?",
+   "Pairs with at most one tile inside the stretch keep their order, and so do the stretch's pairs seen as a set: only pairs with both tiles inside change, and each of them flips. A stretch of length $k$ has $k(k-1)/2$ such pairs. So the parity flips exactly when $k(k-1)/2$ is odd. Count the crossed pairs once at the start, only their parity (cycles of the permutation or a sum tree), and then update with this rule."
+  ],
+  "samples": [
+   [
+    "5 3\n3 1 4 2 5\n2 4\n1 2\n1 4\n",
+    "even\nodd\nodd"
+   ],
+   [
+    "3 2\n1 2 3\n1 3\n2 2\n",
+    "odd\nodd"
+   ],
+   [
+    "4 2\n2 1 3 4\n1 4\n1 4\n",
+    "odd\nodd"
+   ]
+  ]
+ },
+ {
+  "id": "inv-rotations-allowed",
+  "title": "Crane that passes three",
+  "track": "core",
+  "needs": [
+   "permutation-parity"
+  ],
+  "seconds": 1.0,
+  "statement": "A row of $n$ crates carries weights $a_1, \\dots, a_n$ (weights may repeat). A crane can take three crates that stand side by side, positions $i$, $i+1$, $i+2$, and pass the first of them behind the other two, or the last of them in front of the other two; the crates in these three places are rearranged and nothing else moves. It may do this as often as it likes, at any place.\n\nCan the crane make the row non-decreasing (each weight at most the next one)?\n\n**Input.** The first line contains $t$ ($1 \\le t \\le 10^5$), the number of rows. Each row is given as a line with $n$ and a line with $a_1, \\dots, a_n$ ($1 \\le n$, $1 \\le a_i \\le 10^9$). The sum of all $n$ is at most $2 \\cdot 10^5$.\n\n**Output.** For each row print `YES` or `NO`.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\ndef gen(rng, size):\n    if size == 'small':\n        t = rng.randint(1, 6); ns = [rng.randint(1, 6) for _ in range(t)]\n    elif size == 'medium':\n        t = rng.randint(50, 300); ns = [rng.randint(1, 12) for _ in range(t)]\n    else:\n        ns = [99990, 60000, 39990, 5, 5]\n        t = len(ns)\n    out = [str(t)]\n    for n in ns:\n        if size == 'large' or rng.random() < 0.6:\n            a = rng.sample(range(1, 10**9), n) if size == 'large' else rng.sample(range(1, n + 3), n)\n            if size == 'large' and rng.random() < 0.3: a.sort(reverse=True)\n        else:\n            a = [rng.randint(1, max(1, n - 1)) for _ in range(n)]\n        if size == 'large' and (n == 39990 or (n == 5 and rng.random() < 0.5)): a[0] = a[-1]\n        out += [str(n), ' '.join(map(str, a))]\n    return '\\n'.join(out) + '\\n'\n\ndef solve(text):\n    v = ints(text); t = v[0]; pos = 1; out = []\n    for _ in range(t):\n        n = v[pos]; a = v[pos+1:pos+1+n]; pos += n + 1\n        if len(set(a)) < n: out.append('YES'); continue\n        order = sorted(range(n), key=lambda i: a[i])\n        p = [0] * n\n        for r, i in enumerate(order): p[i] = r\n        seen = [False] * n; cyc = 0\n        for i in range(n):\n            if not seen[i]:\n                cyc += 1\n                while not seen[i]: seen[i] = True; i = p[i]\n        out.append('YES' if (n - cyc) % 2 == 0 else 'NO')\n    return '\\n'.join(out)\n\ndef brute(text):\n    v = ints(text); t = v[0]; pos = 1; out = []\n    for _ in range(t):\n        n = v[pos]; a = tuple(v[pos+1:pos+1+n]); pos += n + 1\n        seen = {a}; q = [a]; ok = False\n        for cur in q:\n            if list(cur) == sorted(cur): ok = True; break\n            for i in range(n - 2):\n                x, y, z = cur[i:i+3]\n                for tri in ((y, z, x), (z, x, y)):\n                    nx = cur[:i] + tri + cur[i+3:]\n                    if nx not in seen: seen.add(nx); q.append(nx)\n        out.append('YES' if ok else 'NO')\n    return '\\n'.join(out)\n",
+  "hints": [
+   "Take rows with three different weights and write which of them can be sorted: 1 2 3, 2 1 3, 3 2 1, 2 3 1. Then do the same with 1 1 2 in all its orders, and 2 1 1 3 or 1 3 1 2. What differs between the rows that stay stuck and the rest?",
+   "For all different weights, count the pairs where a bigger weight stands before a smaller one, before and after one use of the crane. How does the count move? And once two weights are equal, can you choose which of the two plays the part of the 'smaller' one?",
+   "One use of the crane changes the count of such pairs by an even number (it moves one crate past two others: the count changes by $-2$, $0$ or $2$). So with all weights different, the row can be sorted only if the count is even, and that is also enough. With a repeated weight, you can swap the two equal crates in the count without changing the row, which fixes the parity, so the answer is always YES. Count the pairs with a sum tree."
+  ],
+  "samples": [
+   [
+    "4\n3\n1 2 3\n3\n2 1 3\n3\n1 1 2\n4\n3 2 1 4\n",
+    "YES\nNO\nYES\nNO"
+   ],
+   [
+    "3\n4\n2 1 1 3\n3\n3 2 1\n4\n2 3 1 4\n",
+    "YES\nNO\nYES"
+   ]
+  ]
+ },
+ {
+  "id": "inv-banner",
+  "title": "The long banner",
+  "track": "core",
+  "needs": [
+   "inversions"
+  ],
+  "seconds": 1.0,
+  "statement": "A banner repeats the same pattern of $n$ numbers $c_1, \\dots, c_n$ exactly $k$ times in a row, so it has $n \\cdot k$ numbers in total. Call a pair of places on the banner **steep** if the place on the left has a strictly bigger number than the place on the right.\n\nHow many steep pairs does the whole banner have? Print the count modulo $10^9 + 7$.\n\n**Input.** The first line contains $n$ and $k$ ($1 \\le n \\le 2 \\cdot 10^5$, $1 \\le k \\le 10^9$). The second line contains $c_1, \\dots, c_n$ ($1 \\le c_i \\le 10^9$).\n\n**Output.** One number: the count of steep pairs modulo $10^9 + 7$.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\nM = 10**9 + 7\ndef gen(rng, size):\n    if size == 'small':\n        n = rng.randint(1, 6); k = rng.randint(1, 5); hi = rng.randint(1, 4)\n    elif size == 'medium':\n        n = rng.randint(100, 2000); k = rng.choice([10**9, 999999937, rng.randint(1, 10**9)]); hi = rng.choice([2, 5, 10**9])\n    else:\n        n = 200000; k = rng.choice([10**9, 10**9 - 1, 999999999 - rng.randint(0, 5)]); hi = rng.choice([2, 7, 10**9])\n    c = [rng.randint(1, hi) for _ in range(n)]\n    if size == 'large' and rng.random() < 0.5: c.sort(reverse=True)\n    return f\"{n} {k}\\n{' '.join(map(str, c))}\\n\"\n\ndef solve(text):\n    v = ints(text); n, k = v[0], v[1]; c = v[2:2+n]\n    vals = sorted(set(c)); rank = {x: i + 1 for i, x in enumerate(vals)}; m = len(vals)\n    tree = [0] * (m + 1); A = 0\n    for i, x in enumerate(c):\n        r = rank[x]; s = 0; j = r\n        while j: s += tree[j]; j -= j & -j\n        A += i - s\n        j = r\n        while j <= m: tree[j] += 1; j += j & -j\n    cnt = {}\n    for x in c: cnt[x] = cnt.get(x, 0) + 1\n    B = n * (n - 1) // 2 - sum(f * (f - 1) // 2 for f in cnt.values())\n    return str((k % M * (A % M) + (k * (k - 1) // 2) % M * (B % M)) % M)\n\ndef brute(text):\n    v = ints(text); n, k = v[0], v[1]; c = v[2:2+n] * k\n    return str(sum(1 for i in range(len(c)) for j in range(i + 1, len(c)) if c[i] > c[j]) % (10**9 + 7))\n",
+  "hints": [
+   "Take c = 2 1 and write the banner for k = 1, 2, 3, 4. Count the steep pairs for each k. Then do the same for c = 1 2, and for c = 1 1. What is the count for k = 1, and how does it grow?",
+   "Split the pairs into two groups: both places in the same copy of the pattern, and places in two different copies. The first group is the same in every copy. For the second group, does it matter where inside the pattern the two places are?",
+   "Both places in the same copy: $k$ times the count $A$ for one pattern. Places in copies $u < v$: the left place can be any place of the pattern and the right place can be any place, so the pair counts when value on the left is bigger, whatever the positions. That count is $B$ = the number of pairs of places with different values (each such pair has exactly one bigger side). There are $k(k-1)/2$ pairs of copies. Answer: $kA + \\frac{k(k-1)}{2} B$ modulo $10^9+7$; reduce $k(k-1)/2$ and $B$ before multiplying."
+  ],
+  "samples": [
+   [
+    "2 3\n2 1\n",
+    "6"
+   ],
+   [
+    "3 2\n1 2 1\n",
+    "4"
+   ],
+   [
+    "3 1000000000\n3 1 2\n",
+    "70"
+   ]
+  ]
+ },
+ {
+  "id": "inv-conveyor",
+  "title": "Reading the carousel",
+  "track": "core",
+  "needs": [
+   "inversions"
+  ],
+  "seconds": 1.0,
+  "statement": "$n$ parcels numbered $1, \\dots, n$ (each number once) ride on a round carousel in the order $a_1, \\dots, a_n$. An inspector may start reading at any parcel and then read all $n$ parcels in the carousel's direction, so there are $n$ possible readings: starting at $a_1$ gives $a_1, a_2, \\dots, a_n$, starting at $a_2$ gives $a_2, \\dots, a_n, a_1$, and so on.\n\nA reading is **bumpy** by the number of pairs of positions $i < j$ in it where the $i$-th number is bigger than the $j$-th number.\n\nPrint how many of the $n$ readings have an even bumpiness, and the largest bumpiness among the $n$ readings.\n\n**Input.** The first line contains $n$ ($1 \\le n \\le 2 \\cdot 10^5$). The second line contains $a_1, \\dots, a_n$, a permutation of $1, \\dots, n$.\n\n**Output.** Two numbers separated by a space: the number of readings with even bumpiness, and the largest bumpiness.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\ndef gen(rng, size):\n    if size == 'small': n = rng.randint(1, 8)\n    elif size == 'medium': n = rng.randint(100, 800)\n    else: n = rng.choice([200000, 200000, 199999])\n    a = list(range(1, n + 1))\n    r = rng.random()\n    if r < 0.35: a.reverse()\n    elif r < 0.5: pass\n    elif r < 0.7 and n > 3:\n        a.reverse(); i = rng.randrange(n - 1); a[i], a[i+1] = a[i+1], a[i]\n    else: rng.shuffle(a)\n    if size == 'large' and r < 0.35 and rng.random() < 0.5:\n        k = rng.randrange(n); a = a[k:] + a[:k]\n    return f\"{n}\\n{' '.join(map(str, a))}\\n\"\n\ndef solve(text):\n    v = ints(text); n = v[0]; a = v[1:1+n]\n    tree = [0] * (n + 1); c = 0\n    for i, x in enumerate(a):\n        s = 0; j = x\n        while j: s += tree[j]; j -= j & -j\n        c += i - s\n        j = x\n        while j <= n: tree[j] += 1; j += j & -j\n    ev = 0; best = c\n    for x in a:\n        ev += (c % 2 == 0); best = max(best, c)\n        c += (n - x) - (x - 1)\n    return f\"{ev} {best}\"\n\ndef brute(text):\n    v = ints(text); n = v[0]; a = v[1:1+n]; ev = 0; best = 0\n    for s in range(n):\n        b = a[s:] + a[:s]\n        c = sum(1 for i in range(n) for j in range(i + 1, n) if b[i] > b[j])\n        ev += c % 2 == 0; best = max(best, c)\n    return f\"{ev} {best}\"\n",
+  "hints": [
+   "Take 3 1 4 2 5 6 and write the bumpiness of all six readings. Look at the differences between a reading and the next one, and compare each difference with the number that moved from the front to the back.",
+   "Moving the front number $x$ to the back: which pairs are affected? Only the pairs that contain $x$. How many numbers are smaller than $x$, and how many are bigger? What was the pair status of $x$ with each of them before, and after?",
+   "Before, $x$ stood in front of everything: it was out of order with the $x - 1$ smaller numbers. After, it stands behind everything: it is out of order with the $n - x$ bigger numbers. So the bumpiness changes by $(n - x) - (x - 1)$. Compute the first bumpiness with a sum tree, then walk through the $n$ readings in $O(n)$, keeping a 64-bit running value, the number of even values and the largest."
+  ],
+  "samples": [
+   [
+    "6\n3 1 4 2 5 6\n",
+    "3 11"
+   ],
+   [
+    "3\n1 2 3\n",
+    "3 2"
+   ],
+   [
+    "4\n2 1 4 3\n",
+    "2 6"
+   ]
+  ]
+ },
+ {
+  "id": "inv-exactly",
+  "title": "Exactly k crossed pairs",
+  "track": "core",
+  "needs": [
+   "inversions"
+  ],
+  "seconds": 1.0,
+  "statement": "Count the ways to line up the $n$ numbers $1, \\dots, n$ (each once, all orders are different ways) so that there are exactly $k$ pairs of places $i < j$ where the number at place $i$ is bigger than the number at place $j$.\n\n**Input.** One line with $n$ and $k$ ($1 \\le n \\le 2000$, $0 \\le k \\le 2000$).\n\n**Output.** The number of such lines, modulo $998244353$.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\ndef gen(rng, size):\n    if size == 'small':\n        n = rng.randint(1, 7); k = rng.randint(0, 24)\n    elif size == 'medium':\n        n = rng.randint(100, 500); k = rng.randint(0, 2000)\n    else:\n        n, k = rng.choice([(2000, 2000), (2000, 1999), (2000, 1000), (1999, 2000), (2000, 0), (60, 1700), (2000, rng.randint(0, 2000))])\n    return f\"{n} {k}\\n\"\n\ndef solve(text):\n    n, k = ints(text); M = 998244353\n    from itertools import accumulate\n    f = [1] + [0] * k\n    for i in range(2, n + 1):\n        pre = list(accumulate(f))\n        f = [(pre[j] - (pre[j - i] if j >= i else 0)) % M for j in range(k + 1)]\n    return str(f[k] % M)\n\ndef brute(text):\n    from itertools import permutations\n    n, k = ints(text)\n    return str(sum(1 for p in permutations(range(n)) if sum(1 for i in range(n) for j in range(i + 1, n) if p[i] > p[j]) == k) % 998244353)\n",
+  "hints": [
+   "Make a small table by hand or with a short search: for each $n$ from 1 to 6 and each $k$, how many orders have exactly $k$ such pairs? Look at the row for $n = 4$ and compare it with the row for $n = 3$: which entries of the row for 3 are added to make the entry for $k = 2$?",
+   "Build the order by putting the numbers $1, 2, \\dots, n$ in one at a time. When you put the number $i$ into the row of $i - 1$ numbers already placed, where can it go, and how many new pairs does each place create? Do the choices for different $i$ interfere?",
+   "Number $i$ creates between $0$ and $i-1$ new pairs, each amount in exactly one way, independent of the other numbers. So $f_i[j] = f_{i-1}[j] + f_{i-1}[j-1] + \\dots + f_{i-1}[j-(i-1)]$. That is a sum of a window: keep prefix sums of the previous row, so each entry costs $O(1)$ and the whole table $O(nk)$. Reduce modulo $998244353$ and be careful when subtracting."
+  ],
+  "samples": [
+   [
+    "4 2\n",
+    "5"
+   ],
+   [
+    "3 3\n",
+    "1"
+   ],
+   [
+    "5 10\n",
+    "1"
+   ]
+  ]
+ },
+ {
+  "id": "inv-triples",
+  "title": "Three falling steps",
+  "track": "core",
+  "needs": [
+   "inversions"
+  ],
+  "seconds": 1.0,
+  "statement": "A row of $n$ stones has heights $a_1, \\dots, a_n$ (heights may repeat). A **staircase down** is a choice of three places $i < j < k$ with $a_i > a_j > a_k$, both comparisons strict.\n\nHow many staircases down are there in the row?\n\n**Input.** The first line contains $n$ ($1 \\le n \\le 2 \\cdot 10^5$). The second line contains $a_1, \\dots, a_n$ ($1 \\le a_i \\le 10^9$).\n\n**Output.** One number: the number of staircases down.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\ndef gen(rng, size):\n    if size == 'small':\n        n = rng.randint(1, 9); hi = rng.randint(1, 5)\n    elif size == 'medium':\n        n = rng.randint(100, 2000); hi = rng.choice([2, 10, 10**9])\n    else:\n        n = 200000; hi = rng.choice([3, 1000, 10**9, 10**9])\n    a = [rng.randint(1, hi) for _ in range(n)]\n    if size == 'large' and rng.random() < 0.6:\n        a = sorted(rng.sample(range(1, 10**9), n), reverse=True) if hi == 10**9 else sorted(a, reverse=True)\n    return f\"{n}\\n{' '.join(map(str, a))}\\n\"\n\ndef solve(text):\n    v = ints(text); n = v[0]; a = v[1:1+n]\n    vals = sorted(set(a)); rank = {x: i + 1 for i, x in enumerate(vals)}; m = len(vals)\n    r = [rank[x] for x in a]\n    L = [0] * n; R = [0] * n\n    tree = [0] * (m + 1)\n    for i in range(n):\n        x = r[i]; s = 0; j = x\n        while j: s += tree[j]; j -= j & -j\n        L[i] = i - s\n        j = x\n        while j <= m: tree[j] += 1; j += j & -j\n    tree = [0] * (m + 1)\n    for i in range(n - 1, -1, -1):\n        x = r[i]; s = 0; j = x - 1\n        while j: s += tree[j]; j -= j & -j\n        R[i] = s\n        j = x\n        while j <= m: tree[j] += 1; j += j & -j\n    return str(sum(L[i] * R[i] for i in range(n)))\n\ndef brute(text):\n    v = ints(text); n = v[0]; a = v[1:1+n]\n    return str(sum(1 for i in range(n) for j in range(i + 1, n) for k in range(j + 1, n) if a[i] > a[j] > a[k]))\n",
+  "hints": [
+   "Take 3 2 1, then 4 3 2 1, then 5 4 3 2 1, and count the staircases. Then take 3 2 2 1 and 3 3 2 1. Fix one of the three places, the middle one: how many choices are there for the other two?",
+   "If the middle stone is at place $j$, the left stone can be any earlier stone that is strictly taller and the right stone any later stone that is strictly shorter. Do these two choices depend on each other?",
+   "For each $j$ let $L_j$ be the number of earlier stones taller than $a_j$ and $R_j$ the number of later stones shorter than $a_j$. The answer is the sum of $L_j \\cdot R_j$. Compute $L$ in one pass and $R$ in another, each with a sum tree over the heights replaced by their ranks. The answer can reach about $1.3 \\cdot 10^{15}$: use 64-bit numbers."
+  ],
+  "samples": [
+   [
+    "5\n5 4 3 2 1\n",
+    "10"
+   ],
+   [
+    "5\n3 2 2 1 3\n",
+    "2"
+   ],
+   [
+    "6\n6 5 5 4 3 3\n",
+    "12"
+   ]
+  ]
  }
 ]

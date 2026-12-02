@@ -16826,5 +16826,29 @@
     "0\n"
    ]
   ]
+ },
+ {
+  "id": "lamp-rows-and-rings",
+  "title": "Lamp rows and lamp rings",
+  "track": "toolbox",
+  "seconds": 2.0,
+  "needs": [],
+  "statement": "A festival has many displays of lamps. In every display all lamps start off, and one move switches $k$ lamps that stand next to each other (on becomes off, off becomes on). Moves may be made any number of times.\n\n- In a **row** display the $n$ lamps stand in a line, so there are $n - k + 1$ different moves.\n- In a **ring** display the $n$ lamps stand in a circle, lamp $n$ next to lamp 1, so a move may wrap around and there are $n$ moves (for $k = n$ they all switch every lamp).\n\nFor each display print how many different on/off patterns can be reached, counting the all-off pattern, modulo $10^9 + 7$.\n\n**Input.** The first line contains $q$ ($1 \\le q \\le 2000$). Each of the next $q$ lines contains a letter and two numbers: `L` for a row or `C` for a ring, then $n$ and $k$ ($1 \\le k \\le n \\le 10^{18}$).\n\n**Output.** One number per display.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\ndef gen(rng, size):\n    q = rng.randint(1, 6) if size == 'small' else 2000\n    top = 12 if size == 'small' else rng.choice([40, 10 ** 18])\n    rows = []\n    for _ in range(q):\n        n = rng.randint(1, top)\n        pick = rng.randint(0, 3)\n        if pick == 0 or n < 4:\n            k = rng.randint(1, n)\n        elif pick == 1:                       # k shares a factor with n\n            d = rng.choice([2, 3, 4, 5, 6])\n            n = max(d, n - n % d); k = d * rng.randint(1, n // d)\n        elif pick == 2:\n            k = rng.choice([1, 2, n, max(1, n - 1)])\n        else:\n            k = rng.randint(1, min(n, 50))\n        rows.append(f\"{rng.choice('LC')} {n} {k}\")\n    return f\"{q}\\n\" + '\\n'.join(rows) + '\\n'\ndef solve(text):\n    from math import gcd\n    t = text.split(); out = []\n    for i in range(int(t[0])):\n        s, n, k = t[1 + 3 * i], int(t[2 + 3 * i]), int(t[3 + 3 * i])\n        if s == 'L': r = n - k + 1\n        else:\n            g = gcd(n, k); r = n - g + 1 if (k // g) % 2 else n - g\n        out.append(str(pow(2, r, 10 ** 9 + 7)))\n    return '\\n'.join(out)\ndef brute(text):\n    t = text.split(); out = []\n    for i in range(int(t[0])):\n        s, n, k = t[1 + 3 * i], int(t[2 + 3 * i]), int(t[3 + 3 * i])\n        moves = [sum(1 << (a + j) for j in range(k)) for a in range(n - k + 1)] if s == 'L' else [sum(1 << ((a + j) % n) for j in range(k)) for a in range(n)]\n        seen = {0}                                     # every pattern that can be reached, found by trying the moves\n        for m in moves:\n            seen |= {p ^ m for p in seen}\n        out.append(str(len(seen) % (10 ** 9 + 7)))\n    return '\\n'.join(out)\n",
+  "hints": [
+   "The rows are the easy half: can any combination of the $n - k + 1$ moves of a row cancel out completely? Look at the leftmost lamp that some chosen move touches.",
+   "For rings, write a brute force for $n$ up to 12 that collects every reachable pattern, and print $\\log_2$ of the count for every $n$ and $k$. Compare it with $n$. When is the difference more than 1?",
+   "The page \"Lamps and switches: counting what can be reached\" gives the rule: 2 to the number of independent moves. On a ring that number depends on $g = \\gcd(n, k)$ and on whether $k / g$ is odd or even."
+  ],
+  "samples": [
+   [
+    "4\nL 3 2\nC 5 2\nC 6 3\nL 10 3\n",
+    "4\n16\n16\n256"
+   ],
+   [
+    "2\nC 4 4\nL 1 1\n",
+    "2\n2"
+   ]
+  ]
  }
 ]

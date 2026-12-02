@@ -35,10 +35,11 @@ export async function renderToday(ctx) {
     const open = page.upsolve.filter(u => !u.done), closed = page.upsolve.filter(u => u.done);
     const day = d => `<li><span class="muted small">${e(d.date)}</span> ${d.contest ? '<span class="badge badge-success">contest</span>' : d.done >= d.total ? '<span class="badge badge-success">all done</span>' : `<span class="badge">${d.done} of ${d.total}</span>`}</li>`;
     root.innerHTML = `<header class="page-head"><div><p class="eyebrow">${e(page.date)}${countdown ? ' · ' + e(countdown) : ''}</p><h1>Today</h1>
-      <p class="muted">Three ideas a day: an easy one, a medium one, and one that is hard to spot. Ideas you should work out yourself are derived; techniques are read and typed. Then a Codeforces problem that rests on each.</p></div>
+      <p class="muted">Three ideas a day: an easy one, one from the band behind the fifth and sixth problem of a regional, and one that is hard to spot. Then one problem cold. Sunday is a full mock.</p></div>
       <div>${page.plan.length ? '<button class="btn btn-primary" type="button" data-sit-today>Start a sitting on this</button>' : ''}</div></header>
       <section class="surface ${left ? 'notice' : ''}"><p><strong>${page.done} of ${page.total} done.</strong> ${e(page.say)}</p>
         <p class="muted small">${page.streak ? `${page.streak} full day${page.streak === 1 ? '' : 's'} in a row.` : 'No full day yet. Today can be the first.'}</p></section>
+      ${page.mock_day && !page.contest ? `<section class="surface notice"><p><strong>Sunday is mock day.</strong> Sit a full five-hour set with your team, no help: a set under Predictions here, or a past regional (last year's is CodeChef contest ICPCAMRRP25, the year before is ICPCAMROS24). Then press "Today is a contest day" below and put what you missed on the upsolve list. The mock replaces the ideas for today.</p></section>` : ''}
       ${page.contest ? '<p class="muted small">Optional today:</p>' : ''}${page.items.filter(t => t.kind === 'idea').map(idea).join('')}
       <section class="surface">${page.items.some(t => t.kind !== 'idea') ? `<ul class="rows tool-rows">${page.items.map(row).join('')}</ul>` : ''}
         <p class="step-actions"><button class="btn btn-secondary btn-sm" type="button" data-contest="${page.contest ? '' : '1'}">${page.contest ? 'Not a contest day after all' : 'Today is a contest day'}</button>

@@ -806,37 +806,39 @@ class App(unittest.TestCase):
         from derive import training, study
         day1, day2 = datetime(2026, 12, 1, 10, 0), datetime(2026, 12, 2, 9, 0)
         content = self.service.content
+        ideas = lambda status: [i for i in status['items'] if i['kind'] == 'idea']
         with self.service.store() as store:
             store.run('DELETE FROM settings WHERE key IN (?, ?, ?)', (training.KEY, training.LOG, training.IDEAS))
         with self.service.store() as store:
             first = training.status(self.service, store, day1)
-            self.assertEqual([i['level'] for i in first['items']], ['easy', 'medium', 'subtle'])
-            self.assertEqual([i['label'] for i in first['items']], ['Easy idea', 'Medium idea', 'Hard to spot'])
-            self.assertEqual((first['done'], first['total'], first['streak']), (0, 3, 0))
-            for item in first['items']:
+            self.assertEqual([i['level'] for i in ideas(first)], ['easy', 'medium', 'subtle'])
+            self.assertEqual([i['label'] for i in ideas(first)], ['Easy idea', 'Medium idea', 'Hard to spot'])
+            self.assertEqual((first['done'], first['total'], first['streak']), (0, 4, 0))
+            self.assertEqual((first['items'][-1]['kind'], '1 real problem from Solve, cold' in first['items'][-1]['title']), ('solve', True))   # and one problem cold
+            for item in ideas(first):
                 self.assertEqual(content.atlas[item['idea']]['level'], item['level'])
                 self.assertFalse(item['read'])
                 self.assertEqual([p['rating'] for p in item['problems']], sorted(p['rating'] for p in item['problems']))   # easiest first
-            self.assertTrue(first['items'][0]['problems'])                                             # ideas with real problems come first
-            self.assertEqual(training.status(self.service, store, day1)['items'], first['items'])      # the same all day
+            self.assertTrue(ideas(first)[0]['problems'])                                             # ideas with real problems come first
+            self.assertEqual(ideas(training.status(self.service, store, day1)), ideas(first))      # the same all day
             self.assertEqual(first['plan'], [])
             # the hard-to-spot idea is never machinery
             self.assertFalse({'segment-tree', 'lca-lifting', 'fenwick', 'string-hash', 'digit-dp'} & {i for i, c in content.atlas.items() if c['level'] == 'subtle'})
-            easy = first['items'][0]
+            easy = ideas(first)[0]
             study.open_card(store, easy['idea'])                                                       # reading alone is not enough when it has problems
             again = training.status(self.service, store, day1)
-            self.assertTrue(again['items'][0]['read'] and not again['items'][0]['done'])
+            self.assertTrue(ideas(again)[0]['read'] and not ideas(again)[0]['done'])
             problem = easy['problems'][0]['id']
             store.run("INSERT INTO attempts(problem, opened_at, solved_at, cold) VALUES(?, '2026-12-01T05:00:00+00:00', '2026-12-01T06:00:00+00:00', 0)", (problem,))
             done = training.status(self.service, store, day1)
-            self.assertTrue(done['items'][0]['done'])
-            self.assertEqual((done['done'], done['total']), (1, 3))
+            self.assertTrue(ideas(done)[0]['done'])
+            self.assertEqual((done['done'], done['total']), (2, 4))                             # the accepted problem also pays the cold line
             second = training.status(self.service, store, day2)
-            self.assertEqual([i['level'] for i in second['items']], ['easy', 'medium', 'subtle'])      # always in this order
-            self.assertEqual([bool(i['owed']) for i in second['items']], [False, True, True])          # the two unfinished ones are owed
-            self.assertEqual([i['idea'] for i in second['items'][1:]], [i['idea'] for i in first['items'][1:]])
-            self.assertNotEqual(second['items'][0]['idea'], easy['idea'])                              # a new easy idea, never a repeat
-            self.assertEqual((second['past'][0]['date'], second['past'][0]['done'], second['past'][0]['total']), ('2026-12-01', 1, 3))
+            self.assertEqual([i['level'] for i in ideas(second)], ['easy', 'medium', 'subtle'])      # always in this order
+            self.assertEqual([bool(i['owed']) for i in ideas(second)], [False, True, True])          # the two unfinished ones are owed
+            self.assertEqual([i['idea'] for i in ideas(second)[1:]], [i['idea'] for i in ideas(first)[1:]])
+            self.assertNotEqual(ideas(second)[0]['idea'], easy['idea'])                              # a new easy idea, never a repeat
+            self.assertEqual((second['past'][0]['date'], second['past'][0]['done'], second['past'][0]['total']), ('2026-12-01', 2, 4))
             self.assertIn('owed', second['say'])
         self.assertEqual(self.post('/training/date', {'date': 'soon'})[0], 400)
         saved = self.post('/training/date', {'date': '2099-01-01'})[1]

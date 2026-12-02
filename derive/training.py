@@ -80,7 +80,10 @@ def _ideas(service, store, level, taken):
     # The easy slot leans towards techniques to read and type, so a day mixes reading with deriving.
     lean = lambda i: 0 if level != 'easy' or content.atlas[i].get('mode') == 'read' else 1
     # What decides ranks at the regional comes first (priority 0 to 3, from the study of the 2022 to 2025 sets).
-    return sorted(ids, key=lambda i: (content.atlas[i].get('priority', 2), depth(i), lean(i), rank(i), list(content.atlas).index(i)))
+    # The medium slot is where the fifth and sixth problem of a regional come from: it alternates between the band that
+    # usually decides four solves or five (1) and the band behind the sixth (2), instead of filling up on band 0 first.
+    want = 1 + (len(store.get(IDEAS) or []) // len(LEVELS)) % 2 if level == 'medium' else 0
+    return sorted(ids, key=lambda i: (abs(content.atlas[i].get('priority', 2) - want), depth(i), lean(i), rank(i), list(content.atlas).index(i)))
 
 
 def _build_ideas(service, store, day, owed):
@@ -95,7 +98,9 @@ def _build_ideas(service, store, day, owed):
             items.append({'kind': 'idea', 'id': pool[0], 'level': level})
             taken.add(pool[0])
     store.set(IDEAS, [*given, *(i['id'] for i in items if i['id'] not in given)])
-    return {'date': day, 'items': items, 'style': 'ideas'}
+    # One problem from Solve, with no topic and no help: the only line that shows whether the rest is working.
+    items.append({'kind': 'solve', 'id': 'solve', 'count': 1, 'owed_count': 0})
+    return {'date': day, 'items': items, 'style': 'ideas', 'cold': True}
 
 
 def _chains(service, store, taken, count):
@@ -174,7 +179,8 @@ def _describe(service, store, item, day):
     if item['kind'] == 'solve':
         got = _solved_on(store, day)
         extra = f' ({item["owed_count"]} of them owed from before)' if item.get('owed_count') else ''
-        return {'kind': 'solve', 'label': 'Solve', 'href': '#/solve', 'title': f'{item.get("count", 1)} real problems from Solve, without opening the topic{extra}', 'progress': f'{min(got, item.get("count", 1))} of {item.get("count", 1)} accepted today'}
+        n = item.get('count', 1)
+        return {'kind': 'solve', 'label': 'Solve', 'href': '#/solve', 'title': f'{n} real problem{"" if n == 1 else "s"} from Solve, cold: no topic, no hints, no editorial{extra}', 'progress': f'{min(got, n)} of {n} accepted today'}
     out = session.describe(service, store, {'kind': item['kind'], 'id': item['id']})
     return {'kind': item['kind'], 'label': out['label'], 'href': out['href'], 'title': out['title'], 'progress': ''}
 
@@ -202,6 +208,9 @@ def status(service, store, at=None):
         carried = plan['date'] if plan else ''
         plan = _build_ideas(service, store, day, owed) if service.content.atlas else _build(service, store, day, owed, debt if plan and plan['date'] >= START else 0)
         plan['carried_from'] = carried
+        store.set(KEY, plan)
+    if plan.get('style') == 'ideas' and not plan.get('cold'):       # a plan made before the cold problem joined the day: add it
+        plan['items'].append({'kind': 'solve', 'id': 'solve', 'count': 1, 'owed_count': 0}); plan['cold'] = True
         store.set(KEY, plan)
     if service.content.atlas and plan.get('style') != 'ideas':     # a plan made before the day became three ideas: make it again
         carried = plan.get('carried_from', '')
@@ -253,7 +262,7 @@ def status(service, store, at=None):
         say = 'Nothing done yet today. Start with the first idea: read its card, then do one of its problems.'
     else:
         say = f'{done} of {len(rows)} done. Keep going down the list.'
-    return {'date': day, 'items': rows, 'done': done, 'total': total, 'streak': streak, 'say': say, 'comeback': study.comeback(service, store), 'daily_code': study.daily_code(service, store, day), 'contest': contest, 'contest_yesterday': (Date.fromisoformat(day) - timedelta(days=1)).isoformat() in (store.get(CONTESTS) or []), 'upsolve': store.get(UPSOLVE) or [],
+    return {'date': day, 'items': rows, 'done': done, 'total': total, 'streak': streak, 'say': say, 'mock_day': Date.fromisoformat(day).weekday() == 6, 'comeback': study.comeback(service, store), 'daily_code': study.daily_code(service, store, day), 'contest': contest, 'contest_yesterday': (Date.fromisoformat(day) - timedelta(days=1)).isoformat() in (store.get(CONTESTS) or []), 'upsolve': store.get(UPSOLVE) or [],
             'regional_date': target if left is not None else '', 'days_left': left,
             'plan': [{'kind': i['kind'], 'id': i['id']} for i in plan['items'] if i['kind'] not in ('solve', 'idea') and not _done(service, store, i, day)],
             'past': log[:14]}

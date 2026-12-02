@@ -102,7 +102,8 @@ def daily_code(service, store, day):
     if not plan or plan.get('date') != day:
         tool_tasks = {t['task'] for t in content.tools.values()}
         due = [r['task'] for r in store.all('SELECT task FROM rewrites WHERE due<=? ORDER BY due, task', (now(),)) if r['task'] in content.tasks]
-        due = sorted(due, key=lambda t: 0 if t in tool_tasks else 1)[:DAILY_CODE]      # named techniques first, then the oldest
+        rank = {t['task']: t.get('priority', 2) for t in content.tools.values()}
+        due = sorted(due, key=lambda t: (0, rank[t]) if t in tool_tasks else (1, 0))[:DAILY_CODE]      # named techniques first, the ones that matter most at the regional leading
         for task in due:                                     # her accepted version is kept; the editor starts empty so it is written, not re-judged
             for row in store.all("SELECT language, code FROM code WHERE owner=? AND file='main'", (task,)):
                 if not store.one('SELECT 1 FROM accepted_code WHERE task=? AND language=?', (task, row['language'])):
@@ -167,6 +168,7 @@ def atlas_list(service, store):
     for area in [*content.areas, {'id': 'pattern', 'title': 'Ways of thinking'}]:
         ids = [p['id'] for p in content.patterns] if area['id'] == 'pattern' else [i for i in content.order if content.ideas[i].get('area') == area['id'] and content.ideas[i].get('track') not in ('cses', 'pattern')]
         rows = [{'id': i, 'name': content.ideas[i]['name'], 'state': card_state(store, i), 'derived': i in derived, 'mode': content.atlas[i].get('mode', 'read'), 'has_chain': i in content.chains} for i in ids if i in content.atlas]
+        rows.sort(key=lambda r: content.atlas[r['id']].get('priority', 2))      # what matters most at the regional first
         if rows:
             groups.append({'id': area['id'], 'title': titles.get(area['id'], area['title']), 'cards': rows})
     written = {r['task'] for r in store.all('SELECT task FROM tasks_done')}

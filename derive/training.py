@@ -78,7 +78,8 @@ def _ideas(service, store, level, taken):
     depth = lambda i: (lambda n: 0 if n >= 3 else 1 if n else 2)(len(_idea_problems(content, i)))
     # The easy slot leans towards techniques to read and type, so a day mixes reading with deriving.
     lean = lambda i: 0 if level != 'easy' or content.atlas[i].get('mode') == 'read' else 1
-    return sorted(ids, key=lambda i: (depth(i), lean(i), rank(i), list(content.atlas).index(i)))
+    # What decides ranks at the regional comes first (priority 0 to 3, from the study of the 2022 to 2025 sets).
+    return sorted(ids, key=lambda i: (content.atlas[i].get('priority', 2), depth(i), lean(i), rank(i), list(content.atlas).index(i)))
 
 
 def _build_ideas(service, store, day, owed):

@@ -837,7 +837,7 @@ class Service:
     # ---------- the toolbox ----------
     def tool_list(self, store):
         done = {r['task'] for r in store.all('SELECT task FROM tasks_done')}
-        return {'tools': [{'id': t['id'], 'title': t['title'], 'when': t['when'][0], 'marks': t.get('marks', []), 'written': t['task'] in done, 'group': t.get('group', 'other'), 'level': t.get('level', 'next')} for t in self.content.tools.values()], 'groups': TOOL_GROUPS}
+        return {'tools': [{'id': t['id'], 'title': t['title'], 'when': t['when'][0], 'marks': t.get('marks', []), 'written': t['task'] in done, 'group': t.get('group', 'other'), 'level': t.get('level', 'next'), 'priority': t.get('priority', 2)} for t in self.content.tools.values()], 'groups': TOOL_GROUPS}
 
     def tool(self, store, tool_id):
         tool = self.content.tools.get(tool_id)

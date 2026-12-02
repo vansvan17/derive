@@ -8,7 +8,9 @@ export async function renderTools(ctx) {
   const root = ctx.root;
   const page = await api('/tools');
   if (ctx.root !== root) return;
-  let only = '', level = '', find = '';
+  let only = '', level = '', find = '', view = 'priority';
+  try { view = localStorage.getItem('derive-tool-view') || 'priority'; } catch { /* fine */ }
+  const PRIORITY = ['Must be automatic: most of a regional rank comes from here', 'Usually decides four solves or five', 'Worth a week: pays off on the fifth or sixth problem', 'After the regional: top-ten territory, or absent from recent sets'];
   try { only = localStorage.getItem('derive-tool-filter') || ''; level = localStorage.getItem('derive-tool-level') || ''; } catch { /* the filters are a convenience */ }
   const LEVELS = [['', 'Every level'], ['core', 'Core'], ['next', 'Next'], ['rare', 'Rare']];
   const tick = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span class="sr-only">Written</span>';
@@ -16,18 +18,24 @@ export async function renderTools(ctx) {
   const list = () => {
     const words = find.toLowerCase().split(/\s+/).filter(Boolean);
     const shown = page.tools.filter(t => (!only || t.marks.includes(only)) && (!level || t.level === level) && words.every(w => (t.title + ' ' + t.when).toLowerCase().includes(w)));
-    const groups = page.groups.map(([key, title]) => [title, shown.filter(t => t.group === key)]).filter(g => g[1].length);
-    return groups.length ? groups.map(([title, items]) => `<details class="tool-group" ${words.length || groups.length <= 3 ? 'open' : ''}><summary><span class="tool-group-title">${e(title)}</span><span class="muted small">${items.filter(t => t.written).length} of ${items.length} written</span></summary><ul class="rows tool-rows">${items.map(row).join('')}</ul></details>`).join('') : '<p class="muted">Nothing matches.</p>';
+    const order = {core: 0, next: 1, rare: 2};
+    const byWorth = (a, b) => a.priority - b.priority || order[a.level] - order[b.level];
+    const groups = view === 'priority'
+      ? PRIORITY.map((title, n) => [title, shown.filter(t => t.priority === n).sort(byWorth)]).filter(g => g[1].length)
+      : page.groups.map(([key, title]) => [title, shown.filter(t => t.group === key).sort(byWorth)]).filter(g => g[1].length);
+    return groups.length ? groups.map(([title, items]) => `<details class="tool-group" ${words.length || groups.length <= 2 || (view === 'priority' && title === PRIORITY[0]) ? 'open' : ''}><summary><span class="tool-group-title">${e(title)}</span><span class="muted small">${items.filter(t => t.written).length} of ${items.length} written</span></summary><ul class="rows tool-rows">${items.map(row).join('')}</ul></details>`).join('') : '<p class="muted">Nothing matches.</p>';
   };
   const paint = () => {
   root.innerHTML = `<header class="page-head"><div><p class="eyebrow">Recognise it, then write it</p><h1>Toolbox</h1><p class="muted">Techniques that are known more than derived. Each page: when to reach for it, the idea, the traps, the code, and then you write it against the judge. ${page.tools.filter(t => t.written).length} of ${page.tools.length} written.</p></div><div><a class="btn btn-secondary" href="#/notebook">Team notebook</a></div></header>
     <section class="surface">${legend(e)}
       <label class="field"><span class="sr-only">Search the Toolbox</span><input class="input" type="search" data-find placeholder="Search: segment tree, palindrome, shortest path…" value="${e(find)}"></label>
+      <div class="step-actions" role="group" aria-label="Order">${[['priority', 'By what matters at the regional'], ['area', 'By area']].map(([k, label]) => `<button class="btn btn-sm ${view === k ? 'btn-secondary' : 'btn-ghost'}" type="button" data-view="${k}" aria-pressed="${view === k}">${label}</button>`).join('')}</div>
       <div class="step-actions" role="group" aria-label="Level">${LEVELS.map(([k, label]) => `<button class="btn btn-sm ${level === k ? 'btn-secondary' : 'btn-ghost'}" type="button" data-level="${k}" aria-pressed="${level === k}">${label} (${page.tools.filter(t => !k || t.level === k).length})</button>`).join('')}</div>
       <div class="step-actions" role="group" aria-label="Show">${[['', 'All'], ['standard', '★ Standard only'], ['common', '◆ Common only']].map(([k, label]) => `<button class="btn btn-sm ${only === k ? 'btn-secondary' : 'btn-ghost'}" type="button" data-only="${k}" aria-pressed="${only === k}">${label} (${page.tools.filter(t => !k || t.marks.includes(k)).length})</button>`).join('')}</div>
-      <p class="muted small">Core: know these first. Next: what shows up from about 1800 to 2100 and at regionals. Rare: advanced, seldom needed.</p>
+      <p class="muted small">The order comes from a count of the Indian regional sets of 2022 to 2025: what the solved problems needed, and what only the top ten teams touched. Recent sets share setters and a style (short statements, an operation, "find the best or decide if possible"), so invariants, constructions, number theory and greedy lead, and heavy structures, strings and geometry come last.</p>
       <div data-list>${list()}</div></section>`;
   root.querySelectorAll('[data-only]').forEach(b => b.addEventListener('click', () => { only = b.dataset.only; try { localStorage.setItem('derive-tool-filter', only); } catch { /* fine */ } paint(); }));
+  root.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => { view = b.dataset.view; try { localStorage.setItem('derive-tool-view', view); } catch { /* fine */ } paint(); }));
   root.querySelectorAll('[data-level]').forEach(b => b.addEventListener('click', () => { level = b.dataset.level; try { localStorage.setItem('derive-tool-level', level); } catch { /* fine */ } paint(); }));
   root.querySelector('[data-find]').addEventListener('input', event => { find = event.target.value; root.querySelector('[data-list]').innerHTML = list(); });
   };

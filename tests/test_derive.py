@@ -887,6 +887,21 @@ class App(unittest.TestCase):
         self.assertEqual(self.post('/training/contest', {'on': True})[1]['total'], 1)
         self.assertEqual(self.post('/training/contest', {'on': False})[1]['contest'], False)
 
+    def test_she_can_write_edit_and_delete_revision_cards_of_her_own(self):
+        self.assertEqual(self.post('/revise/own', {'act': 'add', 'title': '', 'front': ''})[0], 400)
+        page = self.post('/revise/own', {'act': 'add', 'title': 'Before I submit', 'front': '- overflow?\n- n = 1?', 'back': 'Run the sample.'})[1]
+        mine = [c for c in page['cards'] if c.get('own')]
+        self.assertEqual((len(mine), mine[0]['title'], mine[0]['back'][0]['text']), (1, 'Before I submit', 'Run the sample.'))
+        self.assertEqual(next(k['count'] for k in page['kinds'] if k['id'] == 'own'), 1)
+        ref = int(mine[0]['ref'])
+        page = self.post('/revise/own', {'act': 'edit', 'id': ref, 'title': 'Before I submit', 'front': 'check limits', 'back': ''})[1]
+        mine = [c for c in page['cards'] if c.get('own')]
+        self.assertEqual((mine[0]['front'], mine[0]['back']), ('check limits', None))
+        self.assertEqual(self.post('/revise/own', {'act': 'edit', 'id': 999999, 'title': 'x', 'front': 'y'})[0], 404)
+        self.assertEqual(self.get('/revise')['cards'][0]['ref'], str(ref))                # still there on a plain reload
+        page = self.post('/revise/own', {'act': 'remove', 'id': ref})[1]
+        self.assertFalse([c for c in page['cards'] if c.get('own')])
+
     def test_study_mode_shows_cards_code_and_what_cracks_a_problem_and_brings_them_back(self):
         from derive import study
         atlas = self.get('/atlas')

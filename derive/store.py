@@ -37,6 +37,8 @@ CREATE TABLE IF NOT EXISTS returns(id INTEGER PRIMARY KEY, idea TEXT NOT NULL, d
 -- study mode: a card that was read, or the code of a task that was looked at, and when it is due to be recalled
 CREATE TABLE IF NOT EXISTS studied(kind TEXT NOT NULL, ref TEXT NOT NULL, at TEXT NOT NULL, due TEXT NOT NULL,
   stage INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(kind, ref));
+-- cards she wrote herself for Revise: anything worth remembering, not tied to a question
+CREATE TABLE IF NOT EXISTS own_cards(id INTEGER PRIMARY KEY, at TEXT NOT NULL, title TEXT NOT NULL, front TEXT NOT NULL, back TEXT NOT NULL DEFAULT '');
 -- background runs of the learner's code and proof grading
 CREATE TABLE IF NOT EXISTS jobs(id TEXT PRIMARY KEY, kind TEXT NOT NULL, status TEXT NOT NULL, created TEXT NOT NULL,
   updated TEXT NOT NULL, payload TEXT NOT NULL, result TEXT);

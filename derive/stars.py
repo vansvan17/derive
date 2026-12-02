@@ -147,6 +147,30 @@ def toggle(service, store, data, ApiError):
     return {'on': True, 'stars': keys(store)}
 
 
+OWN = 'own'
+
+
+def own(store, data, ApiError):
+    """Her own cards: a title, a front, and an optional back. Written, edited and removed from the Revise page."""
+    act = data.get('act')
+    if act == 'remove':
+        store.run('DELETE FROM own_cards WHERE id=?', (data.get('id'),))
+        return
+    title, front, back = (str(data.get(k) or '').strip() for k in ('title', 'front', 'back'))
+    if not title and not front:
+        raise ApiError('Write a title or something on the front.')
+    if len(title) > 200 or len(front) > 20000 or len(back) > 20000:
+        raise ApiError('That is too long for one card.')
+    if act == 'edit':
+        if not store.one('SELECT 1 FROM own_cards WHERE id=?', (data.get('id'),)):
+            raise ApiError('No such card.', 404)
+        store.run('UPDATE own_cards SET title=?, front=?, back=? WHERE id=?', (title, front, back, data.get('id')))
+    elif act == 'add':
+        store.run('INSERT INTO own_cards(at, title, front, back) VALUES(?,?,?,?)', (datetime.now(timezone.utc).isoformat(), title, front, back))
+    else:
+        raise ApiError('Unknown action.')
+
+
 def cards(service, store, locked):
     """Everything starred, newest first. While a contest runs the backs are withheld: reasons and observations are help."""
     derived = service.derived(store)
@@ -158,4 +182,11 @@ def cards(service, store, locked):
             built = None                             # a star must never take the page down
         if built:
             out.append({'kind': r['kind'], 'ref': r['ref'], 'label': KINDS[r['kind']], 'at': r['at'], 'my_note': r['note'], **built})
-    return {'cards': out, 'locked': locked, 'kinds': [{'id': k, 'label': v, 'count': sum(1 for c in out if c['kind'] == k)} for k, v in KINDS.items()]}
+    # Her own cards are hers in full, so the back is never withheld.
+    for r in store.all('SELECT * FROM own_cards'):
+        out.append({'kind': OWN, 'ref': str(r['id']), 'label': 'Your own card', 'at': r['at'], 'my_note': '', 'own': True, 'title': r['title'] or 'Untitled', 'front': r['front'],
+                    'raw': {'title': r['title'], 'front': r['front'], 'back': r['back']}, 'link': '#/revise', 'finished': True, 'options': None,
+                    'back': [{'label': 'The back', 'text': r['back']}] if r['back'] else None})
+    out.sort(key=lambda c: c['at'], reverse=True)
+    labels = {**KINDS, OWN: 'Your own cards'}
+    return {'cards': out, 'locked': locked, 'kinds': [{'id': k, 'label': v, 'count': sum(1 for c in out if c['kind'] == k)} for k, v in labels.items()]}

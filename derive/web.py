@@ -1437,6 +1437,9 @@ class Service:
                 return recognise.overview(self.content, store, self.derived(store))
             if path == '/settings':
                 return {'settings': self.save_settings(store, data)}
+            if path == '/revise/own':
+                stars.own(store, data, ApiError)
+                return stars.cards(self, store, bool(contest.active(store)))
             if path == '/star':
                 return stars.toggle(self, store, data, ApiError)
             if path in ('/contest/start', '/contest/refresh', '/contest/end', '/contest/label', '/contest/stall', '/contest/lesson'):

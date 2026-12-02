@@ -108,7 +108,7 @@ def atlas_list(service, store):
         if rows:
             groups.append({'id': area['id'], 'title': titles.get(area['id'], area['title']), 'cards': rows})
     written = {r['task'] for r in store.all('SELECT task FROM tasks_done')}
-    tools = [{'id': t['id'], 'title': t['title'], 'written': t['task'] in written, 'seen': code_seen(store, t['task'])} for t in content.tools.values()]
+    tools = [{'id': t['id'], 'title': t['title'], 'written': t['task'] in written, 'seen': code_seen(store, t['task']), 'group': t.get('group', 'other'), 'level': t.get('level', 'next')} for t in content.tools.values()]
     total = sum(len(g['cards']) for g in groups)
     read = sum(1 for g in groups for c in g['cards'] if c['state'] != 'new')
     return {'groups': groups, 'tools': tools, 'total': total, 'read': read, 'due': len([i for i in cards_due(store) if i in content.atlas])}

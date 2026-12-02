@@ -43,6 +43,12 @@ class ApiError(ValueError):
         self.status = status
 
 
+# The areas the Toolbox is browsed by, in reading order.
+TOOL_GROUPS = [['basics', 'Basics: limits, containers, sorting, complete search'], ['sequences', 'Sequences, windows and subarrays'], ['search-greedy', 'Binary search and greedy'],
+               ['dp', 'Dynamic programming'], ['counting', 'Counting and probability'], ['numbers', 'Numbers'], ['bits', 'Bits'], ['graphs', 'Graphs'], ['trees', 'Trees'],
+               ['ranges', 'Range queries'], ['strings', 'Strings'], ['geometry', 'Geometry'], ['games', 'Games and interactive'], ['constructions', 'Constructions and casework'], ['other', 'Other']]
+
+
 def text(value, name, limit, required=False):
     if not isinstance(value, str):
         raise ApiError(f'{name} must be text.')
@@ -828,7 +834,7 @@ class Service:
     # ---------- the toolbox ----------
     def tool_list(self, store):
         done = {r['task'] for r in store.all('SELECT task FROM tasks_done')}
-        return {'tools': [{'id': t['id'], 'title': t['title'], 'when': t['when'][0], 'marks': t.get('marks', []), 'written': t['task'] in done} for t in self.content.tools.values()]}
+        return {'tools': [{'id': t['id'], 'title': t['title'], 'when': t['when'][0], 'marks': t.get('marks', []), 'written': t['task'] in done, 'group': t.get('group', 'other'), 'level': t.get('level', 'next')} for t in self.content.tools.values()], 'groups': TOOL_GROUPS}
 
     def tool(self, store, tool_id):
         tool = self.content.tools.get(tool_id)

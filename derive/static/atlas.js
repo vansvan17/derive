@@ -19,8 +19,8 @@ export async function renderAtlas(ctx, id) {
       <p class="atlas-key"><span><i class="atlas-dot"></i> not read yet</span><span><i class="atlas-dot is-studied"></i> read</span><span><i class="atlas-dot is-due"></i> recall due</span></p></section>
     <div class="atlas-grid">${page.groups.map(g => `<section class="atlas-area"><h2>${e(g.title)} <span>${g.cards.filter(c => c.state !== 'new').length} of ${g.cards.length}</span></h2>
       <ul class="atlas-rows">${g.cards.map((c, n) => `<li><span class="atlas-dot is-${c.state}" title="${c.state === 'new' ? 'not read yet' : c.state === 'due' ? 'recall due' : 'read'}"></span><a href="#/atlas/${e(c.id)}">${c.mode === 'derive' && !c.derived && c.state === 'new' ? `<span class="muted">Idea ${n + 1}, to derive</span>` : e(c.name)}</a>${c.mode === 'derive' && !c.derived ? ' <span class="badge">derive</span>' : ''}${c.state === 'due' ? STATE.due : ''}</li>`).join('')}</ul></section>`).join('')}
-      <section class="atlas-area"><h2>Techniques with code (Toolbox) <span>${page.tools.filter(t => t.written).length} of ${page.tools.length}</span></h2>
-      <ul class="atlas-rows">${page.tools.map(t => `<li><span class="atlas-dot ${t.written ? 'is-studied' : t.seen ? 'is-due' : ''}" title="${t.written ? 'written and accepted' : t.seen ? 'code read, not yet written' : 'not started'}"></span><a href="#/tool/${e(t.id)}">${e(t.title)}</a></li>`).join('')}</ul></section></div>`;
+      </div>
+      <section class="surface"><h2>Techniques with code</h2><p class="muted small">The ${page.tools.length} Toolbox pages: when to reach for it, the idea, the code, a task. ${page.tools.filter(t => t.written).length} written. <a href="#/tools">Browse them by area, or search</a>.</p></section>`;
 }
 
 /* The parts of a card, each in its own block. `only` limits it to the front (for recall) or the back. */

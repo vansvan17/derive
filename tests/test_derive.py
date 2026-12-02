@@ -887,6 +887,33 @@ class App(unittest.TestCase):
         self.assertEqual(self.post('/training/contest', {'on': True})[1]['total'], 1)
         self.assertEqual(self.post('/training/contest', {'on': False})[1]['contest'], False)
 
+    def test_accepted_tasks_come_back_as_daily_code_with_an_empty_editor_three_a_day(self):
+        from derive import study
+        ids = [t for t, v in self.service.content.tasks.items() if v.get('track', 'core') == 'core' and not v.get('interactive')][:5]
+        think = next(t for t, v in self.service.content.tasks.items() if v.get('track') == 'ladder')
+        with self.service.store() as store:
+            for n, t in enumerate([*ids, think]):
+                store.run('INSERT INTO tasks_done VALUES(?,?,1)', (t, f'2026-11-2{n}T10:00:00+00:00'))
+                store.run("INSERT INTO task_tries(at, task, verdict) VALUES(?,?,'AC')", (f'2026-11-2{n}T10:00:00+00:00', t))
+                store.run("INSERT OR REPLACE INTO code VALUES(?,?,?,?,?)", (t, 'cpp', 'main', f'// mine {t}', '2026-11-20T10:00:00+00:00'))
+            store.run('DELETE FROM settings WHERE key=?', ('daily_code',))
+            first = study.daily_code(self.service, store, '2026-12-03')
+            self.assertEqual([r['id'] for r in first['tasks']], ids[:3])                       # the oldest three; think problems never
+            self.assertEqual((first['waiting'], [r['done'] for r in first['tasks']]), (2, [False] * 3))
+            self.assertIsNone(store.one("SELECT 1 FROM code WHERE owner=? AND file='main'", (ids[0],)))    # the editor starts empty
+            self.assertEqual(store.one('SELECT code FROM accepted_code WHERE task=?', (ids[0],))['code'], f'// mine {ids[0]}')   # her version is kept
+            self.assertIsNotNone(store.one("SELECT 1 FROM code WHERE owner=?", (ids[4],)))     # not today's: untouched
+            self.assertTrue(study.rewrite_open(store, ids[0]))
+            self.assertIn(ids[0], study.code_due(store))                                        # so its reference stays away
+            self.assertEqual(study.daily_code(self.service, store, '2026-12-03'), first)        # the same set all day
+            store.run("INSERT INTO task_tries(at, task, verdict) VALUES(?,?,'AC')", (study.now(), ids[0]))
+            again = study.daily_code(self.service, store, '2026-12-03')
+            self.assertEqual(([r['done'] for r in again['tasks']], again['tasks'][0]['next']), ([True, False, False], 3))
+            row = store.one('SELECT * FROM rewrites WHERE task=?', (ids[0],))
+            self.assertEqual(row['stage'], 1)                                                   # written again: the gap grows
+            self.assertGreater(row['due'], study.now())
+        self.assertEqual(len(self.get('/training')['daily_code']['tasks']), 3)
+
     def test_she_can_write_edit_and_delete_revision_cards_of_her_own(self):
         self.assertEqual(self.post('/revise/own', {'act': 'add', 'title': '', 'front': ''})[0], 400)
         page = self.post('/revise/own', {'act': 'add', 'title': 'Before I submit', 'front': '- overflow?\n- n = 1?', 'back': 'Run the sample.'})[1]

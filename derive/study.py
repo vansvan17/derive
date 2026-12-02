@@ -65,7 +65,67 @@ def code_due(store):
     for r in store.all("SELECT ref, due FROM studied WHERE kind='code' AND due<=? ORDER BY due", (now(),)):
         if not store.one("SELECT 1 FROM task_tries WHERE task=? AND verdict LIKE 'AC%' AND at>=?", (r['ref'], r['due'])):
             out.append(r['ref'])
+    plan = store.get('daily_code') or {}                     # today's rewrites keep their code away in the same way
+    out += [t for t in plan.get('tasks', []) if t not in out and rewrite_open(store, t)]
     return out
+
+
+REWRITE_GAPS = (1, 3, 7, 14, 30)                            # days until an accepted task is to be written again, by how often it has been
+DAILY_CODE = 3                                              # how many come back on one day
+NO_REWRITE = ('predictions', 'ladder', 'twist', 'transfer')  # think problems and mocks: the idea was the point, not the typing
+
+
+def _after(stamp, days):
+    return (datetime.fromisoformat(stamp) + timedelta(days=days)).isoformat()
+
+
+def _sync_rewrites(service, store):
+    """Every accepted task gets a place in the schedule, and a task written again on or after its due date moves on."""
+    content = service.content
+    have = {r['task'] for r in store.all('SELECT task FROM rewrites')}
+    for r in store.all('SELECT task, at FROM tasks_done'):
+        t = content.tasks.get(r['task'])
+        if t and r['task'] not in have and t.get('track', 'core') not in NO_REWRITE and not t.get('interactive'):
+            store.run('INSERT INTO rewrites(task, stage, due) VALUES(?,0,?)', (r['task'], _after(r['at'], REWRITE_GAPS[0])))
+    for r in store.all('SELECT * FROM rewrites WHERE due<=?', (now(),)):
+        again = store.one("SELECT at FROM task_tries WHERE task=? AND verdict LIKE 'AC%' AND at>=? ORDER BY at LIMIT 1", (r['task'], r['due']))
+        if again:
+            stage = min(r['stage'] + 1, len(REWRITE_GAPS) - 1)
+            store.run('UPDATE rewrites SET stage=?, due=?, done_at=? WHERE task=?', (stage, _after(again['at'], REWRITE_GAPS[stage]), again['at'], r['task']))
+
+
+def daily_code(service, store, day):
+    """Today's rewrites: up to three accepted tasks that are due, chosen once a day, each with an emptied editor."""
+    content = service.content
+    _sync_rewrites(service, store)
+    plan = store.get('daily_code')
+    if not plan or plan.get('date') != day:
+        tool_tasks = {t['task'] for t in content.tools.values()}
+        due = [r['task'] for r in store.all('SELECT task FROM rewrites WHERE due<=? ORDER BY due, task', (now(),)) if r['task'] in content.tasks]
+        due = sorted(due, key=lambda t: 0 if t in tool_tasks else 1)[:DAILY_CODE]      # named techniques first, then the oldest
+        for task in due:                                     # her accepted version is kept; the editor starts empty so it is written, not re-judged
+            for row in store.all("SELECT language, code FROM code WHERE owner=? AND file='main'", (task,)):
+                if not store.one('SELECT 1 FROM accepted_code WHERE task=? AND language=?', (task, row['language'])):
+                    store.run('INSERT INTO accepted_code VALUES(?,?,?,?)', (task, row['language'], row['code'], now()))
+            store.run("DELETE FROM code WHERE owner=? AND file='main'", (task,))
+        plan = {'date': day, 'tasks': due, 'since': now()}
+        store.set('daily_code', plan)
+    rows = []
+    for task in plan['tasks']:
+        if task not in content.tasks:
+            continue
+        done = bool(store.one("SELECT 1 FROM task_tries WHERE task=? AND verdict LIKE 'AC%' AND at>=?", (task, plan['since'])))
+        stage = store.one('SELECT stage FROM rewrites WHERE task=?', (task,))
+        rows.append({'id': task, 'title': content.tasks[task]['title'], 'href': tool_href(content, task), 'done': done,
+                     'next': REWRITE_GAPS[min((stage['stage'] if stage else 0) + (0 if done else 1), len(REWRITE_GAPS) - 1)]})
+    waiting = store.one('SELECT COUNT(*) FROM rewrites WHERE due<=?', (now(),))[0]
+    return {'tasks': rows, 'waiting': max(0, waiting - sum(1 for r in rows if not r['done']))}
+
+
+def rewrite_open(store, task):
+    """True while a task sits in today's set and has not been written again yet: its code stays away."""
+    plan = store.get('daily_code') or {}
+    return task in plan.get('tasks', []) and not store.one("SELECT 1 FROM task_tries WHERE task=? AND verdict LIKE 'AC%' AND at>=?", (task, plan.get('since', '')))
 
 
 def comeback(service, store):

@@ -620,6 +620,9 @@ class Service:
             raise ApiError('There is no reference program to read for this task.', 404)
         if not solved or task_id in study.code_due(store):
             study.view_code(store, task_id)
+        if study.rewrite_open(store, task_id):               # she looked during a rewrite: it starts over tomorrow
+            store.run('UPDATE rewrites SET stage=0, due=? WHERE task=?', (study._in(1), task_id))
+            plan = store.get('daily_code'); plan['tasks'] = [t for t in plan['tasks'] if t != task_id]; store.set('daily_code', plan)
         return {'reference': code}
 
     def atlas_open(self, store, data):

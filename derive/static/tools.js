@@ -54,12 +54,15 @@ export async function renderTool(ctx, id) {
     : `<section class="surface"><h2>Codeforces problems that use it</h2><details class="after-set"><summary>${tool.problems.length} problem${tool.problems.length === 1 ? '' : 's'} in the Solve set (opening this list tells you their topic)</summary>
       <p class="muted small">Solve hands these out without a topic, which is how a solve counts as recognised. One you open from here counts as applied instead. Leave the list closed if you would rather meet them cold.</p>
       <ul class="plain-list">${tool.problems.map(t => `<li>${t.state === 'new' ? `<button class="link-btn" type="button" data-open-problem="${e(t.id)}">${e(t.title)}</button>` : `<a href="#/problem/${e(t.id)}">${e(t.title)}</a>`} <span class="muted small">· ${e(t.site)} · rated ${e(t.rating)}</span> ${state(t)}</li>`).join('')}</ul></details></section>`;
-  const after = () => practice() + reference() + real();
+  const onCf = () => !(tool.cf || []).length ? '' : `<section class="surface"><h2>On Codeforces</h2><p class="muted small">Real problems that use this technique. Write the code here first, then try these; tick one when it is accepted there. They are practice only and are not counted.</p><ul class="plain-list">${tool.cf.map(q => `<li><label><input type="checkbox" data-cf="${e(q.code)}" ${q.done ? 'checked' : ''}> </label><a href="${e(q.url)}" target="_blank" rel="noopener noreferrer">${e(q.title)}</a> <span class="muted small">· ${e(q.code)} · rated ${e(q.rating)}</span></li>`).join('')}</ul></section>`;
+  const after = () => practice() + reference() + onCf() + real();
   root.addEventListener('click', async event => {
     if (event.target.closest('[data-show-code]') && alive()) {
       try { await ctx.post('/task/reference', {id: tool.task}); tool = await api('/tool/' + encodeURIComponent(id)); root.querySelector('[data-reference]').innerHTML = after(); root.querySelector('[data-reference] details.after-set')?.setAttribute('open', ''); } catch (error) { ctx.toast(error.message, 'error'); }
       return;
     }
+    const box = event.target.closest('[data-cf]');
+    if (box && alive()) { try { await ctx.post('/practice/codeforces', {code: box.dataset.cf, on: box.checked}); } catch (error) { ctx.toast(error.message, 'error'); } return; }
     const b = event.target.closest('[data-open-problem]'); if (!b || !alive()) return;
     try { const opened = await ctx.post('/problem/open', {id: b.dataset.openProblem, tool: tool.id}); ctx.navigate('#/problem/' + opened.id); } catch (error) { ctx.toast(error.message, 'error'); }
   });

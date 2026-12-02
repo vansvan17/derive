@@ -66,6 +66,7 @@ async function card(ctx, id) {
       ${c.problems.length ? `<h3>3. Codeforces problems that need it, easiest first</h3><details class="after-set"><summary>${c.problems.length} problem${c.problems.length === 1 ? '' : 's'} (opening this list tells you their topic)</summary>
         <p class="muted small">Solve hands these out without a topic, which is how a solve counts as cold. One you open from here counts as applied instead, and on its page you can study how it falls before writing it. Leave the list closed if you would rather meet them cold.</p>
         <ul class="plain-list">${c.problems.map(p => `<li><button class="link-btn" type="button" data-open-problem="${e(p.id)}">${e(p.title)}</button> <span class="muted small">· rated ${e(p.rating)}</span>${state(p)}</li>`).join('')}</ul></details>` : ''}
+      ${(c.cf || []).length ? `<h3>On Codeforces, for practice</h3><p class="muted small">Real problems that use it. Not part of Solve and not counted.</p><ul class="plain-list">${c.cf.map(q => `<li><a href="${e(q.url)}" target="_blank" rel="noopener noreferrer">${e(q.title)}</a> <span class="muted small">· ${e(q.code)} · rated ${e(q.rating)}</span></li>`).join('')}</ul>` : ''}
       ${!c.tasks.length && !c.problems.length ? '<p class="muted">No task or problem is tied to this idea yet.</p>' : ''}
 </section>
     <p class="muted small">This card comes back in a few days with only its top part showing, for you to recall the rest.</p>`;

@@ -117,7 +117,8 @@ def daily_code(service, store, day):
             continue
         done = bool(store.one("SELECT 1 FROM task_tries WHERE task=? AND verdict LIKE 'AC%' AND at>=?", (task, plan['since'])))
         stage = store.one('SELECT stage FROM rewrites WHERE task=?', (task,))
-        rows.append({'id': task, 'title': content.tasks[task]['title'], 'href': tool_href(content, task), 'done': done,
+        tool = next((t['id'] for t in content.tools.values() if t['task'] == task), '')
+        rows.append({'id': task, 'title': content.tasks[task]['title'], 'href': tool_href(content, task), 'done': done, 'cf': on_codeforces(service, store, task, tool)[:2],
                      'next': REWRITE_GAPS[min((stage['stage'] if stage else 0) + (0 if done else 1), len(REWRITE_GAPS) - 1)]})
     waiting = store.one('SELECT COUNT(*) FROM rewrites WHERE due<=?', (now(),))[0]
     return {'tasks': rows, 'waiting': max(0, waiting - sum(1 for r in rows if not r['done']))}
@@ -127,6 +128,22 @@ def rewrite_open(store, task):
     """True while a task sits in today's set and has not been written again yet: its code stays away."""
     plan = store.get('daily_code') or {}
     return task in plan.get('tasks', []) and not store.one("SELECT 1 FROM task_tries WHERE task=? AND verdict LIKE 'AC%' AND at>=?", (task, plan.get('since', '')))
+
+
+def on_codeforces(service, store, *ids):
+    """Codeforces problems that use the technique behind any of these ids, the ones she has not ticked first."""
+    done = set(store.get('cf_practice_done') or [])
+    rows = [{'code': p['code'], 'title': p['title'], 'rating': p['rating'], 'url': p['url'], 'done': p['code'] in done}
+            for p in service.content.cf_practice if any(i in p['for'] for i in ids)]
+    return sorted(rows, key=lambda r: (r['done'], r['rating']))
+
+
+def tick_codeforces(service, store, code, on):
+    if not any(p['code'] == code for p in service.content.cf_practice):
+        return False
+    done = [c for c in (store.get('cf_practice_done') or []) if c != code]
+    store.set('cf_practice_done', done + ([code] if on else []))
+    return True
 
 
 def comeback(service, store):
@@ -192,7 +209,7 @@ def atlas_card(service, store, idea_id, review=False):
     worked = sorted((p for p in content.parked.values() if idea_id in p['ideas']), key=lambda p: p['rating'])[:3]
     tasks = [t for t in content.tasks.values() if idea_id in (t.get('needs') or []) and t.get('track', 'core') not in ('predictions',)][:8]
     out = {'id': idea_id, 'name': idea['name'], 'statement': idea['statement'], 'state': card_state(store, idea_id), 'has_chain': idea_id in content.chains,
-           'derived': idea_id in service.derived(store), 'mode': card.get('mode', 'read'), 'trigger': card['trigger'], 'uses': card['uses'], 'climb': climb(service, store, idea_id)}
+           'derived': idea_id in service.derived(store), 'mode': card.get('mode', 'read'), 'cf': on_codeforces(service, store, idea_id), 'trigger': card['trigger'], 'uses': card['uses'], 'climb': climb(service, store, idea_id)}
     if review:                                               # the front of the card only: no name, since the name is often the idea
         return {'id': idea_id, 'trigger': card['trigger'], 'uses': card['uses']}
     out.update({'idea': card['idea'], 'example': card['example'], 'trap': card['trap'], 'code': card.get('code'),

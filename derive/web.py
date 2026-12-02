@@ -853,6 +853,7 @@ class Service:
         seen, due = study.code_seen(store, tool['task']), tool['task'] in study.code_due(store)
         out['reference'] = tool['reference'] if (written or seen) and not due else None
         out['reference_seen'], out['reference_due'] = seen, due
+        out['cf'] = study.on_codeforces(self, store, tool_id, tool['task'])
         # Real problems that use the technique: listed only once her own version is accepted, like the reference.
         mine = sorted(self.content.problems_for_tool(tool_id), key=lambda p: p['rating'])
         rows = evidence.attempts(store)
@@ -1440,6 +1441,10 @@ class Service:
                 return recognise.overview(self.content, store, self.derived(store))
             if path == '/settings':
                 return {'settings': self.save_settings(store, data)}
+            if path == '/practice/codeforces':
+                if not study.tick_codeforces(self, store, data.get('code'), bool(data.get('on'))):
+                    raise ApiError('No such problem.', 404)
+                return {'ok': True}
             if path == '/revise/own':
                 stars.own(store, data, ApiError)
                 return stars.cards(self, store, bool(contest.active(store)))

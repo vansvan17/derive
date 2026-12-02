@@ -913,6 +913,12 @@ class App(unittest.TestCase):
             self.assertEqual(row['stage'], 1)                                                   # written again: the gap grows
             self.assertGreater(row['due'], study.now())
         self.assertEqual(len(self.get('/training')['daily_code']['tasks']), 3)
+        page = self.get('/tool/mono-stack')
+        self.assertTrue(page['cf'] and all(q['url'].startswith('https://codeforces.com/') for q in page['cf']))   # real problems for the technique
+        code = page['cf'][0]['code']
+        self.assertEqual(self.post('/practice/codeforces', {'code': code, 'on': True})[0], 200)
+        self.assertTrue(next(q for q in self.get('/tool/mono-stack')['cf'] if q['code'] == code)['done'])
+        self.assertEqual(self.post('/practice/codeforces', {'code': 'nothing', 'on': True})[0], 404)
 
     def test_she_can_write_edit_and_delete_revision_cards_of_her_own(self):
         self.assertEqual(self.post('/revise/own', {'act': 'add', 'title': '', 'front': ''})[0], 400)

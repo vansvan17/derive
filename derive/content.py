@@ -69,6 +69,10 @@ class Content:
         # C++ program for tasks, both shown on request before she has done the work herself.
         path = self.root / 'content/atlas.json'
         self.atlas = json.loads(path.read_text()) if path.exists() else {}
+        # Codeforces problems that use a technique written here: statement read, attached to Toolbox pages, ideas and tasks by id.
+        # They are practice links only: never part of the Solve set and never counted.
+        path = self.root / 'content/cf_practice.json'
+        self.cf_practice = json.loads(path.read_text()) if path.exists() else []
         path = self.root / 'content/references.json'
         self.references = json.loads(path.read_text()) if path.exists() else {}
         path = self.root / 'content/tools.json'
@@ -235,6 +239,10 @@ def problems(content):
             faults.append(f'card {i}: no such idea')
         if any(not card.get(k) for k in ('trigger', 'idea', 'example', 'uses', 'trap')):
             faults.append(f'card {i}: needs trigger, idea, example, uses and trap')
+    for q in content.cf_practice:                            # technique practice on Codeforces: every id it is attached to exists
+        known = [i for i in q.get('for', []) if i in content.tools or i in content.ideas or i in content.tasks]
+        if not known or len(known) != len(q['for']) or not q.get('url', '').startswith('https://codeforces.com/'):
+            faults.append(f'practice {q.get("code")}: must point at Codeforces and be attached to existing pages, ideas or tasks')
     for i in content.references:
         if i not in content.tasks:
             faults.append(f'reference {i}: no such task')

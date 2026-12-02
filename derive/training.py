@@ -73,7 +73,8 @@ def _ideas(service, store, level, taken):
     content = service.content
     lanes = [*LANE_A, *LANE_B]
     rank = lambda i: lanes.index(content.ideas[i]['area']) if content.ideas[i].get('area') in lanes else len(lanes)
-    ids = [i for i, c in content.atlas.items() if c.get('level') == level and i in content.ideas and i not in taken and not _idea_done(service, store, i)]
+    # ideas she has handed to a teammate (range structures, bit manipulation) are never given out
+    ids = [i for i, c in content.atlas.items() if c.get('level') == level and not c.get('handed') and i in content.ideas and i not in taken and not _idea_done(service, store, i)]
     # Ideas with several real problems come first, so the early days have plenty to solve; thin ones wait for more problems.
     depth = lambda i: (lambda n: 0 if n >= 3 else 1 if n else 2)(len(_idea_problems(content, i)))
     # The easy slot leans towards techniques to read and type, so a day mixes reading with deriving.

@@ -10,7 +10,7 @@ export async function renderTools(ctx) {
   if (ctx.root !== root) return;
   let only = '', level = '', find = '', view = 'priority';
   try { view = localStorage.getItem('derive-tool-view') || 'priority'; } catch { /* fine */ }
-  const PRIORITY = ['Must be automatic: most of a regional rank comes from here', 'Usually decides four solves or five', 'Worth a week: pays off on the fifth or sixth problem', 'After the regional: top-ten territory, or absent from recent sets'];
+  const PRIORITY = ['Must be automatic: most of a regional rank comes from here', 'Usually decides four solves or five', 'Worth a week: pays off on the fifth or sixth problem', 'After the regional: top-ten territory, or absent from recent sets', 'Handed to a teammate: range structures and bit manipulation'];
   try { only = localStorage.getItem('derive-tool-filter') || ''; level = localStorage.getItem('derive-tool-level') || ''; } catch { /* the filters are a convenience */ }
   const LEVELS = [['', 'Every level'], ['core', 'Core'], ['next', 'Next'], ['rare', 'Rare']];
   const tick = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span class="sr-only">Written</span>';

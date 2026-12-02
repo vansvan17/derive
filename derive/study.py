@@ -184,8 +184,8 @@ def atlas_list(service, store):
     titles = {a['id']: a['title'] for a in content.areas}
     for area in [*content.areas, {'id': 'pattern', 'title': 'Ways of thinking'}]:
         ids = [p['id'] for p in content.patterns] if area['id'] == 'pattern' else [i for i in content.order if content.ideas[i].get('area') == area['id'] and content.ideas[i].get('track') not in ('cses', 'pattern')]
-        rows = [{'id': i, 'name': content.ideas[i]['name'], 'state': card_state(store, i), 'derived': i in derived, 'mode': content.atlas[i].get('mode', 'read'), 'has_chain': i in content.chains} for i in ids if i in content.atlas]
-        rows.sort(key=lambda r: content.atlas[r['id']].get('priority', 2))      # what matters most at the regional first
+        rows = [{'id': i, 'name': content.ideas[i]['name'], 'state': card_state(store, i), 'derived': i in derived, 'mode': content.atlas[i].get('mode', 'read'), 'has_chain': i in content.chains, 'handed': bool(content.atlas[i].get('handed'))} for i in ids if i in content.atlas]
+        rows.sort(key=lambda r: (r['handed'], content.atlas[r['id']].get('priority', 2)))      # what matters most at the regional first; handed-off ones last
         if rows:
             groups.append({'id': area['id'], 'title': titles.get(area['id'], area['title']), 'cards': rows})
     written = {r['task'] for r in store.all('SELECT task FROM tasks_done')}

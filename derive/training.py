@@ -72,7 +72,9 @@ def _ideas(service, store, level, taken):
     lanes = [*LANE_A, *LANE_B]
     rank = lambda i: lanes.index(content.ideas[i]['area']) if content.ideas[i].get('area') in lanes else len(lanes)
     ids = [i for i, c in content.atlas.items() if c.get('level') == level and i in content.ideas and i not in taken and not _idea_done(service, store, i)]
-    return sorted(ids, key=lambda i: (0 if _idea_problems(content, i) else 1, rank(i), list(content.atlas).index(i)))
+    # Ideas with several real problems come first, so the early days have plenty to solve; thin ones wait for more problems.
+    depth = lambda i: (lambda n: 0 if n >= 3 else 1 if n else 2)(len(_idea_problems(content, i)))
+    return sorted(ids, key=lambda i: (depth(i), rank(i), list(content.atlas).index(i)))
 
 
 def _build_ideas(service, store, day, owed):

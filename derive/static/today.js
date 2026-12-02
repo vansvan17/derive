@@ -35,7 +35,7 @@ export async function renderToday(ctx) {
     const open = page.upsolve.filter(u => !u.done), closed = page.upsolve.filter(u => u.done);
     const day = d => `<li><span class="muted small">${e(d.date)}</span> ${d.contest ? '<span class="badge badge-success">contest</span>' : d.done >= d.total ? '<span class="badge badge-success">all done</span>' : `<span class="badge">${d.done} of ${d.total}</span>`}</li>`;
     root.innerHTML = `<header class="page-head"><div><p class="eyebrow">${e(page.date)}${countdown ? ' · ' + e(countdown) : ''}</p><h1>Today</h1>
-      <p class="muted">Three ideas a day: an easy one, one from the band behind the fifth and sixth problem of a regional, and one that is hard to spot. Then one problem cold. Sunday is a full mock.</p></div>
+      <p class="muted">Three ideas a day: an easy one, one from the band behind the fifth and sixth problem of a regional, and one that is hard to spot. In the last week one cold problem joins them. Sunday is a full mock.</p></div>
       <div>${page.plan.length ? '<button class="btn btn-primary" type="button" data-sit-today>Start a sitting on this</button>' : ''}</div></header>
       <section class="surface ${left ? 'notice' : ''}"><p><strong>${page.done} of ${page.total} done.</strong> ${e(page.say)}</p>
         <p class="muted small">${page.streak ? `${page.streak} full day${page.streak === 1 ? '' : 's'} in a row.` : 'No full day yet. Today can be the first.'}</p></section>

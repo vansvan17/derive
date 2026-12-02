@@ -86,6 +86,11 @@ def _ideas(service, store, level, taken):
     return sorted(ids, key=lambda i: (abs(content.atlas[i].get('priority', 2) - want), depth(i), lean(i), rank(i), list(content.atlas).index(i)))
 
 
+def _cold_week(store, day):
+    left = days_left(store, day)
+    return left is not None and 0 <= left <= 7
+
+
 def _build_ideas(service, store, day, owed):
     given = store.get(IDEAS) or []
     taken = {*given, *(i['id'] for i in owed)}
@@ -98,9 +103,11 @@ def _build_ideas(service, store, day, owed):
             items.append({'kind': 'idea', 'id': pool[0], 'level': level})
             taken.add(pool[0])
     store.set(IDEAS, [*given, *(i['id'] for i in items if i['id'] not in given)])
-    # One problem from Solve, with no topic and no help: the only line that shows whether the rest is working.
-    items.append({'kind': 'solve', 'id': 'solve', 'count': 1, 'owed_count': 0})
-    return {'date': day, 'items': items, 'style': 'ideas', 'cold': True}
+    # One problem from Solve, with no topic and no help, but only in the last week: before that she finds it does not
+    # help much, and the ideas and the daily code are the work.
+    if _cold_week(store, day):
+        items.append({'kind': 'solve', 'id': 'solve', 'count': 1, 'owed_count': 0})
+    return {'date': day, 'items': items, 'style': 'ideas'}
 
 
 def _chains(service, store, taken, count):
@@ -209,8 +216,8 @@ def status(service, store, at=None):
         plan = _build_ideas(service, store, day, owed) if service.content.atlas else _build(service, store, day, owed, debt if plan and plan['date'] >= START else 0)
         plan['carried_from'] = carried
         store.set(KEY, plan)
-    if plan.get('style') == 'ideas' and not plan.get('cold'):       # a plan made before the cold problem joined the day: add it
-        plan['items'].append({'kind': 'solve', 'id': 'solve', 'count': 1, 'owed_count': 0}); plan['cold'] = True
+    if plan.get('style') == 'ideas' and not _cold_week(store, day) and any(i['kind'] == 'solve' for i in plan['items']):
+        plan['items'] = [i for i in plan['items'] if i['kind'] != 'solve']       # the cold problem belongs to the last week only
         store.set(KEY, plan)
     if service.content.atlas and plan.get('style') != 'ideas':     # a plan made before the day became three ideas: make it again
         carried = plan.get('carried_from', '')

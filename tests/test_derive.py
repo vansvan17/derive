@@ -813,8 +813,7 @@ class App(unittest.TestCase):
             first = training.status(self.service, store, day1)
             self.assertEqual([i['level'] for i in ideas(first)], ['easy', 'medium', 'subtle'])
             self.assertEqual([i['label'] for i in ideas(first)], ['Easy idea', 'Medium idea', 'Hard to spot'])
-            self.assertEqual((first['done'], first['total'], first['streak']), (0, 4, 0))
-            self.assertEqual((first['items'][-1]['kind'], '1 real problem from Solve, cold' in first['items'][-1]['title']), ('solve', True))   # and one problem cold
+            self.assertEqual((first['done'], first['total'], first['streak']), (0, 3, 0))                # no cold problem until the last week
             for item in ideas(first):
                 self.assertEqual(content.atlas[item['idea']]['level'], item['level'])
                 self.assertFalse(item['read'])
@@ -832,14 +831,18 @@ class App(unittest.TestCase):
             store.run("INSERT INTO attempts(problem, opened_at, solved_at, cold) VALUES(?, '2026-12-01T05:00:00+00:00', '2026-12-01T06:00:00+00:00', 0)", (problem,))
             done = training.status(self.service, store, day1)
             self.assertTrue(ideas(done)[0]['done'])
-            self.assertEqual((done['done'], done['total']), (2, 4))                             # the accepted problem also pays the cold line
+            self.assertEqual((done['done'], done['total']), (1, 3))
             second = training.status(self.service, store, day2)
             self.assertEqual([i['level'] for i in ideas(second)], ['easy', 'medium', 'subtle'])      # always in this order
             self.assertEqual([bool(i['owed']) for i in ideas(second)], [False, True, True])          # the two unfinished ones are owed
             self.assertEqual([i['idea'] for i in ideas(second)[1:]], [i['idea'] for i in ideas(first)[1:]])
             self.assertNotEqual(ideas(second)[0]['idea'], easy['idea'])                              # a new easy idea, never a repeat
-            self.assertEqual((second['past'][0]['date'], second['past'][0]['done'], second['past'][0]['total']), ('2026-12-01', 2, 4))
+            self.assertEqual((second['past'][0]['date'], second['past'][0]['done'], second['past'][0]['total']), ('2026-12-01', 1, 3))
             self.assertIn('owed', second['say'])
+            store.set('settings', {'regional_date': '2026-12-08'})                                     # the last week: one cold problem joins the day
+            store.run('DELETE FROM settings WHERE key=?', (training.KEY,))
+            last = training.status(self.service, store, datetime(2026, 12, 3, 9, 0))
+            self.assertEqual((last['items'][-1]['kind'], '1 real problem from Solve, cold' in last['items'][-1]['title']), ('solve', True))
         self.assertEqual(self.post('/training/date', {'date': 'soon'})[0], 400)
         saved = self.post('/training/date', {'date': '2099-01-01'})[1]
         self.assertTrue(saved['days_left'] > 0)

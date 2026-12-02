@@ -57,8 +57,10 @@ def _idea_tasks(content, idea):
 def _idea_done(service, store, idea):
     """Read its card, then use it once: a real problem accepted if it has any, otherwise a task, otherwise reading is all."""
     content = service.content
-    if study.card_state(store, idea) == 'new' and idea not in service.derived(store):
-        return False                                         # not learned yet: neither derived nor read
+    climb = study.climb(service, store, idea)
+    warmed = bool(climb) and climb['warm'] > 0 and climb['warm_done'] >= climb['warm']     # the warm-up questions are the deriving; the hard tail is extra
+    if study.card_state(store, idea) == 'new' and idea not in service.derived(store) and not warmed:
+        return False                                         # not learned yet: neither derived, warmed up nor read
     problems = _idea_problems(content, idea)
     if problems:
         return any(store.one('SELECT 1 FROM attempts WHERE problem=? AND solved_at IS NOT NULL', (p['id'],)) for p in problems)
@@ -158,11 +160,12 @@ def _describe(service, store, item, day):
         solved_tasks = {r['task'] for r in store.all('SELECT task FROM tasks_done')}
         problems = [{'id': p['id'], 'title': p['title'], 'rating': p['rating'], 'state': state(p)} for p in _idea_problems(content, idea)]
         read = study.card_state(store, idea) != 'new'
-        derived = idea in service.derived(store)
+        climb = study.climb(service, store, idea)
+        derived = idea in service.derived(store) or (bool(climb) and climb['warm'] > 0 and climb['warm_done'] >= climb['warm'])
         mode = content.atlas[idea].get('mode', 'read') if idea in content.chains else 'read'
         got = sum(1 for p in problems if p['state'] == 'solved')
         return {'kind': 'idea', 'label': dict(LEVELS).get(item.get('level'), 'Idea'), 'level': item.get('level'), 'href': '#/atlas/' + idea, 'title': content.ideas[idea]['name'], 'idea': idea,
-                'read': read, 'derived': derived, 'mode': mode, 'area': next((a['title'] for a in content.areas if a['id'] == content.ideas[idea].get('area')), ''), 'problems': problems, 'climb': study.climb(service, store, idea),
+                'read': read, 'derived': derived, 'mode': mode, 'area': next((a['title'] for a in content.areas if a['id'] == content.ideas[idea].get('area')), ''), 'problems': problems, 'climb': climb,
                 'warmups': [{'title': p['title'], 'rating': p['rating'], 'url': p['url']} for p in sorted(content.parked.values(), key=lambda p: int(p['rating'])) if idea in p['ideas']][:3],
                 'tasks': [{'id': t['id'], 'title': t['title'], 'href': study.tool_href(content, t['id']), 'solved': t['id'] in solved_tasks} for t in _idea_tasks(content, idea)][:4],
                 'progress': ('derived' if derived else 'card read' if read else 'not derived yet' if mode == 'derive' else 'card not read yet') + (f' · {got} of {len(problems)} problems solved' if problems else '')}

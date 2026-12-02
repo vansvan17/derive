@@ -296,7 +296,7 @@ class Service:
                 raise ApiError('That problem is not listed under a Toolbox page you have written.', 404)
             known = 'tool:' + tool
         else:
-            if not problem or idea not in problem['ideas'] or (idea not in self.derived(store) and study.card_state(store, idea) == 'new'):
+            if not problem or idea not in problem['ideas'] or (idea not in self.derived(store) and study.card_state(store, idea) == 'new' and idea not in (store.get('training_ideas') or [])):
                 raise ApiError('That problem is not listed under a chain you have finished.', 404)
             known = idea
         if not store.one('SELECT 1 FROM attempts WHERE problem=?', (problem['id'],)):

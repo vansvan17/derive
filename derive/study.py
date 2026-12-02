@@ -95,7 +95,9 @@ def climb(service, store, idea):
     if not chain:
         return None
     done = service.done_steps(store, idea)
-    return {'id': idea, 'done': sum(1 for s in chain['steps'] if s['id'] in done), 'of': len(chain['steps']), 'hard': sum(1 for s in chain['steps'] if s.get('tier') == 'hard')}
+    warm = [s for s in chain['steps'] if s.get('tier') != 'hard']
+    return {'id': idea, 'done': sum(1 for s in chain['steps'] if s['id'] in done), 'of': len(chain['steps']), 'hard': len(chain['steps']) - len(warm),
+            'warm': len(warm), 'warm_done': sum(1 for s in warm if s['id'] in done)}
 
 
 def atlas_list(service, store):

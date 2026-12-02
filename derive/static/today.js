@@ -13,16 +13,19 @@ export async function renderToday(ctx) {
     const pstate = t => t.state === 'solved' ? ' <span class="badge badge-success">solved</span>' : t.state === 'open' ? ' <span class="badge badge-primary">open</span>' : t.state === 'gave up' ? ' <span class="badge">given up</span>' : '';
     // One idea of the day: its card, then the Codeforces problems that rest on it, easiest first.
     const idea = t => `<section class="today-idea is-${e(t.level || 'medium')}${t.done ? ' is-done' : ''}">
-      <p class="atlas-label"><span class="atlas-num">${t.done ? '✓' : ({easy: 1, medium: 2, subtle: 3})[t.level] || ''}</span>${e(t.label)}${t.owed && !t.done ? ` <span class="badge badge-warning">owed since ${e(t.owed)}</span>` : ''}</p>
-      <h2><a href="${e(t.href)}">${e(t.title)}</a></h2>
+      <p class="atlas-label"><span class="atlas-num">${t.done ? '✓' : ({easy: 1, medium: 2, subtle: 3})[t.level] || ''}</span>${e(t.label)} · ${t.mode === 'derive' ? 'derive it' : 'read and type it'}${t.owed && !t.done ? ` <span class="badge badge-warning">owed since ${e(t.owed)}</span>` : ''}</p>
+      <h2>${t.mode === 'derive' && !t.derived && !t.read ? `<a href="#/chain/${e(t.idea)}">An idea in ${e(t.area || 'this area')}, to derive</a>` : `<a href="${e(t.href)}">${e(t.title)}</a>`}</h2>
       <p class="muted small">${e(t.progress)}${t.done ? ' · done' : ''}</p>
       <ol class="today-steps">
-        <li><strong>Read.</strong> ${t.read ? 'Card read.' : `<a class="btn btn-primary btn-sm" href="${e(t.href)}">Read the card</a>`}</li>
-        ${t.climb ? `<li><strong>Warm up, from easy to hard.</strong> <a href="#/chain/${e(t.climb.id)}">Its ${t.climb.of} questions</a>: they start small and end with ${t.climb.hard} hard ones. <span class="muted small">${t.climb.done} of ${t.climb.of} done</span></li>` : ''}
+        ${t.mode === 'derive' && t.climb
+          ? `<li><strong>Derive it.</strong> ${t.derived ? 'Derived.' : `<a class="btn btn-primary btn-sm" href="#/chain/${e(t.climb.id)}">${t.climb.done ? 'Go on deriving' : 'Start deriving'}</a>`} <span class="muted small">${t.climb.of} questions, from easy to hard, ending with ${t.climb.hard} hard ones. ${t.climb.done} of ${t.climb.of} done. This is an idea to work out yourself, so its name stays out of the questions.</span></li>
+             <li><strong>Read its card</strong> as the summary${t.read ? ': read.' : `, afterwards: <a href="${e(t.href)}">the card</a>.`} <span class="muted small">${t.derived || t.read ? '' : 'Short on time? Reading the card first also counts, but deriving sticks better for this one.'}</span></li>`
+          : `<li><strong>Read.</strong> ${t.read ? 'Card read.' : `<a class="btn btn-primary btn-sm" href="${e(t.href)}">Read the card</a>`} <span class="muted small">This one is a technique: see it, then type it.</span></li>
+             ${t.climb ? `<li><strong>Warm up, from easy to hard.</strong> <a href="#/chain/${e(t.climb.id)}">Its ${t.climb.of} questions</a>: they start small and end with ${t.climb.hard} hard ones. <span class="muted small">${t.climb.done} of ${t.climb.of} done</span></li>` : ''}`}
         ${t.tasks.length ? `<li><strong>Write it.</strong> A task judged here: ${t.tasks.map(q => `<a href="${e(q.href)}">${e(q.title)}</a>${q.solved ? ' <span class="badge badge-success">accepted</span>' : ''}`).join(', ')}</li>` : ''}
         ${t.warmups.length ? `<li><strong>Easier Codeforces problems.</strong> ${t.warmups.map(w => `<a href="${e(w.url)}" target="_blank" rel="noopener noreferrer">${e(w.title)}</a> (${e(w.rating)})`).join(', ')}</li>` : ''}
         ${t.problems.length ? `<li><strong>Codeforces problems, easiest first.</strong> One accepted finishes the idea; do more if you have time.
-          <ul class="plain-list">${t.problems.map(q => `<li>${t.read ? (q.state === 'new' ? `<button class="link-btn" type="button" data-open-problem="${e(q.id)}" data-idea="${e(t.idea)}">${e(q.title)}</button>` : `<a href="#/problem/${e(q.id)}">${e(q.title)}</a>`) : e(q.title)} <span class="muted small">· rated ${e(q.rating)}</span>${pstate(q)}</li>`).join('')}</ul>${t.read ? '' : '<p class="muted small">They open once the card is read.</p>'}</li>`
+          <ul class="plain-list">${t.problems.map(q => `<li>${t.read || t.derived ? (q.state === 'new' ? `<button class="link-btn" type="button" data-open-problem="${e(q.id)}" data-idea="${e(t.idea)}">${e(q.title)}</button>` : `<a href="#/problem/${e(q.id)}">${e(q.title)}</a>`) : e(q.title)} <span class="muted small">· rated ${e(q.rating)}</span>${pstate(q)}</li>`).join('')}</ul>${t.read || t.derived ? '' : `<p class="muted small">They open once you have ${t.mode === 'derive' ? 'derived the idea or read its card' : 'read the card'}.</p>`}</li>`
           : `<li class="muted">No Codeforces problem is tied to this idea yet${t.tasks.length ? ': an accepted task finishes it' : ': reading the card finishes it'}.</li>`}</ol>
       </section>`;
     const row = t => t.kind === 'idea' ? '' : `<li class="row"><span class="row-mark${t.done ? ' is-done' : ''}">${t.done ? tick : ''}</span><span class="row-main"><a class="row-title" href="${e(t.href)}">${e(t.title)}</a>
@@ -32,7 +35,7 @@ export async function renderToday(ctx) {
     const open = page.upsolve.filter(u => !u.done), closed = page.upsolve.filter(u => u.done);
     const day = d => `<li><span class="muted small">${e(d.date)}</span> ${d.contest ? '<span class="badge badge-success">contest</span>' : d.done >= d.total ? '<span class="badge badge-success">all done</span>' : `<span class="badge">${d.done} of ${d.total}</span>`}</li>`;
     root.innerHTML = `<header class="page-head"><div><p class="eyebrow">${e(page.date)}${countdown ? ' · ' + e(countdown) : ''}</p><h1>Today</h1>
-      <p class="muted">Three ideas a day: an easy one, a medium one, and one that is hard to spot. For each, read its card and then solve a Codeforces problem that rests on it.</p></div>
+      <p class="muted">Three ideas a day: an easy one, a medium one, and one that is hard to spot. Ideas you should work out yourself are derived; techniques are read and typed. Then a Codeforces problem that rests on each.</p></div>
       <div>${page.plan.length ? '<button class="btn btn-primary" type="button" data-sit-today>Start a sitting on this</button>' : ''}</div></header>
       <section class="surface ${left ? 'notice' : ''}"><p><strong>${page.done} of ${page.total} done.</strong> ${e(page.say)}</p>
         <p class="muted small">${page.streak ? `${page.streak} full day${page.streak === 1 ? '' : 's'} in a row.` : 'No full day yet. Today can be the first.'}</p></section>

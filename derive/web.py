@@ -244,7 +244,7 @@ class Service:
         if not chain:
             raise ApiError('The chain for this idea has not been written yet.', 404)
         derived = self.derived(store)
-        if not self.chain_open(idea, derived, bool(self.done_steps(store, idea)) or study.card_state(store, idea) != 'new') and idea not in derived:
+        if not self.chain_open(idea, derived, bool(self.done_steps(store, idea)) or self.handed(store, idea)) and idea not in derived:
             raise ApiError('This chain builds on something you have not derived yet.', 409)
         self.settle_code_steps(store, idea, chain)
         derived = self.derived(store)
@@ -306,13 +306,17 @@ class Service:
                 return
             self.finish_step(store, idea, chain, current, 'accepted')
 
+    def handed(self, store, idea):
+        """True for an idea whose card she has read or that Today has given her: its chain is open and climbs gradually."""
+        return study.card_state(store, idea) != 'new' or idea in (store.get('training_ideas') or [])
+
     def ordered(self, store, idea):
         """The steps of a chain in the order she meets them. A chain with a cold question shows it first, before any
         lead-up, until she answers it or asks for the chain to be broken down."""
         chain = self.content.chains[idea]
         cold = chain.get('cold')
         # After reading its card she comes for the gradual climb, so the warm-up leads and the hard questions end it.
-        if not cold or idea in (store.get('cold_aside') or []) or study.card_state(store, idea) != 'new':
+        if not cold or idea in (store.get('cold_aside') or []) or self.handed(store, idea):
             return chain['steps']
         done = self.done_steps(store, idea)
         if cold in done or any(s['id'] in done for s in chain['steps']):
@@ -330,7 +334,7 @@ class Service:
         current = next((s for s in self.ordered(store, idea) if s['id'] not in done), None)
         if not current or current['id'] != step_id:
             raise ApiError('That is not the step you are on.', 409)
-        if not self.chain_open(idea, self.derived(store), bool(self.done_steps(store, idea)) or study.card_state(store, idea) != 'new'):
+        if not self.chain_open(idea, self.derived(store), bool(self.done_steps(store, idea)) or self.handed(store, idea)):
             raise ApiError('This chain builds on something you have not derived yet.', 409)
         return chain, current
 
@@ -354,7 +358,7 @@ class Service:
         if not chain:
             raise ApiError('No such chain.', 404)
         keep = self.unskippable(chain)
-        if not self.chain_open(idea, self.derived(store), bool(self.done_steps(store, idea)) or study.card_state(store, idea) != 'new') and idea not in self.derived(store):
+        if not self.chain_open(idea, self.derived(store), bool(self.done_steps(store, idea)) or self.handed(store, idea)) and idea not in self.derived(store):
             raise ApiError('This chain builds on something you have not derived yet.', 409)
         for step in chain['steps']:
             if step['id'] not in keep:

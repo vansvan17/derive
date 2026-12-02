@@ -15,9 +15,12 @@ export async function renderAtlas(ctx, id) {
     <div>${page.due ? `<a class="btn btn-primary" href="#/atlas/review">Recall ${page.due} due</a>` : ''}</div></header>
     <section class="surface"><p><strong>${page.read} of ${page.total} cards read.</strong> ${page.due ? `${page.due} due to be recalled.` : 'Nothing due to be recalled right now.'}</p>
       <p class="muted small">A good day in study mode: read three cards, do one task or problem for each, then try one problem cold.</p>
+      <p class="muted small">Cards marked <span class="badge">derive</span> are ideas better worked out yourself (number theory, invariants, counting arguments, games): their names stay hidden here until you derive them or choose to read. The rest are techniques to read and type.</p>
       <p class="atlas-key"><span><i class="atlas-dot"></i> not read yet</span><span><i class="atlas-dot is-studied"></i> read</span><span><i class="atlas-dot is-due"></i> recall due</span></p></section>
     <div class="atlas-grid">${page.groups.map(g => `<section class="atlas-area"><h2>${e(g.title)} <span>${g.cards.filter(c => c.state !== 'new').length} of ${g.cards.length}</span></h2>
-      <ul class="atlas-rows">${g.cards.map(c => `<li><span class="atlas-dot is-${c.state}" title="${c.state === 'new' ? 'not read yet' : c.state === 'due' ? 'recall due' : 'read'}"></span><a href="#/atlas/${e(c.id)}">${e(c.name)}</a>${c.state === 'due' ? STATE.due : ''}</li>`).join('')}</ul></section>`).join('')}</div>`;
+      <ul class="atlas-rows">${g.cards.map((c, n) => `<li><span class="atlas-dot is-${c.state}" title="${c.state === 'new' ? 'not read yet' : c.state === 'due' ? 'recall due' : 'read'}"></span><a href="#/atlas/${e(c.id)}">${c.mode === 'derive' && !c.derived && c.state === 'new' ? `<span class="muted">Idea ${n + 1}, to derive</span>` : e(c.name)}</a>${c.mode === 'derive' && !c.derived ? ' <span class="badge">derive</span>' : ''}${c.state === 'due' ? STATE.due : ''}</li>`).join('')}</ul></section>`).join('')}
+      <section class="atlas-area"><h2>Techniques with code (Toolbox) <span>${page.tools.filter(t => t.written).length} of ${page.tools.length}</span></h2>
+      <ul class="atlas-rows">${page.tools.map(t => `<li><span class="atlas-dot ${t.written ? 'is-studied' : t.seen ? 'is-due' : ''}" title="${t.written ? 'written and accepted' : t.seen ? 'code read, not yet written' : 'not started'}"></span><a href="#/tool/${e(t.id)}">${e(t.title)}</a></li>`).join('')}</ul></section></div>`;
 }
 
 /* The parts of a card, each in its own block. `only` limits it to the front (for recall) or the back. */
@@ -37,7 +40,20 @@ async function card(ctx, id) {
   const {post, escape: e, inline, markdown, toast} = ctx;
   const root = ctx.root;
   let c;
-  try { c = await post('/atlas/open', {id}); } catch (error) { root.innerHTML = `<section class="surface"><p>${e(error.message)}</p><p><a href="#/atlas">Back to the atlas</a></p></section>`; return; }
+  try {
+    // An idea that is better derived asks first: reading its card gives the idea away.
+    const peek = await ctx.api('/atlas/' + encodeURIComponent(id));
+    if (ctx.root !== root) return;
+    if (peek.mode === 'derive' && peek.has_chain && !peek.derived && peek.state === 'new' && !sessionStorage.getItem('atlas-read-' + id)) {
+      root.innerHTML = `<header class="page-head"><div><p class="eyebrow"><a href="#/atlas">Idea atlas</a></p><h1>An idea to derive</h1></div></header>
+        <section class="surface reading"><p><strong>This one is better worked out yourself.</strong> It is a piece of reasoning, not a technique, and it sticks far better when you find it. Its chain of ${peek.climb ? peek.climb.of : ''} questions starts small and climbs.</p>
+        <div class="step-actions"><a class="btn btn-primary" href="#/chain/${e(id)}">Derive it</a><button class="btn btn-ghost" type="button" data-read-anyway>Read the card anyway</button></div>
+        <p class="muted small">Reading the card shows the idea and its name. That is fine when time is short; the card also comes back for recall either way.</p></section>`;
+      root.querySelector('[data-read-anyway]').addEventListener('click', () => { sessionStorage.setItem('atlas-read-' + id, '1'); card(ctx, id); });
+      return;
+    }
+    c = await post('/atlas/open', {id});
+  } catch (error) { root.innerHTML = `<section class="surface"><p>${e(error.message)}</p><p><a href="#/atlas">Back to the atlas</a></p></section>`; return; }
   if (ctx.root !== root) return;
   const state = t => t.state === 'solved' ? ' <span class="badge badge-success">solved</span>' : t.state === 'open' ? ' <span class="badge badge-primary">open</span>' : t.state === 'gave up' ? ' <span class="badge">given up</span>' : '';
   root.innerHTML = `<header class="page-head"><div><p class="eyebrow"><a href="#/atlas">Idea atlas</a></p><h1>${e(c.name)}</h1><p class="muted">${inline(c.statement)}</p></div></header>

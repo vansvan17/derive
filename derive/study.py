@@ -104,12 +104,14 @@ def atlas_list(service, store):
     titles = {a['id']: a['title'] for a in content.areas}
     for area in [*content.areas, {'id': 'pattern', 'title': 'Ways of thinking'}]:
         ids = [p['id'] for p in content.patterns] if area['id'] == 'pattern' else [i for i in content.order if content.ideas[i].get('area') == area['id'] and content.ideas[i].get('track') not in ('cses', 'pattern')]
-        rows = [{'id': i, 'name': content.ideas[i]['name'], 'state': card_state(store, i), 'derived': i in derived, 'marks': content.ideas[i].get('marks', [])} for i in ids if i in content.atlas]
+        rows = [{'id': i, 'name': content.ideas[i]['name'], 'state': card_state(store, i), 'derived': i in derived, 'mode': content.atlas[i].get('mode', 'read'), 'has_chain': i in content.chains} for i in ids if i in content.atlas]
         if rows:
             groups.append({'id': area['id'], 'title': titles.get(area['id'], area['title']), 'cards': rows})
+    written = {r['task'] for r in store.all('SELECT task FROM tasks_done')}
+    tools = [{'id': t['id'], 'title': t['title'], 'written': t['task'] in written, 'seen': code_seen(store, t['task'])} for t in content.tools.values()]
     total = sum(len(g['cards']) for g in groups)
     read = sum(1 for g in groups for c in g['cards'] if c['state'] != 'new')
-    return {'groups': groups, 'total': total, 'read': read, 'due': len([i for i in cards_due(store) if i in content.atlas])}
+    return {'groups': groups, 'tools': tools, 'total': total, 'read': read, 'due': len([i for i in cards_due(store) if i in content.atlas])}
 
 
 def atlas_card(service, store, idea_id, review=False):
@@ -126,7 +128,7 @@ def atlas_card(service, store, idea_id, review=False):
     worked = sorted((p for p in content.parked.values() if idea_id in p['ideas']), key=lambda p: p['rating'])[:3]
     tasks = [t for t in content.tasks.values() if idea_id in (t.get('needs') or []) and t.get('track', 'core') not in ('predictions',)][:8]
     out = {'id': idea_id, 'name': idea['name'], 'statement': idea['statement'], 'state': card_state(store, idea_id), 'has_chain': idea_id in content.chains,
-           'derived': idea_id in service.derived(store), 'trigger': card['trigger'], 'uses': card['uses'], 'climb': climb(service, store, idea_id)}
+           'derived': idea_id in service.derived(store), 'mode': card.get('mode', 'read'), 'trigger': card['trigger'], 'uses': card['uses'], 'climb': climb(service, store, idea_id)}
     if review:                                               # the front of the card only: no name, since the name is often the idea
         return {'id': idea_id, 'trigger': card['trigger'], 'uses': card['uses']}
     out.update({'idea': card['idea'], 'example': card['example'], 'trap': card['trap'], 'code': card.get('code'),

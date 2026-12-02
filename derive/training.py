@@ -57,8 +57,8 @@ def _idea_tasks(content, idea):
 def _idea_done(service, store, idea):
     """Read its card, then use it once: a real problem accepted if it has any, otherwise a task, otherwise reading is all."""
     content = service.content
-    if study.card_state(store, idea) == 'new':
-        return False
+    if study.card_state(store, idea) == 'new' and idea not in service.derived(store):
+        return False                                         # not learned yet: neither derived nor read
     problems = _idea_problems(content, idea)
     if problems:
         return any(store.one('SELECT 1 FROM attempts WHERE problem=? AND solved_at IS NOT NULL', (p['id'],)) for p in problems)
@@ -74,7 +74,9 @@ def _ideas(service, store, level, taken):
     ids = [i for i, c in content.atlas.items() if c.get('level') == level and i in content.ideas and i not in taken and not _idea_done(service, store, i)]
     # Ideas with several real problems come first, so the early days have plenty to solve; thin ones wait for more problems.
     depth = lambda i: (lambda n: 0 if n >= 3 else 1 if n else 2)(len(_idea_problems(content, i)))
-    return sorted(ids, key=lambda i: (depth(i), rank(i), list(content.atlas).index(i)))
+    # The easy slot leans towards techniques to read and type, so a day mixes reading with deriving.
+    lean = lambda i: 0 if level != 'easy' or content.atlas[i].get('mode') == 'read' else 1
+    return sorted(ids, key=lambda i: (depth(i), lean(i), rank(i), list(content.atlas).index(i)))
 
 
 def _build_ideas(service, store, day, owed):
@@ -156,12 +158,14 @@ def _describe(service, store, item, day):
         solved_tasks = {r['task'] for r in store.all('SELECT task FROM tasks_done')}
         problems = [{'id': p['id'], 'title': p['title'], 'rating': p['rating'], 'state': state(p)} for p in _idea_problems(content, idea)]
         read = study.card_state(store, idea) != 'new'
+        derived = idea in service.derived(store)
+        mode = content.atlas[idea].get('mode', 'read') if idea in content.chains else 'read'
         got = sum(1 for p in problems if p['state'] == 'solved')
         return {'kind': 'idea', 'label': dict(LEVELS).get(item.get('level'), 'Idea'), 'level': item.get('level'), 'href': '#/atlas/' + idea, 'title': content.ideas[idea]['name'], 'idea': idea,
-                'read': read, 'problems': problems, 'climb': study.climb(service, store, idea),
+                'read': read, 'derived': derived, 'mode': mode, 'area': next((a['title'] for a in content.areas if a['id'] == content.ideas[idea].get('area')), ''), 'problems': problems, 'climb': study.climb(service, store, idea),
                 'warmups': [{'title': p['title'], 'rating': p['rating'], 'url': p['url']} for p in sorted(content.parked.values(), key=lambda p: int(p['rating'])) if idea in p['ideas']][:3],
                 'tasks': [{'id': t['id'], 'title': t['title'], 'href': study.tool_href(content, t['id']), 'solved': t['id'] in solved_tasks} for t in _idea_tasks(content, idea)][:4],
-                'progress': ('card read' if read else 'card not read yet') + (f' · {got} of {len(problems)} problems solved' if problems else '')}
+                'progress': ('derived' if derived else 'card read' if read else 'not derived yet' if mode == 'derive' else 'card not read yet') + (f' · {got} of {len(problems)} problems solved' if problems else '')}
     if item['kind'] == 'solve':
         got = _solved_on(store, day)
         extra = f' ({item["owed_count"]} of them owed from before)' if item.get('owed_count') else ''

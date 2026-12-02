@@ -48,7 +48,7 @@ Nothing leaves your computer except the calls listed below, and there is no acco
 | Chains | 137: 104 on the map, 23 for CSES dynamic programming, 10 ways of thinking; each has a hard part |
 | Puzzles | 203, in seven sets |
 | Real problems | 126 from Codeforces, rated 1600 to 2500, each read with its editorial before being added |
-| Toolbox | 207 standard techniques, each with a task you write against the local judge |
+| Toolbox | 298 standard techniques, each with a task you write against the local judge |
 | Code | 191 tasks judged on this computer: 161 short ones (four interactive, where your program talks with the judge) and a 30-task implementation ladder of long, exact statements with no trick, from sorting records to a spreadsheet |
 | Think it up | 19 problems that need an idea of your own, in five rungs, 32 problems to use a way of thinking on, and 6 twists where the obvious way is blocked; each shows how it could have been found once you are through it |
 | Study mode | the other way in: an idea atlas of 114 cards (when to think of it, the idea, a small worked example, the trap), a "show me the code" button on tasks and Toolbox pages, and "study it" on real problems; whatever was read comes back days later to be recalled or rewritten unaided, and none of it counts as cold |

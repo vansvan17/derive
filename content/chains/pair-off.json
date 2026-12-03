@@ -1,344 +1,345 @@
 {
- "idea": "pair-off",
- "opening": "Four numbers, and a move that removes two of them when they differ.",
- "steps": [
-  {
-   "id": "cold",
-   "kind": "number",
-   "prompt": "One **move**: choose two numbers with **different** values and remove both. A list holds the value 7 nine times, the value 4 three times and the value 2 twice: 14 numbers. You may make as many moves as you like. What is the smallest number of numbers that can be left?",
-   "answer": 4,
-   "verify": "from functools import lru_cache\n@lru_cache(None)\ndef left(counts, worst=False):\n    \"\"\"Numbers left when play stops: the fewest possible, or (worst=True) the most possible.\"\"\"\n    outs = []\n    for i in range(len(counts)):\n        for j in range(i + 1, len(counts)):\n            if counts[i] and counts[j]:\n                c = list(counts); c[i] -= 1; c[j] -= 1; outs.append(left(tuple(sorted(c)), worst))\n    return (max(outs) if worst else min(outs)) if outs else sum(counts)\nresult = left((2, 3, 9))",
-   "nudges": [],
-   "showed": "Four 7s stay, whatever you do. If you see why that is forced and why nothing more is, you already have most of this chain.",
-   "leap": true
-  },
-  {
-   "id": "stuck",
-   "kind": "number",
-   "prompt": "One **move**: choose two numbers with **different** values and remove both.\n\nThe numbers are 1, 1, 2, 3. Suppose the first move removes the 2 and the 3. How many numbers are left when no more moves are possible?",
-   "answer": 2,
-   "verify": "from functools import lru_cache\n@lru_cache(None)\ndef left(counts, worst=False):\n    \"\"\"Numbers left when play stops: the fewest possible, or (worst=True) the most possible.\"\"\"\n    outs = []\n    for i in range(len(counts)):\n        for j in range(i + 1, len(counts)):\n            if counts[i] and counts[j]:\n                c = list(counts); c[i] -= 1; c[j] -= 1; outs.append(left(tuple(sorted(c)), worst))\n    return (max(outs) if worst else min(outs)) if outs else sum(counts)\nresult = left((2,))",
-   "nudges": [
-    "After the 2 and the 3 are gone, which numbers remain? Is there a move?"
-   ],
-   "showed": "2. The two 1s cannot remove each other. So the order of moves matters: a careless first move can leave you stuck."
-  },
-  {
-   "id": "four",
-   "kind": "number",
-   "prompt": "Same numbers, 1, 1, 2, 3, but now you choose the moves well. What is the smallest number of numbers that can be left?",
-   "answer": 0,
-   "verify": "from functools import lru_cache\n@lru_cache(None)\ndef left(counts):\n    out = sum(counts)\n    for i in range(len(counts)):\n        for j in range(i + 1, len(counts)):\n            if counts[i] and counts[j]:\n                c = list(counts); c[i] -= 1; c[j] -= 1; out = min(out, left(tuple(sorted(c))))\n    return out\nresult = left((1, 1, 2))",
-   "nudges": [
-    "Which number can each 1 be removed with?"
-   ],
-   "showed": "0: remove a 1 with the 2, and the other 1 with the 3. The same position can end with 2 left or with 0 left, so \"smallest possible\" is a real question."
-  },
-  {
-   "id": "six",
-   "kind": "number",
-   "prompt": "Same move. The numbers are 1, 1, 1, 1, 2, 3. Smallest number left?",
-   "answer": 2,
-   "verify": "from functools import lru_cache\n@lru_cache(None)\ndef left(counts):\n    out = sum(counts)\n    for i in range(len(counts)):\n        for j in range(i + 1, len(counts)):\n            if counts[i] and counts[j]:\n                c = list(counts); c[i] -= 1; c[j] -= 1; out = min(out, left(tuple(sorted(c))))\n    return out\nresult = left((1, 1, 4))",
-   "nudges": [
-    "How many of the six numbers are not 1?"
-   ],
-   "showed": "2. The limit from the last question is reached: the 2 and the 3 each take one 1 with them, and two 1s stay."
-  },
-  {
-   "id": "bound",
-   "kind": "formula",
-   "answer": "f-m",
-   "vars": {
-    "f": [
-     6,
-     11
-    ],
-    "m": [
-     1,
-     5
-    ]
-   },
-   "prompt": "In general: one value appears $f$ times, and there are $m$ other numbers, with $f > m$. At least how many copies of the frequent value are left, whatever you do? Answer with a formula in $f$ and $m$.",
-   "verify": "from functools import lru_cache\n@lru_cache(None)\ndef left(counts, worst=False):\n    \"\"\"Numbers left when play stops: the fewest possible, or (worst=True) the most possible.\"\"\"\n    outs = []\n    for i in range(len(counts)):\n        for j in range(i + 1, len(counts)):\n            if counts[i] and counts[j]:\n                c = list(counts); c[i] -= 1; c[j] -= 1; outs.append(left(tuple(sorted(c)), worst))\n    return (max(outs) if worst else min(outs)) if outs else sum(counts)\nresult = left(tuple(sorted((1,) * m + (f,))))",
-   "nudges": [
-    "Each of the $m$ other numbers can remove at most how many copies?"
-   ],
-   "showed": "$f - m$. With $n = f + m$ numbers in all, that is $2f - n$. One obstruction found: a value that fills more than half."
-  },
-  {
-   "id": "odd",
-   "kind": "number",
-   "prompt": "A different kind of trouble. The numbers are 2, 2, 3, 3, 5: no value fills more than half. What is the smallest number of numbers that can be left?",
-   "answer": 1,
-   "verify": "from functools import lru_cache\n@lru_cache(None)\ndef left(counts):\n    out = sum(counts)\n    for i in range(len(counts)):\n        for j in range(i + 1, len(counts)):\n            if counts[i] and counts[j]:\n                c = list(counts); c[i] -= 1; c[j] -= 1; out = min(out, left(tuple(sorted(c))))\n    return out\nresult = left((1, 2, 2))",
-   "nudges": [
-    "No value is in the majority here. Can five numbers all be removed two at a time?"
-   ],
-   "showed": "1. Every move removes two numbers, and five is odd. A second obstruction, independent of the first: an odd count always leaves one."
-  },
-  {
-   "id": "which",
-   "kind": "choice",
-   "prompt": "Neither obstruction applies to 1, 1, 1, 2, 2, 3 (six numbers, no value more than half). Which way of pairing removes everything?",
-   "options": [
-    "1 with 2, 1 with 2, 1 with 3",
-    "2 with 3, then 1 with 2, then the last two",
-    "1 with 2, 2 with 3, then the last two",
-    "No way: something always remains"
-   ],
-   "answer": 0,
-   "nudges": [
-    "In each option, write what is left before the last pair. Are those two numbers different?"
-   ],
-   "showed": "Only the first. The other two spend a partner on something that did not need it and end with 1, 1. The numbers that are not 1 are precious: each must take a 1 with it."
-  },
-  {
-   "id": "pairs",
-   "kind": "build",
-   "prompt": "Remove everything from 1, 1, 1, 2, 2, 3, 3, 4. Write the eight numbers in a row so that the 1st and 2nd are removed together, then the 3rd and 4th, the 5th and 6th, and the 7th and 8th.",
-   "accept": "def ok(v):\n    want = [1, 1, 1, 2, 2, 3, 3, 4]\n    if sorted(v) != sorted(want): return 'Use exactly these numbers: ' + ', '.join(map(str, want)) + '.'\n    for i in range(0, len(v), 2):\n        if v[i] == v[i + 1]: return f'Numbers {i + 1} and {i + 2} in your row are both {v[i]}: that pair cannot be removed.'\n    return ''\n",
-   "verify": {
-    "works": [
-     [
-      1,
-      2,
-      1,
-      3,
-      1,
-      3,
-      2,
-      4
-     ]
-    ],
-    "fails": [
-     [
-      1,
-      1,
-      1,
-      2,
-      2,
-      3,
-      3,
-      4
-     ],
-     [
-      1,
-      2,
-      1,
-      2,
-      3,
-      3,
-      1,
-      4
-     ],
-     [
-      1,
-      2,
-      1,
-      3
-     ]
-    ]
-   },
-   "nudges": [
-    "Which value has the most copies? What should each of its copies be removed with?"
-   ],
-   "showed": "It can be done, and you had some freedom in how."
-  },
-  {
-   "id": "tight",
-   "kind": "build",
-   "prompt": "Now 1, 1, 1, 1, 2, 2, 3, 4: exactly half of the numbers are 1s. Again write them in a row so that the 1st and 2nd go together, the 3rd and 4th, and so on.",
-   "accept": "def ok(v):\n    want = [1, 1, 1, 1, 2, 2, 3, 4]\n    if sorted(v) != sorted(want): return 'Use exactly these numbers: ' + ', '.join(map(str, want)) + '.'\n    for i in range(0, len(v), 2):\n        if v[i] == v[i + 1]: return f'Numbers {i + 1} and {i + 2} in your row are both {v[i]}: that pair cannot be removed.'\n    return ''\n",
-   "verify": {
-    "works": [
-     [
-      1,
-      2,
-      1,
-      2,
-      1,
-      3,
-      1,
-      4
-     ]
-    ],
-    "fails": [
-     [
-      1,
-      2,
-      1,
-      2,
-      1,
-      1,
-      3,
-      4
-     ],
-     [
-      1,
-      2,
-      1,
-      3,
-      2,
-      4,
-      1,
-      1
-     ]
-    ]
-   },
-   "nudges": [
-    "How many pairs are there, and how many 1s? What does that force about every pair?"
-   ],
-   "showed": "This time there was no freedom about one thing: every pair had to contain a 1. At exactly half, the frequent value needs every other number as a partner."
-  },
-  {
-   "id": "method",
-   "kind": "choice",
-   "prompt": "For $10^5$ numbers you need a rule that always works, not luck. No value fills more than half, and the count is even. Which rule always gives pairs of different numbers? (Test the candidates on 1, 1, 2, 2, 2, 3, 3, 3.)",
-   "options": [
-    "Sort; pair the number in position $i$ with the one in position $i + n/2$",
-    "Sort; pair the first with the last, the second with the second-last, and so on",
-    "Sort; pair neighbours: 1st with 2nd, 3rd with 4th, and so on",
-    "Take them in the given order and pair each number with the next different one"
-   ],
-   "answer": 0,
-   "nudges": [
-    "Write out the four pairs each rule makes on 1, 1, 2, 2, 2, 3, 3, 3. Which rules pair two equal numbers?"
-   ],
-   "showed": "Tested on 1, 1, 2, 2, 2, 3, 3, 3: first-with-last makes (1, 3), (1, 3), (2, 3) and then (2, 2); pairing neighbours starts with (1, 1). The jump of half the length gives (1, 2), (1, 3), (2, 3), (2, 3). Sorted, equal numbers stand together, and half the length carries you out of your own block."
-  },
-  {
-   "id": "shiftfail",
-   "kind": "number",
-   "prompt": "Now ten sorted numbers: 1, 1, 2, 2, 2, 2, 2, 2, 3, 3. The value 2 appears six times, more than half. Pair position $i$ with position $i + 5$ again. How many of the five pairs hold two equal numbers?",
-   "answer": 1,
-   "verify": "a = [1, 1, 2, 2, 2, 2, 2, 2, 3, 3]\nresult = sum(1 for i in range(5) if a[i] == a[i + 5])",
-   "nudges": [
-    "The 2s stand in positions 3 to 8. Which pair has both of its positions in that range?"
-   ],
-   "showed": "1: positions 3 and 8. The six 2s fill more than half of the ten numbers, and a jump of five cannot carry them all out of their own block."
-  },
-  {
-   "id": "rule",
-   "kind": "choice",
-   "prompt": "There are $n$ numbers and the most frequent value appears $f$ times. What is the smallest number that can be left?",
-   "options": [
-    "The larger of $n \\bmod 2$ and $2f - n$",
-    "$n - f$",
-    "Always $n \\bmod 2$",
-    "$f$"
-   ],
-   "answer": 0,
-   "nudges": [
-    "In the last four questions, what were $n$, $f$ and the answer?"
-   ],
-   "showed": "Two obstructions, each unavoidable, and the shifted pairing shows that nothing else can go wrong: the answer is the larger of $n \\bmod 2$ and $2f - n$."
-  },
-  {
-   "id": "h-string",
-   "kind": "number",
-   "prompt": "Change one condition: the two numbers must now be **neighbours**. A row of bits: 0, 0, 1, 0, 1, 1, 1. One move: choose two neighbouring bits that are different and delete both; the row closes up. What is the smallest length the row can end with?",
-   "answer": 1,
-   "verify": "from functools import lru_cache\n@lru_cache(None)\ndef best(s):\n    out = len(s)\n    for i in range(len(s) - 1):\n        if s[i] != s[i + 1]: out = min(out, best(s[:i] + s[i + 2:]))\n    return out\nresult = best(\"0010111\")",
-   "nudges": [
-    "If the row still contains both a 0 and a 1, is there always a place where a 0 stands next to a 1?",
-    "So when does the process have to stop, and what is left then?"
-   ],
-   "showed": "1. As long as both kinds are present, somewhere a 0 touches a 1, so a move exists. It stops only when one kind is gone: $|3 - 4| = 1$ bit is left. Needing the pair to be neighbours changed nothing here, because there are only two values."
-  },
-  {
-   "id": "h-worst",
-   "kind": "number",
-   "prompt": "Back to choosing moves one at a time. The numbers are 1, 1, 2, 2, 3, 3. If you play **badly**, what is the largest number of numbers that can be left when no move is possible?",
-   "answer": 2,
-   "verify": "from functools import lru_cache\n@lru_cache(None)\ndef left(counts, worst=False):\n    \"\"\"Numbers left when play stops: the fewest possible, or (worst=True) the most possible.\"\"\"\n    outs = []\n    for i in range(len(counts)):\n        for j in range(i + 1, len(counts)):\n            if counts[i] and counts[j]:\n                c = list(counts); c[i] -= 1; c[j] -= 1; outs.append(left(tuple(sorted(c)), worst))\n    return (max(outs) if worst else min(outs)) if outs else sum(counts)\nresult = left((2, 2, 2), True)",
-   "nudges": [
-    "Remove a 1 with a 2, twice. What is left?"
-   ],
-   "showed": "2. Removing 1 with 2 twice leaves 3, 3. So playing move by move is not automatically safe, even though the best result is 0.",
-   "tier": "hard"
-  },
-  {
-   "id": "h-safe",
-   "kind": "choice",
-   "prompt": "Which rule for choosing each move can never end worse than the best possible result?",
-   "options": [
-    "Always remove a copy of the value that is most frequent at that moment, together with a number of any other value",
-    "Always remove two numbers of the two smallest different values at that moment",
-    "Always remove two numbers of the two rarest values at that moment",
-    "Any rule works, as long as the two numbers removed have different values"
-   ],
-   "answer": 0,
-   "nudges": [
-    "In the last question, which value was neglected until it could not be removed any more?"
-   ],
-   "showed": "Keep cutting down whichever value is most frequent right now. That value can only be stuck at the end if it filled more than half at the start. (Having no majority can be lost by a careless move: from 1, 1, 2, 2, 3, removing 1 and 3 leaves 1, 2, 2. Taking the most frequent value each time never lets that happen.) Rules that ignore the frequent value let it grow into a majority.",
-   "tier": "hard"
-  },
-  {
-   "id": "h-vote",
-   "kind": "number",
-   "prompt": "Change another: you may not choose at all. Go through the list once, keeping a candidate and a counter. For each number: if the counter is 0, the number becomes the candidate with counter 1; else if it equals the candidate, add 1; else subtract 1 (that is one removal of two different values). Run it on 1, 1, 1, 2, 3, 4, 5. Which candidate is left at the end?",
-   "answer": 5,
-   "verify": "cand, cnt = None, 0\nfor x in [1, 1, 1, 2, 3, 4, 5]:\n    if cnt == 0: cand, cnt = x, 1\n    elif x == cand: cnt += 1\n    else: cnt -= 1\nresult = cand",
-   "nudges": [
-    "After the three 1s the counter is 3. What do 2, 3 and 4 do to it? What happens at the 5?"
-   ],
-   "showed": "5, although 1 is the most frequent value. Cancelling different values can never wipe out a value that fills more than half, so if such a value exists it is the survivor. But 1 fills only 3 of 7 here, and then the survivor means nothing. The method needs its assumption; check the survivor with a second pass.",
-   "tier": "hard"
-  },
-  {
-   "id": "h-parity",
-   "kind": "number",
-   "tier": "hard",
-   "prompt": "A new move: choose two numbers with **different values but the same parity** (both odd or both even) and remove both. The list is 1, 1, 1, 3, 3, 5, 2, 2, 2, 2, 2, 4, 6 (thirteen numbers). What is the smallest number of numbers that can be left?",
-   "answer": 3,
-   "verify": "from functools import lru_cache\nvals = (1, 2, 3, 4, 5, 6)\n@lru_cache(None)\ndef left(counts):\n    out = sum(counts)\n    for i in range(6):\n        for j in range(i + 1, 6):\n            if counts[i] and counts[j] and (vals[i] - vals[j]) % 2 == 0:\n                c = list(counts); c[i] -= 1; c[j] -= 1; out = min(out, left(tuple(c)))\n    return out\nresult = left((3, 5, 2, 1, 1, 1))",
-   "nudges": [
-    "Can a 1 ever be removed together with a 2? Which of the numbers can be removed together with which?",
-    "Split the list into two groups that never meet. For each group alone, how many can be left?"
-   ],
-   "showed": "3. The odd numbers (six of them, no value more than half) can all go. Among the seven even numbers the five 2s have only two partners, so three 2s stay. Ignoring parity you would have got 1."
-  },
-  {
-   "id": "h-count",
-   "kind": "number",
-   "tier": "hard",
-   "prompt": "A list has 8 numbers, each of them 1, 2 or 3, and the order counts (1, 1, 2, ... is a different list from 1, 2, 1, ...). There are $3^8 = 6561$ such lists. For how many of them can **all eight** numbers be removed, using moves that remove two numbers with different values?",
-   "answer": 4830,
-   "verify": "from functools import lru_cache\n@lru_cache(None)\ndef left(counts):\n    out = sum(counts)\n    for i in range(len(counts)):\n        for j in range(i + 1, len(counts)):\n            if counts[i] and counts[j]:\n                c = list(counts); c[i] -= 1; c[j] -= 1; out = min(out, left(tuple(sorted(c))))\n    return out\nimport itertools\nfrom collections import Counter\nseen = {}\nresult = 0\nfor t in itertools.product((1, 2, 3), repeat=8):\n    key = tuple(sorted(Counter(t).values()))\n    if key not in seen: seen[key] = left(key) == 0\n    result += seen[key]",
-   "nudges": [
-    "When can a list of eight numbers be removed completely? How many copies of one value are too many?",
-    "Count the lists in which one value appears 5 or more times. Can two different values both do that?"
-   ],
-   "showed": "4830. A list is bad exactly when some value appears 5 or more times: $3 \\cdot 577 = 1731$ lists, and $6561 - 1731 = 4830$."
-  },
-  {
-   "id": "h-row",
-   "kind": "number",
-   "prompt": "You have 7 red beads, 2 blue beads and 1 green bead. You want to put all of them in a row with no two neighbouring beads of the same colour, and you may first add extra beads of brand-new colours (each extra bead a different new colour). What is the smallest number of extra beads you need?",
-   "answer": 3,
-   "verify": "n, f = 10, 7\nresult = next(x for x in range(20) if f <= (n + x + 1) // 2)",
-   "nudges": [
-    "In a row of $m$ beads with no two equal neighbours, how many red beads can there be at most?",
-    "With 10 beads, 7 red is too many. How long must the row be for 7 red beads to fit?"
-   ],
-   "showed": "3. A colour fits at most on every second place: $\\lceil m / 2 \\rceil$ beads in a row of $m$. Seven red beads need $m \\ge 13$. And whenever the most frequent colour fits, a row exists: fill the odd places first, starting with that colour, then the even places.",
-   "tier": "hard"
-  },
-  {
-   "id": "c-left",
-   "kind": "code",
-   "task": "po-left",
-   "prompt": "Now make it run. Write a program for the task below; it is judged on large inputs, so the idea has to be in the code.",
-   "nudges": [],
-   "showed": "Count the most frequent value; print the larger of $n \\bmod 2$ and $2f - n$.",
-   "tier": "hard"
+  "idea": "pair-off",
+  "opening": "Four numbers, and a move that removes two of them when they differ.",
+  "steps": [
+    {
+      "id": "cold",
+      "kind": "number",
+      "prompt": "One **move**: choose two numbers with **different** values and remove both. A list holds the value 7 nine times, the value 4 three times and the value 2 twice: 14 numbers. You may make as many moves as you like. What is the smallest number of numbers that can be left?",
+      "answer": 4,
+      "verify": "from functools import lru_cache\n@lru_cache(None)\ndef left(counts, worst=False):\n    \"\"\"Numbers left when play stops: the fewest possible, or (worst=True) the most possible.\"\"\"\n    outs = []\n    for i in range(len(counts)):\n        for j in range(i + 1, len(counts)):\n            if counts[i] and counts[j]:\n                c = list(counts); c[i] -= 1; c[j] -= 1; outs.append(left(tuple(sorted(c)), worst))\n    return (max(outs) if worst else min(outs)) if outs else sum(counts)\nresult = left((2, 3, 9))",
+      "nudges": [],
+      "showed": "Four 7s stay, whatever you do. If you see why that is forced and why nothing more is, you already have most of this chain.",
+      "leap": true
+    },
+    {
+      "id": "stuck",
+      "kind": "number",
+      "prompt": "One **move**: choose two numbers with **different** values and remove both.\n\nThe numbers are 1, 1, 2, 3. Suppose the first move removes the 2 and the 3. How many numbers are left when no more moves are possible?",
+      "answer": 2,
+      "verify": "from functools import lru_cache\n@lru_cache(None)\ndef left(counts, worst=False):\n    \"\"\"Numbers left when play stops: the fewest possible, or (worst=True) the most possible.\"\"\"\n    outs = []\n    for i in range(len(counts)):\n        for j in range(i + 1, len(counts)):\n            if counts[i] and counts[j]:\n                c = list(counts); c[i] -= 1; c[j] -= 1; outs.append(left(tuple(sorted(c)), worst))\n    return (max(outs) if worst else min(outs)) if outs else sum(counts)\nresult = left((2,))",
+      "nudges": [
+        "After the 2 and the 3 are gone, which numbers remain? Is there a move?"
+      ],
+      "showed": "2. The two 1s cannot remove each other. So the order of moves matters: a careless first move can leave you stuck."
+    },
+    {
+      "id": "four",
+      "kind": "number",
+      "prompt": "Same numbers, 1, 1, 2, 3, but now you choose the moves well. What is the smallest number of numbers that can be left?",
+      "answer": 0,
+      "verify": "from functools import lru_cache\n@lru_cache(None)\ndef left(counts):\n    out = sum(counts)\n    for i in range(len(counts)):\n        for j in range(i + 1, len(counts)):\n            if counts[i] and counts[j]:\n                c = list(counts); c[i] -= 1; c[j] -= 1; out = min(out, left(tuple(sorted(c))))\n    return out\nresult = left((1, 1, 2))",
+      "nudges": [
+        "Which number can each 1 be removed with?"
+      ],
+      "showed": "0: remove a 1 with the 2, and the other 1 with the 3. The same position can end with 2 left or with 0 left, so \"smallest possible\" is a real question."
+    },
+    {
+      "id": "six",
+      "kind": "number",
+      "prompt": "Same move. The numbers are 1, 1, 1, 1, 2, 3. Smallest number left?",
+      "answer": 2,
+      "verify": "from functools import lru_cache\n@lru_cache(None)\ndef left(counts):\n    out = sum(counts)\n    for i in range(len(counts)):\n        for j in range(i + 1, len(counts)):\n            if counts[i] and counts[j]:\n                c = list(counts); c[i] -= 1; c[j] -= 1; out = min(out, left(tuple(sorted(c))))\n    return out\nresult = left((1, 1, 4))",
+      "nudges": [
+        "How many of the six numbers are not 1?"
+      ],
+      "showed": "2. The limit from the last question is reached: the 2 and the 3 each take one 1 with them, and two 1s stay."
+    },
+    {
+      "id": "bound",
+      "kind": "formula",
+      "answer": "f-m",
+      "vars": {
+        "f": [
+          6,
+          11
+        ],
+        "m": [
+          1,
+          5
+        ]
+      },
+      "prompt": "In general: one value appears $f$ times, and there are $m$ other numbers, with $f > m$. At least how many copies of the frequent value are left, whatever you do? Answer with a formula in $f$ and $m$.",
+      "verify": "from functools import lru_cache\n@lru_cache(None)\ndef left(counts, worst=False):\n    \"\"\"Numbers left when play stops: the fewest possible, or (worst=True) the most possible.\"\"\"\n    outs = []\n    for i in range(len(counts)):\n        for j in range(i + 1, len(counts)):\n            if counts[i] and counts[j]:\n                c = list(counts); c[i] -= 1; c[j] -= 1; outs.append(left(tuple(sorted(c)), worst))\n    return (max(outs) if worst else min(outs)) if outs else sum(counts)\nresult = left(tuple(sorted((1,) * m + (f,))))",
+      "nudges": [
+        "Each of the $m$ other numbers can remove at most how many copies?"
+      ],
+      "showed": "$f - m$. With $n = f + m$ numbers in all, that is $2f - n$. One obstruction found: a value that fills more than half."
+    },
+    {
+      "id": "odd",
+      "kind": "number",
+      "prompt": "A different kind of trouble. The numbers are 2, 2, 3, 3, 5: no value fills more than half. What is the smallest number of numbers that can be left?",
+      "answer": 1,
+      "verify": "from functools import lru_cache\n@lru_cache(None)\ndef left(counts):\n    out = sum(counts)\n    for i in range(len(counts)):\n        for j in range(i + 1, len(counts)):\n            if counts[i] and counts[j]:\n                c = list(counts); c[i] -= 1; c[j] -= 1; out = min(out, left(tuple(sorted(c))))\n    return out\nresult = left((1, 2, 2))",
+      "nudges": [
+        "No value is in the majority here. Can five numbers all be removed two at a time?"
+      ],
+      "showed": "1. Every move removes two numbers, and five is odd. A second obstruction, independent of the first: an odd count always leaves one."
+    },
+    {
+      "id": "which",
+      "kind": "choice",
+      "prompt": "Neither obstruction applies to 1, 1, 1, 2, 2, 3 (six numbers, no value more than half). Which way of pairing removes everything?",
+      "options": [
+        "1 with 2, 1 with 2, 1 with 3",
+        "2 with 3, then 1 with 2, then the last two",
+        "1 with 2, 2 with 3, then the last two",
+        "No way: something always remains"
+      ],
+      "answer": 0,
+      "nudges": [
+        "In each option, write what is left before the last pair. Are those two numbers different?"
+      ],
+      "showed": "Only the first. The other two spend a partner on something that did not need it and end with 1, 1. The numbers that are not 1 are precious: each must take a 1 with it."
+    },
+    {
+      "id": "pairs",
+      "kind": "build",
+      "prompt": "Remove everything from 1, 1, 1, 2, 2, 3, 3, 4. Write the eight numbers in a row so that the 1st and 2nd are removed together, then the 3rd and 4th, the 5th and 6th, and the 7th and 8th.",
+      "accept": "def ok(v):\n    want = [1, 1, 1, 2, 2, 3, 3, 4]\n    if sorted(v) != sorted(want): return 'Use exactly these numbers: ' + ', '.join(map(str, want)) + '.'\n    for i in range(0, len(v), 2):\n        if v[i] == v[i + 1]: return f'Numbers {i + 1} and {i + 2} in your row are both {v[i]}: that pair cannot be removed.'\n    return ''\n",
+      "verify": {
+        "works": [
+          [
+            1,
+            2,
+            1,
+            3,
+            1,
+            3,
+            2,
+            4
+          ]
+        ],
+        "fails": [
+          [
+            1,
+            1,
+            1,
+            2,
+            2,
+            3,
+            3,
+            4
+          ],
+          [
+            1,
+            2,
+            1,
+            2,
+            3,
+            3,
+            1,
+            4
+          ],
+          [
+            1,
+            2,
+            1,
+            3
+          ]
+        ]
+      },
+      "nudges": [
+        "Which value has the most copies? What should each of its copies be removed with?"
+      ],
+      "showed": "It can be done, and you had some freedom in how."
+    },
+    {
+      "id": "tight",
+      "kind": "build",
+      "prompt": "Now 1, 1, 1, 1, 2, 2, 3, 4: exactly half of the numbers are 1s. Again write them in a row so that the 1st and 2nd go together, the 3rd and 4th, and so on.",
+      "accept": "def ok(v):\n    want = [1, 1, 1, 1, 2, 2, 3, 4]\n    if sorted(v) != sorted(want): return 'Use exactly these numbers: ' + ', '.join(map(str, want)) + '.'\n    for i in range(0, len(v), 2):\n        if v[i] == v[i + 1]: return f'Numbers {i + 1} and {i + 2} in your row are both {v[i]}: that pair cannot be removed.'\n    return ''\n",
+      "verify": {
+        "works": [
+          [
+            1,
+            2,
+            1,
+            2,
+            1,
+            3,
+            1,
+            4
+          ]
+        ],
+        "fails": [
+          [
+            1,
+            2,
+            1,
+            2,
+            1,
+            1,
+            3,
+            4
+          ],
+          [
+            1,
+            2,
+            1,
+            3,
+            2,
+            4,
+            1,
+            1
+          ]
+        ]
+      },
+      "nudges": [
+        "How many pairs are there, and how many 1s? What does that force about every pair?"
+      ],
+      "showed": "This time there was no freedom about one thing: every pair had to contain a 1. At exactly half, the frequent value needs every other number as a partner."
+    },
+    {
+      "id": "method",
+      "kind": "choice",
+      "prompt": "For $10^5$ numbers you need a rule that always works, not luck. No value fills more than half, and the count is even. Which rule always gives pairs of different numbers? (Test the candidates on 1, 1, 2, 2, 2, 3, 3, 3.)",
+      "options": [
+        "Sort; pair the number in position $i$ with the one in position $i + n/2$",
+        "Sort; pair the first with the last, the second with the second-last, and so on",
+        "Sort; pair neighbours: 1st with 2nd, 3rd with 4th, and so on",
+        "Take them in the given order and pair each number with the next different one"
+      ],
+      "answer": 0,
+      "nudges": [
+        "Write out the four pairs each rule makes on 1, 1, 2, 2, 2, 3, 3, 3. Which rules pair two equal numbers?"
+      ],
+      "showed": "Tested on 1, 1, 2, 2, 2, 3, 3, 3: first-with-last makes (1, 3), (1, 3), (2, 3) and then (2, 2); pairing neighbours starts with (1, 1). The jump of half the length gives (1, 2), (1, 3), (2, 3), (2, 3). Sorted, equal numbers stand together, and half the length carries you out of your own block."
+    },
+    {
+      "id": "shiftfail",
+      "kind": "number",
+      "prompt": "Now ten sorted numbers: 1, 1, 2, 2, 2, 2, 2, 2, 3, 3. The value 2 appears six times, more than half. Pair position $i$ with position $i + 5$ again. How many of the five pairs hold two equal numbers?",
+      "answer": 1,
+      "verify": "a = [1, 1, 2, 2, 2, 2, 2, 2, 3, 3]\nresult = sum(1 for i in range(5) if a[i] == a[i + 5])",
+      "nudges": [
+        "The 2s stand in positions 3 to 8. Which pair has both of its positions in that range?"
+      ],
+      "showed": "1: positions 3 and 8. The six 2s fill more than half of the ten numbers, and a jump of five cannot carry them all out of their own block."
+    },
+    {
+      "id": "rule",
+      "kind": "choice",
+      "prompt": "There are $n$ numbers and the most frequent value appears $f$ times. What is the smallest number that can be left?",
+      "options": [
+        "The larger of $n \\bmod 2$ and $2f - n$",
+        "$n - f$",
+        "Always $n \\bmod 2$",
+        "$f$"
+      ],
+      "answer": 0,
+      "nudges": [
+        "In the last four questions, what were $n$, $f$ and the answer?"
+      ],
+      "showed": "Two obstructions, each unavoidable, and the shifted pairing shows that nothing else can go wrong: the answer is the larger of $n \\bmod 2$ and $2f - n$.",
+      "keep": "Results so far ($n$ numbers, most frequent value $f$ times):\n\n| numbers | $n$ | $f$ | smallest left |\n|---|---|---|---|\n| 1, 1, 2, 3 | 4 | 2 | 0 |\n| 1, 1, 1, 1, 2, 3 | 6 | 4 | 2 |\n| 2, 2, 3, 3, 5 | 5 | 2 | 1 |\n| 1, 1, 1, 2, 2, 3, 3, 4 | 8 | 3 | 0 |"
+    },
+    {
+      "id": "h-string",
+      "kind": "number",
+      "prompt": "Change one condition: the two numbers must now be **neighbours**. A row of bits: 0, 0, 1, 0, 1, 1, 1. One move: choose two neighbouring bits that are different and delete both; the row closes up. What is the smallest length the row can end with?",
+      "answer": 1,
+      "verify": "from functools import lru_cache\n@lru_cache(None)\ndef best(s):\n    out = len(s)\n    for i in range(len(s) - 1):\n        if s[i] != s[i + 1]: out = min(out, best(s[:i] + s[i + 2:]))\n    return out\nresult = best(\"0010111\")",
+      "nudges": [
+        "If the row still contains both a 0 and a 1, is there always a place where a 0 stands next to a 1?",
+        "So when does the process have to stop, and what is left then?"
+      ],
+      "showed": "1. As long as both kinds are present, somewhere a 0 touches a 1, so a move exists. It stops only when one kind is gone: $|3 - 4| = 1$ bit is left. Needing the pair to be neighbours changed nothing here, because there are only two values."
+    },
+    {
+      "id": "h-worst",
+      "kind": "number",
+      "prompt": "Back to choosing moves one at a time. The numbers are 1, 1, 2, 2, 3, 3. If you play **badly**, what is the largest number of numbers that can be left when no move is possible?",
+      "answer": 2,
+      "verify": "from functools import lru_cache\n@lru_cache(None)\ndef left(counts, worst=False):\n    \"\"\"Numbers left when play stops: the fewest possible, or (worst=True) the most possible.\"\"\"\n    outs = []\n    for i in range(len(counts)):\n        for j in range(i + 1, len(counts)):\n            if counts[i] and counts[j]:\n                c = list(counts); c[i] -= 1; c[j] -= 1; outs.append(left(tuple(sorted(c)), worst))\n    return (max(outs) if worst else min(outs)) if outs else sum(counts)\nresult = left((2, 2, 2), True)",
+      "nudges": [
+        "Remove a 1 with a 2, twice. What is left?"
+      ],
+      "showed": "2. Removing 1 with 2 twice leaves 3, 3. So playing move by move is not automatically safe, even though the best result is 0.",
+      "tier": "hard"
+    },
+    {
+      "id": "h-safe",
+      "kind": "choice",
+      "prompt": "Which rule for choosing each move can never end worse than the best possible result?",
+      "options": [
+        "Always remove a copy of the value that is most frequent at that moment, together with a number of any other value",
+        "Always remove two numbers of the two smallest different values at that moment",
+        "Always remove two numbers of the two rarest values at that moment",
+        "Any rule works, as long as the two numbers removed have different values"
+      ],
+      "answer": 0,
+      "nudges": [
+        "In the last question, which value was neglected until it could not be removed any more?"
+      ],
+      "showed": "Keep cutting down whichever value is most frequent right now. That value can only be stuck at the end if it filled more than half at the start. (Having no majority can be lost by a careless move: from 1, 1, 2, 2, 3, removing 1 and 3 leaves 1, 2, 2. Taking the most frequent value each time never lets that happen.) Rules that ignore the frequent value let it grow into a majority.",
+      "tier": "hard"
+    },
+    {
+      "id": "h-vote",
+      "kind": "number",
+      "prompt": "Change another: you may not choose at all. Go through the list once, keeping a candidate and a counter. For each number: if the counter is 0, the number becomes the candidate with counter 1; else if it equals the candidate, add 1; else subtract 1 (that is one removal of two different values). Run it on 1, 1, 1, 2, 3, 4, 5. Which candidate is left at the end?",
+      "answer": 5,
+      "verify": "cand, cnt = None, 0\nfor x in [1, 1, 1, 2, 3, 4, 5]:\n    if cnt == 0: cand, cnt = x, 1\n    elif x == cand: cnt += 1\n    else: cnt -= 1\nresult = cand",
+      "nudges": [
+        "After the three 1s the counter is 3. What do 2, 3 and 4 do to it? What happens at the 5?"
+      ],
+      "showed": "5, although 1 is the most frequent value. Cancelling different values can never wipe out a value that fills more than half, so if such a value exists it is the survivor. But 1 fills only 3 of 7 here, and then the survivor means nothing. The method needs its assumption; check the survivor with a second pass.",
+      "tier": "hard"
+    },
+    {
+      "id": "h-parity",
+      "kind": "number",
+      "tier": "hard",
+      "prompt": "A new move: choose two numbers with **different values but the same parity** (both odd or both even) and remove both. The list is 1, 1, 1, 3, 3, 5, 2, 2, 2, 2, 2, 4, 6 (thirteen numbers). What is the smallest number of numbers that can be left?",
+      "answer": 3,
+      "verify": "from functools import lru_cache\nvals = (1, 2, 3, 4, 5, 6)\n@lru_cache(None)\ndef left(counts):\n    out = sum(counts)\n    for i in range(6):\n        for j in range(i + 1, 6):\n            if counts[i] and counts[j] and (vals[i] - vals[j]) % 2 == 0:\n                c = list(counts); c[i] -= 1; c[j] -= 1; out = min(out, left(tuple(c)))\n    return out\nresult = left((3, 5, 2, 1, 1, 1))",
+      "nudges": [
+        "Can a 1 ever be removed together with a 2? Which of the numbers can be removed together with which?",
+        "Split the list into two groups that never meet. For each group alone, how many can be left?"
+      ],
+      "showed": "3. The odd numbers (six of them, no value more than half) can all go. Among the seven even numbers the five 2s have only two partners, so three 2s stay. Ignoring parity you would have got 1."
+    },
+    {
+      "id": "h-count",
+      "kind": "number",
+      "tier": "hard",
+      "prompt": "A list has 8 numbers, each of them 1, 2 or 3, and the order counts (1, 1, 2, ... is a different list from 1, 2, 1, ...). There are $3^8 = 6561$ such lists. For how many of them can **all eight** numbers be removed, using moves that remove two numbers with different values?",
+      "answer": 4830,
+      "verify": "from functools import lru_cache\n@lru_cache(None)\ndef left(counts):\n    out = sum(counts)\n    for i in range(len(counts)):\n        for j in range(i + 1, len(counts)):\n            if counts[i] and counts[j]:\n                c = list(counts); c[i] -= 1; c[j] -= 1; out = min(out, left(tuple(sorted(c))))\n    return out\nimport itertools\nfrom collections import Counter\nseen = {}\nresult = 0\nfor t in itertools.product((1, 2, 3), repeat=8):\n    key = tuple(sorted(Counter(t).values()))\n    if key not in seen: seen[key] = left(key) == 0\n    result += seen[key]",
+      "nudges": [
+        "When can a list of eight numbers be removed completely? How many copies of one value are too many?",
+        "Count the lists in which one value appears 5 or more times. Can two different values both do that?"
+      ],
+      "showed": "4830. A list is bad exactly when some value appears 5 or more times: $3 \\cdot 577 = 1731$ lists, and $6561 - 1731 = 4830$."
+    },
+    {
+      "id": "h-row",
+      "kind": "number",
+      "prompt": "You have 7 red beads, 2 blue beads and 1 green bead. You want to put all of them in a row with no two neighbouring beads of the same colour, and you may first add extra beads of brand-new colours (each extra bead a different new colour). What is the smallest number of extra beads you need?",
+      "answer": 3,
+      "verify": "n, f = 10, 7\nresult = next(x for x in range(20) if f <= (n + x + 1) // 2)",
+      "nudges": [
+        "In a row of $m$ beads with no two equal neighbours, how many red beads can there be at most?",
+        "With 10 beads, 7 red is too many. How long must the row be for 7 red beads to fit?"
+      ],
+      "showed": "3. A colour fits at most on every second place: $\\lceil m / 2 \\rceil$ beads in a row of $m$. Seven red beads need $m \\ge 13$. And whenever the most frequent colour fits, a row exists: fill the odd places first, starting with that colour, then the even places.",
+      "tier": "hard"
+    },
+    {
+      "id": "c-left",
+      "kind": "code",
+      "task": "po-left",
+      "prompt": "Now make it run. Write a program for the task below; it is judged on large inputs, so the idea has to be in the code.",
+      "nudges": [],
+      "showed": "Count the most frequent value; print the larger of $n \\bmod 2$ and $2f - n$.",
+      "tier": "hard"
+    }
+  ],
+  "reveal": {
+    "name": "The most frequent value decides",
+    "statement": "When items must be paired with different items, two things can force leftovers: an odd count, and a value that fills more than half (it has too few partners, leaving 2f - n). Nothing else can: sort the items and pair position i with position i + n/2. Playing move by move, always cut down the value that is most frequent at that moment. The same boundary decides when a row with no two equal neighbours exists.",
+    "remark": ""
   }
- ],
- "reveal": {
-  "name": "The most frequent value decides",
-  "statement": "When items must be paired with different items, two things can force leftovers: an odd count, and a value that fills more than half (it has too few partners, leaving 2f - n). Nothing else can: sort the items and pair position i with position i + n/2. Playing move by move, always cut down the value that is most frequent at that moment. The same boundary decides when a row with no two equal neighbours exists.",
-  "remark": ""
- }
 }

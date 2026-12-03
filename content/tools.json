@@ -26,7 +26,77 @@
   "example": "// h[1..n]: the values; left[1..n]: the answers\nvector<int> st;                       // positions; their heights are decreasing\nfor (int i = 1; i <= n; i++) {\n    while (!st.empty() && h[st.back()] <= h[i]) st.pop_back();\n    left[i] = st.empty() ? 0 : st.back();      // nearest taller to the left, 0 if none\n    st.push_back(i);\n}",
   "group": "sequences",
   "level": "core",
-  "priority": 1
+  "priority": 1,
+  "trace": {
+   "intro": "Heights are 4 2 3 3 1 5 2 (n = 7). Each row is one value of `i`: which positions get popped off `st`, what is printed, and what `st` holds after the push. `st` stores positions, not heights.",
+   "head": [
+    "`i`",
+    "`h[i]`",
+    "`st` before",
+    "popped (while `h[st.back()] <= h[i]`)",
+    "printed",
+    "`st` after `push_back(i)`"
+   ],
+   "rows": [
+    [
+     "1",
+     "4",
+     "[]",
+     "none",
+     "0",
+     "[1]"
+    ],
+    [
+     "2",
+     "2",
+     "[1]",
+     "none",
+     "1",
+     "[1,2]"
+    ],
+    [
+     "3",
+     "3",
+     "[1,2]",
+     "2",
+     "1",
+     "[1,3]"
+    ],
+    [
+     "4",
+     "3",
+     "[1,3]",
+     "3",
+     "1",
+     "[1,4]"
+    ],
+    [
+     "5",
+     "1",
+     "[1,4]",
+     "none",
+     "4",
+     "[1,4,5]"
+    ],
+    [
+     "6",
+     "5",
+     "[1,4,5]",
+     "5 4 1",
+     "0",
+     "[6]"
+    ],
+    [
+     "7",
+     "2",
+     "[6]",
+     "none",
+     "6",
+     "[6,7]"
+    ]
+   ],
+   "after": "Look at row 4: `h[4] = 3` and the top of `st` is position 3 with height 3. The test is `<=`, so an equal height is popped too, and the answer is position 1. Then row 6: `h[6] = 5` pops 5, 4 and 1 and leaves `st` empty, so the answer is `0`."
+  }
  },
  {
   "id": "string-blocks",
@@ -81,7 +151,61 @@
   "example": "// s: the string of 0s and 1s, n: its length\nvector<long long> seen(2 * n + 1, 0);   // counters from -n to n, shifted by n\nint cur = n;\nseen[cur] = 1;                          // the counter before anything is read\nlong long answer = 0;\nfor (char c : s) {\n    cur += (c == '1') ? 1 : -1;\n    answer += seen[cur]++;              // pairs with every earlier equal counter\n}",
   "group": "sequences",
   "level": "core",
-  "priority": 1
+  "priority": 1,
+  "trace": {
+   "intro": "The string is `011010`, so `n` is 6 and `cur` starts at 6 (the middle of `seen`, which holds counters from -6 to 6 shifted by 6). Each row is one character: `cur` after the move, how many earlier prefixes had that same `cur`, and the running `answer`.",
+   "head": [
+    "character `c`",
+    "`cur` after the move",
+    "`seen[cur]` before `++`",
+    "`answer` after"
+   ],
+   "rows": [
+    [
+     "start (empty prefix)",
+     "6",
+     "1 (set by `seen[cur] = 1`)",
+     "0"
+    ],
+    [
+     "`0`",
+     "5",
+     "0",
+     "0"
+    ],
+    [
+     "`1`",
+     "6",
+     "1",
+     "1"
+    ],
+    [
+     "`1`",
+     "7",
+     "0",
+     "1"
+    ],
+    [
+     "`0`",
+     "6",
+     "2",
+     "3"
+    ],
+    [
+     "`1`",
+     "7",
+     "1",
+     "4"
+    ],
+    [
+     "`0`",
+     "6",
+     "3",
+     "7"
+    ]
+   ],
+   "after": "Read row 3 (`c` = `1`): `cur` goes 5 to 6, and `seen[6]` is already 1 because the start was 6. So this row adds 1 to `answer`: the stretch `01` has equal 0s and 1s. In `answer += seen[cur]++` the old value of `seen[cur]` is added first, and only then the counter goes up."
+  }
  },
  {
   "id": "pal-centres",
@@ -139,7 +263,85 @@
   "example": "// vertices 1..n, root 1\n// order: vertices from the root down; parent[v] known\nvector<int> take(n + 1, 1), skip(n + 1, 0);\nfor (int i = n - 1; i >= 1; i--) {             // children before parents\n    int v = order[i], p = parent[v];\n    take[p] += skip[v];\n    skip[p] += max(take[v], skip[v]);\n}\nint answer = max(take[1], skip[1]);",
   "group": "trees",
   "level": "core",
-  "priority": 1
+  "priority": 1,
+  "trace": {
+   "intro": "A tree with 7 vertices and edges 1-2, 1-3, 2-4, 2-5, 3-6, 4-7. The root is 1, and `order` (the top-down order) is 1 2 3 4 5 6 7. Every vertex starts with `take = 1` and `skip = 0`. One row is one pass of the loop: child `v` is folded into its parent `p`.",
+   "head": [
+    "`i`",
+    "`v = order[i]`",
+    "`p = parent[v]`",
+    "`take[v]`",
+    "`skip[v]`",
+    "`take[p]` before -> after",
+    "`skip[p]` before -> after"
+   ],
+   "rows": [
+    [
+     "6",
+     "7",
+     "4",
+     "1",
+     "0",
+     "1 -> 1",
+     "0 -> 1"
+    ],
+    [
+     "5",
+     "6",
+     "3",
+     "1",
+     "0",
+     "1 -> 1",
+     "0 -> 1"
+    ],
+    [
+     "4",
+     "5",
+     "2",
+     "1",
+     "0",
+     "1 -> 1",
+     "0 -> 1"
+    ],
+    [
+     "3",
+     "4",
+     "2",
+     "1",
+     "1",
+     "1 -> 2",
+     "1 -> 2"
+    ],
+    [
+     "2",
+     "3",
+     "1",
+     "1",
+     "1",
+     "1 -> 2",
+     "0 -> 1"
+    ],
+    [
+     "1",
+     "2",
+     "1",
+     "2",
+     "2",
+     "2 -> 4",
+     "1 -> 3"
+    ],
+    [
+     "end",
+     "-",
+     "-",
+     "`take[1]` = 4",
+     "`skip[1]` = 3",
+     "-",
+     "answer `max(take[1], skip[1])` = 4"
+    ]
+   ],
+   "after": "Read row `i = 1` slowly: `v = 2`, `p = 1`, and by now `take[2] = 2`, `skip[2] = 2`. `take[p] += skip[v]` makes `take[1]` go from 2 to 4, because if 1 is taken then 2 may not be. `skip[p] += max(take[v], skip[v])` makes `skip[1]` go from 1 to 3, because if 1 is skipped then 2 may do whichever is better. The loop runs `i` from `n - 1` down to 1, so every child is finished before its parent receives it."
+  }
  },
  {
   "id": "digit-dp",
@@ -770,7 +972,113 @@
   "example": "// a: the numbers; k > 0\nmap<long long, long long> cnt;            // k can be huge, so a map and not an array\ncnt[0] = 1;                                    // the empty prefix\nlong long p = 0, total = 0;\nfor (long long x : a) {\n    p = ((p + x) % k + k) % k;                 // remainder in 0..k-1, also for negative numbers\n    total += cnt[p]++;                         // pairs with every earlier equal remainder\n}",
   "group": "sequences",
   "level": "core",
-  "priority": 1
+  "priority": 1,
+  "trace": {
+   "intro": "k = 3 and the numbers are 2, -4, 1, 3, -1. Each read row shows how the new remainder `p` is made, and the list `rem` after it was added. The last rows sort the list and count each group of equal remainders.",
+   "head": [
+    "step",
+    "`x`",
+    "old `p`",
+    "`p + x`",
+    "`(p + x) % k`",
+    "new `p` / `rem`",
+    "`c`",
+    "`total`"
+   ],
+   "rows": [
+    [
+     "read x = 2",
+     "0",
+     "2",
+     "2",
+     "2",
+     "0 2",
+     "-",
+     "-"
+    ],
+    [
+     "read x = -4",
+     "2",
+     "-2",
+     "-2",
+     "1",
+     "0 2 1",
+     "-",
+     "-"
+    ],
+    [
+     "read x = 1",
+     "1",
+     "2",
+     "2",
+     "2",
+     "0 2 1 2",
+     "-",
+     "-"
+    ],
+    [
+     "read x = 3",
+     "2",
+     "5",
+     "2",
+     "2",
+     "0 2 1 2 2",
+     "-",
+     "-"
+    ],
+    [
+     "read x = -1",
+     "2",
+     "1",
+     "1",
+     "1",
+     "0 2 1 2 2 1",
+     "-",
+     "-"
+    ],
+    [
+     "sort",
+     "-",
+     "-",
+     "-",
+     "-",
+     "0 1 1 2 2 2 (sorted)",
+     "-",
+     "-"
+    ],
+    [
+     "group of 0",
+     "-",
+     "-",
+     "-",
+     "-",
+     "-",
+     "c = 1, adds 0",
+     "0"
+    ],
+    [
+     "group of 1",
+     "-",
+     "-",
+     "-",
+     "-",
+     "-",
+     "c = 2, adds 1",
+     "1"
+    ],
+    [
+     "group of 2",
+     "-",
+     "-",
+     "-",
+     "-",
+     "-",
+     "c = 3, adds 3",
+     "4"
+    ]
+   ],
+   "after": "Read the row for x = -4. `p + x` is -2, and `-2 % 3` is -2 in C++, not 1. Adding `k` gives 1. The second `% k` is for a remainder that was already positive: 2 + 3 = 5 becomes 2 again. After the sort, the three 2s in `rem` sit together, so `j` stops at the first non-2 and `c = j - i` is 3. Three equal prefixes make $3 \\cdot 2 / 2 = 3$ stretches."
+  }
  },
  {
   "id": "rebuild-answer",
@@ -846,7 +1154,85 @@
   ],
   "group": "counting",
   "level": "core",
-  "priority": 1
+  "priority": 1,
+  "trace": {
+   "intro": "Five seats, p = 2 3 1 5 4, and k = 5 rounds. Each row is one value of `s`; for a new loop, the sub-lines show `j`.",
+   "head": [
+    "`s`",
+    "`seen[s]` before",
+    "`loop`",
+    "`len`, `k % len`",
+    "`j`: `loop[j]` -> `loop[(j + shift) % len]`",
+    "`where`"
+   ],
+   "rows": [
+    [
+     "1",
+     "false",
+     "[1, 2, 3]",
+     "3, 2",
+     "j=0: 1 -> loop[2] = 3",
+     "where[1] = 3"
+    ],
+    [
+     "1 (same loop)",
+     "",
+     "",
+     "",
+     "j=1: 2 -> loop[0] = 1 (wraps)",
+     "where[2] = 1"
+    ],
+    [
+     "1 (same loop)",
+     "",
+     "",
+     "",
+     "j=2: 3 -> loop[1] = 2 (wraps)",
+     "where[3] = 2"
+    ],
+    [
+     "2",
+     "true",
+     "skipped (`continue`)",
+     "",
+     "",
+     ""
+    ],
+    [
+     "3",
+     "true",
+     "skipped (`continue`)",
+     "",
+     "",
+     ""
+    ],
+    [
+     "4",
+     "false",
+     "[4, 5]",
+     "2, 1",
+     "j=0: 4 -> loop[1] = 5",
+     "where[4] = 5"
+    ],
+    [
+     "4 (same loop)",
+     "",
+     "",
+     "",
+     "j=1: 5 -> loop[0] = 4 (wraps)",
+     "where[5] = 4"
+    ],
+    [
+     "5",
+     "true",
+     "skipped (`continue`)",
+     "",
+     "",
+     ""
+    ]
+   ],
+   "after": "The loop is filled by `for (int x = s; !seen[x]; x = p[x])`: start at `s`, mark, push, then jump to `p[x]`; it stops when the jump lands on a seat already seen, which is `s` itself. Then read `(j + shift) % len` on row 2: j = 1 and shift = 2 give 3, and 3 % 3 = 0, so the person wraps to the front of the loop."
+  }
  },
  {
   "id": "lazy-segtree",
@@ -1110,7 +1496,94 @@
   "practice": [],
   "group": "search-greedy",
   "level": "core",
-  "priority": 0
+  "priority": 0,
+  "trace": {
+   "intro": "The list is a[1..5] = 2 4 4 7 9, so n = 5 and `hi` starts at 6. We ask for x = 4 (it is in the list, twice) and then x = 10 (it is bigger than everything). One row is one pass of the loop.",
+   "head": [
+    "query",
+    "`lo`",
+    "`hi`",
+    "`mid`",
+    "`a[mid]`",
+    "`a[mid] >= x`",
+    "what happens"
+   ],
+   "rows": [
+    [
+     "x = 4",
+     "0",
+     "6",
+     "3",
+     "4",
+     "yes",
+     "hi = mid"
+    ],
+    [
+     "x = 4",
+     "0",
+     "3",
+     "1",
+     "2",
+     "no",
+     "lo = mid"
+    ],
+    [
+     "x = 4",
+     "1",
+     "3",
+     "2",
+     "4",
+     "yes",
+     "hi = mid"
+    ],
+    [
+     "x = 4",
+     "1",
+     "2",
+     "-",
+     "-",
+     "-",
+     "answer hi = 2"
+    ],
+    [
+     "x = 10",
+     "0",
+     "6",
+     "3",
+     "4",
+     "no",
+     "lo = mid"
+    ],
+    [
+     "x = 10",
+     "3",
+     "6",
+     "4",
+     "7",
+     "no",
+     "lo = mid"
+    ],
+    [
+     "x = 10",
+     "4",
+     "6",
+     "5",
+     "9",
+     "no",
+     "lo = mid"
+    ],
+    [
+     "x = 10",
+     "5",
+     "6",
+     "-",
+     "-",
+     "-",
+     "answer hi = 6"
+    ]
+   ],
+   "after": "Look at the x = 4 rows. At `mid = 2` we have `a[2] = 4 >= 4`, so `hi = mid` and `hi` becomes 2, not 3. We keep the yes, because an earlier 4 could still be on the left. At the end `hi` is the first position that has a 4. In the x = 10 rows every answer is no, so `lo` climbs until `hi` stays at 6 = n + 1, which means there is no such position."
+  }
  },
  {
   "id": "interactive",
@@ -1199,7 +1672,117 @@
   "example": "// kids[v]: the children of v; vertices 1..n, root 1; call walk(1)\nint tin[MAXN], tout[MAXN], timer_ = 0;\nvoid walk(int s) {                     // recursion is fine for shallow trees; use a stack for deep ones\n    tin[s] = ++timer_;\n    for (int c : kids[s]) walk(c);\n    tout[s] = timer_;                  // last time stamp inside the subtree of s\n}\n// the subtree of s is the stretch tin[s] .. tout[s]\n// change the value of s:   add(tin[s], delta)\n// sum over the subtree:    pre(tout[s]) - pre(tin[s] - 1)",
   "group": "trees",
   "level": "core",
-  "priority": 1
+  "priority": 1,
+  "trace": {
+   "intro": "A tree with 6 vertices: 2 and 3 are children of 1, 4 and 5 are children of 2, 6 is a child of 3. The stack `st` holds pairs (vertex, index of next child). Each row is one step of the walk: either entering a new child or leaving a finished vertex.",
+   "head": [
+    "step",
+    "top of `st` as (`s`, `k`) before the step",
+    "action",
+    "`tin[c] = ++timer_`",
+    "`tout[s] = timer_`",
+    "`st` (vertices only) after"
+   ],
+   "rows": [
+    [
+     "1",
+     "(1, 0)",
+     "enter 1",
+     "tin[1] = 1",
+     "-",
+     "[1]"
+    ],
+    [
+     "2",
+     "(1, 0)",
+     "enter 2",
+     "tin[2] = 2",
+     "-",
+     "[1 2]"
+    ],
+    [
+     "3",
+     "(2, 0)",
+     "enter 4",
+     "tin[4] = 3",
+     "-",
+     "[1 2 4]"
+    ],
+    [
+     "4",
+     "(4, 0)",
+     "leave 4",
+     "-",
+     "tout[4] = 3",
+     "[1 2]"
+    ],
+    [
+     "5",
+     "(2, 1)",
+     "enter 5",
+     "tin[5] = 4",
+     "-",
+     "[1 2 5]"
+    ],
+    [
+     "6",
+     "(5, 0)",
+     "leave 5",
+     "-",
+     "tout[5] = 4",
+     "[1 2]"
+    ],
+    [
+     "7",
+     "(2, 2)",
+     "leave 2",
+     "-",
+     "tout[2] = 4",
+     "[1]"
+    ],
+    [
+     "8",
+     "(1, 1)",
+     "enter 3",
+     "tin[3] = 5",
+     "-",
+     "[1 3]"
+    ],
+    [
+     "9",
+     "(3, 0)",
+     "enter 6",
+     "tin[6] = 6",
+     "-",
+     "[1 3 6]"
+    ],
+    [
+     "10",
+     "(6, 0)",
+     "leave 6",
+     "-",
+     "tout[6] = 6",
+     "[1 3]"
+    ],
+    [
+     "11",
+     "(3, 1)",
+     "leave 3",
+     "-",
+     "tout[3] = 6",
+     "[1]"
+    ],
+    [
+     "12",
+     "(1, 2)",
+     "leave 1",
+     "-",
+     "tout[1] = 6",
+     "[]"
+    ]
+   ],
+   "after": "Read row 3 and row 4. Entering 4 gives it `tin = 3`; the next step sees `k = 0` equals `kids[4].size()`, so 4 is leaving and `tout[4] = 3`, the same number, because a leaf has a one-vertex subtree. At the end vertex 2 has `tin = 2`, `tout = 4`, so its subtree is exactly the stamps 2 to 4 (vertices 2, 4, 5)."
+  }
  },
  {
   "id": "z-function",
@@ -1283,7 +1866,112 @@
   "example": "long long lo = L, hi = R;                    // the valley is somewhere in [lo, hi]\nwhile (hi - lo > 2) {\n    long long a = lo + (hi - lo) / 3, b = hi - (hi - lo) / 3;\n    if (cost(a) <= cost(b)) hi = b;          // nothing to the right of b can be the lowest point\n    else lo = a;                             // nothing to the left of a can be the lowest point\n}\nlong long best = LLONG_MAX;\nfor (long long x = lo; x <= hi; x++) best = min(best, cost(x));",
   "group": "search-greedy",
   "level": "core",
-  "priority": 0
+  "priority": 0,
+  "trace": {
+   "intro": "Three people stand at positions 0, 10 and 4 with weights 3, 1 and 2. `cost(x)` is the largest weight times distance. The search starts on 0..10. Each loop row compares two probe points; the last rows scan what is left.",
+   "head": [
+    "step",
+    "`lo`",
+    "`hi`",
+    "`a`",
+    "`b`",
+    "`cost(a)`",
+    "`cost(b)`",
+    "`cost(a) <= cost(b)`",
+    "then"
+   ],
+   "rows": [
+    [
+     "loop",
+     "0",
+     "10",
+     "3",
+     "7",
+     "9",
+     "21",
+     "yes",
+     "hi = b"
+    ],
+    [
+     "loop",
+     "0",
+     "7",
+     "2",
+     "5",
+     "8",
+     "15",
+     "yes",
+     "hi = b"
+    ],
+    [
+     "loop",
+     "0",
+     "5",
+     "1",
+     "4",
+     "9",
+     "12",
+     "yes",
+     "hi = b"
+    ],
+    [
+     "loop",
+     "0",
+     "4",
+     "1",
+     "3",
+     "9",
+     "9",
+     "yes",
+     "hi = b"
+    ],
+    [
+     "loop",
+     "0",
+     "3",
+     "1",
+     "2",
+     "9",
+     "8",
+     "no",
+     "lo = a"
+    ],
+    [
+     "scan x=1",
+     "-",
+     "-",
+     "-",
+     "-",
+     "9",
+     "-",
+     "-",
+     "best=9"
+    ],
+    [
+     "scan x=2",
+     "-",
+     "-",
+     "-",
+     "-",
+     "8",
+     "-",
+     "-",
+     "best=8"
+    ],
+    [
+     "scan x=3",
+     "-",
+     "-",
+     "-",
+     "-",
+     "9",
+     "-",
+     "-",
+     "best=8"
+    ]
+   ],
+   "after": "In the fourth loop row `cost(a)` and `cost(b)` are both 9. The test is `<=`, so a tie goes to `hi = b`: the valley is not to the right of b. When `hi - lo` is 2 the loop stops, and the line with `min` tries every x from `lo` to `hi` because three points are too few to trust the thirds. Here the best is 8, at x = 2."
+  }
  },
  {
   "id": "mo",
@@ -1873,7 +2561,69 @@
   "reference": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    int n;\n    scanf(\"%d\", &n);\n    vector<long long> a(n), b(n);\n    for (int i = 0; i < n; i++) scanf(\"%lld %lld\", &a[i], &b[i]);\n    vector<int> order(n);\n    iota(order.begin(), order.end(), 0);\n    // \"must i come before j?\"  a[i]/b[i] > a[j]/b[j] is the same as a[i]*b[j] > a[j]*b[i], with no division\n    sort(order.begin(), order.end(), [&](int i, int j) {\n        long long left = a[i] * b[j], right = a[j] * b[i];      // up to 10^18: fits in 64 bits\n        if (left != right) return left > right;\n        return i < j;                                           // equal values: the smaller number first\n    });\n    for (int i = 0; i < n; i++) printf(\"%d%c\", order[i] + 1, i + 1 < n ? ' ' : '\\n');\n}\n",
   "group": "basics",
   "level": "core",
-  "priority": 0
+  "priority": 0,
+  "trace": {
+   "intro": "Four teams with `a` = 3 1 6 2 and `b` = 1 2 2 4, so the ratios `a/b` are 3, 0.5, 3, 0.5. `sort` calls your lambda with a pair `i`, `j` and asks: must `i` come before `j`? Each row is one real call.",
+   "head": [
+    "what happens",
+    "`left` = `a[i]*b[j]`",
+    "`right` = `a[j]*b[i]`",
+    "which line decides",
+    "returns",
+    "`order`"
+   ],
+   "rows": [
+    [
+     "start",
+     "-",
+     "-",
+     "-",
+     "-",
+     "`order` = 0 1 2 3"
+    ],
+    [
+     "sort asks `i` = 1, `j` = 0",
+     "1",
+     "6",
+     "`left != right`",
+     "`false`",
+     ""
+    ],
+    [
+     "sort asks `i` = 2, `j` = 1",
+     "12",
+     "2",
+     "`left != right`",
+     "`true`",
+     ""
+    ],
+    [
+     "sort asks `i` = 2, `j` = 0",
+     "6",
+     "6",
+     "tie, so `i < j`",
+     "`false`",
+     ""
+    ],
+    [
+     "sort asks `i` = 3, `j` = 1",
+     "4",
+     "4",
+     "tie, so `i < j`",
+     "`false`",
+     ""
+    ],
+    [
+     "sort is done",
+     "-",
+     "-",
+     "-",
+     "-",
+     "`order` = 0 2 1 3"
+    ]
+   ],
+   "after": "Look at the call `i` = 2, `j` = 0: ratios 6/2 and 3/1 are equal, `left` = `right` = 6, so the `if` is skipped and the answer comes from `return i < j`, which is false because 2 is not smaller than 0. Without that last line a tie would return an arbitrary answer, and `sort` can crash on that."
+  }
  },
  {
   "id": "inversions",
@@ -1901,7 +2651,121 @@
   "reference": "#include <bits/stdc++.h>\nusing namespace std;\n\n// sorts a[lo..hi) and returns the number of pairs i < j in it with a[i] > a[j]\nlong long sortCount(vector<int> &a, vector<int> &tmp, int lo, int hi) {\n    if (hi - lo < 2) return 0;\n    int mid = (lo + hi) / 2;\n    long long pairs = sortCount(a, tmp, lo, mid) + sortCount(a, tmp, mid, hi);\n    int i = lo, j = mid, k = lo;\n    while (i < mid || j < hi) {\n        if (j == hi || (i < mid && a[i] <= a[j])) tmp[k++] = a[i++];       // equal: take the left one, no pair\n        else { pairs += mid - i; tmp[k++] = a[j++]; }                      // a[j] is smaller than everything left in the left half\n    }\n    for (k = lo; k < hi; k++) a[k] = tmp[k];\n    return pairs;\n}\n\nint main() {\n    int n;\n    scanf(\"%d\", &n);\n    vector<int> a(n), tmp(n);\n    for (auto &x : a) scanf(\"%d\", &x);\n    printf(\"%lld\\n\", sortCount(a, tmp, 0, n));\n}\n",
   "group": "sequences",
   "level": "core",
-  "priority": 1
+  "priority": 1,
+  "trace": {
+   "intro": "The array is 3 1 2 2. The code splits it, sorts each half, and merges. Each line starting with a range is one merge call, and the rows under it are the steps of its loop. `pairs` is the running total.",
+   "head": [
+    "merge",
+    "`i`",
+    "`j`",
+    "`a[i]`",
+    "`a[j]`",
+    "taken",
+    "`pairs` after"
+   ],
+   "rows": [
+    [
+     "[0,1) with [1,2)",
+     "-",
+     "-",
+     "-",
+     "-",
+     "-",
+     "-"
+    ],
+    [
+     ".",
+     "0",
+     "1",
+     "3",
+     "1",
+     "take a[j], pairs += 1",
+     "1"
+    ],
+    [
+     ".",
+     "0",
+     "2",
+     "3",
+     "-",
+     "take a[i]",
+     "1"
+    ],
+    [
+     "[2,3) with [3,4)",
+     "-",
+     "-",
+     "-",
+     "-",
+     "-",
+     "-"
+    ],
+    [
+     ".",
+     "2",
+     "3",
+     "2",
+     "2",
+     "take a[i]",
+     "0"
+    ],
+    [
+     ".",
+     "3",
+     "3",
+     "-",
+     "2",
+     "take a[j], pairs += 0",
+     "0"
+    ],
+    [
+     "[0,2) with [2,4)",
+     "-",
+     "-",
+     "-",
+     "-",
+     "-",
+     "-"
+    ],
+    [
+     ".",
+     "0",
+     "2",
+     "1",
+     "2",
+     "take a[i]",
+     "1"
+    ],
+    [
+     ".",
+     "1",
+     "2",
+     "3",
+     "2",
+     "take a[j], pairs += 1",
+     "2"
+    ],
+    [
+     ".",
+     "1",
+     "3",
+     "3",
+     "2",
+     "take a[j], pairs += 1",
+     "3"
+    ],
+    [
+     ".",
+     "1",
+     "4",
+     "3",
+     "-",
+     "take a[i]",
+     "3"
+    ]
+   ],
+   "after": "In the first merge, 3 is on the left and 1 on the right, so `a[j]` is smaller and `pairs += mid - i` adds 1: the one element still waiting in the left half. In the second merge the two 2s are equal, so `a[i] <= a[j]` takes the left one and adds nothing. In the last merge, 3 beats 2 twice, adding 1 each time, because only the 3 is left on the left side."
+  }
  },
  {
   "id": "ordered-set-multiset",
@@ -2022,7 +2886,61 @@
   "reference": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);   // fast input and output\n    cin.tie(nullptr);\n\n    int n;\n    cin >> n;\n\n    // each booking: arrival day, original index, leaving day\n    vector<array<long long, 3>> booking(n);\n    for (int i = 0; i < n; i++) {\n        booking[i][1] = i;\n        cin >> booking[i][0] >> booking[i][2];\n    }\n\n    // handle bookings by arrival day, ties by index (the second field)\n    sort(booking.begin(), booking.end());\n\n    // busy rooms as (leaving day, room), the soonest leaving day on top\n    priority_queue<pair<long long, int>, vector<pair<long long, int>>, greater<pair<long long, int>>> busy;\n\n    // free room numbers, the smallest on top\n    priority_queue<int, vector<int>, greater<int>> freeRooms;\n\n    int roomsOpened = 0;\n    vector<int> roomOf(n);\n\n    for (int k = 0; k < n; k++) {\n        long long arrive = booking[k][0];\n        int index = (int)booking[k][1];\n        long long leave = booking[k][2];\n\n        // every guest who leaves on or before this arrival day gives their room back\n        while (!busy.empty() && busy.top().first <= arrive) {\n            freeRooms.push(busy.top().second);\n            busy.pop();\n        }\n\n        // take the smallest free room, or open a new one\n        int room;\n        if (!freeRooms.empty()) {\n            room = freeRooms.top();\n            freeRooms.pop();\n        } else {\n            roomsOpened++;\n            room = roomsOpened;\n        }\n\n        roomOf[index] = room;\n        busy.push({leave, room});\n    }\n\n    for (int i = 0; i < n; i++) {\n        cout << roomOf[i] << (i + 1 < n ? ' ' : '\\n');\n    }\n    return 0;\n}\n",
   "group": "search-greedy",
   "level": "core",
-  "priority": 0
+  "priority": 0,
+  "trace": {
+   "intro": "Five bookings, given as (arrive, leave): 1 3, 1 2, 2 4, 3 5 and 1 9. After sorting by arrival (ties by original index) each row is one booking: which rooms come back, then which room it gets.",
+   "head": [
+    "booking `arrive`, `leave`",
+    "rooms given back from `busy`",
+    "`freeRooms.top()` before taking",
+    "`room`",
+    "`busy.top()` after push",
+    "`roomsOpened`"
+   ],
+   "rows": [
+    [
+     "1, 3 (index 0)",
+     "none",
+     "empty",
+     "1 (new)",
+     "(3, 1)",
+     "1"
+    ],
+    [
+     "1, 2 (index 1)",
+     "none",
+     "empty",
+     "2 (new)",
+     "(2, 2)",
+     "2"
+    ],
+    [
+     "1, 9 (index 4)",
+     "none",
+     "empty",
+     "3 (new)",
+     "(2, 2)",
+     "3"
+    ],
+    [
+     "2, 4 (index 2)",
+     "room 2 (left on day 2)",
+     "2",
+     "2",
+     "(3, 1)",
+     "3"
+    ],
+    [
+     "3, 5 (index 3)",
+     "room 1 (left on day 3)",
+     "1",
+     "1",
+     "(4, 2)",
+     "3"
+    ]
+   ],
+   "after": "Look at row 4. The test is `busy.top().first <= arrive`, with `<=`: room 2 leaves on day 2 and the next guest arrives on day 2, so the room is already free. Then `freeRooms.top()` is 2, so `room = freeRooms.top(); freeRooms.pop();` hands it out and removes it. The answer goes to `roomOf[index]`, the original index (4 in row 3), not to the sorted position."
+  }
  },
  {
   "id": "reading-the-limits",
@@ -2052,7 +2970,61 @@
   "reference": "#include <bits/stdc++.h>\nusing namespace std;\n\nint n;\nvector<long long> noise;\n\n// number of stretches whose sum is at most limit (all noise levels are positive)\nlong long countAtMost(long long limit) {\n    long long count = 0;     // 64-bit: it can reach about 4.5e10\n    long long sum = 0;       // sum of the current window noise[left..right]\n    int left = 0;\n\n    for (int right = 0; right < n; right++) {\n        sum += noise[right];\n\n        // shrink from the left until the window fits under the limit\n        while (left <= right && sum > limit) {\n            sum -= noise[left];\n            left++;\n        }\n\n        // every start from left to right gives a stretch ending at right with sum <= limit\n        count += right - left + 1;\n    }\n    return count;\n}\n\nint main() {\n    ios::sync_with_stdio(false);   // fast input and output\n    cin.tie(nullptr);\n\n    long long low, high;\n    cin >> n >> low >> high;\n    noise.resize(n);\n    for (int i = 0; i < n; i++) {\n        cin >> noise[i];\n    }\n\n    // stretches with sum in [low, high] = (sum <= high) minus (sum <= low - 1)\n    cout << countAtMost(high) - countAtMost(low - 1) << \"\\n\";\n    return 0;\n}\n",
   "group": "basics",
   "level": "core",
-  "priority": 0
+  "priority": 0,
+  "trace": {
+   "intro": "Input 5 4 7 with noise 1 2 3 4 5, so `low` = 4 and `high` = 7. This is the one call `countAtMost(7)`: one pass over `right`, so the work grows like $n$, not $n^2$. Each row is one value of `right`.",
+   "head": [
+    "`right`",
+    "`sum += noise[right]`",
+    "`while`: `left` moves to",
+    "window `noise[left..right]`, `sum`",
+    "`right - left + 1` added",
+    "`count`"
+   ],
+   "rows": [
+    [
+     "0",
+     "1",
+     "no shrink, `left` = 0",
+     "[0..0], 1",
+     "1",
+     "1"
+    ],
+    [
+     "1",
+     "3",
+     "no shrink, `left` = 0",
+     "[0..1], 3",
+     "2",
+     "3"
+    ],
+    [
+     "2",
+     "6",
+     "no shrink, `left` = 0",
+     "[0..2], 6",
+     "3",
+     "6"
+    ],
+    [
+     "3",
+     "10",
+     "`left` 1 (sum 9), then 2 (sum 7)",
+     "[2..3], 7",
+     "2",
+     "8"
+    ],
+    [
+     "4",
+     "12",
+     "`left` 3 (sum 9), then 4 (sum 5)",
+     "[4..4], 5",
+     "1",
+     "9"
+    ]
+   ],
+   "after": "On row 3 the sum is 10, over the limit 7, so the `while` runs twice. Each pass subtracts `noise[left]` first and then does `left++`; `left` never goes back, so over the whole run it moves at most $n$ steps. The counted amount `right - left + 1` is every start between `left` and `right`. The program then runs the same pass for `low - 1` = 3, which gives 4, and prints 9 - 4 = 5."
+  }
  },
  {
   "id": "backtracking-pruning",
@@ -2082,7 +3054,133 @@
   "reference": "#include <bits/stdc++.h>\nusing namespace std;\n\nint n;\nvector<string> board;          // '.' is a normal cell, '#' is a hole\n\nbool columnUsed[32];           // a queen already stands in this column\nbool diagonalDownUsed[32];     // a queen on the diagonal with the same row + column\nbool diagonalUpUsed[32];       // a queen on the diagonal with the same row - column (shifted by n)\n\n// number of ways to fill rows row, row+1, ..., n-1 given the queens above\nlong long place(int row) {\n    if (row == n) {\n        return 1;              // all rows have a queen: one complete placement\n    }\n\n    long long ways = 0;\n    for (int col = 0; col < n; col++) {\n        if (board[row][col] == '#') {\n            continue;          // cannot stand on a hole\n        }\n        int down = row + col;\n        int up = row - col + n;\n        if (columnUsed[col] || diagonalDownUsed[down] || diagonalUpUsed[up]) {\n            continue;          // attacked by a queen above: prune this branch now\n        }\n\n        // put the queen here\n        columnUsed[col] = true;\n        diagonalDownUsed[down] = true;\n        diagonalUpUsed[up] = true;\n\n        ways += place(row + 1);\n\n        // take the queen back before trying the next column\n        columnUsed[col] = false;\n        diagonalDownUsed[down] = false;\n        diagonalUpUsed[up] = false;\n    }\n    return ways;\n}\n\nint main() {\n    cin >> n;\n    board.resize(n);\n    for (int i = 0; i < n; i++) {\n        cin >> board[i];\n    }\n    cout << place(0) << \"\\n\";\n    return 0;\n}\n",
   "group": "basics",
   "level": "core",
-  "priority": 0
+  "priority": 0,
+  "trace": {
+   "intro": "A 4 by 4 board with holes: row 0 is `##.#`, row 1 is `.###`, row 2 is `##..`, row 3 is `#...`. The run has 21 steps and finds 1 way. Steps 1 and 2 only skip the two holes at the start of row 0, so the table shows steps 3 to 16. One row is one column tried in one `place(row)` call, or one undo.",
+   "head": [
+    "step",
+    "`row`",
+    "`col`",
+    "`board[row][col]`",
+    "checks",
+    "what the code does"
+   ],
+   "rows": [
+    [
+     "3",
+     "0",
+     "2",
+     ".",
+     "down=2 up=2",
+     "place queen"
+    ],
+    [
+     "4",
+     "1",
+     "0",
+     ".",
+     "down=1 up=5",
+     "place queen"
+    ],
+    [
+     "5",
+     "2",
+     "0",
+     "#",
+     "-",
+     "skip: hole"
+    ],
+    [
+     "6",
+     "2",
+     "1",
+     "#",
+     "-",
+     "skip: hole"
+    ],
+    [
+     "7",
+     "2",
+     "2",
+     ".",
+     "`columnUsed[col]` = 1, `diagonalDownUsed[down]` = 0, `diagonalUpUsed[up]` = 0",
+     "prune: column used"
+    ],
+    [
+     "8",
+     "2",
+     "3",
+     ".",
+     "down=5 up=3",
+     "place queen"
+    ],
+    [
+     "9",
+     "3",
+     "0",
+     "#",
+     "-",
+     "skip: hole"
+    ],
+    [
+     "10",
+     "3",
+     "1",
+     ".",
+     "down=4 up=6",
+     "place queen"
+    ],
+    [
+     "11",
+     "4",
+     "-",
+     "-",
+     "all rows filled",
+     "return 1"
+    ],
+    [
+     "12",
+     "3",
+     "1",
+     ".",
+     "-",
+     "undo, back at row 3 with ways=1"
+    ],
+    [
+     "13",
+     "3",
+     "2",
+     ".",
+     "`columnUsed[col]` = 1, `diagonalDownUsed[down]` = 1, `diagonalUpUsed[up]` = 1",
+     "prune: column used"
+    ],
+    [
+     "14",
+     "3",
+     "3",
+     ".",
+     "`columnUsed[col]` = 1, `diagonalDownUsed[down]` = 0, `diagonalUpUsed[up]` = 0",
+     "prune: column used"
+    ],
+    [
+     "15",
+     "2",
+     "3",
+     ".",
+     "-",
+     "undo, back at row 2 with ways=1"
+    ],
+    [
+     "16",
+     "1",
+     "0",
+     ".",
+     "-",
+     "undo, back at row 1 with ways=1"
+    ]
+   ],
+   "after": "Look at step 7. `columnUsed[col]` is true for column 2, so the `||` condition is true and `continue` prunes this column at once. In step 12 the three undo lines set `columnUsed[col]`, `diagonalDownUsed[down]` and `diagonalUpUsed[up]` back to false for the queen at row 3, column 1. Steps 13 and 14 then try columns 2 and 3 of row 3 while the queens of rows 0 to 2 are still marked, and both are pruned because their columns are used. `place` returns 1 only when `row == n` (step 11), and `ways` adds those ones up on the way back."
+  }
  },
  {
   "id": "all-arrangements-sorted",
@@ -2111,7 +3209,73 @@
   "reference": "#include <bits/stdc++.h>\nusing namespace std;\n\nint k;\nint tilesLeft[26];       // how many tiles of each letter are still unused\nstring current;          // the code being built\nvector<string> codes;    // finished codes, produced in alphabetical order\n\nvoid build() {\n    if ((int)current.size() == k) {\n        codes.push_back(current);    // a complete code\n        return;\n    }\n\n    // try the letters in alphabetical order, so the codes come out sorted\n    for (int letter = 0; letter < 26; letter++) {\n        if (tilesLeft[letter] == 0) {\n            continue;                // no tile of this letter is left\n        }\n\n        tilesLeft[letter]--;                    // use one tile\n        current.push_back('a' + letter);\n        build();                                // fill the remaining positions\n        current.pop_back();                     // undo: put the tile back\n        tilesLeft[letter]++;\n    }\n}\n\nint main() {\n    ios::sync_with_stdio(false);   // fast input and output\n    cin.tie(nullptr);\n\n    int n;\n    string tiles;\n    cin >> n >> k >> tiles;\n    for (char c : tiles) {\n        tilesLeft[c - 'a']++;\n    }\n\n    build();\n\n    cout << codes.size() << \"\\n\";\n    for (const string& code : codes) {\n        cout << code << \"\\n\";\n    }\n    return 0;\n}\n",
   "group": "basics",
   "level": "core",
-  "priority": 0
+  "priority": 0,
+  "trace": {
+   "intro": "Tiles `aab`, codes of length `k = 2`. Only letters a and b can be used, so the table shows only those two in the `for` loop (c to z all say `tilesLeft == 0` and skip). A row is one look at one letter inside one call of `build()`, or one saved code. The run saves aa, ab, ba.",
+   "head": [
+    "`current` when the row happens",
+    "`letter`",
+    "`tilesLeft` before the row (a, b)",
+    "what happens"
+   ],
+   "rows": [
+    [
+     "\"\"",
+     "a",
+     "a:2 b:1",
+     "use one, go deeper"
+    ],
+    [
+     "\"a\"",
+     "a",
+     "a:1 b:1",
+     "use one, go deeper"
+    ],
+    [
+     "\"aa\"",
+     "-",
+     "a:0 b:1",
+     "size is k: save it"
+    ],
+    [
+     "\"a\"",
+     "b",
+     "a:1 b:1",
+     "use one, go deeper"
+    ],
+    [
+     "\"ab\"",
+     "-",
+     "a:1 b:0",
+     "size is k: save it"
+    ],
+    [
+     "\"\"",
+     "b",
+     "a:2 b:1",
+     "use one, go deeper"
+    ],
+    [
+     "\"b\"",
+     "a",
+     "a:2 b:0",
+     "use one, go deeper"
+    ],
+    [
+     "\"ba\"",
+     "-",
+     "a:1 b:0",
+     "size is k: save it"
+    ],
+    [
+     "\"b\"",
+     "b",
+     "a:2 b:0",
+     "none left: skip"
+    ]
+   ],
+   "after": "Follow the first three rows. `current` is empty, letter a has 2 tiles: `tilesLeft['a' - 'a']--` and `current.push_back('a')`, then `build()` is called with `current = \"a\"`. After the code `aa` is saved, `current.pop_back()` and `tilesLeft[letter]++` undo exactly what was done, so the next row shows `\"a\"` with `a:1 b:1` again and tries letter b. In the last row `tilesLeft` for b is 0, so `continue` skips it."
+  }
  },
  {
   "id": "segtree-merge-fields",
@@ -2453,7 +3617,83 @@
   "reference": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    int n, q;\n    scanf(\"%d %d\", &n, &q);\n\n    const int LOG = 17;                                    // 2^17 > 100000, so 17 jump sizes reach any depth\n    vector<vector<int>> up(LOG, vector<int>(n + 1, 1));    // up[j][v] = the hut 2^j trails above v (the lodge stays the lodge)\n    vector<int> depth(n + 1, 0);                           // trails between the lodge and each hut\n\n    // read the parents; a parent has a smaller number, so its depth is already known\n    for (int i = 2; i <= n; i++) {\n        scanf(\"%d\", &up[0][i]);\n        depth[i] = depth[up[0][i]] + 1;\n    }\n\n    // a jump of 2^j is two jumps of 2^(j-1)\n    for (int j = 1; j < LOG; j++) {\n        for (int v = 1; v <= n; v++) {\n            up[j][v] = up[j - 1][up[j - 1][v]];\n        }\n    }\n\n    // climb(v, steps): the hut `steps` trails above v, using the binary digits of steps\n    auto climb = [&](int v, long long steps) {\n        for (int j = 0; j < LOG; j++) {\n            if ((steps >> j) & 1) v = up[j][v];\n        }\n        return v;\n    };\n\n    // lca(a, b): the lowest hut that lies above both a and b (or is one of them)\n    auto lca = [&](int a, int b) {\n        if (depth[a] < depth[b]) swap(a, b);\n        a = climb(a, depth[a] - depth[b]);                 // bring the deeper hut to the same depth\n        if (a == b) return a;\n        for (int j = LOG - 1; j >= 0; j--) {               // jump both while they are still different huts\n            if (up[j][a] != up[j][b]) {\n                a = up[j][a];\n                b = up[j][b];\n            }\n        }\n        return up[0][a];                                   // one trail below the meeting hut\n    };\n\n    while (q--) {\n        int a, b;\n        long long k;\n        scanf(\"%d %d %lld\", &a, &b, &k);\n        int top = lca(a, b);\n        int upPart = depth[a] - depth[top];                // trails going up from a to the top\n        int downPart = depth[b] - depth[top];              // trails going down from the top to b\n        int length = upPart + downPart;\n        int stop = -1;\n        if (k <= length) {\n            if (k <= upPart) stop = climb(a, k);           // still on the way up\n            else stop = climb(b, length - k);              // on the way down: count back from b\n        }\n        printf(\"%d %d\\n\", length, stop);\n    }\n}\n",
   "group": "trees",
   "level": "core",
-  "priority": 1
+  "priority": 1,
+  "trace": {
+   "intro": "A hut tree with 8 huts, parents of huts 2 to 8: 1 1 2 2 3 5 5. So depths are 0 for hut 1, 1 for huts 2 and 3, 2 for huts 4, 5, 6 and 3 for huts 7 and 8. One query: `a` = 8, `b` = 6, `k` = 4. `up[0][v]` is the parent, `up[1][v]` the grandparent.",
+   "head": [
+    "step",
+    "`a`",
+    "`b`",
+    "what the code does",
+    "result"
+   ],
+   "rows": [
+    [
+     "build `up[1][8]`",
+     "8",
+     "-",
+     "`up[1][8] = up[0][up[0][8]]` = `up[0][5]`",
+     "2"
+    ],
+    [
+     "start of `lca`",
+     "8",
+     "6",
+     "`depth[8]` = 3 is not less than `depth[6]` = 2, so no swap",
+     "-"
+    ],
+    [
+     "`climb(a, 1)`",
+     "8",
+     "6",
+     "`steps` = 1, bit `j` = 0 is set, so `v = up[0][8]`",
+     "`a` = 5"
+    ],
+    [
+     "`a == b`?",
+     "5",
+     "6",
+     "5 is not 6, so continue",
+     "-"
+    ],
+    [
+     "loop `j` = 16 down to 1",
+     "5",
+     "6",
+     "`up[j][5]` and `up[j][6]` are both 1 (the lodge) for every `j` from 16 to 1, so nothing moves",
+     "same"
+    ],
+    [
+     "loop `j` = 0",
+     "5",
+     "6",
+     "`up[0][5]` = 2 and `up[0][6]` = 3 differ, so jump both",
+     "`a` = 2, `b` = 3"
+    ],
+    [
+     "`return up[0][a]`",
+     "2",
+     "3",
+     "the parent of 2",
+     "`top` = 1"
+    ],
+    [
+     "lengths",
+     "-",
+     "-",
+     "`upPart` = 3 - 0, `downPart` = 2 - 0, `length` = 5",
+     "`k` = 4"
+    ],
+    [
+     "`k <= upPart`?",
+     "-",
+     "-",
+     "4 is not at most 3, so the stop is on the way down: `climb(b, length - k)` = `climb(6, 1)`, `up[0][6]`",
+     "`stop` = 3"
+    ]
+   ],
+   "after": "The two lines to read slowly are `if (up[j][a] != up[j][b])` and `return up[0][a]`. We jump only when the two ancestors differ, so `a` and `b` never jump onto the common ancestor; they stop just below it, and that is why the answer is one more `up[0]`. In the table the loop jumps only at `j` = 0 (hut 5 to 2, hut 6 to 3), and then `up[0][2]` is 1."
+  }
  },
  {
   "id": "tree-path-difference",
@@ -2482,7 +3722,83 @@
   "reference": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    int n, q;\n    scanf(\"%d %d\", &n, &q);\n\n    const int LOG = 17;                                    // 2^17 > 100000\n    vector<vector<int>> up(LOG, vector<int>(n + 1, 1));    // up[j][v] = the chamber 2^j tunnels above v\n    vector<int> depth(n + 1, 0);\n    for (int i = 2; i <= n; i++) {\n        scanf(\"%d\", &up[0][i]);\n        depth[i] = depth[up[0][i]] + 1;\n    }\n    for (int j = 1; j < LOG; j++) {\n        for (int v = 1; v <= n; v++) {\n            up[j][v] = up[j - 1][up[j - 1][v]];\n        }\n    }\n\n    // lowest common ancestor by binary lifting\n    auto lca = [&](int a, int b) {\n        if (depth[a] < depth[b]) swap(a, b);\n        int diff = depth[a] - depth[b];\n        for (int j = 0; j < LOG; j++) {                    // bring the deeper chamber to the same depth\n            if ((diff >> j) & 1) a = up[j][a];\n        }\n        if (a == b) return a;\n        for (int j = LOG - 1; j >= 0; j--) {\n            if (up[j][a] != up[j][b]) {\n                a = up[j][a];\n                b = up[j][b];\n            }\n        }\n        return up[0][a];\n    };\n\n    // mark[v] = the sum of all marks written at v (a difference array on the tree)\n    vector<long long> mark(n + 1, 0);\n    while (q--) {\n        int a, b;\n        long long x;\n        scanf(\"%d %d %lld\", &a, &b, &x);\n        int top = lca(a, b);\n        mark[a] += x;                                      // +x at both ends ...\n        mark[b] += x;\n        mark[top] -= x;                                    // ... -x at the meeting chamber (it was counted twice) ...\n        if (top != 1) mark[up[0][top]] -= x;               // ... and -x at its parent (nothing above the route may keep x)\n    }\n\n    // the moss in v is the sum of the marks in the subtree of v\n    // a parent has a smaller number, so going from n down to 2 finishes each chamber before it is added to its parent\n    for (int v = n; v >= 2; v--) {\n        mark[up[0][v]] += mark[v];\n    }\n\n    for (int v = 1; v <= n; v++) {\n        printf(\"%lld%c\", mark[v], v == n ? '\\n' : ' ');\n    }\n}\n",
   "group": "trees",
   "level": "core",
-  "priority": 1
+  "priority": 1,
+  "trace": {
+   "intro": "A cave tree with 6 chambers. Chamber 1 is the root; parents of 2 to 6 are 1, 1, 2, 2, 3. There are two queries: add 2 along the path 4 to 5, and add 3 along the path 4 to 6. The table shows the whole `mark` array (chambers 1 to 6) after each line. The rows after the queries are the final loop that adds children into parents.",
+   "head": [
+    "when",
+    "operation",
+    "`mark[1..6]` after"
+   ],
+   "rows": [
+    [
+     "query: a=4, b=5, x=2",
+     "lca(4,5) = 2",
+     "0 0 0 0 0 0"
+    ],
+    [
+     "same query",
+     "mark[4] += 2, mark[5] += 2",
+     "0 0 0 2 2 0"
+    ],
+    [
+     "same query",
+     "mark[2] -= 2",
+     "0 -2 0 2 2 0"
+    ],
+    [
+     "same query",
+     "top != 1: mark[1] -= 2",
+     "-2 -2 0 2 2 0"
+    ],
+    [
+     "query: a=4, b=6, x=3",
+     "lca(4,6) = 1",
+     "-2 -2 0 2 2 0"
+    ],
+    [
+     "same query",
+     "mark[4] += 3, mark[6] += 3",
+     "-2 -2 0 5 2 3"
+    ],
+    [
+     "same query",
+     "mark[1] -= 3",
+     "-5 -2 0 5 2 3"
+    ],
+    [
+     "same query",
+     "top == 1: nothing above",
+     "-5 -2 0 5 2 3"
+    ],
+    [
+     "subtree sum",
+     "v=6: mark[3] += mark[6]",
+     "-5 -2 3 5 2 3"
+    ],
+    [
+     "subtree sum",
+     "v=5: mark[2] += mark[5]",
+     "-5 0 3 5 2 3"
+    ],
+    [
+     "subtree sum",
+     "v=4: mark[2] += mark[4]",
+     "-5 5 3 5 2 3"
+    ],
+    [
+     "subtree sum",
+     "v=3: mark[1] += mark[3]",
+     "-2 5 3 5 2 3"
+    ],
+    [
+     "subtree sum",
+     "v=2: mark[1] += mark[2]",
+     "3 5 3 5 2 3"
+    ]
+   ],
+   "after": "Read the first query slowly. The path 4 to 5 meets at `top = 2`. The line `mark[top] -= x` makes `mark[2]` equal to -2, and `if (top != 1) mark[up[0][top]] -= x` puts -2 on chamber 1. In the second query `top` is 1, so the `if` is false: there is no chamber above the root. In the sum loop each `mark[v]` is added into its parent, children first, so the route gets x and the rest gets 0 (final marks 3 5 3 5 2 3)."
+  }
  },
  {
   "id": "tree-knapsack",
@@ -2598,7 +3914,85 @@
   "reference": "#include <bits/stdc++.h>\nusing namespace std;\n\n// Cost of the best single coordinate for one axis: items are (coordinate, weight).\nlong long bestCost(vector<pair<long long, long long>> items) {\n    sort(items.begin(), items.end());                  // go through the points from left to right\n\n    long long total = 0;                               // total weight of all points\n    for (auto& item : items) total += item.second;\n\n    long long median = items[0].first;                 // weighted median, found below\n    long long running = 0;                             // weight seen so far\n    for (auto& item : items) {\n        running += item.second;\n        if (2 * running >= total) {                    // first point where at least half the weight is behind us\n            median = item.first;\n            break;\n        }\n    }\n\n    long long cost = 0;                                // cost of standing on the median\n    for (auto& item : items) cost += item.second * llabs(item.first - median);\n    return cost;\n}\n\nint main() {\n    int n;\n    scanf(\"%d\", &n);\n    vector<pair<long long, long long>> xs(n), ys(n);\n    for (int i = 0; i < n; i++) {\n        long long x, y, w;\n        scanf(\"%lld %lld %lld\", &x, &y, &w);\n        xs[i] = {x, w};\n        ys[i] = {y, w};\n    }\n    // Horizontal and vertical distances do not interact, so solve each axis alone.\n    printf(\"%lld\\n\", bestCost(xs) + bestCost(ys));\n    return 0;\n}\n",
   "group": "search-greedy",
   "level": "core",
-  "priority": 0
+  "priority": 0,
+  "trace": {
+   "intro": "One axis with five (position, weight) pairs: (6,1) (1,2) (4,1) (1,1) (9,3). After the sort the order is (1,1) (1,2) (4,1) (6,1) (9,3) and `total` is 8. Each row is one pair of the sorted list.",
+   "head": [
+    "`item` (position, weight)",
+    "`running` after adding",
+    "`2 * running >= total`",
+    "`median`",
+    "`item.second * llabs(item.first - median)`",
+    "`cost`"
+   ],
+   "rows": [
+    [
+     "(1, 1)",
+     "1",
+     "2 >= 8: no",
+     "not yet set",
+     "",
+     ""
+    ],
+    [
+     "(1, 2)",
+     "3",
+     "6 >= 8: no",
+     "not yet set",
+     "",
+     ""
+    ],
+    [
+     "(4, 1)",
+     "4",
+     "8 >= 8: yes, so `median = 4` and `break`",
+     "4",
+     "",
+     ""
+    ],
+    [
+     "(1, 1), cost pass",
+     "",
+     "",
+     "4",
+     "1 * 3 = 3",
+     "3"
+    ],
+    [
+     "(1, 2), cost pass",
+     "",
+     "",
+     "4",
+     "2 * 3 = 6",
+     "9"
+    ],
+    [
+     "(4, 1), cost pass",
+     "",
+     "",
+     "4",
+     "1 * 0 = 0",
+     "9"
+    ],
+    [
+     "(6, 1), cost pass",
+     "",
+     "",
+     "4",
+     "1 * 2 = 2",
+     "11"
+    ],
+    [
+     "(9, 3), cost pass",
+     "",
+     "",
+     "4",
+     "3 * 5 = 15",
+     "26"
+    ]
+   ],
+   "after": "The tie is on row 3: `running` is 4 and `total` is 8, so `2 * running >= total` holds with equality. That is why the test is `>=` and not `>`: half of the weight on each side is already a valid middle. Rows 1 and 2 never reach the `break`, so the loop goes on; after the `break`, the second loop starts over from the first item, with `median` now fixed."
+  }
  },
  {
   "id": "unmakeable-sum",
@@ -2627,7 +4021,55 @@
   "reference": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    int n;\n    scanf(\"%d\", &n);\n    vector<pair<long long, long long>> kinds(n);       // (value, how many)\n    for (int i = 0; i < n; i++) scanf(\"%lld %lld\", &kinds[i].first, &kinds[i].second);\n\n    sort(kinds.begin(), kinds.end());                  // smallest values first\n\n    // Invariant: every amount from 0 to reach can be paid, using the kinds seen so far.\n    long long reach = 0;\n    for (auto& kind : kinds) {\n        long long value = kind.first;\n        long long count = kind.second;\n        if (value > reach + 1) break;                  // amount reach + 1 can never be made: all later coins are even bigger\n        reach += value * count;                        // each coin of this kind still fits next to the covered range\n    }\n\n    printf(\"%lld\\n\", reach + 1);\n    return 0;\n}\n",
   "group": "search-greedy",
   "level": "core",
-  "priority": 0
+  "priority": 0,
+  "trace": {
+   "intro": "Five kinds of coins are read as (value, how many): (5,1) (20,1) (1,2) (3,2) (2,1). After `sort` they are in value order. Each row is one pass of the loop; `reach` means every amount from 0 to `reach` can be paid.",
+   "head": [
+    "`kind` (value, count)",
+    "`reach + 1` before",
+    "`value > reach + 1`?",
+    "`reach` after"
+   ],
+   "rows": [
+    [
+     "(1, 2)",
+     "1",
+     "no",
+     "2"
+    ],
+    [
+     "(2, 1)",
+     "3",
+     "no",
+     "4"
+    ],
+    [
+     "(3, 2)",
+     "5",
+     "no",
+     "10"
+    ],
+    [
+     "(5, 1)",
+     "11",
+     "no",
+     "15"
+    ],
+    [
+     "(20, 1)",
+     "16",
+     "yes, break",
+     "15 (unchanged)"
+    ],
+    [
+     "loop over",
+     "-",
+     "-",
+     "prints `reach + 1` = 16"
+    ]
+   ],
+   "after": "Read the last kind (20, 1). `reach` is 15, so `reach + 1` is 16 and `20 > 16` is true: no coins can make 16, and every later coin is at least 20 too, so we `break` and leave `reach` as 15. Read the (5, 1) row too: `5 > 11` is false, so it extends `reach` by `5 * 1`."
+  }
  },
  {
   "id": "inverse-permutation-updates",
@@ -2685,7 +4127,69 @@
   "reference": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    int n;\n    scanf(\"%d\", &n);\n\n    // A min-heap: the smallest piece is always on top.\n    priority_queue<long long, vector<long long>, greater<long long>> heap;\n    for (int i = 0; i < n; i++) {\n        long long length;\n        scanf(\"%lld\", &length);\n        heap.push(length);\n    }\n\n    long long total = 0;                               // minutes spent so far\n    while (heap.size() > 1) {\n        long long first = heap.top();                  // the two shortest pieces\n        heap.pop();\n        long long second = heap.top();\n        heap.pop();\n\n        total += first + second;                       // joining them costs their sum\n        heap.push(first + second);                     // the joined piece goes back in\n    }\n\n    printf(\"%lld\\n\", total);\n    return 0;\n}\n",
   "group": "search-greedy",
   "level": "core",
-  "priority": 0
+  "priority": 0,
+  "trace": {
+   "intro": "The pieces are 5 2 4 2 3. The heap shows its contents from smallest to largest, before each join. One row is one pass of the `while` loop.",
+   "head": [
+    "step",
+    "`heap` before",
+    "`first`",
+    "`second`",
+    "`first + second`",
+    "`total`"
+   ],
+   "rows": [
+    [
+     "start",
+     "2 2 3 4 5",
+     "-",
+     "-",
+     "-",
+     "0"
+    ],
+    [
+     "join",
+     "2 2 3 4 5",
+     "2",
+     "2",
+     "4",
+     "4"
+    ],
+    [
+     "join",
+     "3 4 4 5",
+     "3",
+     "4",
+     "7",
+     "11"
+    ],
+    [
+     "join",
+     "4 5 7",
+     "4",
+     "5",
+     "9",
+     "20"
+    ],
+    [
+     "join",
+     "7 9",
+     "7",
+     "9",
+     "16",
+     "36"
+    ],
+    [
+     "end",
+     "16",
+     "-",
+     "-",
+     "-",
+     "36"
+    ]
+   ],
+   "after": "The heap is declared with `greater<long long>`, which is what makes `top()` the smallest and not the largest. In the first join, the two 2s come off with two `top()` and `pop()` pairs. The `pop()` has to come after reading `top()`, because it throws the value away. Then 4 goes back in with `push`, and the heap puts it in the right place by itself, so you never sort. The loop ends when one piece is left; `total` is 36."
+  }
  },
  {
   "id": "sliding-window-median",
@@ -2827,7 +4331,79 @@
   "reference": "#include <bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\n\n// the power of the prime p in x!, by adding x/p + x/p^2 + x/p^3 + ...\nll power_in_factorial(ll x, ll p) {\n    ll total = 0;\n    while (x > 0) {\n        x /= p;\n        total += x;\n    }\n    return total;\n}\n\nint main() {\n    ll n, k, b;\n    cin >> n >> k >> b;\n\n    // split b into prime powers p^e by trial division\n    ll answer = LLONG_MAX;\n    ll rest = b;\n    for (ll p = 2; p * p <= rest; p++) {\n        if (rest % p != 0) continue;\n        ll e = 0;\n        while (rest % p == 0) {\n            rest /= p;\n            e++;\n        }\n        // the power of p in C(n, k) = n! / (k! (n-k)!)\n        ll have = power_in_factorial(n, p) - power_in_factorial(k, p) - power_in_factorial(n - k, p);\n        answer = min(answer, have / e);\n    }\n    if (rest > 1) {\n        // one prime is left over, with exponent 1\n        ll have = power_in_factorial(n, rest) - power_in_factorial(k, rest) - power_in_factorial(n - k, rest);\n        answer = min(answer, have);\n    }\n    cout << answer << \"\\n\";\n    return 0;\n}\n",
   "group": "numbers",
   "level": "core",
-  "priority": 0
+  "priority": 0,
+  "trace": {
+   "intro": "Input `n` = 10, `k` = 3, `b` = 12: how many zeros does C(10, 3) = 120 end with in base 12? The loop splits 12 into 2^2 and 3. Each `power_in_factorial` row lists `x` after each `x /= p` and `total` after each `total += x`.",
+   "head": [
+    "step",
+    "`x` after each `x /= p`",
+    "`total` after each `total += x`",
+    "result"
+   ],
+   "rows": [
+    [
+     "`b` = 12 = 2^2 * 3, `p` = 2, `e` = 2",
+     "-",
+     "-",
+     "-"
+    ],
+    [
+     "`power_in_factorial(10, 2)`",
+     "5, 2, 1, 0",
+     "5, 7, 8, 8",
+     "8"
+    ],
+    [
+     "`power_in_factorial(3, 2)`",
+     "1, 0",
+     "1, 1",
+     "1"
+    ],
+    [
+     "`power_in_factorial(7, 2)`",
+     "3, 1, 0",
+     "3, 4, 4",
+     "4"
+    ],
+    [
+     "`have` for p = 2: 8 - 1 - 4",
+     "-",
+     "-",
+     "3, so `have / e` = 1"
+    ],
+    [
+     "`rest` = 3 is left over (`p * p` = 9 is above 3)",
+     "-",
+     "-",
+     "-"
+    ],
+    [
+     "`power_in_factorial(10, 3)`",
+     "3, 1, 0",
+     "3, 4, 4",
+     "4"
+    ],
+    [
+     "`power_in_factorial(3, 3)`",
+     "1, 0",
+     "1, 1",
+     "1"
+    ],
+    [
+     "`power_in_factorial(7, 3)`",
+     "2, 0",
+     "2, 2",
+     "2"
+    ],
+    [
+     "`have` for 3: 4 - 1 - 2",
+     "-",
+     "-",
+     "1, so `answer` = `min(1, 1)` = 1"
+    ]
+   ],
+   "after": "Look at `power_in_factorial(10, 2)`: 10 / 2 = 5, then 5 / 2 = 2 (integer division drops the half), then 1, then 0, and the loop stops when `x` is 0. The total 5 + 2 + 1 = 8 is how many 2s are in 10!. For the leftover prime the trial loop never divides it out, so `rest` = 3 and the `if (rest > 1)` branch handles it, with exponent 1 (so no division)."
+  }
  },
  {
   "id": "multinomial-mod",
@@ -2856,7 +4432,85 @@
   "reference": "#include <bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\nconst ll MOD = 1000000007;\n\nll power(ll base, ll exp) {\n    ll result = 1;\n    base %= MOD;\n    while (exp > 0) {\n        if (exp & 1) result = result * base % MOD;\n        base = base * base % MOD;\n        exp >>= 1;\n    }\n    return result;\n}\n\nint main() {\n    int kinds;\n    scanf(\"%d\", &kinds);\n    vector<int> count(kinds);\n    ll total = 0;\n    for (int i = 0; i < kinds; i++) {\n        scanf(\"%d\", &count[i]);\n        total += count[i];\n    }\n\n    // factorials and inverse factorials up to total + 1\n    vector<ll> fact(total + 2, 1), inv_fact(total + 2, 1);\n    for (ll i = 1; i <= total + 1; i++) fact[i] = fact[i - 1] * i % MOD;\n    inv_fact[total + 1] = power(fact[total + 1], MOD - 2);\n    for (ll i = total + 1; i >= 1; i--) inv_fact[i - 1] = inv_fact[i] * i % MOD;\n\n    // the red flowers are kind 0; the others number rest\n    ll rest = total - count[0];\n\n    // arrange the other flowers: rest! / (c_2! c_3! ...)\n    ll arrangements = fact[rest];\n    for (int i = 1; i < kinds; i++) arrangements = arrangements * inv_fact[count[i]] % MOD;\n\n    // the rest flowers leave rest + 1 gaps (both ends included); choose gaps for the red ones\n    if (count[0] > rest + 1) {\n        printf(\"0\\n\");\n        return 0;\n    }\n    ll gaps = fact[rest + 1] * inv_fact[count[0]] % MOD * inv_fact[rest + 1 - count[0]] % MOD;\n\n    printf(\"%lld\\n\", arrangements * gaps % MOD);\n    return 0;\n}\n",
   "group": "counting",
   "level": "core",
-  "priority": 1
+  "priority": 1,
+  "trace": {
+   "intro": "Counts `count = {1, 2, 1}` (3 kinds), so `total = 4`, `rest = total - count[0] = 3`, and the arrays go up to `total + 1 = 5`. Numbers are modulo 1000000007. A row is one line of the setup, or one pass of a loop. In the last column, the number in brackets shows that the inverse factorial times the factorial is 1.",
+   "head": [
+    "part",
+    "`i`",
+    "what is computed",
+    "value"
+   ],
+   "rows": [
+    [
+     "factorials",
+     "i=1..5",
+     "fact[i] = fact[i-1] * i for each i",
+     "1 1 2 6 24 120"
+    ],
+    [
+     "inverse factorials",
+     "-",
+     "inv_fact[5] = power(fact[5], MOD - 2)",
+     "808333339"
+    ],
+    [
+     "inverse factorials",
+     "i=5",
+     "inv_fact[4] = inv_fact[5] * 5",
+     "41666667  (times fact[4] is 1)"
+    ],
+    [
+     "inverse factorials",
+     "i=4",
+     "inv_fact[3] = inv_fact[4] * 4",
+     "166666668  (times fact[3] is 1)"
+    ],
+    [
+     "inverse factorials",
+     "i=3",
+     "inv_fact[2] = inv_fact[3] * 3",
+     "500000004  (times fact[2] is 1)"
+    ],
+    [
+     "inverse factorials",
+     "i=2",
+     "inv_fact[1] = inv_fact[2] * 2",
+     "1  (times fact[1] is 1)"
+    ],
+    [
+     "inverse factorials",
+     "i=1",
+     "inv_fact[0] = inv_fact[1] * 1",
+     "1  (times fact[0] is 1)"
+    ],
+    [
+     "arrangements",
+     "-",
+     "arrangements = fact[rest]",
+     "6"
+    ],
+    [
+     "arrangements",
+     "i=1",
+     "arrangements * inv_fact[count[1]] (count[1] = 2)",
+     "3"
+    ],
+    [
+     "arrangements",
+     "i=2",
+     "arrangements * inv_fact[count[2]] (count[2] = 1)",
+     "3"
+    ],
+    [
+     "gaps",
+     "-",
+     "fact[rest+1] * inv_fact[count[0]] * inv_fact[rest+1-count[0]]",
+     "4"
+    ]
+   ],
+   "after": "The fast exponent `power(fact[5], MOD - 2)` is used only once, for `inv_fact[5]` (808333339). Every other inverse comes from the walk down: `inv_fact[i - 1] = inv_fact[i] * i % MOD`, because $(i-1)!^{-1} = i!^{-1} \\cdot i$. Row `i = 3` gives `inv_fact[2]` = 500000004, the inverse of 2, and `arrangements * inv_fact[count[1]]` with `count[1] = 2` is how $3! / 2!$ becomes 3."
+  }
  },
  {
   "id": "dice-tables",
@@ -2884,7 +4538,61 @@
   "reference": "#include <bits/stdc++.h>\nusing namespace std;\ntypedef long long ll;\nconst ll MOD = 998244353;\n\nll power(ll base, ll exp) {\n    ll result = 1;\n    base %= MOD;\n    while (exp > 0) {\n        if (exp & 1) result = result * base % MOD;\n        base = base * base % MOD;\n        exp >>= 1;\n    }\n    return result;\n}\n\nint main() {\n    int n;\n    scanf(\"%d\", &n);\n    vector<int> faces(n);\n    int biggest = 0;\n    for (int i = 0; i < n; i++) {\n        scanf(\"%d\", &faces[i]);\n        biggest = max(biggest, faces[i]);\n    }\n\n    // how many dice have exactly v faces\n    vector<int> dice_with(biggest + 2, 0);\n    for (int i = 0; i < n; i++) dice_with[faces[i]]++;\n\n    // inverse of every number 1..biggest (linear formula, valid because MOD is prime)\n    vector<ll> inverse(biggest + 2, 1);\n    for (int i = 2; i <= biggest; i++) inverse[i] = (MOD - (MOD / i) * inverse[MOD % i] % MOD) % MOD;\n\n    // E[max] = sum over k = 0..biggest-1 of (1 - P(max <= k))\n    // P(max <= k) = product over dice of min(k, faces) / faces\n    // a die with at most k faces gives factor 1; a die with more faces gives k / faces\n    // go from k = biggest-1 down to 0, adding the dice whose faces are exactly k+1\n    ll expected = 0;\n    ll bigger_dice = 0;       // dice with more than k faces\n    ll inverse_product = 1;   // product of 1/faces over those dice\n    for (int k = biggest - 1; k >= 0; k--) {\n        int w = dice_with[k + 1];\n        if (w > 0) {\n            bigger_dice += w;\n            inverse_product = inverse_product * power(inverse[k + 1], w) % MOD;\n        }\n        ll chance = power(k, bigger_dice) * inverse_product % MOD;\n        expected = (expected + 1 - chance + MOD) % MOD;\n    }\n    printf(\"%lld\\n\", expected);\n    return 0;\n}\n",
   "group": "counting",
   "level": "core",
-  "priority": 1
+  "priority": 1,
+  "trace": {
+   "intro": "Four dice with 1, 2, 4 and 5 faces, so `biggest` = 5. The loop goes from `k` = 4 down to 0. The program works with numbers mod 998244353; the table shows the real fractions (for example 1/5 is stored as 598946612).",
+   "head": [
+    "`k`",
+    "`w = dice_with[k + 1]`",
+    "`bigger_dice`",
+    "`inverse_product`",
+    "`chance` = `power(k, bigger_dice) * inverse_product`",
+    "`expected`"
+   ],
+   "rows": [
+    [
+     "4",
+     "1 (the 5-face die)",
+     "1",
+     "1/5",
+     "4/5",
+     "1/5"
+    ],
+    [
+     "3",
+     "1 (the 4-face die)",
+     "2",
+     "1/20",
+     "9 * 1/20 = 9/20",
+     "3/4"
+    ],
+    [
+     "2",
+     "0 (no 3-face die)",
+     "2",
+     "1/20 (unchanged)",
+     "4 * 1/20 = 1/5",
+     "31/20"
+    ],
+    [
+     "1",
+     "1 (the 2-face die)",
+     "3",
+     "1/40",
+     "1 * 1/40 = 1/40",
+     "101/40"
+    ],
+    [
+     "0",
+     "1 (the 1-face die)",
+     "4",
+     "1/40",
+     "0 * 1/40 = 0",
+     "141/40"
+    ]
+   ],
+   "after": "Read row 3, where `w` is 0: the `if (w > 0)` skips, so `bigger_dice` and `inverse_product` stay as they were, and `chance` is still computed with the new `k` (2 to the power 2, times 1/20). Read the last row too: with `k` = 0, `power(0, 4)` is 0, so `chance` is 0 and the last term adds a full 1. The final 141/40 is printed as 74868330."
+  }
  },
  {
   "id": "staircase-nim",
@@ -3352,7 +5060,69 @@
   "reference": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    int n, m;\n    scanf(\"%d %d\", &n, &m);\n    vector<int> height(m + 1, 0);    // height[j] = free cells in column j going up from the current row; height[m] stays 0 as a sentinel\n    long long best = 0;              // largest carpet area so far\n    char row[3005];\n\n    for (int i = 0; i < n; i++) {\n        scanf(\"%s\", row);\n        // update the histogram: a free cell grows the bar, a pillar cuts it to 0\n        for (int j = 0; j < m; j++) height[j] = (row[j] == '.') ? height[j] + 1 : 0;\n\n        // largest rectangle in this histogram with a stack of (leftmost column, height), heights increasing\n        vector<pair<int, int>> st;\n        for (int j = 0; j <= m; j++) {\n            int start = j;                                   // how far left the bar at column j can reach\n            while (!st.empty() && st.back().second >= height[j]) {\n                // the popped bar ends just before column j: its rectangle is finished\n                best = max(best, (long long)st.back().second * (j - st.back().first));\n                start = st.back().first;                     // the new bar reaches as far left as the popped one did\n                st.pop_back();\n            }\n            st.push_back({start, height[j]});\n        }\n    }\n    printf(\"%lld\\n\", best);\n    return 0;\n}\n",
   "group": "sequences",
   "level": "core",
-  "priority": 1
+  "priority": 1,
+  "trace": {
+   "intro": "The grid is 3 rows and 5 columns: `#....`, `.#...`, `....#`. After the last row `height` is 2 1 3 3 0 and the sentinel 0 at index 5. This table follows the stack loop over that last histogram, one row per column `j`. The stack holds (leftmost column, height).",
+   "head": [
+    "`j`",
+    "`height[j]`",
+    "pops while `st.back().second >= height[j]`",
+    "`start`",
+    "`st` after `push_back({start, height[j]})`",
+    "`best`"
+   ],
+   "rows": [
+    [
+     "0",
+     "2",
+     "none",
+     "0",
+     "[(0, 2)]",
+     "0"
+    ],
+    [
+     "1",
+     "1",
+     "pop (0, 2) area 2",
+     "0",
+     "[(0, 1)]",
+     "2"
+    ],
+    [
+     "2",
+     "3",
+     "none",
+     "2",
+     "[(0, 1) (2, 3)]",
+     "2"
+    ],
+    [
+     "3",
+     "3",
+     "pop (2, 3) area 3",
+     "2",
+     "[(0, 1) (2, 3)]",
+     "3"
+    ],
+    [
+     "4",
+     "0",
+     "pop (2, 3) area 6; pop (0, 1) area 4",
+     "0",
+     "[(0, 0)]",
+     "6"
+    ],
+    [
+     "5",
+     "0",
+     "pop (0, 0) area 0",
+     "0",
+     "[(0, 0)]",
+     "6"
+    ]
+   ],
+   "after": "Look at j = 3. The top is (2, 3) and `3 >= 3`, so it is popped: area `3 * (3 - 2) = 3`, and `start` becomes 2. The new bar is pushed as (2, 3), so it still reaches back to column 2. At j = 4 the zero height pops everything, and `3 * (4 - 2) = 6` is the best."
+  }
  },
  {
   "id": "distinct-in-windows",
@@ -3381,7 +5151,134 @@
   "reference": "#include <bits/stdc++.h>\nusing namespace std;\n\nint n, k;\nvector<int> a;\n\n// Number of stretches with at most limit different artists.\nlong long atMost(int limit) {\n    vector<int> cnt(n + 1, 0);       // cnt[v] = copies of artist v inside the window [left, right]\n    int different = 0;               // artists with cnt > 0\n    long long total = 0;\n    int left = 0;\n    for (int right = 0; right < n; right++) {\n        if (cnt[a[right]]++ == 0) different++;               // a new artist appears\n        while (different > limit) {                          // too many: shrink from the left\n            if (--cnt[a[left]] == 0) different--;            // an artist disappears\n            left++;\n        }\n        total += right - left + 1;       // every start from left to right keeps at most limit artists\n    }\n    return total;\n}\n\nint main() {\n    scanf(\"%d %d\", &n, &k);\n    a.resize(n);\n    for (auto& x : a) scanf(\"%d\", &x);\n    // exactly k = (at most k) minus (at most k-1)\n    printf(\"%lld\\n\", atMost(k) - atMost(k - 1));\n    return 0;\n}\n",
   "group": "sequences",
   "level": "core",
-  "priority": 1
+  "priority": 1,
+  "trace": {
+   "intro": "The values are 1 2 3 2 1 and k = 2. We trace `atMost(2)` and then `atMost(1)`. One row is one value of `right`; the shrink column shows what the `while` loop did.",
+   "head": [
+    "call",
+    "`right`",
+    "`a[right]`",
+    "`cnt[a[right]]++ == 0`",
+    "`different` after adding",
+    "shrink steps",
+    "`different` after",
+    "`left`",
+    "`total`"
+   ],
+   "rows": [
+    [
+     "atMost(2)",
+     "0",
+     "1",
+     "new",
+     "1",
+     "-",
+     "1",
+     "0",
+     "1"
+    ],
+    [
+     "atMost(2)",
+     "1",
+     "2",
+     "new",
+     "2",
+     "-",
+     "2",
+     "0",
+     "3"
+    ],
+    [
+     "atMost(2)",
+     "2",
+     "3",
+     "new",
+     "3",
+     "drop a[0]=1 (gone)",
+     "2",
+     "1",
+     "5"
+    ],
+    [
+     "atMost(2)",
+     "3",
+     "2",
+     "seen",
+     "2",
+     "-",
+     "2",
+     "1",
+     "8"
+    ],
+    [
+     "atMost(2)",
+     "4",
+     "1",
+     "new",
+     "3",
+     "drop a[1]=2 (still in) drop a[2]=3 (gone)",
+     "2",
+     "3",
+     "10"
+    ],
+    [
+     "atMost(1)",
+     "0",
+     "1",
+     "new",
+     "1",
+     "-",
+     "1",
+     "0",
+     "1"
+    ],
+    [
+     "atMost(1)",
+     "1",
+     "2",
+     "new",
+     "2",
+     "drop a[0]=1 (gone)",
+     "1",
+     "1",
+     "2"
+    ],
+    [
+     "atMost(1)",
+     "2",
+     "3",
+     "new",
+     "2",
+     "drop a[1]=2 (gone)",
+     "1",
+     "2",
+     "3"
+    ],
+    [
+     "atMost(1)",
+     "3",
+     "2",
+     "new",
+     "2",
+     "drop a[2]=3 (gone)",
+     "1",
+     "3",
+     "4"
+    ],
+    [
+     "atMost(1)",
+     "4",
+     "1",
+     "new",
+     "2",
+     "drop a[3]=2 (gone)",
+     "1",
+     "4",
+     "5"
+    ]
+   ],
+   "after": "In the last row of `atMost(2)`, value 1 enters and `different` becomes 3, above the limit. The loop drops `a[1] = 2`, but there is another 2 in the window, so `different` stays 3, and it drops `a[2] = 3`, which is the last 3, so `different` falls to 2. `if (--cnt[a[left]] == 0) different--;` is the line to read slowly: `--cnt` first, then the test against 0. The answer is `atMost(2) - atMost(1)` = 10 - 5 = 5."
+  }
  },
  {
   "id": "suffix-array-search",
@@ -4184,7 +6081,55 @@
   "reference": "#include <bits/stdc++.h>\nusing namespace std;\n\nint n;\nvector<int> preorder, inorder, where_;       // where_[x]: position of label x in the inorder list\nvector<int> postorder;\nbool possible = true;\n\n// build the tree whose preorder is preorder[ps .. ps+size-1] and whose inorder is inorder[is .. is+size-1],\n// and append its postorder to the answer\nvoid build(int ps, int is, int size) {\n    if (size == 0 || !possible) return;\n    int root = preorder[ps];                 // the first label of a preorder is the root\n    int k = where_[root];                    // the root splits the inorder list into left part, root, right part\n    if (k < is || k >= is + size) {          // the root must lie inside this stretch of the inorder list\n        possible = false;\n        return;\n    }\n    int leftSize = k - is;\n    build(ps + 1, is, leftSize);                         // left part: right after the root in the preorder\n    build(ps + 1 + leftSize, k + 1, size - 1 - leftSize);  // right part: after the left part\n    postorder.push_back(root);               // postorder: left, right, then the root\n}\n\nint main() {\n    scanf(\"%d\", &n);\n    preorder.resize(n);\n    inorder.resize(n);\n    where_.assign(n + 1, 0);\n    for (int &x : preorder) scanf(\"%d\", &x);\n    for (int i = 0; i < n; i++) {\n        scanf(\"%d\", &inorder[i]);\n        where_[inorder[i]] = i;\n    }\n    build(0, 0, n);\n    if (!possible) {\n        puts(\"-1\");\n        return 0;\n    }\n    for (int x : postorder) printf(\"%d \", x);\n    printf(\"\\n\");\n    return 0;\n}\n",
   "group": "trees",
   "level": "core",
-  "priority": 1
+  "priority": 1,
+  "trace": {
+   "intro": "`preorder` = 1 2 4 5 3 and `inorder` = 4 2 5 1 3, so `where_` of the labels 1 to 5 is 3, 1, 4, 0, 2. Each row is one call of `build(ps, is, size)` that has `size` above 0, in the order the calls begin; the last column is `postorder` at the moment that call returns.",
+   "head": [
+    "call",
+    "`root = preorder[ps]`",
+    "`k = where_[root]`",
+    "`leftSize = k - is`",
+    "`postorder` when it returns"
+   ],
+   "rows": [
+    [
+     "`build(0, 0, 5)`",
+     "1",
+     "3",
+     "3",
+     "4, 5, 2, 3, 1"
+    ],
+    [
+     "`build(1, 0, 3)`",
+     "2",
+     "1",
+     "1",
+     "4, 5, 2"
+    ],
+    [
+     "`build(2, 0, 1)`",
+     "4",
+     "0",
+     "0",
+     "4"
+    ],
+    [
+     "`build(3, 2, 1)`",
+     "5",
+     "2",
+     "0",
+     "4, 5"
+    ],
+    [
+     "`build(4, 4, 1)`",
+     "3",
+     "4",
+     "0",
+     "4, 5, 2, 3"
+    ]
+   ],
+   "after": "Take the first row. `root` is 1 and it stands at `k` = 3 in the inorder list, so `leftSize` = 3 and the left part is the next 3 labels of the preorder (2 4 5). The right part starts at `ps + 1 + leftSize` = 4 in the preorder and at `k + 1` = 4 in the inorder, with `size - 1 - leftSize` = 1 label. The `push_back` is after both calls, which is why 1 comes last in `postorder`."
+  }
  },
  {
   "id": "virtual-tree",
@@ -4561,7 +6506,91 @@
   "reference": "#include <bits/stdc++.h>\nusing namespace std;\n\nconst long long MOD = 998244353;\n\nlong long power(long long base, long long exponent) {\n    long long result = 1;\n    base %= MOD;\n    while (exponent > 0) {\n        if (exponent & 1) result = result * base % MOD;\n        base = base * base % MOD;\n        exponent >>= 1;\n    }\n    return result;\n}\n\nint main() {\n    int m;\n    scanf(\"%d\", &m);\n    vector<long long> p(m), e(m);\n    for (int i = 0; i < m; i++) scanf(\"%lld %lld\", &p[i], &e[i]);\n\n    // the exponents of the final answer are taken modulo MOD - 1 (Fermat), so keep that number\n    long long R = MOD - 1;\n\n    // 1) number of divisors: choose 0..e_i copies of every prime, so multiply (e_i + 1)\n    long long count = 1;\n    for (int i = 0; i < m; i++) count = count * ((e[i] + 1) % MOD) % MOD;\n\n    // 2) sum of divisors: multiply the sums 1 + p + ... + p^e = (p^(e+1) - 1) / (p - 1)\n    long long total = 1;\n    for (int i = 0; i < m; i++) {\n        long long top = (power(p[i], e[i] + 1) - 1 + MOD) % MOD;\n        long long bottom = power(p[i] - 1, MOD - 2);        // inverse of p - 1 (p - 1 is not a multiple of MOD)\n        total = total * top % MOD * bottom % MOD;\n    }\n\n    // 3) product of divisors = N^(d/2), so prime i gets the exponent e_i * d / 2\n    // d mod R, in case it is needed when every exponent is even\n    long long dmod = 1;\n    for (int i = 0; i < m; i++) dmod = dmod * ((e[i] + 1) % R) % R;\n\n    // find an odd exponent: then d is even, and we can halve that factor (e + 1) exactly\n    int odd = -1;\n    for (int i = 0; i < m; i++) {\n        if (e[i] % 2 == 1) {\n            odd = i;\n            break;\n        }\n    }\n\n    vector<long long> exps(m);\n    if (odd >= 0) {\n        long long half = ((e[odd] + 1) / 2) % R;             // d / 2 without the factor of the odd one\n        for (int i = 0; i < m; i++) {\n            if (i != odd) half = half * ((e[i] + 1) % R) % R;\n        }\n        for (int i = 0; i < m; i++) exps[i] = e[i] % R * half % R;\n    } else {\n        // d is odd and N is a perfect square: N^(d/2) = (sqrt N)^d, so the exponent is (e_i / 2) * d\n        for (int i = 0; i < m; i++) exps[i] = (e[i] / 2) % R * dmod % R;\n    }\n\n    long long product = 1;\n    for (int i = 0; i < m; i++) {\n        if (p[i] % MOD == 0) {                                // a multiple of the modulus: the product is 0\n            product = 0;\n        } else {\n            product = product * power(p[i], exps[i]) % MOD;\n        }\n    }\n\n    printf(\"%lld %lld %lld\\n\", count, total, product);\n    return 0;\n}\n",
   "group": "numbers",
   "level": "core",
-  "priority": 0
+  "priority": 0,
+  "trace": {
+   "intro": "The number is $N = 2^3 \\cdot 3^2 = 72$, so `m = 2`, `p = {2, 3}`, `e = {3, 2}`. MOD is 998244353 and `R = MOD - 1`. The real run prints `12 195 558104437` (the number of divisors, their sum, their product). A row is one pass of a loop or one line that sets a variable.",
+   "head": [
+    "part",
+    "`i`",
+    "operation",
+    "value after"
+   ],
+   "rows": [
+    [
+     "1) count",
+     "i=0",
+     "count * (e[0]+1) = * 4",
+     "4"
+    ],
+    [
+     "1) count",
+     "i=1",
+     "count * (e[1]+1) = * 3",
+     "12"
+    ],
+    [
+     "2) sum",
+     "i=0",
+     "top = p^(e+1)-1 = 15; bottom = inverse of 1 = 1; total * top * bottom",
+     "15"
+    ],
+    [
+     "2) sum",
+     "i=1",
+     "top = p^(e+1)-1 = 26; bottom = inverse of 2 = 499122177; total * top * bottom",
+     "195"
+    ],
+    [
+     "3) d mod R",
+     "-",
+     "dmod = product of (e+1) mod R",
+     "12"
+    ],
+    [
+     "3) find odd",
+     "i=0",
+     "e[0] = 3, e % 2 == 1 is 1",
+     "odd = i, stop"
+    ],
+    [
+     "3) half",
+     "-",
+     "half = (e[odd]+1)/2 = (3+1)/2",
+     "2"
+    ],
+    [
+     "3) half",
+     "i=1",
+     "half * (e[1]+1) = * 3",
+     "6"
+    ],
+    [
+     "3) exponents",
+     "i=0",
+     "exps[0] = e[0] * half = 3 * 6",
+     "18"
+    ],
+    [
+     "3) exponents",
+     "i=1",
+     "exps[1] = e[1] * half = 2 * 6",
+     "12"
+    ],
+    [
+     "3) product",
+     "i=0",
+     "product * power(2, 18)",
+     "262144"
+    ],
+    [
+     "3) product",
+     "i=1",
+     "product * power(3, 12)",
+     "558104437"
+    ]
+   ],
+   "after": "The product of the divisors is $N^{d/2}$, and $d = 12$ here, so each prime gets exponent $e_i \\cdot d / 2$. Do not divide 12 by 2 after reducing it mod R. Instead the code finds an odd `e` (here `e[0] = 3`, so `e[0] + 1 = 4` is even) and halves that factor exactly: `half` starts as `(3 + 1) / 2 = 2`, then is multiplied by `e[1] + 1 = 3`, giving 6. Then `exps[i] = e[i] % R * half % R` gives 18 and 12, and indeed $72^6 = 2^{18} 3^{12}$."
+  }
  },
  {
   "id": "min-plus-matrix-power",
@@ -4697,7 +6726,69 @@
   "reference": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    int n, q;\n    scanf(\"%d %d\", &n, &q);\n\n    // pw[m] = 3^m, so moving a stack of m discs from end to end takes pw[m] - 1 moves\n    vector<long long> pw(n + 1);\n    pw[0] = 1;\n    for (int i = 1; i <= n; i++) pw[i] = pw[i - 1] * 3;\n    printf(\"%lld\\n\", pw[n] - 1);\n\n    while (q--) {\n        long long k;\n        scanf(\"%lld\", &k);\n        int m = n;            // we are inside the job \"move the stack of m discs from post a to post c\"\n        int a = 1, c = 3;\n        while (true) {\n            long long t = pw[m - 1] - 1;     // length of one move of the smaller stack\n            if (k <= t) {\n                m--;                         // piece 1: smaller stack a -> c\n            } else if (k == t + 1) {\n                printf(\"%d %d 2\\n\", m, a);   // piece 2: disc m from a to the middle\n                break;\n            } else if (k <= 2 * t + 1) {\n                k -= t + 1;                  // piece 3: smaller stack c -> a\n                m--;\n                swap(a, c);\n            } else if (k == 2 * t + 2) {\n                printf(\"%d 2 %d\\n\", m, c);   // piece 4: disc m from the middle to c\n                break;\n            } else {\n                k -= 2 * t + 2;              // piece 5: smaller stack a -> c\n                m--;\n            }\n        }\n    }\n    return 0;\n}\n",
   "group": "constructions",
   "level": "core",
-  "priority": 0
+  "priority": 0,
+  "trace": {
+   "intro": "Three discs, so `pw` = 1 3 9 27 and the whole job has 26 moves. This traces two questions, `k` = 13 and `k` = 14. Each row is one round of the `while (true)` loop.",
+   "head": [
+    "question",
+    "`m`, `a`, `c`",
+    "`k` at start",
+    "`t = pw[m - 1] - 1`",
+    "which piece",
+    "what happens"
+   ],
+   "rows": [
+    [
+     "13",
+     "3, 1, 3",
+     "13",
+     "8",
+     "piece 3 (`k <= 2 * t + 1` = 17)",
+     "`k -= t + 1` gives 4; `m` = 2; `swap(a, c)`"
+    ],
+    [
+     "13",
+     "2, 3, 1",
+     "4",
+     "2",
+     "piece 3 (`k <= 5`)",
+     "`k -= t + 1` gives 1; `m` = 1; `swap(a, c)`"
+    ],
+    [
+     "13",
+     "1, 1, 3",
+     "1",
+     "0",
+     "piece 2 (`k == t + 1` = 1)",
+     "prints `1 1 2` and `break`"
+    ],
+    [
+     "14",
+     "3, 1, 3",
+     "14",
+     "8",
+     "piece 3",
+     "`k -= t + 1` gives 5; `m` = 2; `swap(a, c)`"
+    ],
+    [
+     "14",
+     "2, 3, 1",
+     "5",
+     "2",
+     "piece 3",
+     "`k -= t + 1` gives 2; `m` = 1; `swap(a, c)`"
+    ],
+    [
+     "14",
+     "1, 1, 3",
+     "2",
+     "0",
+     "piece 4 (`k == 2 * t + 2` = 2)",
+     "prints `1 2 3` and `break`"
+    ]
+   ],
+   "after": "On round 1 the five pieces are 8 moves, 1 move, 8 moves, 1 move, 8 moves. 14 is more than 9, so it is not piece 1 or 2, and 14 <= 17, so it is piece 3: the 5th move of the trip back, hence `k -= t + 1`. The `swap(a, c)` is easy to forget: in piece 3 the smaller stack goes from c to a, so the two posts trade roles for the next round."
+  }
  },
  {
   "id": "perm-given-lis-lds",
@@ -4801,7 +6892,90 @@
   "reference": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    int q;\n    scanf(\"%d\", &q);\n    while (q--) {\n        long long k;\n        scanf(\"%lld\", &k);\n\n        // skip whole groups: all multiples of 3 with 1 digit, then with 2 digits, ...\n        long long low = 1;                          // smallest number with d digits (10^(d-1))\n        int d = 1;\n        long long firstIndex, count;\n        while (true) {\n            long long high = low * 10 - 1;          // largest number with d digits\n            firstIndex = (low - 1) / 3 + 1;         // the first multiple of 3 with d digits is 3 * firstIndex\n            count = high / 3 - (low - 1) / 3;       // how many multiples of 3 have d digits\n            if (k <= count * d) break;              // the character is inside this group\n            k -= count * d;                         // skip the group\n            low *= 10;\n            d++;\n        }\n\n        // inside the group: which number, and which digit of it\n        long long idx = (k - 1) / d;                // 0-based number within the group\n        int pos = (k - 1) % d;                      // 0-based digit within the number\n        long long num = 3 * (firstIndex + idx);\n        string s = to_string(num);\n        printf(\"%lld %c\\n\", num, s[pos]);\n    }\n    return 0;\n}\n",
   "group": "numbers",
   "level": "core",
-  "priority": 0
+  "priority": 0,
+  "trace": {
+   "intro": "The tape is the multiples of 3 written one after another: 3 6 9 12 15 ... Three queries: k = 2, 30 and 200. Each row is one pass of the `while (true)` loop for one query. `k` in the row is its value at the start of that pass.",
+   "head": [
+    "query",
+    "`k`",
+    "`d`",
+    "`low`",
+    "`firstIndex`",
+    "`count`",
+    "`count * d`",
+    "`k <= count * d`",
+    "after the break"
+   ],
+   "rows": [
+    [
+     "2",
+     "2",
+     "1",
+     "1",
+     "1",
+     "3",
+     "3",
+     "yes",
+     "idx 1, pos 0, num 6, prints 6"
+    ],
+    [
+     "30",
+     "30",
+     "1",
+     "1",
+     "1",
+     "3",
+     "3",
+     "no",
+     "-"
+    ],
+    [
+     "30",
+     "27",
+     "2",
+     "10",
+     "4",
+     "30",
+     "60",
+     "yes",
+     "idx 13, pos 0, num 51, prints 5"
+    ],
+    [
+     "200",
+     "200",
+     "1",
+     "1",
+     "1",
+     "3",
+     "3",
+     "no",
+     "-"
+    ],
+    [
+     "200",
+     "197",
+     "2",
+     "10",
+     "4",
+     "30",
+     "60",
+     "no",
+     "-"
+    ],
+    [
+     "200",
+     "137",
+     "3",
+     "100",
+     "34",
+     "300",
+     "900",
+     "yes",
+     "idx 45, pos 1, num 237, prints 3"
+    ]
+   ],
+   "after": "Take query 30. In the d = 1 pass the group has 3 numbers (3, 6, 9) with 3 digits, `30 <= 3` is false, so `k` becomes 27. In the d = 2 pass `27 <= 60` is true. Then `idx = (27 - 1) / 2 = 13` and `pos = 0`, so the number is `3 * (4 + 13) = 51` and its digit 0 is `5`."
+  }
  },
  {
   "id": "permutation-local-repairs",
@@ -5921,7 +8095,76 @@
   "reference": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    int n;\n    long long limit;\n    scanf(\"%d %lld\", &n, &limit);\n    vector<int> a(n);\n    for (int i = 0; i < n; i++) scanf(\"%d\", &a[i]);\n\n    vector<int> count(1000001, 0);   // how many times each kind is inside the window [left, right)\n    int kinds = 0;                   // different kinds inside the window\n    long long total = 0;             // sum of sizes inside the window\n    int right = 0;                   // window is a[left .. right - 1]\n    long long answer = 0;\n\n    for (int left = 0; left < n; left++) {\n        if (right < left) right = left;          // the window may not start before left\n\n        // push the right end while the window stays calm\n        while (right < n) {\n            int x = a[right];\n            int newKinds = kinds + (count[x] == 0 ? 1 : 0);\n            long long newTotal = total + x;\n            if (newTotal * newKinds > limit) break;\n            count[x]++;\n            kinds = newKinds;\n            total = newTotal;\n            right++;\n        }\n\n        // every window starting at left and ending before right is calm\n        answer += right - left;\n\n        // drop a[left] from the window (if it is inside it)\n        if (right > left) {\n            int x = a[left];\n            count[x]--;\n            if (count[x] == 0) kinds--;\n            total -= x;\n        }\n    }\n\n    printf(\"%lld\\n\", answer);\n    return 0;\n}\n",
   "group": "sequences",
   "level": "core",
-  "priority": 1
+  "priority": 1,
+  "trace": {
+   "intro": "Sizes are 9 2 1 2 3 1 and `limit` = 8. A window is calm when `total * kinds <= limit`. Each row is one value of `left`: where `right` starts, where the push loop stops and why, the running `answer`, and what is dropped.",
+   "head": [
+    "`left`",
+    "`right` at start",
+    "`right` after the push loop",
+    "the test that stopped it (`newTotal * newKinds > limit`)",
+    "`answer`",
+    "dropped at the end",
+    "`kinds` and `total` after the drop"
+   ],
+   "rows": [
+    [
+     "0",
+     "0",
+     "0",
+     "9 * 1 = 9 > 8",
+     "0",
+     "nothing (window empty)",
+     "kinds 0, total 0"
+    ],
+    [
+     "1",
+     "0 (moved up)",
+     "3",
+     "5 * 2 = 10 > 8",
+     "2",
+     "a[1] = 2",
+     "kinds 1, total 1"
+    ],
+    [
+     "2",
+     "3",
+     "4",
+     "6 * 3 = 18 > 8",
+     "4",
+     "a[2] = 1",
+     "kinds 1, total 2"
+    ],
+    [
+     "3",
+     "4",
+     "4",
+     "5 * 2 = 10 > 8",
+     "5",
+     "a[3] = 2",
+     "kinds 0, total 0"
+    ],
+    [
+     "4",
+     "4",
+     "6",
+     "ran off the end",
+     "7",
+     "a[4] = 3",
+     "kinds 1, total 1"
+    ],
+    [
+     "5",
+     "6",
+     "6",
+     "ran off the end",
+     "8",
+     "a[5] = 1",
+     "kinds 0, total 0"
+    ]
+   ],
+   "after": "Row 0: `a[0] = 9` alone gives `9 * 1 = 9 > 8`, so `right` stays 0, the window is empty and nothing is dropped. Row 1 starts with `right < left`, which is why `right = left` is needed. Then `right` is only ever moved forward, never reset."
+  }
  },
  {
   "id": "linked-list-arrays",
@@ -5948,7 +8191,61 @@
   "reference": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    int n;\n    scanf(\"%d\", &n);\n\n    // price[0] and price[n + 1] are empty ends with price 0, so a missing neighbour counts as 0\n    vector<long long> price(n + 2, 0);\n    for (int i = 1; i <= n; i++) scanf(\"%lld\", &price[i]);\n\n    // previous[i] and next_open[i] are the nearest open stalls to the left and to the right of stall i\n    vector<int> previous(n + 2), next_open(n + 2);\n    for (int i = 0; i <= n + 1; i++) {\n        previous[i] = i - 1;\n        next_open[i] = i + 1;\n    }\n\n    // stall numbers sorted by price: this is the order of the evenings\n    vector<int> order(n);\n    for (int i = 0; i < n; i++) order[i] = i + 1;\n    sort(order.begin(), order.end(), [&](int x, int y) { return price[x] < price[y]; });\n\n    for (int k = 0; k < n; k++) {\n        int i = order[k];\n        int left = previous[i];\n        int right = next_open[i];\n\n        // the note of this evening\n        printf(\"%lld%c\", price[left] + price[right], k + 1 < n ? ' ' : '\\n');\n\n        // close stall i: its two neighbours now point at each other\n        next_open[left] = right;\n        previous[right] = left;\n    }\n    return 0;\n}\n",
   "group": "basics",
   "level": "core",
-  "priority": 0
+  "priority": 0,
+  "trace": {
+   "intro": "Five stalls with prices 4 1 5 2 3 (stalls 1 to 5; stalls 0 and 6 are the walls with price 0). Sorted by price the evenings go `order` = 2 4 5 1 3. Each row is one evening: stall `i` closes, and its two neighbours are joined.",
+   "head": [
+    "evening `k`",
+    "`i` = `order[k]`",
+    "`left` = `previous[i]`",
+    "`right` = `next_open[i]`",
+    "printed `price[left] + price[right]`",
+    "after closing: the two joins"
+   ],
+   "rows": [
+    [
+     "0",
+     "2",
+     "1",
+     "3",
+     "9",
+     "`next_open[1]=3`, `previous[3]=1`"
+    ],
+    [
+     "1",
+     "4",
+     "3",
+     "5",
+     "8",
+     "`next_open[3]=5`, `previous[5]=3`"
+    ],
+    [
+     "2",
+     "5",
+     "3",
+     "6",
+     "5",
+     "`next_open[3]=6`, `previous[6]=3`"
+    ],
+    [
+     "3",
+     "1",
+     "0",
+     "3",
+     "5",
+     "`next_open[0]=3`, `previous[3]=0`"
+    ],
+    [
+     "4",
+     "3",
+     "0",
+     "6",
+     "0",
+     "`next_open[0]=6`, `previous[6]=0`"
+    ]
+   ],
+   "after": "Read the row `k` = 2 (`i` = 5). Stall 4 closed earlier, so `previous[5]` is 3 and not 4: the arrays were updated by the line before, and `left` = 3 is the nearest stall still open. The row `k` = 3 has `left` = 0, a wall, which is why the walls get price 0: a missing neighbour just adds 0."
+  }
  },
  {
   "id": "casework-split",
@@ -5976,7 +8273,67 @@
   "reference": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    int t;\n    scanf(\"%d\", &t);\n    while (t--) {\n        long long n, m;\n        scanf(\"%lld %lld\", &n, &m);\n\n        // the rows split into odd rows and even rows, the columns the same way\n        long long row_sizes[2] = {(n + 1) / 2, n / 2};\n        long long col_sizes[2] = {(m + 1) / 2, m / 2};\n\n        long long total = 0;\n        for (int a = 0; a < 2; a++) {\n            for (int b = 0; b < 2; b++) {\n                // one piece: row_sizes[a] by col_sizes[b] cells. Beacons disturb each other exactly\n                // when they are neighbours inside the piece, so we can take every second cell,\n                // and the best is half the cells rounded up\n                long long cells = row_sizes[a] * col_sizes[b];\n                total += (cells + 1) / 2;\n            }\n        }\n        printf(\"%lld\\n\", total);\n    }\n    return 0;\n}\n",
   "group": "constructions",
   "level": "core",
-  "priority": 0
+  "priority": 0,
+  "trace": {
+   "intro": "The board has n = 3 rows and m = 5 columns. The odd rows are 2 and the even rows are 1. The odd columns are 3 and the even columns are 2. Each row below is one of the four pieces.",
+   "head": [
+    "step",
+    "`a`",
+    "`b`",
+    "`row_sizes[a]`",
+    "`col_sizes[b]`",
+    "`cells`",
+    "`total` after"
+   ],
+   "rows": [
+    [
+     "setup",
+     "-",
+     "-",
+     "2 1",
+     "3 2",
+     "-",
+     "-"
+    ],
+    [
+     "piece a=0, b=0",
+     "0",
+     "0",
+     "2",
+     "3",
+     "6",
+     "3"
+    ],
+    [
+     "piece a=0, b=1",
+     "0",
+     "1",
+     "2",
+     "2",
+     "4",
+     "5"
+    ],
+    [
+     "piece a=1, b=0",
+     "1",
+     "0",
+     "1",
+     "3",
+     "3",
+     "7"
+    ],
+    [
+     "piece a=1, b=1",
+     "1",
+     "1",
+     "1",
+     "2",
+     "2",
+     "8"
+    ]
+   ],
+   "after": "The setup row shows `(n + 1) / 2` and `n / 2`: with n = 3 that is 2 and 1, so the odd count is rounded up. In the piece 1 by 3 the cells number 3, and `(cells + 1) / 2` is 2, since the best you can take of 3 cells in a row is every second one: two cells. The total after four pieces is 8."
+  }
  },
  {
   "id": "lca-euler-rmq",
@@ -6206,7 +8563,118 @@
   "reference": "#include <bits/stdc++.h>\nusing namespace std;\n\nint n, end_row, end_col, total_moves;\nstring pattern;\nbool used[10][10];                 // used[r][c]: the snail has been here (or it is outside the garden)\nlong long answer = 0;\n\nconst int DR[4] = {-1, 1, 0, 0};   // directions in the order U, D, L, R\nconst int DC[4] = {0, 0, -1, 1};\nconst char LETTER[4] = {'U', 'D', 'L', 'R'};\n\n// the snail stands on (r, c) after \"step\" moves; last is the direction of the last move (-1 at the start)\nvoid walk(int r, int c, int step, int last) {\n    // cut-off 1: on the end tile we stop. It counts only if every tile has been visited.\n    if (r == end_row && c == end_col) {\n        if (step == total_moves) answer++;\n        return;\n    }\n    if (step == total_moves) return;\n\n    // cut-off 2: the tile ahead is blocked, but the tiles on the left and on the right are both free.\n    // The free tiles then fall into two regions that cannot both be visited.\n    if (last >= 0) {\n        int ahead_r = r + DR[last], ahead_c = c + DC[last];\n        int left_r = r + DC[last], left_c = c + DR[last];\n        int right_r = r - DC[last], right_c = c - DR[last];\n        if (used[ahead_r][ahead_c] && !used[left_r][left_c] && !used[right_r][right_c]) return;\n    }\n\n    for (int d = 0; d < 4; d++) {\n        // the remembered letter must match\n        if (pattern[step] != '?' && pattern[step] != LETTER[d]) continue;\n        int nr = r + DR[d], nc = c + DC[d];\n        if (used[nr][nc]) continue;\n        used[nr][nc] = true;       // step there\n        walk(nr, nc, step + 1, d);\n        used[nr][nc] = false;      // and take the step back\n    }\n}\n\nint main() {\n    cin >> n >> end_row >> end_col >> pattern;\n    total_moves = n * n - 1;\n\n    // mark the border (outside the garden) as used, so that no move ever leaves the garden\n    for (int i = 0; i <= n + 1; i++) {\n        for (int j = 0; j <= n + 1; j++) used[i][j] = (i == 0 || j == 0 || i == n + 1 || j == n + 1);\n    }\n\n    used[1][1] = true;\n    walk(1, 1, 0, -1);\n    printf(\"%lld\\n\", answer);\n    return 0;\n}\n",
   "group": "basics",
   "level": "core",
-  "priority": 0
+  "priority": 0,
+  "trace": {
+   "intro": "A 3 by 3 garden, the snail starts at (1,1), the end tile is (3,1), and the remembered letters are `RR??????` (the first two moves are right). `total_moves` is 8. Each row is one call of `walk`, in the order the calls start; `step` is the number of moves so far and `last` is the direction of the last move.",
+   "head": [
+    "`walk` at (r, c)",
+    "`step`",
+    "`last`",
+    "what the call does",
+    "result"
+   ],
+   "rows": [
+    [
+     "(1,1)",
+     "0",
+     "none",
+     "passes both cut-offs, tries the four directions",
+     "goes on"
+    ],
+    [
+     "(1,2)",
+     "1",
+     "R",
+     "passes both cut-offs, tries the four directions",
+     "goes on"
+    ],
+    [
+     "(1,3)",
+     "2",
+     "R",
+     "passes both cut-offs, tries the four directions",
+     "goes on"
+    ],
+    [
+     "(2,3)",
+     "3",
+     "D",
+     "passes both cut-offs, tries the four directions",
+     "goes on"
+    ],
+    [
+     "(3,3)",
+     "4",
+     "D",
+     "passes both cut-offs, tries the four directions",
+     "goes on"
+    ],
+    [
+     "(3,2)",
+     "5",
+     "L",
+     "passes both cut-offs, tries the four directions",
+     "goes on"
+    ],
+    [
+     "(2,2)",
+     "6",
+     "U",
+     "passes both cut-offs, tries the four directions",
+     "goes on"
+    ],
+    [
+     "(2,1)",
+     "7",
+     "L",
+     "passes both cut-offs, tries the four directions",
+     "goes on"
+    ],
+    [
+     "(3,1)",
+     "8",
+     "D",
+     "cut-off 1: it is the end tile",
+     "`step == total_moves`, so `answer++`"
+    ],
+    [
+     "(3,1)",
+     "6",
+     "L",
+     "cut-off 1: it is the end tile",
+     "`step` is not 8, so not counted"
+    ],
+    [
+     "(2,2)",
+     "4",
+     "L",
+     "passes both cut-offs, tries the four directions",
+     "goes on"
+    ],
+    [
+     "(3,2)",
+     "5",
+     "D",
+     "cut-off 2: ahead blocked, left and right free",
+     "`return`"
+    ],
+    [
+     "(2,1)",
+     "5",
+     "L",
+     "passes both cut-offs, tries the four directions",
+     "goes on"
+    ],
+    [
+     "(3,1)",
+     "6",
+     "D",
+     "cut-off 1: it is the end tile",
+     "`step` is not 8, so not counted"
+    ]
+   ],
+   "after": "Look at the row (3,2) with `step` = 5 and `last` = D. Ahead is (4,2), outside the garden, so `used` is true; left is `r + DC[last]`, `c + DR[last]` = (3, 3), and right is (3, 1). Both are free here, so the call returns at once: whichever way the snail goes, the other tile can never be reached again. The two rows at (3,1) show the end-tile rule: the route that has `step` = 8 is counted, the one that reaches it at `step` = 6 is not."
+  }
  },
  {
   "id": "fewest-stacks-patience",
@@ -6233,7 +8701,62 @@
   "reference": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    int n;\n    scanf(\"%d\", &n);\n\n    // tops[i] is the weight on top of pile i; the list stays sorted from small to large\n    vector<int> tops;\n\n    for (int i = 0; i < n; i++) {\n        int x;\n        scanf(\"%d\", &x);\n\n        // the first pile whose top is at least as heavy as x (equal weight is allowed)\n        auto it = lower_bound(tops.begin(), tops.end(), x);\n\n        if (it == tops.end()) {\n            // no pile can take x: start a new pile\n            tops.push_back(x);\n        } else {\n            // put x on that pile; the pile's new top is x, which is not larger than the old top\n            *it = x;\n        }\n    }\n\n    // every pile has one entry in tops\n    printf(\"%d\\n\", (int)tops.size());\n    return 0;\n}\n",
   "group": "search-greedy",
   "level": "core",
-  "priority": 0
+  "priority": 0,
+  "trace": {
+   "intro": "Weights arrive in this order: 3 5 4 6 4 2. Each row is one parcel `x`: `tops` before, what `lower_bound` returns, what the code does, and `tops` after. `lower_bound` gives the first top that is at least `x`.",
+   "head": [
+    "`x`",
+    "`tops` before",
+    "`lower_bound(tops.begin(), tops.end(), x)`",
+    "action",
+    "`tops` after"
+   ],
+   "rows": [
+    [
+     "3",
+     "[]",
+     "tops.end()",
+     "push_back",
+     "[3]"
+    ],
+    [
+     "5",
+     "[3]",
+     "tops.end()",
+     "push_back",
+     "[3, 5]"
+    ],
+    [
+     "4",
+     "[3, 5]",
+     "index 1 (top 5)",
+     "*it = x",
+     "[3, 4]"
+    ],
+    [
+     "6",
+     "[3, 4]",
+     "tops.end()",
+     "push_back",
+     "[3, 4, 6]"
+    ],
+    [
+     "4",
+     "[3, 4, 6]",
+     "index 1 (top 4)",
+     "*it = x",
+     "[3, 4, 6]"
+    ],
+    [
+     "2",
+     "[3, 4, 6]",
+     "index 0 (top 3)",
+     "*it = x",
+     "[2, 4, 6]"
+    ]
+   ],
+   "after": "Row 3: `x = 4`, `tops` is [3, 5]; `lower_bound` stops at index 1 (top 5), so `*it = x` writes 4 over the 5. Row 5: `x = 4` again, and `lower_bound` stops at the existing 4 (at least, so equal counts), so the list does not change."
+  }
  },
  {
   "id": "product-count-plus-one",
@@ -6260,7 +8783,97 @@
   "reference": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    const long long MOD = 998244353;\n    int n;\n    scanf(\"%d\", &n);\n\n    // how many ribbons there are of each colour\n    map<int, long long> count;\n    for (int i = 0; i < n; i++) {\n        int c;\n        scanf(\"%d\", &c);\n        count[c]++;\n    }\n\n    // part 1: for each colour, take none or take exactly one of its k ribbons (k + 1 ways)\n    // part 2: for each colour, take exactly one of its k ribbons (k ways)\n    long long withSkip = 1;\n    long long noSkip = 1;\n    for (auto& entry : count) {\n        long long k = entry.second;\n        withSkip = withSkip * (k + 1) % MOD;\n        noSkip = noSkip * k % MOD;\n    }\n\n    // part 1 must not be the empty set\n    long long answerOne = (withSkip - 1 + MOD) % MOD;\n    printf(\"%lld %lld\\n\", answerOne, noSkip);\n    return 0;\n}\n",
   "group": "counting",
   "level": "core",
-  "priority": 1
+  "priority": 1,
+  "trace": {
+   "intro": "There are six ribbons with colours 1 2 1 3 1 2. The first six rows fill the map `count`. The next rows go through the map, one colour per row, and multiply the two products.",
+   "head": [
+    "step",
+    "`entry.first`",
+    "`k` = `entry.second`",
+    "`withSkip`",
+    "`noSkip`"
+   ],
+   "rows": [
+    [
+     "read c = 1",
+     "-",
+     "count[1] = 1",
+     "-",
+     "-"
+    ],
+    [
+     "read c = 2",
+     "-",
+     "count[2] = 1",
+     "-",
+     "-"
+    ],
+    [
+     "read c = 1",
+     "-",
+     "count[1] = 2",
+     "-",
+     "-"
+    ],
+    [
+     "read c = 3",
+     "-",
+     "count[3] = 1",
+     "-",
+     "-"
+    ],
+    [
+     "read c = 1",
+     "-",
+     "count[1] = 3",
+     "-",
+     "-"
+    ],
+    [
+     "read c = 2",
+     "-",
+     "count[2] = 2",
+     "-",
+     "-"
+    ],
+    [
+     "before the loop",
+     "-",
+     "-",
+     "1",
+     "1"
+    ],
+    [
+     "entry colour 1",
+     "1",
+     "3",
+     "4",
+     "3"
+    ],
+    [
+     "entry colour 2",
+     "2",
+     "2",
+     "12",
+     "6"
+    ],
+    [
+     "entry colour 3",
+     "3",
+     "1",
+     "24",
+     "6"
+    ],
+    [
+     "print",
+     "-",
+     "-",
+     "answerOne = 23",
+     "6"
+    ]
+   ],
+   "after": "Read the row for colour 1: `k` is 3, so `withSkip` is multiplied by 4 (none, or one of the three) and `noSkip` by 3 (one of the three). The `map` visits colours in order 1, 2, 3, which does not matter for a product. At the end `(withSkip - 1 + MOD) % MOD` takes away the empty choice: 24 becomes 23. The `+ MOD` only matters if `withSkip` was 0 after the `% MOD`."
+  }
  },
  {
   "id": "nested-intervals-sort",
@@ -6287,7 +8900,109 @@
   "reference": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    int n;\n    scanf(\"%d\", &n);\n    vector<int> l(n), r(n);\n    for (int i = 0; i < n; i++) scanf(\"%d %d\", &l[i], &r[i]);\n\n    // order of the stalls: opening day ascending, and for equal opening days the closing day descending\n    vector<int> order(n);\n    iota(order.begin(), order.end(), 0);\n    sort(order.begin(), order.end(), [&](int a, int b) {\n        if (l[a] != l[b]) return l[a] < l[b];\n        return r[a] > r[b];\n    });\n\n    vector<int> covers(n, 0), inside(n, 0);\n\n    // from the front: a stall is covered if some earlier stall closes on the same day or later\n    int largestEnd = 0;   // closing days are at least 1, so 0 means \"no stall yet\"\n    for (int t = 0; t < n; t++) {\n        int i = order[t];\n        if (r[i] <= largestEnd) inside[i] = 1;\n        largestEnd = max(largestEnd, r[i]);\n    }\n\n    // from the back: a stall covers another if some later stall closes on the same day or earlier\n    int smallestEnd = INT_MAX;\n    for (int t = n - 1; t >= 0; t--) {\n        int i = order[t];\n        if (smallestEnd <= r[i]) covers[i] = 1;\n        smallestEnd = min(smallestEnd, r[i]);\n    }\n\n    // identical stalls are neighbours in the order; they cover each other, which the sweeps see in only one direction\n    for (int t = 1; t < n; t++) {\n        int a = order[t - 1], b = order[t];\n        if (l[a] == l[b] && r[a] == r[b]) {\n            covers[a] = covers[b] = 1;\n            inside[a] = inside[b] = 1;\n        }\n    }\n\n    for (int i = 0; i < n; i++) printf(\"%d \", covers[i]);\n    printf(\"\\n\");\n    for (int i = 0; i < n; i++) printf(\"%d \", inside[i]);\n    printf(\"\\n\");\n    return 0;\n}\n",
   "group": "search-greedy",
   "level": "core",
-  "priority": 0
+  "priority": 0,
+  "trace": {
+   "intro": "Five ranges, numbered 0 to 4: (1,3), (3,5), (1,2), (3,5), (4,8). After the sort, `order` is 0(1,3) 2(1,2) 1(3,5) 3(3,5) 4(4,8) (index with its ends). Ranges 0 and 2 start on the same day, so the larger end goes first. The front sweep marks `inside`, the back sweep marks `covers`, and the last loop handles the identical pair. Final `covers`: 1 1 0 1 0. Final `inside`: 0 1 1 1 0.",
+   "head": [
+    "sweep",
+    "`t`",
+    "`i = order[t]`",
+    "`l[i]`..`r[i]`",
+    "tracker",
+    "flag set"
+   ],
+   "rows": [
+    [
+     "front",
+     "0",
+     "0",
+     "1..3",
+     "largestEnd was 0, now 3",
+     "inside[0]=0"
+    ],
+    [
+     "front",
+     "1",
+     "2",
+     "1..2",
+     "largestEnd was 3, now 3",
+     "inside[2]=1"
+    ],
+    [
+     "front",
+     "2",
+     "1",
+     "3..5",
+     "largestEnd was 3, now 5",
+     "inside[1]=0"
+    ],
+    [
+     "front",
+     "3",
+     "3",
+     "3..5",
+     "largestEnd was 5, now 5",
+     "inside[3]=1"
+    ],
+    [
+     "front",
+     "4",
+     "4",
+     "4..8",
+     "largestEnd was 5, now 8",
+     "inside[4]=0"
+    ],
+    [
+     "back",
+     "4",
+     "4",
+     "4..8",
+     "smallestEnd was INT_MAX, now 8",
+     "covers[4]=0"
+    ],
+    [
+     "back",
+     "3",
+     "3",
+     "3..5",
+     "smallestEnd was 8, now 5",
+     "covers[3]=0"
+    ],
+    [
+     "back",
+     "2",
+     "1",
+     "3..5",
+     "smallestEnd was 5, now 5",
+     "covers[1]=1"
+    ],
+    [
+     "back",
+     "1",
+     "2",
+     "1..2",
+     "smallestEnd was 5, now 2",
+     "covers[2]=0"
+    ],
+    [
+     "back",
+     "0",
+     "0",
+     "1..3",
+     "smallestEnd was 2, now 2",
+     "covers[0]=1"
+    ],
+    [
+     "identical",
+     "3",
+     "1 and 3",
+     "3..5",
+     "neighbours at `t - 1` and `t`",
+     "both flags set on 1 and 3"
+    ]
+   ],
+   "after": "In the `front` row with `t = 3` the tracker `largestEnd` is 5 and `r[i] = 5`, so `r[i] <= largestEnd` is true and `inside[3]` becomes 1: the earlier range (3,5) contains it. That check uses `<=`, and with a plain `<` the identical range would be missed. The two identical ranges 1 and 3 are only flagged one way by each sweep, so the last row sets both flags on both of them."
+  }
  },
  {
   "id": "k-machines-greedy",
@@ -6315,7 +9030,61 @@
   "reference": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    int n, k;\n    scanf(\"%d %d\", &n, &k);\n\n    // each job as (end, start), so that sorting puts the earliest end first\n    vector<pair<int, int>> jobs(n);\n    for (int i = 0; i < n; i++) {\n        int s, e;\n        scanf(\"%d %d\", &s, &e);\n        jobs[i] = {e, s};\n    }\n    sort(jobs.begin(), jobs.end());\n\n    // for every crew, the time it becomes free; all start free at time 0\n    multiset<int> freeAt;\n    for (int c = 0; c < k; c++) freeAt.insert(0);\n\n    int done = 0;\n    for (auto& job : jobs) {\n        int end = job.first;\n        int start = job.second;\n\n        // the first crew that becomes free strictly after the start...\n        auto it = freeAt.upper_bound(start);\n\n        // ...and the one just before it is the crew that was free the latest but still in time\n        if (it == freeAt.begin()) continue;   // no crew is free at the start: skip the job\n        --it;\n\n        freeAt.erase(it);        // remove one copy only (the iterator, not the value)\n        freeAt.insert(end);      // that crew is busy until the end of this job\n        done++;\n    }\n\n    printf(\"%d\\n\", done);\n    return 0;\n}\n",
   "group": "search-greedy",
   "level": "core",
-  "priority": 0
+  "priority": 0,
+  "trace": {
+   "intro": "Two crews and five jobs, as (start, end): (1,2) (1,3) (1,4) (2,5) (5,6). Jobs are sorted by end. `freeAt` holds one free time per crew and starts as {0, 0}. Each row is one job.",
+   "head": [
+    "job (start, end)",
+    "`freeAt` before",
+    "`upper_bound(start)`",
+    "after `--it`",
+    "`freeAt` after",
+    "`done`"
+   ],
+   "rows": [
+    [
+     "(1, 2)",
+     "{0, 0}",
+     "`end()` (no value above 1)",
+     "0",
+     "{0, 2}",
+     "1"
+    ],
+    [
+     "(1, 3)",
+     "{0, 2}",
+     "2",
+     "0",
+     "{2, 3}",
+     "2"
+    ],
+    [
+     "(1, 4)",
+     "{2, 3}",
+     "2, which is `begin()`",
+     "not taken: `continue`",
+     "{2, 3}",
+     "2"
+    ],
+    [
+     "(2, 5)",
+     "{2, 3}",
+     "3",
+     "2",
+     "{3, 5}",
+     "3"
+    ],
+    [
+     "(5, 6)",
+     "{3, 5}",
+     "`end()` (no value above 5)",
+     "5",
+     "{3, 6}",
+     "4"
+    ]
+   ],
+   "after": "Row 1 is the first thing to read slowly. `upper_bound(1)` finds nothing bigger than 1, so it returns `end()`; that is fine, `--it` then points at the last 0. Row 3 is the other one: `upper_bound(1)` is `begin()`, so no crew has a free time at most 1 and the job is skipped. `freeAt.erase(it)` with an iterator removes one 0 only; `erase(0)` with a value would remove both."
+  }
  },
  {
   "id": "fire-race-bfs",
@@ -7060,7 +9829,93 @@
   "reference": "#include <bits/stdc++.h>\nusing namespace std;\n\n// total number of 1 digits in the binary numbers 0..n\nlong long countOnes(long long n) {\n    long long total = 0;\n    for (int k = 0; (1LL << k) <= n; k++) {\n        long long half = 1LL << k;       // zeros then ones, each run is this long\n        long long period = half * 2;     // one full pattern of this binary place\n        long long count = n + 1;         // how many numbers 0..n there are\n\n        // whole patterns each contribute 'half' ones\n        total += (count / period) * half;\n\n        // the unfinished last pattern: its first 'half' numbers are zeros, the rest are ones\n        long long rest = count % period;\n        if (rest > half) total += rest - half;\n    }\n    return total;\n}\n\nint main() {\n    long long l, r;\n    cin >> l >> r;\n    // ones in l..r = ones in 0..r minus ones in 0..l-1\n    cout << countOnes(r) - countOnes(l - 1) << endl;\n}\n",
   "group": "bits",
   "level": "core",
-  "priority": 1
+  "priority": 1,
+  "trace": {
+   "intro": "The question is `l` = 4 and `r` = 10, so the answer is `countOnes(10) - countOnes(3)`. Each row is one pass of the `for k` loop, in one of the two calls. `count` is `n + 1`.",
+   "head": [
+    "call `n`",
+    "place `k`",
+    "`half`",
+    "`period`",
+    "`(count / period) * half`",
+    "`rest = count % period`",
+    "added by `rest > half`",
+    "`total` after"
+   ],
+   "rows": [
+    [
+     "10",
+     "0",
+     "1",
+     "2",
+     "5",
+     "1",
+     "0 (not above half)",
+     "5"
+    ],
+    [
+     "10",
+     "1",
+     "2",
+     "4",
+     "4",
+     "3",
+     "1",
+     "10"
+    ],
+    [
+     "10",
+     "2",
+     "4",
+     "8",
+     "4",
+     "3",
+     "0 (not above half)",
+     "14"
+    ],
+    [
+     "10",
+     "3",
+     "8",
+     "16",
+     "0",
+     "11",
+     "3",
+     "17"
+    ],
+    [
+     "3",
+     "0",
+     "1",
+     "2",
+     "2",
+     "0",
+     "0 (not above half)",
+     "2"
+    ],
+    [
+     "3",
+     "1",
+     "2",
+     "4",
+     "2",
+     "0",
+     "0 (not above half)",
+     "4"
+    ],
+    [
+     "result",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "",
+     "17 - 4 = 13"
+    ]
+   ],
+   "after": "Read the row `n` = 3, `k` = 1: `rest` is 0, which is not above `half` = 2, so nothing is added. For `n` = 10, `k` = 3 the loop runs because `1LL << 3` = 8 is at most 10, and `rest` = 11 is above 8, so `rest - half` = 3 more ones come from the numbers 8, 9 and 10 (the first 8 numbers of the pattern are zeros). The last row is the subtraction from `main`."
+  }
  },
  {
   "id": "w45-all-pairs-bottleneck-sum",
@@ -7819,7 +10674,101 @@
   "reference": "#include <bits/stdc++.h>\nusing namespace std;\n\ntypedef long double ld;\n\nint n;\nvector<long long> shelf[3];\n\n// for one shelf: the best (sum of the first k values minus lambda * k) over k >= 1, and the k that gives it\npair<ld, int> bestPrefix(const vector<long long> &a, ld lambda) {\n    ld sum = 0, best = -1e30;\n    int bestK = 1;\n    for (int k = 1; k <= n; k++) {\n        sum += (ld)a[k - 1] - lambda;\n        if (sum > best) {\n            best = sum;\n            bestK = k;\n        }\n    }\n    return {best, bestK};\n}\n\nint main() {\n    scanf(\"%d\", &n);\n    for (int s = 0; s < 3; s++) {\n        shelf[s].resize(n);\n        for (auto &x : shelf[s]) scanf(\"%lld\", &x);\n    }\n    // binary search on the average: can we reach an average of at least lambda?\n    ld lo = 0, hi = 1e9 + 1;\n    for (int round = 0; round < 100; round++) {\n        ld mid = (lo + hi) / 2;\n        ld total = 0;\n        for (int s = 0; s < 3; s++) total += bestPrefix(shelf[s], mid).first;\n        if (total >= 0) lo = mid;                  // some choice has average at least mid\n        else hi = mid;\n    }\n    // the choices that work for lambda = lo are the answer\n    printf(\"%d %d %d\\n\", bestPrefix(shelf[0], lo).second, bestPrefix(shelf[1], lo).second, bestPrefix(shelf[2], lo).second);\n    return 0;\n}\n",
   "group": "search-greedy",
   "level": "core",
-  "priority": 0
+  "priority": 0,
+  "trace": {
+   "intro": "Three shelves with `n = 3`: {1, 9, 8}, {6, 6, 6}, {10, 1, 1}. We want the best average over one prefix from each shelf, and the program tries guesses `mid` between `lo = 0` and `hi = 1000000001`. A row is one round of the 100. Rounds 2 to 25 are left out: all of them have `total < 0`, so `hi` just keeps halving. The last three rows are the printed answer after the search, using the final `lo`.",
+   "head": [
+    "round",
+    "`lo` before",
+    "`hi` before",
+    "`mid`",
+    "`total`",
+    "decision"
+   ],
+   "rows": [
+    [
+     "0",
+     "0.000000",
+     "1000000001.000000",
+     "500000000.500000",
+     "-1499999984.500000",
+     "total < 0: hi = mid"
+    ],
+    [
+     "1",
+     "0.000000",
+     "500000000.500000",
+     "250000000.250000",
+     "-749999983.750000",
+     "total < 0: hi = mid"
+    ],
+    [
+     "26",
+     "0.000000",
+     "14.901161",
+     "7.450581",
+     "-3.252903",
+     "total < 0: hi = mid"
+    ],
+    [
+     "27",
+     "0.000000",
+     "7.450581",
+     "3.725290",
+     "19.922968",
+     "total >= 0: lo = mid"
+    ],
+    [
+     "28",
+     "3.725290",
+     "7.450581",
+     "5.587935",
+     "6.884452",
+     "total >= 0: lo = mid"
+    ],
+    [
+     "29",
+     "5.587935",
+     "7.450581",
+     "6.519258",
+     "1.403710",
+     "total >= 0: lo = mid"
+    ],
+    [
+     "30",
+     "6.519258",
+     "7.450581",
+     "6.984919",
+     "-0.924597",
+     "total < 0: hi = mid"
+    ],
+    [
+     "print",
+     "`bestPrefix(shelf[0], lo)`",
+     "-",
+     "-",
+     "`first` = -2.400000",
+     "`second` = 3"
+    ],
+    [
+     "print",
+     "`bestPrefix(shelf[1], lo)`",
+     "-",
+     "-",
+     "`first` = -0.800000",
+     "`second` = 1"
+    ],
+    [
+     "print",
+     "`bestPrefix(shelf[2], lo)`",
+     "-",
+     "-",
+     "`first` = 3.200000",
+     "`second` = 1"
+    ]
+   ],
+   "after": "`total` is the sum over the shelves of the best `sum += a[k - 1] - lambda` over `k`. Row 27 has `mid = 3.7253`: `total` is 19.9, which is at least 0, so a guess of 3.7 is reachable and `lo = mid`. Row 30 has `mid = 6.98`, `total` is -0.92, so that average is too high and `hi = mid`. At the end `lo` is 6.8, and `bestPrefix(shelf[0], lo).second` is 3, the number of values to take from the first shelf. The other two take 1 value."
+  }
  },
  {
   "id": "swaps-to-hill-shape",

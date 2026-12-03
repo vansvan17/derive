@@ -1,188 +1,190 @@
 {
- "idea": "gcd-chain",
- "opening": "A gcd taken over a growing stretch of numbers, and why it settles down quickly.",
- "steps": [
-  {
-   "id": "run",
-   "kind": "list",
-   "prompt": "Take the gcd of the first one, the first two, the first three, ... of 360, 240, 150, 90, 45, 21. List the six running gcds in order.",
-   "answer": [
-    360,
-    120,
-    30,
-    30,
-    15,
-    3
-   ],
-   "verify": "import math, itertools\nresult = list(itertools.accumulate([360, 240, 150, 90, 45, 21], math.gcd))",
-   "nudges": [
-    "What is the gcd of 360 and 240? Of that and 150?"
-   ],
-   "showed": "It can only stay or drop.",
-   "ordered": true
+  "idea": "gcd-chain",
+  "opening": "A gcd taken over a growing stretch of numbers, and why it settles down quickly.",
+  "steps": [
+    {
+      "id": "run",
+      "kind": "list",
+      "prompt": "Take the gcd of the first one, the first two, the first three, ... of 360, 240, 150, 90, 45, 21. List the six running gcds in order.",
+      "answer": [
+        360,
+        120,
+        30,
+        30,
+        15,
+        3
+      ],
+      "verify": "import math, itertools\nresult = list(itertools.accumulate([360, 240, 150, 90, 45, 21], math.gcd))",
+      "nudges": [
+        "What is the gcd of 360 and 240? Of that and 150?"
+      ],
+      "showed": "It can only stay or drop.",
+      "ordered": true
+    },
+    {
+      "id": "changes",
+      "kind": "number",
+      "prompt": "In that list, how many times does the running gcd change from one entry to the next?",
+      "answer": 4,
+      "verify": "import math, itertools\nr = list(itertools.accumulate([360, 240, 150, 90, 45, 21], math.gcd))\nresult = sum(1 for a, b in zip(r, r[1:]) if a != b)",
+      "nudges": [
+        "Which neighbouring entries of your list differ?"
+      ],
+      "showed": "Four changes."
+    },
+    {
+      "id": "halve",
+      "kind": "choice",
+      "prompt": "When the running gcd changes from g to a different value h, what is certain?",
+      "options": [
+        "h divides g, and h is at most g / 2",
+        "h divides g, and h can be any value below g",
+        "h can be any number below g",
+        "h is a multiple of g"
+      ],
+      "answer": 0,
+      "nudges": [
+        "Take g = 360 and x = 150, 90, 21, 240. Compute gcd(g, x) each time. How does it compare with g?"
+      ],
+      "showed": "The new value is a divisor of the old one, and a divisor other than g itself is at most half of it."
+    },
+    {
+      "id": "bound",
+      "kind": "number",
+      "prompt": "The first element is at most 1,000,000,000. At most how many times can the running gcd change, however long the array is?",
+      "answer": 29,
+      "verify": "result = (10 ** 9).bit_length() - 1",
+      "nudges": [
+        "How many times can a number of that size be halved before it reaches 1?"
+      ],
+      "showed": "Each change at least halves it, and it cannot go below 1: at most 29 changes."
+    },
+    {
+      "id": "distinct",
+      "kind": "number",
+      "prompt": "For the array 12, 18, 24, 36, 8, how many different values occur among the gcds of all its stretches (single elements included)?",
+      "answer": 8,
+      "verify": "import math, functools\na = [12, 18, 24, 36, 8]\nresult = len({functools.reduce(math.gcd, a[i:j + 1]) for i in range(5) for j in range(i, 5)})",
+      "nudges": [
+        "Take one right end and compute the gcd for every left end by hand. How many different values appear?"
+      ],
+      "showed": "For each right end the gcds of the stretches ending there form a chain in which each divides the previous; collect the chains.",
+      "keep": "A **stretch** is a run of neighbouring entries of the array (length 1 or more). Two stretches are different if they start or end at different places, even when their gcd is the same."
+    },
+    {
+      "id": "list",
+      "kind": "choice",
+      "prompt": "For a fixed right end r, how many different values can gcd(a_l, ..., a_r) take as l runs from r down to 1?",
+      "options": [
+        "At most about log2(a_r) + 1",
+        "Up to r, one for each possible left end",
+        "Exactly two: a_r itself and the gcd of everything"
+      ],
+      "answer": 0,
+      "nudges": [
+        "Try a_r = 64 with the numbers to its left, going left: 96, 48, 40, 20, 10, 5. Write the gcd after each one. How many different values do you get?"
+      ],
+      "showed": "So \"all gcds of stretches ending at r\" is a short list of (value, how far left it extends), and the list for r + 1 is built from the list for r."
+    },
+    {
+      "id": "ones",
+      "kind": "number",
+      "prompt": "How many stretches of 6, 10, 15, 7, 14, 21 have gcd 1?",
+      "answer": 10,
+      "verify": "import math, functools\na = [6, 10, 15, 7, 14, 21]\nresult = sum(1 for i in range(6) for j in range(i, 6) if functools.reduce(math.gcd, a[i:j + 1]) == 1)",
+      "nudges": [
+        "For each right end, write which left ends give gcd 1. How do those left ends sit relative to each other?"
+      ],
+      "showed": "Gcd 1 is kept when a stretch grows, so for each right end the stretches with gcd 1 are exactly those whose left end is far enough left.",
+      "keep": "A **stretch** is a run of neighbouring entries of the array (length 1 or more). Two stretches are different if they start or end at different places, even when their gcd is the same."
+    },
+    {
+      "id": "why",
+      "kind": "proof",
+      "prompt": "Let $g$ and $x$ be positive whole numbers and $h = \\gcd(g, x)$. Prove that if $h \\ne g$ then $h \\le g/2$.",
+      "claims": [
+        "h divides g, by the definition of a common divisor.",
+        "So g = h * k for a whole number k >= 1, and k is not 1 because h is not g.",
+        "Hence k >= 2 and h = g / k <= g / 2."
+      ],
+      "nudges": [
+        "How is $h$ related to $g$?",
+        "If $g = h \\cdot k$, what can $k$ be?"
+      ],
+      "showed": "A proper divisor is at most half."
+    },
+    {
+      "id": "update",
+      "kind": "list",
+      "ordered": true,
+      "prompt": "Array 12, 18, 8, 6, 9. For each right end, keep a short list of pairs (gcd, how many left ends give that gcd), from the farthest left end to the nearest.\n\nWorked once: the stretches ending at the 8 are [12, 18, 8], [18, 8] and [8], with gcds 2, 2 and 8. The list is (2, 2), (8, 1). When the 6 arrives, take the gcd of each listed value with 6 and add the 6 itself: (2, 2), (2, 1), (6, 1). Equal gcds side by side are merged: (2, 3), (6, 1).\n\nNow the 9 arrives. Write its list as numbers in order: gcd, count, gcd, count, and so on.",
+      "answer": [
+        1,
+        3,
+        3,
+        1,
+        9,
+        1
+      ],
+      "verify": "from math import gcd\ncur = []\nfor x in [12, 18, 8, 6, 9]:\n    cur = [(gcd(g, x), c) for g, c in cur] + [(x, 1)]\n    merged = []\n    for g, c in cur:\n        if merged and merged[-1][0] == g:\n            merged[-1] = (g, merged[-1][1] + c)\n        else:\n            merged.append((g, c))\n    cur = merged\nresult = [v for pair in cur for v in pair]",
+      "nudges": [
+        "Start from (2, 3), (6, 1). What are gcd(2, 9) and gcd(6, 9), and what do the pairs become once (9, 1) is added and equal neighbours are merged?"
+      ],
+      "showed": "(1, 3), (3, 1), (9, 1). One pass over a short list per new element: the list never holds more than about 30 pairs, because each different gcd is at most half the one before."
+    },
+    {
+      "id": "h-two",
+      "kind": "number",
+      "prompt": "A stretch is a run of neighbouring entries of an array (length 1 or more). The array is $a_i = i(i+1)$ for $i = 1$ to 200. How many stretches have gcd exactly 2?",
+      "answer": 19703,
+      "verify": "import math\na = [i * (i + 1) for i in range(1, 201)]\ntotal = 0\nfor r in range(200):\n    g = 0\n    for l in range(r, -1, -1):\n        g = math.gcd(g, a[l])\n        if g == 2: total += 1\n        if g < 2: break\nresult = total",
+      "nudges": [
+        "For $i = 1$ to $4$ the array is 2, 6, 12, 20. Write the list for each right end, as in the last question. Which pairs have gcd exactly 2, and how many left ends do they hold?",
+        "Run a short program for $i = 1$ to $10$ and print, for each right end, the gcds of the stretches ending there. How many different values appear per right end?"
+      ],
+      "showed": "Keep, for the current right end, the short list of (gcd value, number of left ends giving it). Moving the right end takes the gcd of every entry with the new element and merges equal neighbours.",
+      "tier": "hard",
+      "keep": "When a new number $x$ arrives: replace every pair $(g, c)$ by $(\\gcd(g, x), c)$, add $(x, 1)$, then merge neighbouring pairs with the same gcd. The count of a pair is how many left ends give that gcd."
+    },
+    {
+      "id": "h-distinct",
+      "kind": "number",
+      "prompt": "The array is $a_i = 12 \\cdot \\big(((37 i) \\bmod 60) + 1\\big)$ for $i = 1$ to 300. How many different values occur as the gcd of some stretch?",
+      "answer": 60,
+      "verify": "import math\na = [12 * (37 * i % 60 + 1) for i in range(1, 301)]\nseen, cur = set(), set()\nfor x in a:\n    cur = {math.gcd(g, x) for g in cur} | {x}\n    seen |= cur\nresult = len(seen)",
+      "nudges": [
+        "Print the set of gcds of stretches ending at each of the first 20 positions. What is the largest size you see?"
+      ],
+      "showed": "Carry the set of gcds of stretches ending at the current position (at most about 10 values), update it with each new element, and collect everything seen.",
+      "tier": "hard"
+    },
+    {
+      "id": "h-longest",
+      "kind": "number",
+      "prompt": "The array is $a_i = i^2 + 1$ for $i = 1$ to 300. What is the length of the longest stretch whose gcd is greater than 1?",
+      "answer": 2,
+      "verify": "import math, functools\na = [i * i + 1 for i in range(1, 301)]\nbest = 0\nfor l in range(300):\n    g = 0\n    for r in range(l, 300):\n        g = math.gcd(g, a[r])\n        if g == 1: break\n        best = max(best, r - l + 1)\nresult = best",
+      "nudges": [
+        "Compute the gcd of each pair of neighbouring terms for $i = 1$ to $20$. Which values occur?",
+        "Which stretches of three terms have gcd greater than 1, for $i = 1$ to $30$?"
+      ],
+      "showed": "\"gcd greater than 1\" survives shrinking, so it can be swept with two ends. Here the answer is small because neighbouring terms can only share the factor 5.",
+      "tier": "hard"
+    },
+    {
+      "id": "c-run",
+      "kind": "code",
+      "task": "cx-gcd-chain",
+      "prompt": "Now make it run. Write a program for the task below; it is judged on large inputs, so the idea has to be in the code.",
+      "nudges": [],
+      "showed": "A correct program keeps, for each right end, only the few different gcds of the stretches ending there, each with a count. When a new number arrives it updates that short list instead of looking at every left end.",
+      "tier": "hard"
+    }
+  ],
+  "reveal": {
+    "name": "A running gcd changes few times",
+    "statement": "Extending a set of numbers can only replace its gcd by a divisor of it, and a proper divisor is at most half. So a running gcd changes at most $\\log_2(a_1)$ times, and for a fixed right end the gcds of all subarrays ending there take at most $\\log_2 a + 1$ different values.",
+    "remark": "The same holds for running AND and running OR (each change removes or adds at least one bit). It turns \"over all subarrays\" into about $n \\log a$ pieces."
   },
-  {
-   "id": "changes",
-   "kind": "number",
-   "prompt": "In that list, how many times does the running gcd change from one entry to the next?",
-   "answer": 4,
-   "verify": "import math, itertools\nr = list(itertools.accumulate([360, 240, 150, 90, 45, 21], math.gcd))\nresult = sum(1 for a, b in zip(r, r[1:]) if a != b)",
-   "nudges": [
-    "Which neighbouring entries of your list differ?"
-   ],
-   "showed": "Four changes."
-  },
-  {
-   "id": "halve",
-   "kind": "choice",
-   "prompt": "When the running gcd changes from g to a different value h, what is certain?",
-   "options": [
-    "h divides g, and h is at most g / 2",
-    "h divides g, and h can be any value below g",
-    "h can be any number below g",
-    "h is a multiple of g"
-   ],
-   "answer": 0,
-   "nudges": [
-    "Take g = 360 and x = 150, 90, 21, 240. Compute gcd(g, x) each time. How does it compare with g?"
-   ],
-   "showed": "The new value is a divisor of the old one, and a divisor other than g itself is at most half of it."
-  },
-  {
-   "id": "bound",
-   "kind": "number",
-   "prompt": "The first element is at most 1,000,000,000. At most how many times can the running gcd change, however long the array is?",
-   "answer": 29,
-   "verify": "result = (10 ** 9).bit_length() - 1",
-   "nudges": [
-    "How many times can a number of that size be halved before it reaches 1?"
-   ],
-   "showed": "Each change at least halves it, and it cannot go below 1: at most 29 changes."
-  },
-  {
-   "id": "distinct",
-   "kind": "number",
-   "prompt": "For the array 12, 18, 24, 36, 8, how many different values occur among the gcds of all its stretches (single elements included)?",
-   "answer": 8,
-   "verify": "import math, functools\na = [12, 18, 24, 36, 8]\nresult = len({functools.reduce(math.gcd, a[i:j + 1]) for i in range(5) for j in range(i, 5)})",
-   "nudges": [
-    "Take one right end and compute the gcd for every left end by hand. How many different values appear?"
-   ],
-   "showed": "For each right end the gcds of the stretches ending there form a chain in which each divides the previous; collect the chains."
-  },
-  {
-   "id": "list",
-   "kind": "choice",
-   "prompt": "For a fixed right end r, how many different values can gcd(a_l, ..., a_r) take as l runs from r down to 1?",
-   "options": [
-    "At most about log2(a_r) + 1",
-    "Up to r, one for each possible left end",
-    "Exactly two: a_r itself and the gcd of everything"
-   ],
-   "answer": 0,
-   "nudges": [
-    "Try a_r = 64 with the numbers to its left, going left: 96, 48, 40, 20, 10, 5. Write the gcd after each one. How many different values do you get?"
-   ],
-   "showed": "So \"all gcds of stretches ending at r\" is a short list of (value, how far left it extends), and the list for r + 1 is built from the list for r."
-  },
-  {
-   "id": "ones",
-   "kind": "number",
-   "prompt": "How many stretches of 6, 10, 15, 7, 14, 21 have gcd 1?",
-   "answer": 10,
-   "verify": "import math, functools\na = [6, 10, 15, 7, 14, 21]\nresult = sum(1 for i in range(6) for j in range(i, 6) if functools.reduce(math.gcd, a[i:j + 1]) == 1)",
-   "nudges": [
-    "For each right end, write which left ends give gcd 1. How do those left ends sit relative to each other?"
-   ],
-   "showed": "Gcd 1 is kept when a stretch grows, so for each right end the stretches with gcd 1 are exactly those whose left end is far enough left."
-  },
-  {
-   "id": "why",
-   "kind": "proof",
-   "prompt": "Let $g$ and $x$ be positive whole numbers and $h = \\gcd(g, x)$. Prove that if $h \\ne g$ then $h \\le g/2$.",
-   "claims": [
-    "h divides g, by the definition of a common divisor.",
-    "So g = h * k for a whole number k >= 1, and k is not 1 because h is not g.",
-    "Hence k >= 2 and h = g / k <= g / 2."
-   ],
-   "nudges": [
-    "How is $h$ related to $g$?",
-    "If $g = h \\cdot k$, what can $k$ be?"
-   ],
-   "showed": "A proper divisor is at most half."
-  },
-  {
-   "id": "update",
-   "kind": "list",
-   "ordered": true,
-   "prompt": "Array 12, 18, 8, 6, 9. For each right end, keep a short list of pairs (gcd, how many left ends give that gcd), from the farthest left end to the nearest.\n\nWorked once: the stretches ending at the 8 are [12, 18, 8], [18, 8] and [8], with gcds 2, 2 and 8. The list is (2, 2), (8, 1). When the 6 arrives, take the gcd of each listed value with 6 and add the 6 itself: (2, 2), (2, 1), (6, 1). Equal gcds side by side are merged: (2, 3), (6, 1).\n\nNow the 9 arrives. Write its list as numbers in order: gcd, count, gcd, count, and so on.",
-   "answer": [
-    1,
-    3,
-    3,
-    1,
-    9,
-    1
-   ],
-   "verify": "from math import gcd\ncur = []\nfor x in [12, 18, 8, 6, 9]:\n    cur = [(gcd(g, x), c) for g, c in cur] + [(x, 1)]\n    merged = []\n    for g, c in cur:\n        if merged and merged[-1][0] == g:\n            merged[-1] = (g, merged[-1][1] + c)\n        else:\n            merged.append((g, c))\n    cur = merged\nresult = [v for pair in cur for v in pair]",
-   "nudges": [
-    "Start from (2, 3), (6, 1). What are gcd(2, 9) and gcd(6, 9), and what do the pairs become once (9, 1) is added and equal neighbours are merged?"
-   ],
-   "showed": "(1, 3), (3, 1), (9, 1). One pass over a short list per new element: the list never holds more than about 30 pairs, because each different gcd is at most half the one before."
-  },
-  {
-   "id": "h-two",
-   "kind": "number",
-   "prompt": "A stretch is a run of neighbouring entries of an array (length 1 or more). The array is $a_i = i(i+1)$ for $i = 1$ to 200. How many stretches have gcd exactly 2?",
-   "answer": 19703,
-   "verify": "import math\na = [i * (i + 1) for i in range(1, 201)]\ntotal = 0\nfor r in range(200):\n    g = 0\n    for l in range(r, -1, -1):\n        g = math.gcd(g, a[l])\n        if g == 2: total += 1\n        if g < 2: break\nresult = total",
-   "nudges": [
-    "For $i = 1$ to $4$ the array is 2, 6, 12, 20. Write the list for each right end, as in the last question. Which pairs have gcd exactly 2, and how many left ends do they hold?",
-    "Run a short program for $i = 1$ to $10$ and print, for each right end, the gcds of the stretches ending there. How many different values appear per right end?"
-   ],
-   "showed": "Keep, for the current right end, the short list of (gcd value, number of left ends giving it). Moving the right end takes the gcd of every entry with the new element and merges equal neighbours.",
-   "tier": "hard",
-   "keep": "When a new number $x$ arrives: replace every pair $(g, c)$ by $(\\gcd(g, x), c)$, add $(x, 1)$, then merge neighbouring pairs with the same gcd. The count of a pair is how many left ends give that gcd."
-  },
-  {
-   "id": "h-distinct",
-   "kind": "number",
-   "prompt": "The array is $a_i = 12 \\cdot \\big(((37 i) \\bmod 60) + 1\\big)$ for $i = 1$ to 300. How many different values occur as the gcd of some stretch?",
-   "answer": 60,
-   "verify": "import math\na = [12 * (37 * i % 60 + 1) for i in range(1, 301)]\nseen, cur = set(), set()\nfor x in a:\n    cur = {math.gcd(g, x) for g in cur} | {x}\n    seen |= cur\nresult = len(seen)",
-   "nudges": [
-    "Print the set of gcds of stretches ending at each of the first 20 positions. What is the largest size you see?"
-   ],
-   "showed": "Carry the set of gcds of stretches ending at the current position (at most about 10 values), update it with each new element, and collect everything seen.",
-   "tier": "hard"
-  },
-  {
-   "id": "h-longest",
-   "kind": "number",
-   "prompt": "The array is $a_i = i^2 + 1$ for $i = 1$ to 300. What is the length of the longest stretch whose gcd is greater than 1?",
-   "answer": 2,
-   "verify": "import math, functools\na = [i * i + 1 for i in range(1, 301)]\nbest = 0\nfor l in range(300):\n    g = 0\n    for r in range(l, 300):\n        g = math.gcd(g, a[r])\n        if g == 1: break\n        best = max(best, r - l + 1)\nresult = best",
-   "nudges": [
-    "Compute the gcd of each pair of neighbouring terms for $i = 1$ to $20$. Which values occur?",
-    "Which stretches of three terms have gcd greater than 1, for $i = 1$ to $30$?"
-   ],
-   "showed": "\"gcd greater than 1\" survives shrinking, so it can be swept with two ends. Here the answer is small because neighbouring terms can only share the factor 5.",
-   "tier": "hard"
-  },
-  {
-   "id": "c-run",
-   "kind": "code",
-   "task": "cx-gcd-chain",
-   "prompt": "Now make it run. Write a program for the task below; it is judged on large inputs, so the idea has to be in the code.",
-   "nudges": [],
-   "showed": "A correct program keeps, for each right end, only the few different gcds of the stretches ending there, each with a count. When a new number arrives it updates that short list instead of looking at every left end.",
-   "tier": "hard"
-  }
- ],
- "reveal": {
-  "name": "A running gcd changes few times",
-  "statement": "Extending a set of numbers can only replace its gcd by a divisor of it, and a proper divisor is at most half. So a running gcd changes at most $\\log_2(a_1)$ times, and for a fixed right end the gcds of all subarrays ending there take at most $\\log_2 a + 1$ different values.",
-  "remark": "The same holds for running AND and running OR (each change removes or adds at least one bit). It turns \"over all subarrays\" into about $n \\log a$ pieces."
- },
- "cold": "h-two"
+  "cold": "h-two"
 }

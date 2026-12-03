@@ -68,6 +68,17 @@ export function markdown(source) {
   return `<div class="prose">${blocks.map(block => {
     const lines = block.split('\n');
     if (lines.every(l => /^\s*[-*]\s+/.test(l))) return `<ul>${lines.map(l => `<li>${inline(l.replace(/^\s*[-*]\s+/, ''))}</li>`).join('')}</ul>`;
+    // Numbered steps: "1. ..." on consecutive lines. The first number is kept, so a list can carry on after a paragraph.
+    if (lines.every(l => /^\s*\d+[.)]\s+/.test(l))) return `<ol start="${parseInt(lines[0], 10) || 1}">${lines.map(l => `<li>${inline(l.replace(/^\s*\d+[.)]\s+/, ''))}</li>`).join('')}</ol>`;
+    // A table: rows of | cells |, with a |---| line under the head.
+    if (lines.length >= 2 && lines.every(l => /^\s*\|.*\|\s*$/.test(l)) && /^\s*\|[\s:|-]+\|\s*$/.test(lines[1])) {
+      const cells = l => l.trim().replace(/^\||\|$/g, '').split('|').map(c => inline(c.trim()));
+      return `<table class="prose-table"><thead><tr>${cells(lines[0]).map(c => `<th>${c}</th>`).join('')}</tr></thead><tbody>${lines.slice(2).map(l => `<tr>${cells(l).map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+    }
+    // A lead-in line followed by a list in the same block.
+    const at = lines.findIndex(l => /^\s*([-*]|\d+[.)])\s+/.test(l));
+    if (at > 0 && lines.slice(at).every(l => /^\s*[-*]\s+/.test(l))) return `<p>${inline(lines.slice(0, at).join(' '))}</p><ul>${lines.slice(at).map(l => `<li>${inline(l.replace(/^\s*[-*]\s+/, ''))}</li>`).join('')}</ul>`;
+    if (at > 0 && lines.slice(at).every(l => /^\s*\d+[.)]\s+/.test(l))) return `<p>${inline(lines.slice(0, at).join(' '))}</p><ol>${lines.slice(at).map(l => `<li>${inline(l.replace(/^\s*\d+[.)]\s+/, ''))}</li>`).join('')}</ol>`;
     return `<p>${inline(lines.join(' '))}</p>`;
   }).join('')}</div>`;
 }

@@ -51,7 +51,9 @@ def _idea_problems(content, idea):
 
 
 def _idea_tasks(content, idea):
-    return [t for t in content.tasks.values() if idea in (t.get('needs') or []) and t.get('track', 'core') != 'predictions']
+    """Judged tasks that practise an idea: those that name it, and the task its own chain ends with."""
+    ended = {s.get('task') for s in content.chains.get(idea, {}).get('steps', []) if s.get('kind') == 'code'}
+    return [t for t in content.tasks.values() if (idea in (t.get('needs') or []) or t['id'] in ended) and t.get('track', 'core') != 'predictions']
 
 
 def _idea_done(service, store, idea):
@@ -95,9 +97,15 @@ def _build_ideas(service, store, day, owed):
     given = store.get(IDEAS) or []
     taken = {*given, *(i['id'] for i in owed)}
     items = list(owed)
+    left = days_left(store, day)
+    # Near the regional new material gives way: one new idea a day in the last week, none in the last three days.
+    fresh = len(LEVELS) if left is None or left > 7 or left < 0 else 1 if left > 3 else 0
     for level, _ in LEVELS:
         if any(i.get('level') == level for i in owed):       # an owed idea keeps its slot
             continue
+        if fresh <= 0:
+            break
+        fresh -= 1
         pool = _ideas(service, store, level, taken)
         if pool:
             items.append({'kind': 'idea', 'id': pool[0], 'level': level})
@@ -207,6 +215,9 @@ def status(service, store, at=None):
             entry = {'date': old, 'done': 1, 'total': 1, 'contest': True} if was_contest else {'date': old, 'done': done, 'total': len(plan['items'])}
             store.set(LOG, ([entry] + log)[:120])
             if was_contest:                                  # a contest day is a full day: nothing new becomes owed from it
+                dropped = {i['id'] for i in left if i['kind'] == 'idea' and not i.get('owed')}
+                if dropped:                                  # ...and what she never got to is given out again, not lost
+                    store.set(IDEAS, [i for i in (store.get(IDEAS) or []) if i not in dropped])
                 left = [i for i in left if i.get('owed')]
             owed = [{**i, 'owed': i.get('owed') or old} for i in left][:OWED_MAX] if old >= START else []
             if service.content.atlas:                        # the day is ideas now: older kinds of line are not carried over

@@ -925,6 +925,38 @@ class App(unittest.TestCase):
         self.assertTrue(next(q for q in self.get('/tool/mono-stack')['cf'] if q['code'] == code)['done'])
         self.assertEqual(self.post('/practice/codeforces', {'code': 'nothing', 'on': True})[0], 404)
 
+    def test_faults_a_review_reproduced_stay_fixed(self):
+        from datetime import datetime
+        from derive import study, training
+        content = self.service.content
+        # an idea whose chain ends in a judged task has that task as practice, even if the task does not name the idea
+        for idea in ('min-reach', 'gcd-counting', 'window-max'):
+            self.assertTrue(training._idea_tasks(content, idea), idea)
+        task = next(t for t, v in content.tasks.items() if v.get('track', 'core') == 'core' and not v.get('interactive'))
+        with self.service.store() as store:
+            # a draft newer than the accepted version survives the emptying of the editor
+            store.run('INSERT INTO tasks_done VALUES(?,?,1)', (task, '2026-11-20T10:00:00+00:00'))
+            store.run("INSERT INTO task_tries(at, task, verdict) VALUES('2026-11-20T10:00:00+00:00', ?, 'AC')", (task,))
+            store.run("INSERT OR REPLACE INTO accepted_code VALUES(?,?,?,?)", (task, 'cpp', '// accepted', '2026-11-20T10:00:00+00:00'))
+            store.run("INSERT OR REPLACE INTO code VALUES(?,?,?,?,?)", (task, 'cpp', 'main', '// a newer idea, unfinished', '2026-11-30T10:00:00+00:00'))
+            store.run('DELETE FROM settings WHERE key=?', ('daily_code',))
+            self.assertIn(task, [r['id'] for r in study.daily_code(self.service, store, '2026-12-03')['tasks']])
+            self.assertEqual(store.one('SELECT code FROM code_kept WHERE task=?', (task,))['code'], '// a newer idea, unfinished')
+            self.assertEqual(store.one('SELECT code FROM accepted_code WHERE task=?', (task,))['code'], '// accepted')
+            # near the regional new ideas taper: one a day in the last week, none in the last three days
+            for left, want in ((30, 3), (6, 1), (2, 0)):
+                store.run('DELETE FROM settings WHERE key IN (?, ?, ?)', (training.KEY, training.LOG, training.IDEAS))
+                store.set('settings', {'regional_date': f'2026-12-{1 + left:02d}'})
+                got = training.status(self.service, store, datetime(2026, 12, 1, 9, 0))
+                self.assertEqual(len([i for i in got['items'] if i['kind'] == 'idea']), want, left)
+            # ideas that a contest day swept away are given out again, not lost
+            store.run('DELETE FROM settings WHERE key IN (?, ?, ?, ?)', (training.KEY, training.LOG, training.IDEAS, training.CONTESTS))
+            store.set('settings', {'regional_date': '2099-01-01'})
+            first = training.status(self.service, store, datetime(2026, 12, 1, 9, 0))
+            training.set_contest(self.service, store, True, datetime(2026, 12, 1, 9, 0))
+            after = training.status(self.service, store, datetime(2026, 12, 2, 9, 0))
+            self.assertEqual([i['idea'] for i in after['items'] if i['kind'] == 'idea'], [i['idea'] for i in first['items'] if i['kind'] == 'idea'])
+
     def test_she_can_write_edit_and_delete_revision_cards_of_her_own(self):
         self.assertEqual(self.post('/revise/own', {'act': 'add', 'title': '', 'front': ''})[0], 400)
         page = self.post('/revise/own', {'act': 'add', 'title': 'Before I submit', 'front': '- overflow?\n- n = 1?', 'back': 'Run the sample.'})[1]

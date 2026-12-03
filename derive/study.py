@@ -106,8 +106,11 @@ def daily_code(service, store, day):
         due = sorted(due, key=lambda t: (0, rank[t]) if t in tool_tasks else (1, 0))[:DAILY_CODE]      # named techniques first, the ones that matter most at the regional leading
         for task in due:                                     # her accepted version is kept; the editor starts empty so it is written, not re-judged
             for row in store.all("SELECT language, code FROM code WHERE owner=? AND file='main'", (task,)):
-                if not store.one('SELECT 1 FROM accepted_code WHERE task=? AND language=?', (task, row['language'])):
+                kept = store.one('SELECT code FROM accepted_code WHERE task=? AND language=?', (task, row['language']))
+                if not kept:
                     store.run('INSERT INTO accepted_code VALUES(?,?,?,?)', (task, row['language'], row['code'], now()))
+                elif kept['code'] != row['code'] and row['code'].strip():      # a newer draft than the accepted one: keep it too
+                    store.run('INSERT INTO code_kept VALUES(?,?,?,?)', (task, row['language'], row['code'], now()))
             store.run("DELETE FROM code WHERE owner=? AND file='main'", (task,))
         plan = {'date': day, 'tasks': due, 'since': now()}
         store.set('daily_code', plan)

@@ -41,6 +41,8 @@ CREATE TABLE IF NOT EXISTS studied(kind TEXT NOT NULL, ref TEXT NOT NULL, at TEX
 CREATE TABLE IF NOT EXISTS own_cards(id INTEGER PRIMARY KEY, at TEXT NOT NULL, title TEXT NOT NULL, front TEXT NOT NULL, back TEXT NOT NULL DEFAULT '');
 -- daily code: a task she had accepted comes back to be written again from an empty editor, at growing gaps
 CREATE TABLE IF NOT EXISTS rewrites(task TEXT PRIMARY KEY, stage INTEGER NOT NULL DEFAULT 0, due TEXT NOT NULL, done_at TEXT);
+-- the editor's contents at the moment a task was emptied for a rewrite, so an unfinished newer draft is never lost
+CREATE TABLE IF NOT EXISTS code_kept(task TEXT NOT NULL, language TEXT NOT NULL, code TEXT NOT NULL, at TEXT NOT NULL);
 -- background runs of the learner's code and proof grading
 CREATE TABLE IF NOT EXISTS jobs(id TEXT PRIMARY KEY, kind TEXT NOT NULL, status TEXT NOT NULL, created TEXT NOT NULL,
   updated TEXT NOT NULL, payload TEXT NOT NULL, result TEXT);

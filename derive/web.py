@@ -1575,6 +1575,10 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main(argv=None):
+    if sys.platform == 'win32' and not sys.flags.utf8_mode:
+        # Windows opens text files in a legacy encoding by default; the content is UTF-8. Start again in UTF-8 mode.
+        import subprocess
+        return subprocess.call([sys.executable, '-X', 'utf8', '-m', 'derive.web', *(sys.argv[1:] if argv is None else argv)])
     parser = argparse.ArgumentParser(description='Launch the local derive app.')
     parser.add_argument('--data', type=Path, default=Path(os.environ['DERIVE_DATA']) if os.environ.get('DERIVE_DATA') else None,
                         help='folder for the learner record (default: .data in the project)')

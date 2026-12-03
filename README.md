@@ -18,7 +18,7 @@ Needs Python 3.11+ and a C++ compiler. Nothing to install.
 
 - **macOS:** works as is (this is where it is tested).
 - **Linux:** also install `bubblewrap`; the judge uses it to sandbox your code and refuses to run without it. Not tested as much as macOS.
-- **Windows:** the judge does not run natively; use WSL and follow the Linux line.
+- **Windows:** double-click `launch.bat` (or run it in a terminal). You need Python 3.11 or newer and a C++ compiler on your PATH: install MinGW-w64, for example through MSYS2 or WinLibs, so that `g++ --version` works in a new terminal. There is no sandbox on Windows: your program runs directly in a scratch folder with a time limit, and the memory limit is not enforced. Written for Windows but not yet tested on one; WSL with the Linux line is the proven route.
 
 ```sh
 git clone https://github.com/vansvan17/derive

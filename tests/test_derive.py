@@ -984,6 +984,23 @@ class App(unittest.TestCase):
             self.assertIn('int main', gaps)
         self.assertEqual(self.post('/task/gaps', {'id': 'equal-pairs'})[0], 404)
 
+    def test_the_cold_line_counts_only_cold_solves_and_a_topic_seen_later_ends_cold(self):
+        from derive import training
+        with self.service.store() as store:
+            store.run("INSERT INTO attempts(problem, opened_at, solved_at, cold) VALUES('p-helped', '2026-12-03T05:00:00+00:00', '2026-12-03T06:00:00+00:00', 0)")
+            self.assertEqual(training._solved_on(store, datetime_day := '2026-12-03'), 0)          # a helped solve does not pay the cold line
+            store.run("INSERT INTO attempts(problem, opened_at, solved_at, cold) VALUES('p-cold', '2026-12-03T05:00:00+00:00', '2026-12-03T07:00:00+00:00', 1)")
+            self.assertEqual(training._solved_on(store, datetime_day), 1)
+        # open a problem through Solve, then through a topic it rests on: the attempt now knows its topic
+        problem = self.post('/problem/next', {})[1]['id']
+        idea = self.service.content.problems[problem]['ideas'][0]
+        with self.service.store() as store:
+            store.set('training_ideas', [idea])                                                # handed out on Today, so it may be opened from there
+            self.assertIsNone(store.one('SELECT topic_known FROM attempts WHERE problem=?', (problem,))['topic_known'])
+        self.assertEqual(self.post('/problem/open', {'id': problem, 'idea': idea})[0], 200)
+        with self.service.store() as store:
+            self.assertEqual(store.one('SELECT topic_known FROM attempts WHERE problem=?', (problem,))['topic_known'], idea)
+
     def test_she_can_write_edit_and_delete_revision_cards_of_her_own(self):
         self.assertEqual(self.post('/revise/own', {'act': 'add', 'title': '', 'front': ''})[0], 400)
         page = self.post('/revise/own', {'act': 'add', 'title': 'Before I submit', 'front': '- overflow?\n- n = 1?', 'back': 'Run the sample.'})[1]

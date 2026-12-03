@@ -163,9 +163,10 @@ def _done(service, store, item, day):
 
 
 def _solved_on(store, day):
-    """Real problems accepted on that calendar day (her clock)."""
+    """Real problems accepted COLD on that calendar day (her clock): the Solve line asks for no topic and no help,
+    so a solve after a hint, the editorial, studying it or opening it from its topic does not pay it."""
     count = 0
-    for row in store.all('SELECT solved_at FROM attempts WHERE solved_at IS NOT NULL'):
+    for row in store.all("SELECT solved_at FROM attempts WHERE solved_at IS NOT NULL AND cold IN (1, '1')"):
         try:
             if datetime.fromisoformat(row['solved_at']).astimezone().date().isoformat() == day:
                 count += 1

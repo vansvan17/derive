@@ -303,6 +303,11 @@ class Service:
             known = idea
         if not store.one('SELECT 1 FROM attempts WHERE problem=?', (problem['id'],)):
             store.run('INSERT INTO attempts(problem,opened_at,topic_known) VALUES(?,?,?)', (problem['id'], now(), known))
+        else:
+            # Opened before through Solve, and now again through its topic: she has seen the topic, so it can no longer
+            # count as cold. A problem already finished keeps the record it earned.
+            store.run('UPDATE attempts SET topic_known=? WHERE problem=? AND topic_known IS NULL AND solved_at IS NULL AND gave_up_at IS NULL',
+                      (known, problem['id']))
         return {'id': problem['id']}
 
     def settle_code_steps(self, store, idea, chain):

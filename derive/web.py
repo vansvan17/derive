@@ -193,7 +193,7 @@ class Service:
         for p in self.content.cses['problems']:
             chain = self.content.chains.get(p['id'])
             known = p['id'] in derived
-            rows.append({'id': p['id'], 'title': p['title'], 'url': p['url'], 'topic': p['topic'], 'has_chain': bool(chain),
+            rows.append({'id': p['id'], 'title': p['title'], 'url': p['url'], 'topic': p['topic'], 'site': p.get('site', 'CSES'), 'has_chain': bool(chain),
                          'steps_total': len(chain['steps']) if chain else 0, 'steps_done': len(self.done_steps(store, p['id'])) if chain else 0,
                          'derived': known, 'lesson': p['name'] if known else None, 'accepted': p['url'] in ticked})
         return {'topics': self.content.cses['topics'], 'problems': rows}

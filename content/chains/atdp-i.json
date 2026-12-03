@@ -1,0 +1,138 @@
+{
+ "idea": "atdp-i",
+ "opening": "Tossing coins that are not fair and asking whether heads beat tails.",
+ "steps": [
+  {
+   "id": "open",
+   "kind": "number",
+   "prompt": "Three coins are tossed. Their chances of heads are 1/2, 1/4 and 3/4. What is the chance that there are more heads than tails? Multiply the chance by 32 and give the whole number.",
+   "answer": 16,
+   "nudges": [
+    "Which head and tail patterns of the three coins give more heads than tails, and how many heads do they have?"
+   ],
+   "showed": "Add up the chances of the patterns that work.",
+   "verify": "import itertools\nfrom fractions import Fraction as Fr\ndef prob(ps, pred):\n    total = Fr(0)\n    for o in itertools.product([0, 1], repeat=len(ps)):\n        q = Fr(1)\n        for x, p in zip(o, ps): q *= p if x else 1 - p\n        if pred(sum(o), len(ps)): total += q\n    return total\nresult = prob([Fr(1,2), Fr(1,4), Fr(3,4)], lambda h, n: h > n - h) * 32"
+  },
+  {
+   "id": "two",
+   "kind": "list",
+   "prompt": "Two coins have chances of heads 1/4 and 1/2. Give the chance of exactly 0 heads, exactly 1 head and exactly 2 heads, in that order, each written as a number of eighths (so 3 means 3/8).",
+   "answer": [
+    3,
+    4,
+    1
+   ],
+   "ordered": true,
+   "nudges": [
+    "For exactly 1 head, list the two ways it can happen. What is the chance of each?"
+   ],
+   "showed": "3, 4 and 1 eighths; together they make all 8.",
+   "verify": "import itertools\nfrom fractions import Fraction as Fr\ndef prob(ps, pred):\n    total = Fr(0)\n    for o in itertools.product([0, 1], repeat=len(ps)):\n        q = Fr(1)\n        for x, p in zip(o, ps): q *= p if x else 1 - p\n        if pred(sum(o), len(ps)): total += q\n    return total\nps = [Fr(1,4), Fr(1,2)]\nresult = [prob(ps, lambda h, n, k=k: h == k) * 8 for k in range(3)]"
+  },
+  {
+   "id": "three",
+   "kind": "number",
+   "prompt": "Add a third coin with chance of heads 3/4 to the two coins above (1/4 and 1/2). What is the chance of exactly 2 heads among all three coins? Multiply the chance by 32 and give the whole number.",
+   "answer": 13,
+   "nudges": [
+    "The third coin shows heads or tails. In each case, how many heads must the first two coins show?",
+    "Can you take those chances from your answer to the last question?"
+   ],
+   "showed": "You never needed to know which of the first two coins showed heads.",
+   "verify": "import itertools\nfrom fractions import Fraction as Fr\ndef prob(ps, pred):\n    total = Fr(0)\n    for o in itertools.product([0, 1], repeat=len(ps)):\n        q = Fr(1)\n        for x, p in zip(o, ps): q *= p if x else 1 - p\n        if pred(sum(o), len(ps)): total += q\n    return total\nresult = prob([Fr(1,4), Fr(1,2), Fr(3,4)], lambda h, n: h == 2) * 32"
+  },
+  {
+   "id": "state",
+   "kind": "choice",
+   "prompt": "Coins are tossed one after another. After some of them, what must you remember in order to finish the job for the remaining coins?",
+   "options": [
+    "For every possible number of heads so far, the chance of exactly that many",
+    "Which coins showed heads, with the chance of that exact pattern",
+    "Only the chance that heads are ahead of tails so far",
+    "Only the expected number of heads so far"
+   ],
+   "answer": 0,
+   "verify": "result = 0",
+   "nudges": [
+    "Two different histories give the same number of heads so far. Does the future care which coins were heads?"
+   ],
+   "showed": "For each possible head count, the chance of reaching it."
+  },
+  {
+   "id": "naive",
+   "kind": "number",
+   "prompt": "With 2999 coins, a program that lists every pattern of heads and tails has $2^{2999}$ patterns to go through. How many digits does that number have?",
+   "answer": 903,
+   "nudges": [
+    "How many digits does 1000 have, and what is $\\log_{10} 2$?"
+   ],
+   "showed": "A 903-digit number of patterns: no way.",
+   "verify": "result = len(str(2 ** 2999))"
+  },
+  {
+   "id": "entries",
+   "kind": "number",
+   "prompt": "A table keeps, after $i$ coins have been tossed, one chance for each possible head count $0, 1, \\dots, i$. How many chances in all are kept, adding up $i = 1, 2, \\dots, 2999$?",
+   "answer": 4501499,
+   "nudges": [
+    "How many chances does the table hold for $i = 1$? For $i = 2$? For $i = 3$?"
+   ],
+   "showed": "About 4.5 million: tiny next to the patterns.",
+   "verify": "result = sum(i + 1 for i in range(1, 3000))"
+  },
+  {
+   "id": "need",
+   "kind": "number",
+   "prompt": "With 2999 coins, what is the smallest number of heads that makes heads more than tails?",
+   "answer": 1500,
+   "nudges": [
+    "Try 7 coins first. What is the smallest head count there?"
+   ],
+   "showed": "1500. Odd coin counts mean a tie is impossible.",
+   "verify": "result = min(h for h in range(3000) if h > 2999 - h)"
+  },
+  {
+   "id": "h-five",
+   "kind": "number",
+   "prompt": "Five coins have chances of heads 1/2, 1/4, 3/4, 1/2 and 1/8. What is the chance of at least 3 heads? Multiply the chance by 512 and give the whole number.",
+   "answer": 178,
+   "nudges": [
+    "Take only the first two coins (1/2 and 1/4). What are the chances of 0, 1 and 2 heads among them?"
+   ],
+   "showed": "Coin by coin, only a few numbers change each time.",
+   "verify": "import itertools\nfrom fractions import Fraction as Fr\ndef prob(ps, pred):\n    total = Fr(0)\n    for o in itertools.product([0, 1], repeat=len(ps)):\n        q = Fr(1)\n        for x, p in zip(o, ps): q *= p if x else 1 - p\n        if pred(sum(o), len(ps)): total += q\n    return total\nresult = prob([Fr(1,2), Fr(1,4), Fr(3,4), Fr(1,2), Fr(1,8)], lambda h, n: h >= 3) * 512",
+   "tier": "hard"
+  },
+  {
+   "id": "h-lead",
+   "kind": "number",
+   "prompt": "Seven fair coins (chance of heads 1/2 each) are tossed. What is the chance that the number of heads minus the number of tails is at least 3? Multiply the chance by 128 and give the whole number.",
+   "answer": 29,
+   "nudges": [
+    "Heads minus tails equals 2h minus 7 when h is the head count. Which head counts give at least 3?"
+   ],
+   "showed": "The table is the same; only the last reading changes.",
+   "verify": "import itertools\nfrom fractions import Fraction as Fr\ndef prob(ps, pred):\n    total = Fr(0)\n    for o in itertools.product([0, 1], repeat=len(ps)):\n        q = Fr(1)\n        for x, p in zip(o, ps): q *= p if x else 1 - p\n        if pred(sum(o), len(ps)): total += q\n    return total\nresult = prob([Fr(1,2)] * 7, lambda h, n: h - (n - h) >= 3) * 128",
+   "tier": "hard"
+  },
+  {
+   "id": "h-seven",
+   "kind": "number",
+   "prompt": "Seven coins have chances of heads 1/2, 1/4, 3/4, 1/8, 7/8, 1/2 and 1/4. What is the chance of more heads than tails? Multiply the chance by 16384 and give the whole number.",
+   "answer": 6668,
+   "nudges": [
+    "Take the first three coins only. What are the chances of 0, 1, 2 and 3 heads among them?",
+    "Which head counts beat the tails among 7 coins?"
+   ],
+   "showed": "Seven coins, eight possible head counts: a small table is enough.",
+   "verify": "import itertools\nfrom fractions import Fraction as Fr\ndef prob(ps, pred):\n    total = Fr(0)\n    for o in itertools.product([0, 1], repeat=len(ps)):\n        q = Fr(1)\n        for x, p in zip(o, ps): q *= p if x else 1 - p\n        if pred(sum(o), len(ps)): total += q\n    return total\nresult = prob([Fr(1,2), Fr(1,4), Fr(3,4), Fr(1,8), Fr(7,8), Fr(1,2), Fr(1,4)], lambda h, n: h > n - h) * 16384",
+   "tier": "hard"
+  }
+ ],
+ "reveal": {
+  "name": "Chance of each head count so far",
+  "statement": "After each coin, keep the chance of every possible number of heads: the new chance for $j$ heads is the old chance for $j$ times the chance of tails, plus the old chance for $j-1$ times the chance of heads. At the end, add up the head counts that beat the tails.",
+  "remark": "With an odd number of coins there are no ties. Doubles are precise enough; print plenty of digits."
+ },
+ "cold": "h-seven"
+}

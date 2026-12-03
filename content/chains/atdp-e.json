@@ -1,0 +1,197 @@
+{
+ "idea": "atdp-e",
+ "opening": "Packing a bag again, but now the bag can hold up to a billion in weight while every item is worth very little.",
+ "steps": [
+  {
+   "id": "open",
+   "kind": "number",
+   "prompt": "Four items have (weight, value): (30, 2), (45, 3), (20, 2) and (50, 4). A bag holds a total weight of at most 80, and each item is taken at most once. What is the largest total value?",
+   "answer": 6,
+   "verify": "\nimport itertools\ndef subs(items):\n    for k in range(len(items) + 1):\n        for c in itertools.combinations(range(len(items)), k):\n            yield sum(items[i][0] for i in c), sum(items[i][1] for i in c)\ndef opt(items, W): return max(v for w, v in subs(items) if w <= W)\ndef lightest(items, V):\n    c = [w for w, v in subs(items) if v == V]\n    return min(c) if c else -1\nresult = opt([(30, 2), (45, 3), (20, 2), (50, 4)], 80)",
+   "nudges": [
+    "Which combinations of items weigh at most 80, and what is each worth?"
+   ],
+   "showed": "Small numbers: easy to do by hand."
+  },
+  {
+   "id": "pairs",
+   "kind": "number",
+   "prompt": "Now the real sizes. There are 100 items and the bag size is $W = 10^9$. For every item and every bag size from 1 to $W$ you work out one number. How many numbers is that in all?",
+   "answer": 100000000000,
+   "verify": "result = 100 * 10 ** 9",
+   "nudges": [
+    "How many items, and how many bag sizes for each?"
+   ],
+   "showed": "A hundred billion numbers."
+  },
+  {
+   "id": "seconds",
+   "kind": "number",
+   "prompt": "A computer does $10^8$ simple operations per second. At one operation per number, how many seconds do the $10^{11}$ numbers take?",
+   "answer": 1000,
+   "verify": "result = 10 ** 11 // 10 ** 8",
+   "nudges": [
+    "How many seconds does $10^8$ numbers take? How many times that is $10^{11}$?"
+   ],
+   "showed": "A thousand seconds, over a quarter of an hour: far too slow, and the memory is worse."
+  },
+  {
+   "id": "maxvalue",
+   "kind": "number",
+   "prompt": "In this problem every item is worth at most 1000, and there are at most 100 items. What is the largest total value any choice of items can have?",
+   "answer": 100000,
+   "verify": "result = 100 * 1000",
+   "nudges": [
+    "What is the largest a single item can add, and how many items are there?"
+   ],
+   "showed": "100000. Compare with the weights, which go up to a billion."
+  },
+  {
+   "id": "index",
+   "kind": "choice",
+   "prompt": "A table needs one entry per possible value of some quantity of a choice of items. With 100 items, values up to 1000 and weights up to $10^9$, which quantity has few enough possible values to index a table?",
+   "options": [
+    "The total value of the chosen items (at most 100000)",
+    "The total weight of the chosen items (up to $10^{11}$)",
+    "Which items were chosen"
+   ],
+   "answer": 0,
+   "nudges": [
+    "How many different totals can the values add up to at most? And the weights?"
+   ],
+   "showed": "The total value is the small quantity here."
+  },
+  {
+   "id": "entry",
+   "kind": "choice",
+   "prompt": "Suppose the table is indexed by total value $t$. What should the entry for $t$ hold, so that the answer for any bag size can be read from the table at the end?",
+   "options": [
+    "The smallest total weight of a choice of items worth exactly $t$",
+    "The largest total weight of a choice of items worth exactly $t$",
+    "The number of choices worth exactly $t$"
+   ],
+   "answer": 0,
+   "nudges": [
+    "For one value $t$ there may be many choices with different weights. Which one is useful when the bag is small?",
+    "To read off the answer for a bag of size $W$, what would you look for in the table?"
+   ],
+   "showed": "The least weight is the cheapest way to reach a value, and cheapest is what a bag limit rewards."
+  },
+  {
+   "id": "row",
+   "kind": "list",
+   "ordered": true,
+   "prompt": "Use the first three items of the first example: (30, 2), (45, 3), (20, 2). For each total value $t$ from 0 to 7, give the smallest total weight of a choice of these items worth exactly $t$, or -1 if no choice is worth exactly $t$. Give eight numbers.",
+   "answer": [
+    0,
+    -1,
+    20,
+    45,
+    50,
+    65,
+    -1,
+    95
+   ],
+   "verify": "\nimport itertools\ndef subs(items):\n    for k in range(len(items) + 1):\n        for c in itertools.combinations(range(len(items)), k):\n            yield sum(items[i][0] for i in c), sum(items[i][1] for i in c)\ndef opt(items, W): return max(v for w, v in subs(items) if w <= W)\ndef lightest(items, V):\n    c = [w for w, v in subs(items) if v == V]\n    return min(c) if c else -1\nits = [(30, 2), (45, 3), (20, 2), (50, 4)][:3]\nresult = [0 if t == 0 else lightest(its, t) for t in range(8)]",
+   "nudges": [
+    "Which totals of value are even possible with these three items, and which choice makes each?"
+   ],
+   "showed": "Some values cannot be made at all, and those entries must say so."
+  },
+  {
+   "id": "next",
+   "kind": "list",
+   "ordered": true,
+   "prompt": "Now the fourth item (50, 4) arrives. For the first three items the eight numbers (total value 0 to 7) are 0, -1, 20, 45, 50, 65, -1, 95. Give the twelve numbers for all four items, for total values 0 to 11 (again -1 where no choice is worth exactly that).",
+   "answer": [
+    0,
+    -1,
+    20,
+    45,
+    50,
+    65,
+    70,
+    95,
+    100,
+    115,
+    -1,
+    145
+   ],
+   "verify": "\nimport itertools\ndef subs(items):\n    for k in range(len(items) + 1):\n        for c in itertools.combinations(range(len(items)), k):\n            yield sum(items[i][0] for i in c), sum(items[i][1] for i in c)\ndef opt(items, W): return max(v for w, v in subs(items) if w <= W)\ndef lightest(items, V):\n    c = [w for w, v in subs(items) if v == V]\n    return min(c) if c else -1\nits = [(30, 2), (45, 3), (20, 2), (50, 4)]\nassert [0 if t == 0 else lightest(its[:3], t) for t in range(8)] == [0, -1, 20, 45, 50, 65, -1, 95]\nresult = [0 if t == 0 else lightest(its, t) for t in range(12)]",
+   "nudges": [
+    "For total value 6: which new choices include the fourth item, and what is left to make from the old items?",
+    "For total value 4: is it cheaper with or without the new item?"
+   ],
+   "showed": "Each new number is the better of: the old number, or the new item's weight plus an old number for a smaller value."
+  },
+  {
+   "id": "read",
+   "kind": "number",
+   "prompt": "For all four items the table of smallest weights for total values 0 to 11 is 0, -1, 20, 45, 50, 65, 70, 95, 100, 115, -1, 145 (-1 means impossible). The bag holds at most 100. What is the largest total value that fits?",
+   "answer": 8,
+   "verify": "\nimport itertools\ndef subs(items):\n    for k in range(len(items) + 1):\n        for c in itertools.combinations(range(len(items)), k):\n            yield sum(items[i][0] for i in c), sum(items[i][1] for i in c)\ndef opt(items, W): return max(v for w, v in subs(items) if w <= W)\ndef lightest(items, V):\n    c = [w for w, v in subs(items) if v == V]\n    return min(c) if c else -1\nits = [(30, 2), (45, 3), (20, 2), (50, 4)]\nassert [0 if t == 0 else lightest(its, t) for t in range(12)] == [0, -1, 20, 45, 50, 65, 70, 95, 100, 115, -1, 145]\nresult = opt(its, 100)",
+   "nudges": [
+    "Which entries are at most 100? Which of those has the largest total value?"
+   ],
+   "showed": "The table answers any bag size, and -1 entries are never usable."
+  },
+  {
+   "id": "cells",
+   "kind": "number",
+   "prompt": "With 100 items and total values up to 100000, a table has one entry per item and per total value from 1 to 100000. How many entries is that?",
+   "answer": 10000000,
+   "verify": "result = 100 * 100000",
+   "nudges": [
+    "How many items, and how many values for each?"
+   ],
+   "showed": "Ten million entries: easy, against a hundred billion."
+  },
+  {
+   "id": "h-queries",
+   "kind": "list",
+   "ordered": true,
+   "prompt": "Five items have (weight, value): (40, 5), (25, 3), (60, 7), (35, 4), (55, 6). Give the largest total value that fits in a bag of size 50, then of size 100, then of size 130. Give three numbers in that order.",
+   "answer": [
+    5,
+    12,
+    15
+   ],
+   "verify": "\nimport itertools\ndef subs(items):\n    for k in range(len(items) + 1):\n        for c in itertools.combinations(range(len(items)), k):\n            yield sum(items[i][0] for i in c), sum(items[i][1] for i in c)\ndef opt(items, W): return max(v for w, v in subs(items) if w <= W)\ndef lightest(items, V):\n    c = [w for w, v in subs(items) if v == V]\n    return min(c) if c else -1\nits = [(40, 5), (25, 3), (60, 7), (35, 4), (55, 6)]\nresult = [opt(its, c) for c in (50, 100, 130)]",
+   "nudges": [
+    "Once you have the table of smallest weights for every total value, how many times must it be built for three different bag sizes?"
+   ],
+   "showed": "One table answers every bag size.",
+   "tier": "hard"
+  },
+  {
+   "id": "h-least",
+   "kind": "number",
+   "prompt": "Same five items: (40, 5), (25, 3), (60, 7), (35, 4), (55, 6). What is the smallest bag size that lets you carry a total value of at least 14?",
+   "answer": 120,
+   "verify": "\nimport itertools\ndef subs(items):\n    for k in range(len(items) + 1):\n        for c in itertools.combinations(range(len(items)), k):\n            yield sum(items[i][0] for i in c), sum(items[i][1] for i in c)\ndef opt(items, W): return max(v for w, v in subs(items) if w <= W)\ndef lightest(items, V):\n    c = [w for w, v in subs(items) if v == V]\n    return min(c) if c else -1\nits = [(40, 5), (25, 3), (60, 7), (35, 4), (55, 6)]\nresult = min(w for w, v in subs(its) if v >= 14)",
+   "nudges": [
+    "Which entries of the table of smallest weights have a value of at least 14, and which of them is smallest?"
+   ],
+   "showed": "Here the table is read the other way round: a value goal gives a weight.",
+   "tier": "hard"
+  },
+  {
+   "id": "h-big",
+   "kind": "number",
+   "prompt": "Seven items have (weight, value): (700000000, 12), (400000000, 7), (550000000, 9), (300000000, 5), (650000000, 11), (250000000, 4), (500000000, 8). A bag holds at most 1200000000. Each item is taken at most once. What is the largest total value?",
+   "answer": 20,
+   "verify": "\nimport itertools\ndef subs(items):\n    for k in range(len(items) + 1):\n        for c in itertools.combinations(range(len(items)), k):\n            yield sum(items[i][0] for i in c), sum(items[i][1] for i in c)\ndef opt(items, W): return max(v for w, v in subs(items) if w <= W)\ndef lightest(items, V):\n    c = [w for w, v in subs(items) if v == V]\n    return min(c) if c else -1\nresult = opt([(700000000, 12), (400000000, 7), (550000000, 9), (300000000, 5), (650000000, 11), (250000000, 4), (500000000, 8)], 1200000000)",
+   "nudges": [
+    "The weights are huge but the values are tiny. What would you index a table by?"
+   ],
+   "showed": "A table over weights would have $10^9$ columns; over values it has 56.",
+   "tier": "hard"
+  }
+ ],
+ "reveal": {
+  "name": "Table over value, keeping least weight",
+  "statement": "When weights are huge but total value is small, index the table by total value and store the least weight that achieves it. The answer is the largest value whose stored weight fits the bag.",
+  "remark": "Unreachable values need a marker such as infinity. Choose the table axis that is small, not the one the statement names first."
+ },
+ "cold": "h-big"
+}

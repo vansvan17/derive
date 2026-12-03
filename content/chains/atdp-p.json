@@ -1,0 +1,133 @@
+{
+ "idea": "atdp-p",
+ "opening": "Painting the vertices of a tree black or white so that no two black vertices touch.",
+ "steps": [
+  {
+   "id": "open",
+   "kind": "number",
+   "prompt": "Five vertices in a row, joined 1-2, 2-3, 3-4, 4-5. Each vertex is painted white or black. Two vertices joined by an edge may not both be black. How many different paintings are there?",
+   "answer": 13,
+   "verify": "import itertools\ndef count(n, edges, fixed_black=None):\n    tot = 0\n    for mask in range(1 << n):\n        if fixed_black is not None and not (mask >> fixed_black & 1): continue\n        if all(not ((mask >> a & 1) and (mask >> b & 1)) for a, b in edges): tot += 1\n    return tot\nresult = count(5, [(0, 1), (1, 2), (2, 3), (3, 4)])",
+   "nudges": [
+    "Count by the colour of vertex 3, the middle one. If it is black, what are vertices 2 and 4?"
+   ],
+   "showed": "Thirteen."
+  },
+  {
+   "id": "star",
+   "kind": "number",
+   "prompt": "One centre vertex joined to 12 other vertices, which are joined to nothing else. Each vertex is white or black, and two joined vertices are not both black. How many paintings are there?",
+   "answer": 4097,
+   "verify": "import itertools\ndef count(n, edges, fixed_black=None):\n    tot = 0\n    for mask in range(1 << n):\n        if fixed_black is not None and not (mask >> fixed_black & 1): continue\n        if all(not ((mask >> a & 1) and (mask >> b & 1)) for a, b in edges): tot += 1\n    return tot\nresult = count(13, [(0, 1), (0, 2), (0, 3), (0, 4), (0, 5), (0, 6), (0, 7), (0, 8), (0, 9), (0, 10), (0, 11), (0, 12)])",
+   "nudges": [
+    "First suppose the centre is black. How many paintings of the others?",
+    "Now suppose the centre is white. How many?"
+   ],
+   "showed": "One painting with a black centre, $2^{12}$ with a white one."
+  },
+  {
+   "id": "multiply",
+   "kind": "number",
+   "prompt": "A tree with 7 vertices. Vertex 1 is joined to vertices 2 and 3. Vertex 2 is joined to vertices 4 and 5. Vertex 3 is joined to vertices 6 and 7. Same painting rule as before. How many paintings are there in all?",
+   "answer": 41,
+   "verify": "import itertools\ndef count(n, edges, fixed_black=None):\n    tot = 0\n    for mask in range(1 << n):\n        if fixed_black is not None and not (mask >> fixed_black & 1): continue\n        if all(not ((mask >> a & 1) and (mask >> b & 1)) for a, b in edges): tot += 1\n    return tot\nresult = count(7, [(0, 1), (0, 2), (1, 3), (1, 4), (2, 5), (2, 6)])",
+   "nudges": [
+    "Vertex 2 and its two leaves: how many paintings of those three vertices alone? Is the answer just that number squared?",
+    "Split by the colour of vertex 1. When it is black, what colour must vertices 2 and 3 have?"
+   ],
+   "showed": "Squaring the paintings of one child subtree gives 25, which is too small: it ignores what colour vertex 2 has when vertex 1 is black."
+  },
+  {
+   "id": "state",
+   "kind": "choice",
+   "prompt": "Vertex 1 is the root. For a vertex $v$, its subtree is $v$ and everything below it. To let the parent of $v$ combine the paintings of the subtree of $v$ with its other subtrees, which numbers about the subtree of $v$ do you need?",
+   "options": [
+    "The number of paintings of the subtree with $v$ white, and the number with $v$ black",
+    "Only the total number of paintings of the subtree",
+    "The total number of paintings and the most black vertices any of them has",
+    "The number of paintings with the leaves of the subtree white, and with them black"
+   ],
+   "answer": 0,
+   "nudges": [
+    "Look at your 7-vertex tree. When vertex 1 is black, which paintings of vertex 2's subtree may be used?",
+    "When vertex 1 is white, is every painting of vertex 2's subtree allowed?"
+   ],
+   "showed": "The parent only cares about the colour of the top vertex of each child subtree."
+  },
+  {
+   "id": "table",
+   "kind": "list",
+   "ordered": true,
+   "prompt": "A tree rooted at vertex 1 with 6 vertices: vertex 1 is joined to 2 and 3, vertex 2 is joined to 4 and 5, vertex 3 is joined to 6. For each vertex $v$ in order 1 to 6, give two numbers: the paintings of the subtree of $v$ with $v$ white, then with $v$ black (no two joined vertices both black). That is 12 numbers.",
+   "answer": [
+    15,
+    8,
+    4,
+    1,
+    2,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "verify": "edges = [(0, 1), (0, 2), (1, 3), (1, 4), (2, 5)]\nn = 6\npar = {1: 0, 2: 0, 3: 1, 4: 1, 5: 2}\nkids = {v: [c for c in par if par[c] == v] for v in range(n)}\ndef subtree(v):\n    out = [v]\n    for c in kids[v]: out += subtree(c)\n    return out\ndef ways(v, colour):\n    vs = subtree(v); cnt = 0\n    for mask in range(1 << len(vs)):\n        col = {x: mask >> i & 1 for i, x in enumerate(vs)}\n        if col[v] != colour: continue\n        if all(not (col[a] and col[b]) for a, b in edges if a in col and b in col): cnt += 1\n    return cnt\nresult = [ways(v, c) for v in range(n) for c in (0, 1)]",
+   "nudges": [
+    "What are the counts for the leaves 4, 5, 6, and then for vertex 3, which has only vertex 6 below it?",
+    "For vertex 2, with children 4 and 5: when 2 is black, what is allowed for 4 and for 5?"
+   ],
+   "showed": "The last pair added together is the answer for the whole tree."
+  },
+  {
+   "id": "root",
+   "kind": "choice",
+   "prompt": "The 6-vertex tree above is rooted at vertex 4 instead of vertex 1 (same edges, same rule). Compared with rooting at vertex 1, the total number of paintings is:",
+   "options": [
+    "The same",
+    "Larger, because vertex 4 is a leaf and gets more freedom",
+    "Smaller, because the root has fewer neighbours",
+    "It depends on the tree"
+   ],
+   "answer": 0,
+   "nudges": [
+    "Does the painting rule mention which vertex is the root?"
+   ],
+   "showed": "The paintings are the same set. The root is only where you start counting.",
+   "verify": "import itertools\ndef count(n, edges, fixed_black=None):\n    tot = 0\n    for mask in range(1 << n):\n        if fixed_black is not None and not (mask >> fixed_black & 1): continue\n        if all(not ((mask >> a & 1) and (mask >> b & 1)) for a, b in edges): tot += 1\n    return tot\nE = [(0, 1), (0, 2), (1, 3), (1, 4), (2, 5)]\nresult = 0 if count(6, E) == count(6, [(b, a) for a, b in E]) else 1"
+  },
+  {
+   "id": "h-black",
+   "kind": "number",
+   "prompt": "A tree with 9 vertices. Vertex 1 is joined to 2, 3 and 4. Vertex 2 is joined to 5 and 6. Vertex 3 is joined to 7. Vertex 7 is joined to 8 and 9. Same painting rule. How many paintings have vertex 1 black?",
+   "answer": 20,
+   "verify": "import itertools\ndef count(n, edges, fixed_black=None):\n    tot = 0\n    for mask in range(1 << n):\n        if fixed_black is not None and not (mask >> fixed_black & 1): continue\n        if all(not ((mask >> a & 1) and (mask >> b & 1)) for a, b in edges): tot += 1\n    return tot\nresult = count(9, [(0, 1), (0, 2), (0, 3), (1, 4), (1, 5), (2, 6), (6, 7), (6, 8)], fixed_black=0)",
+   "nudges": [
+    "If vertex 1 is black, which vertices must be white?",
+    "What is left to paint under each of those white vertices?"
+   ],
+   "showed": "A black root forces its children white and leaves each grandchild subtree free.",
+   "tier": "hard"
+  },
+  {
+   "id": "h-cat",
+   "kind": "number",
+   "prompt": "A tree with 18 vertices: a path 1-2-3-4-5-6, and each of the six path vertices also has two extra vertices joined only to it. Same painting rule: no two joined vertices both black. How many paintings are there?",
+   "answer": 13056,
+   "verify": "import itertools\ndef count(n, edges, fixed_black=None):\n    tot = 0\n    for mask in range(1 << n):\n        if fixed_black is not None and not (mask >> fixed_black & 1): continue\n        if all(not ((mask >> a & 1) and (mask >> b & 1)) for a, b in edges): tot += 1\n    return tot\nresult = count(18, [(0, 1), (1, 2), (2, 3), (3, 4), (4, 5), (0, 6), (0, 7), (1, 8), (1, 9), (2, 10), (2, 11), (3, 12), (3, 13), (4, 14), (4, 15), (5, 16), (5, 17)])",
+   "nudges": [
+    "Take a path of just 2 vertices, each with two extra ones. How many paintings?",
+    "For a path vertex that is white, how many ways are there for its two extra vertices? For one that is black?"
+   ],
+   "showed": "Each path vertex gets its own pair of counts, built from the vertex before it.",
+   "tier": "hard"
+  }
+ ],
+ "reveal": {
+  "name": "A white count and a black count per subtree",
+  "statement": "For each vertex keep two numbers for its subtree: the paintings with the vertex white and with it black. A white vertex multiplies the totals of its children; a black vertex multiplies the white counts of its children.",
+  "remark": "With 100000 vertices use a loop with an explicit order, from the leaves up, and take every product modulo the prime, since a recursive walk can overflow the stack on a long path."
+ },
+ "cold": "h-cat"
+}

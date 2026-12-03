@@ -20,9 +20,13 @@ class Content:
         # others (same steps, same checking) but they are not dots on the map, so they stay out of `order`.
         path = self.root / 'content/cses_dp.json'
         self.cses = json.loads(path.read_text()) if path.exists() else {'topics': [], 'problems': []}
+        # The AtCoder Educational DP contest is kept the same way and joins the same section.
+        path = self.root / 'content/atcoder_dp.json'
+        more = json.loads(path.read_text()) if path.exists() else {'topics': [], 'problems': []}
+        self.cses = {'topics': [*self.cses['topics'], *more['topics']], 'problems': [*self.cses['problems'], *more['problems']]}
         for p in self.cses['problems']:
             self.ideas[p['id']] = {'id': p['id'], 'area': 'dp', 'name': p['name'], 'statement': p['statement'], 'needs': [], 'marks': ['standard'],
-                                   'track': 'cses', 'cses': {'title': p['title'], 'url': p['url'], 'topic': p['topic']}}
+                                   'track': 'cses', 'cses': {'title': p['title'], 'url': p['url'], 'topic': p['topic'], 'site': p.get('site', 'CSES')}}
         # Thinking patterns: ways of attacking a problem that no technique names. Each has a chain on a fresh example
         # (off the map, like the CSES ones) and a few tasks to use it on.
         path = self.root / 'content/patterns.json'
@@ -39,7 +43,7 @@ class Content:
         path = self.root / 'content/practice.json'
         self.practice = json.loads(path.read_text()) if path.exists() else {}
         for p in self.cses['problems']:                       # after its chain, the task itself is the practice
-            self.practice[p['id']] = [{'site': 'CSES', 'title': p['title'], 'url': p['url'], 'checked': p['checked']}]
+            self.practice[p['id']] = [{'site': p.get('site', 'CSES'), 'title': p['title'], 'url': p['url'], 'checked': p['checked']}]
         # Short single-question puzzles, grouped in sets (invariants, games, bits).
         path = self.root / 'content/puzzles.json'
         self.puzzles = json.loads(path.read_text()) if path.exists() else {'sets': [], 'puzzles': []}
@@ -293,7 +297,7 @@ def problems(content):
         if idea not in content.chains:
             faults.append(f'practice {idea}: practice is offered after a chain, and this idea has none')
         for task in tasks:
-            if not (task.get('title') and task.get('checked') and str(task.get('url', '')).startswith('https://cses.fi/problemset/task/')):
+            if not (task.get('title') and task.get('checked') and str(task.get('url', '')).startswith(('https://cses.fi/problemset/task/', 'https://atcoder.jp/contests/dp/tasks/'))):
                 faults.append(f'practice {idea}: each task needs a title, a CSES link and the date it was read')
     for problem in content.problems.values():
         tag = f'problem {problem.get("id")}'

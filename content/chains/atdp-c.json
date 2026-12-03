@@ -1,0 +1,145 @@
+{
+ "idea": "atdp-c",
+ "opening": "Planning a holiday day by day: three kinds of activity, never the same one two days running.",
+ "steps": [
+  {
+   "id": "open",
+   "kind": "number",
+   "prompt": "For three days in a row you pick one activity per day: walking, reading or cooking. The happiness for each day is listed as (walking, reading, cooking): day 1 is (6, 2, 5), day 2 is (3, 8, 1), day 3 is (4, 4, 9). You may not pick the same activity on two days in a row. What is the largest possible total happiness?",
+   "answer": 23,
+   "verify": "\nimport itertools\ndef plans(n, k=3, gap=1):\n    for p in itertools.product(range(k), repeat=n):\n        if all(p[i] != p[j] for i in range(n) for j in range(i + 1, min(n, i + gap + 1))): yield p\ndef tot(rows, p): return sum(rows[i][a] for i, a in enumerate(p))\ndef best(rows, k=3, gap=1): return max(tot(rows, p) for p in plans(len(rows), k, gap))\nrows = [[6, 2, 5], [3, 8, 1], [4, 4, 9]]\nresult = best(rows)",
+   "nudges": [
+    "Which activities are allowed on day 2 if you walked on day 1, and what does each such plan total?"
+   ],
+   "showed": "There are 12 allowed plans; one of them is clearly the best."
+  },
+  {
+   "id": "greedy",
+   "kind": "number",
+   "prompt": "Four days with happiness (walking, reading, cooking): day 1 is (5, 2, 4), day 2 is (1, 1, 9), day 3 is (4, 7, 1), day 4 is (1, 8, 2). The same rule applies: no activity on two days in a row. A greedy planner picks, each day, the best activity it is still allowed to pick. What total does it get?",
+   "answer": 23,
+   "verify": "rows = [[5, 2, 4], [1, 1, 9], [4, 7, 1], [1, 8, 2]]\nlast = -1; result = 0\nfor r in rows:\n    a = max((x for x in range(3) if x != last), key=lambda x: r[x])\n    result += r[a]; last = a",
+   "nudges": [
+    "Follow the planner. On day 3 which activity is forbidden, and what is left?"
+   ],
+   "showed": "The planner grabs 9 on day 2 and pays for it on days 3 and 4."
+  },
+  {
+   "id": "best",
+   "kind": "number",
+   "prompt": "Same four days. What is the largest possible total happiness?",
+   "answer": 26,
+   "verify": "\nimport itertools\ndef plans(n, k=3, gap=1):\n    for p in itertools.product(range(k), repeat=n):\n        if all(p[i] != p[j] for i in range(n) for j in range(i + 1, min(n, i + gap + 1))): yield p\ndef tot(rows, p): return sum(rows[i][a] for i, a in enumerate(p))\ndef best(rows, k=3, gap=1): return max(tot(rows, p) for p in plans(len(rows), k, gap))\nrows = [[5, 2, 4], [1, 1, 9], [4, 7, 1], [1, 8, 2]]\nresult = best(rows)",
+   "nudges": [
+    "Which activity on day 1 does the best plan avoid, even though it pays the most that day?"
+   ],
+   "showed": "More than the greedy planner. A good day-by-day choice does not make a good plan."
+  },
+  {
+   "id": "prefix",
+   "kind": "number",
+   "prompt": "Four days with happiness (walking, reading, cooking): day 1 is (1, 3, 7), day 2 is (2, 6, 8), day 3 is (1, 8, 4), day 4 is (2, 8, 3). A careful planner first finds the best possible plan for days 1 to 3, then adds the best activity it is still allowed on day 4. What total does it get?",
+   "answer": 22,
+   "verify": "\nimport itertools\ndef plans(n, k=3, gap=1):\n    for p in itertools.product(range(k), repeat=n):\n        if all(p[i] != p[j] for i in range(n) for j in range(i + 1, min(n, i + gap + 1))): yield p\ndef tot(rows, p): return sum(rows[i][a] for i, a in enumerate(p))\ndef best(rows, k=3, gap=1): return max(tot(rows, p) for p in plans(len(rows), k, gap))\nrows = [[1, 3, 7], [2, 6, 8], [1, 8, 4], [2, 8, 3]]\nb = max(plans(3), key=lambda p: tot(rows[:3], p))\nresult = tot(rows[:3], b) + max(rows[3][a] for a in range(3) if a != b[-1])",
+   "nudges": [
+    "Find the best 3-day plan. Which activity does it end with, and what does day 4 allow after it?"
+   ],
+   "showed": "Better than the greedy idea, and still not the best 4-day total, which is 25."
+  },
+  {
+   "id": "keep",
+   "kind": "choice",
+   "prompt": "On the last four-day example, what is the smallest collection of 3-day plans to keep so that the best 4-day plan is certainly an extension of one of them?",
+   "options": [
+    "For each activity on day 3, the best plan that ends with it (three plans)",
+    "Only the best 3-day plan overall (one plan)",
+    "For each activity on day 1, the best plan that begins with it (three plans)"
+   ],
+   "answer": 0,
+   "nudges": [
+    "In the previous example, the best 4-day plan has a 3-day part that is not the best 3-day plan. What does that part end with?",
+    "Which fact about a 3-day plan does day 4 care about?"
+   ],
+   "showed": "Day 4 only looks at how a plan ended, so one plan per ending is enough."
+  },
+  {
+   "id": "table",
+   "kind": "list",
+   "ordered": true,
+   "prompt": "Back to the four days (5, 2, 4), (1, 1, 9), (4, 7, 1), (1, 8, 2). For each day, and for each activity (walking, reading, cooking, in this order), give the largest total happiness over the days so far when that activity is used on that day. Give 12 numbers: day 1 first, then day 2, day 3, day 4.",
+   "answer": [
+    5,
+    2,
+    4,
+    5,
+    6,
+    14,
+    18,
+    21,
+    7,
+    22,
+    26,
+    23
+   ],
+   "verify": "\nimport itertools\ndef plans(n, k=3, gap=1):\n    for p in itertools.product(range(k), repeat=n):\n        if all(p[i] != p[j] for i in range(n) for j in range(i + 1, min(n, i + gap + 1))): yield p\ndef tot(rows, p): return sum(rows[i][a] for i, a in enumerate(p))\ndef best(rows, k=3, gap=1): return max(tot(rows, p) for p in plans(len(rows), k, gap))\nrows = [[5, 2, 4], [1, 1, 9], [4, 7, 1], [1, 8, 2]]\nresult = [max(tot(rows[:d + 1], p) for p in plans(d + 1) if p[-1] == a) for d in range(4) for a in range(3)]",
+   "nudges": [
+    "Day 1 first: what are the three numbers? Then for day 2 walking, which activities could day 1 have used?",
+    "For each cell, how many numbers from the previous day do you need?"
+   ],
+   "showed": "Each day's three numbers came from the previous day's three."
+  },
+  {
+   "id": "extend",
+   "kind": "number",
+   "prompt": "Same four days, and a fifth day (3, 6, 5) is added. You know the best totals for the first 4 days ending with walking, reading, cooking are 22, 26, 23 (in this order). What is the best total for 5 days?",
+   "answer": 31,
+   "verify": "\nimport itertools\ndef plans(n, k=3, gap=1):\n    for p in itertools.product(range(k), repeat=n):\n        if all(p[i] != p[j] for i in range(n) for j in range(i + 1, min(n, i + gap + 1))): yield p\ndef tot(rows, p): return sum(rows[i][a] for i, a in enumerate(p))\ndef best(rows, k=3, gap=1): return max(tot(rows, p) for p in plans(len(rows), k, gap))\nrows = [[5, 2, 4], [1, 1, 9], [4, 7, 1], [1, 8, 2], [3, 6, 5]]\nc = [max(tot(rows[:4], p) for p in plans(4) if p[-1] == a) for a in range(3)]\nassert c == [22, 26, 23]\nresult = best(rows)",
+   "nudges": [
+    "If day 5 is cooking, which of the three given numbers may it follow?"
+   ],
+   "showed": "Three numbers were enough: nothing about days 1 to 3 was needed."
+  },
+  {
+   "id": "count",
+   "kind": "number",
+   "prompt": "Only counting now. Over 12 days with three activities and the rule that no activity is picked on two days in a row, how many different plans are there?",
+   "answer": 6144,
+   "verify": "\nimport itertools\ndef plans(n, k=3, gap=1):\n    for p in itertools.product(range(k), repeat=n):\n        if all(p[i] != p[j] for i in range(n) for j in range(i + 1, min(n, i + gap + 1))): yield p\ndef tot(rows, p): return sum(rows[i][a] for i, a in enumerate(p))\ndef best(rows, k=3, gap=1): return max(tot(rows, p) for p in plans(len(rows), k, gap))\nresult = sum(1 for _ in plans(12))",
+   "nudges": [
+    "How many plans for 1 day, 2 days, 3 days? What do you see?"
+   ],
+   "showed": "6144 plans for 12 days. With 100000 days there is no hope of listing them."
+  },
+  {
+   "id": "h-six",
+   "kind": "number",
+   "prompt": "Six days with happiness (walking, reading, cooking): (9, 4, 7), (3, 8, 6), (5, 9, 2), (7, 1, 8), (4, 6, 9), (8, 5, 3). No activity on two days in a row. What is the largest total happiness?",
+   "answer": 48,
+   "verify": "\nimport itertools\ndef plans(n, k=3, gap=1):\n    for p in itertools.product(range(k), repeat=n):\n        if all(p[i] != p[j] for i in range(n) for j in range(i + 1, min(n, i + gap + 1))): yield p\ndef tot(rows, p): return sum(rows[i][a] for i, a in enumerate(p))\ndef best(rows, k=3, gap=1): return max(tot(rows, p) for p in plans(len(rows), k, gap))\nrows = [[9, 4, 7], [3, 8, 6], [5, 9, 2], [7, 1, 8], [4, 6, 9], [8, 5, 3]]\nresult = best(rows)",
+   "nudges": [
+    "Fill in, day by day, the best total for each ending activity. What does each cell need from the day before?"
+   ],
+   "showed": "Eighteen cells replace 96 plans, and for 100000 days only 300000 cells are needed.",
+   "tier": "hard"
+  },
+  {
+   "id": "h-two",
+   "kind": "number",
+   "prompt": "Four activities now. The rule is stricter: the same activity may not be picked on two days that are at most 2 days apart (so day $i$ differs from day $i+1$ and from day $i+2$). Six days, happiness (a, b, c, d): (4, 7, 2, 5), (6, 3, 8, 1), (5, 9, 4, 2), (7, 2, 6, 8), (3, 5, 9, 4), (8, 6, 1, 7). What is the largest total happiness?",
+   "answer": 47,
+   "verify": "\nimport itertools\ndef plans(n, k=3, gap=1):\n    for p in itertools.product(range(k), repeat=n):\n        if all(p[i] != p[j] for i in range(n) for j in range(i + 1, min(n, i + gap + 1))): yield p\ndef tot(rows, p): return sum(rows[i][a] for i, a in enumerate(p))\ndef best(rows, k=3, gap=1): return max(tot(rows, p) for p in plans(len(rows), k, gap))\nrows = [[4, 7, 2, 5], [6, 3, 8, 1], [5, 9, 4, 2], [7, 2, 6, 8], [3, 5, 9, 4], [8, 6, 1, 7]]\nresult = best(rows, 4, 2)",
+   "nudges": [
+    "Does knowing only yesterday's activity tell you what is allowed today?",
+    "What exactly do you need to know about the past days to decide the allowed activities for day 5?"
+   ],
+   "showed": "The table must remember more than the last choice.",
+   "tier": "hard"
+  }
+ ],
+ "reveal": {
+  "name": "Best total ending with each choice",
+  "statement": "For each day and each activity store the largest total happiness of the days so far when that activity is used on that day. It is the activity's happiness plus the best stored total of the previous day over the other activities.",
+  "remark": "The answer is the best of the last day's values. If the rule looked further back, the stored information would have to include more of the past."
+ },
+ "cold": "h-six"
+}

@@ -1,0 +1,176 @@
+{
+ "idea": "atdp-w",
+ "opening": "Choosing 0 or 1 at each position so that overlapping intervals pay as much as possible.",
+ "steps": [
+  {
+   "id": "open",
+   "kind": "number",
+   "prompt": "A string of 4 symbols, each 0 or 1, is written at positions 1 to 4. Four intervals of positions each pay a reward if the symbols inside them include at least one 1: positions 1 to 2 pay 5, positions 2 to 4 pay -3, position 3 alone pays 4, positions 1 to 4 pay -2. A negative reward is paid out of your pocket. What is the best total over all strings?",
+   "answer": 4,
+   "verify": "\ndef total(s, iv):\n    return sum(a for l, r, a in iv if '1' in s[l - 1:r])\ndef strings(n):\n    for m in range(1 << n):\n        yield ''.join('1' if m >> (n - 1 - i) & 1 else '0' for i in range(n))\ndef best(n, iv):\n    return max(total(s, iv) for s in strings(n))\ndef lastone(s):\n    return s.rfind('1') + 1\nresult = best(4, [(1,2,5),(2,4,-3),(3,3,4),(1,4,-2)])",
+   "nudges": [
+    "Try the string 0010. Which intervals include a 1, and what about 1010?"
+   ],
+   "showed": "Rewards overlap: one 1 can serve several intervals, good and bad."
+  },
+  {
+   "id": "one",
+   "kind": "list",
+   "ordered": true,
+   "prompt": "A string of 5 symbols has exactly one 1. The intervals (positions, reward) are: 1 to 3 pays 4, 2 to 5 pays -3, 4 to 4 pays 6, 3 to 5 pays 2, 1 to 1 pays -5. A reward is paid when the interval contains a 1. Give the total for each place of the single 1, positions 1 to 5 in order.",
+   "answer": [
+    -1,
+    1,
+    3,
+    5,
+    -1
+   ],
+   "verify": "\ndef total(s, iv):\n    return sum(a for l, r, a in iv if '1' in s[l - 1:r])\ndef strings(n):\n    for m in range(1 << n):\n        yield ''.join('1' if m >> (n - 1 - i) & 1 else '0' for i in range(n))\ndef best(n, iv):\n    return max(total(s, iv) for s in strings(n))\ndef lastone(s):\n    return s.rfind('1') + 1\niv = [(1,3,4),(2,5,-3),(4,4,6),(3,5,2),(1,1,-5)]\nresult = [total(''.join('1' if i == p else '0' for i in range(5)), iv) for p in range(5)]",
+   "nudges": [
+    "For the 1 at position 3, which of the five intervals contain position 3?"
+   ],
+   "showed": "Each interval is hit by a range of positions for the 1."
+  },
+  {
+   "id": "same",
+   "kind": "list",
+   "ordered": true,
+   "prompt": "Six positions. The string starts with four symbols; the last two are 0 0. Only these intervals are counted: positions 2 to 5 pay 3, positions 4 to 6 pay -2, positions 3 to 6 pay 4. Give the total of these intervals for each of the strings 001000, 111000, 010000 and 100000, in that order.",
+   "answer": [
+    7,
+    7,
+    3,
+    0
+   ],
+   "verify": "\ndef total(s, iv):\n    return sum(a for l, r, a in iv if '1' in s[l - 1:r])\ndef strings(n):\n    for m in range(1 << n):\n        yield ''.join('1' if m >> (n - 1 - i) & 1 else '0' for i in range(n))\ndef best(n, iv):\n    return max(total(s, iv) for s in strings(n))\ndef lastone(s):\n    return s.rfind('1') + 1\niv = [(2,5,3),(4,6,-2),(3,6,4)]\nresult = [total(s, iv) for s in ('001000','111000','010000','100000')]",
+   "nudges": [
+    "For 001000 and 111000: does any interval change its answer between the two strings?",
+    "For 010000 versus 001000: which interval changes?"
+   ],
+   "showed": "The first two strings give the same total, the others differ."
+  },
+  {
+   "id": "state",
+   "kind": "choice",
+   "prompt": "A prefix of the string (positions 1 to $i$) is fixed. The symbols after it are still free. Which fact about the prefix decides how much the intervals that end after position $i$ will pay?",
+   "options": [
+    "The position of the last 1 in the prefix",
+    "How many 1s the prefix contains",
+    "The whole prefix, symbol by symbol",
+    "Whether the symbol at position $i$ is 1"
+   ],
+   "answer": 0,
+   "nudges": [
+    "Compare 001000 and 111000 in your last answer: what do they share, and what differs?"
+   ],
+   "showed": "Only where the last 1 sits matters for what comes later."
+  },
+  {
+   "id": "table4",
+   "kind": "list",
+   "ordered": true,
+   "prompt": "Four positions; the intervals (positions, reward) are 1-2: 5, 2-4: -3, 3-3: 4, 1-4: -2, 2-2: -4, 3-4: 3. Among all strings of length 4, group them by the place of their last 1 (none at all, 1, 2, 3 or 4). For each group, give the best total over all six intervals. Give five numbers in that order.",
+   "answer": [
+    0,
+    3,
+    -4,
+    7,
+    7
+   ],
+   "verify": "\ndef total(s, iv):\n    return sum(a for l, r, a in iv if '1' in s[l - 1:r])\ndef strings(n):\n    for m in range(1 << n):\n        yield ''.join('1' if m >> (n - 1 - i) & 1 else '0' for i in range(n))\ndef best(n, iv):\n    return max(total(s, iv) for s in strings(n))\ndef lastone(s):\n    return s.rfind('1') + 1\niv = [(1,2,5),(2,4,-3),(3,3,4),(1,4,-2),(2,2,-4),(3,4,3)]\nresult = [max(total(s, iv) for s in strings(4) if lastone(s) == p) for p in range(5)]",
+   "nudges": [
+    "For the last 1 at position 3, positions 1 and 2 are free and 4 is 0. Which four strings, and which is best?"
+   ],
+   "showed": "One best value per place of the last 1."
+  },
+  {
+   "id": "grow",
+   "kind": "list",
+   "ordered": true,
+   "prompt": "Now the string has 5 positions and three more intervals are added to the six of the last step: 2-5: 6, 5-5: -2, 4-5: -1. Group strings of length 5 by the place of their last 1 (none, 1, 2, 3, 4, 5). Give the best total over all nine intervals for each group, six numbers in that order.",
+   "answer": [
+    0,
+    3,
+    2,
+    13,
+    12,
+    10
+   ],
+   "verify": "\ndef total(s, iv):\n    return sum(a for l, r, a in iv if '1' in s[l - 1:r])\ndef strings(n):\n    for m in range(1 << n):\n        yield ''.join('1' if m >> (n - 1 - i) & 1 else '0' for i in range(n))\ndef best(n, iv):\n    return max(total(s, iv) for s in strings(n))\ndef lastone(s):\n    return s.rfind('1') + 1\niv = [(1,2,5),(2,4,-3),(3,3,4),(1,4,-2),(2,2,-4),(3,4,3),(2,5,6),(5,5,-2),(4,5,-1)]\nresult = [max(total(s, iv) for s in strings(5) if lastone(s) == p) for p in range(6)]",
+   "nudges": [
+    "Compare with the last step: the entry for last 1 at 4 now. Which new intervals contain position 4, and which contain 5?",
+    "Entry for last 1 at 5: which strings of length 4 can precede it, and which is best for them?"
+   ],
+   "showed": "Old entries changed by the new intervals reaching them; one new entry appeared."
+  },
+  {
+   "id": "cost",
+   "kind": "number",
+   "prompt": "A program keeps the table (best total for each place of the last 1) and, for each of $M = 2\\times 10^5$ intervals, updates every entry the interval touches. All intervals cover all $N = 2\\times 10^5$ positions. Counting one update per entry per interval, how many updates in all?",
+   "answer": 40000000000,
+   "verify": "result = 2 * 10**5 * 2 * 10**5",
+   "nudges": [
+    "How many entries does one interval touch?"
+   ],
+   "showed": "Forty billion: too slow. The update is the same change on a whole stretch of entries."
+  },
+  {
+   "id": "tool",
+   "kind": "choice",
+   "prompt": "Each interval adds its reward to a whole stretch of table entries. Each new position also needs the largest entry of the table. Which operations must a data structure support, each in about $\\log N$ steps?",
+   "options": [
+    "Add a number to every entry in a stretch, and report the largest entry",
+    "Set one entry, and report the sum of a stretch",
+    "Set a whole stretch to one value, and report the smallest entry"
+   ],
+   "answer": 0,
+   "nudges": [
+    "Which of the three changes many entries at once by adding?"
+   ],
+   "showed": "Stretch addition and maximum: the table lives in a tree."
+  },
+  {
+   "id": "h-six",
+   "kind": "number",
+   "prompt": "Six positions, each symbol 0 or 1. An interval pays its reward if it holds at least one 1. Intervals (positions, reward): 1-3: 7, 2-5: -4, 4-6: 5, 3-3: -6, 5-6: -3, 1-6: -1. What is the best total over all strings (the all-zero string pays 0)?",
+   "answer": 8,
+   "verify": "\ndef total(s, iv):\n    return sum(a for l, r, a in iv if '1' in s[l - 1:r])\ndef strings(n):\n    for m in range(1 << n):\n        yield ''.join('1' if m >> (n - 1 - i) & 1 else '0' for i in range(n))\ndef best(n, iv):\n    return max(total(s, iv) for s in strings(n))\ndef lastone(s):\n    return s.rfind('1') + 1\nresult = best(6, [(1,3,7),(2,5,-4),(4,6,5),(3,3,-6),(5,6,-3),(1,6,-1)])",
+   "nudges": [
+    "Which positions would let the reward of 1-3 be paid without touching 3-3?",
+    "Is the all-zero string any good here?"
+   ],
+   "showed": "A single well-placed 1 can serve several intervals.",
+   "tier": "hard"
+  },
+  {
+   "id": "h-nested",
+   "kind": "number",
+   "prompt": "Eight positions, symbols 0 or 1. Intervals (positions, reward): 3-6: 4, 1-8: -3, 4-5: 5, 2-7: -6, 1-2: -2, 7-8: -2. What is the best total over all strings?",
+   "answer": 0,
+   "verify": "\ndef total(s, iv):\n    return sum(a for l, r, a in iv if '1' in s[l - 1:r])\ndef strings(n):\n    for m in range(1 << n):\n        yield ''.join('1' if m >> (n - 1 - i) & 1 else '0' for i in range(n))\ndef best(n, iv):\n    return max(total(s, iv) for s in strings(n))\ndef lastone(s):\n    return s.rfind('1') + 1\nresult = best(8, [(3,6,4),(1,8,-3),(4,5,5),(2,7,-6),(1,2,-2),(7,8,-2)])",
+   "nudges": [
+    "Compare the strings 00010000, 00011000 and 00000000. Which is best, and why?"
+   ],
+   "showed": "Nested intervals reward 1s at the centre and punish them elsewhere.",
+   "tier": "hard"
+  },
+  {
+   "id": "h-fourteen",
+   "kind": "number",
+   "prompt": "Fourteen positions. Twenty intervals are numbered $k = 0..19$. Interval $k$ has left end $l = (3k \\bmod 14) + 1$, right end $r = \\min(14, l + (5k \\bmod 7))$ and reward $((7k + 3) \\bmod 23) - 11$. A reward is paid when the interval holds a 1. What is the best total over all strings of 14 symbols? (A small program is wanted.)",
+   "answer": 38,
+   "verify": "\ndef total(s, iv):\n    return sum(a for l, r, a in iv if '1' in s[l - 1:r])\ndef strings(n):\n    for m in range(1 << n):\n        yield ''.join('1' if m >> (n - 1 - i) & 1 else '0' for i in range(n))\ndef best(n, iv):\n    return max(total(s, iv) for s in strings(n))\ndef lastone(s):\n    return s.rfind('1') + 1\niv = []\nfor k in range(20):\n    l = (3*k) % 14 + 1; r = min(14, l + (5*k) % 7); iv.append((l, r, ((7*k + 3) % 23) - 11))\nresult = best(14, iv)",
+   "nudges": [
+    "How many strings are there to try? What would that cost with 200000 positions?"
+   ],
+   "showed": "Sixteen thousand strings are easy; two hundred thousand positions need the table.",
+   "tier": "hard"
+  }
+ ],
+ "reveal": {
+  "name": "Last 1 as the state, kept in a range-add tree",
+  "statement": "Go along the positions with a table indexed by where the last 1 sits; reaching the end of an interval adds its reward to the entries whose last 1 lies inside it. A new 1 at a position starts from the maximum of the table so far.",
+  "remark": "Keep the table in a tree with stretch addition and maximum; and remember the string of all zeros, whose last 1 is nowhere."
+ },
+ "cold": "h-six"
+}

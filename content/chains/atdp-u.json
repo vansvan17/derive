@@ -1,0 +1,168 @@
+{
+ "idea": "atdp-u",
+ "opening": "Splitting a handful of rabbits into groups to maximise the pairwise liking inside groups.",
+ "steps": [
+  {
+   "id": "open",
+   "kind": "number",
+   "prompt": "Three rabbits, 1, 2 and 3, are split into groups. A group can be a single rabbit. A group scores the sum of the liking numbers over the pairs inside it. The liking is 4 for rabbits 1 and 2, -6 for 1 and 3, and 5 for 2 and 3. Over all ways to split them, what is the largest total score?",
+   "answer": 5,
+   "verify": "\ndef parts(items):\n    if not items:\n        yield []\n        return\n    first, rest = items[0], items[1:]\n    for p in parts(rest):\n        yield [[first]] + p\n        for i in range(len(p)):\n            yield p[:i] + [[first] + p[i]] + p[i + 1:]\ndef score(p, a):\n    return sum(a[x][y] for g in p for x in g for y in g if x < y)\ndef mat(n, pairs):\n    a = [[0] * n for _ in range(n)]\n    for (x, y), v in pairs.items():\n        a[x - 1][y - 1] = a[y - 1][x - 1] = v\n    return a\na = mat(3, {(1,2):4,(1,3):-6,(2,3):5})\nresult = max(score(p, a) for p in parts([0,1,2]))",
+   "nudges": [
+    "List every way to split three rabbits. How many are there, and what does each score?"
+   ],
+   "showed": "Not everyone together, and not everyone apart: the best split is a pair and a single."
+  },
+  {
+   "id": "splits4",
+   "kind": "number",
+   "prompt": "Four rabbits are split into groups. Two splits are the same if they have the same groups, in any order. How many different splits are there?",
+   "answer": 15,
+   "verify": "\ndef parts(items):\n    if not items:\n        yield []\n        return\n    first, rest = items[0], items[1:]\n    for p in parts(rest):\n        yield [[first]] + p\n        for i in range(len(p)):\n            yield p[:i] + [[first] + p[i]] + p[i + 1:]\ndef score(p, a):\n    return sum(a[x][y] for g in p for x in g for y in g if x < y)\ndef mat(n, pairs):\n    a = [[0] * n for _ in range(n)]\n    for (x, y), v in pairs.items():\n        a[x - 1][y - 1] = a[y - 1][x - 1] = v\n    return a\nresult = sum(1 for _ in parts([0,1,2,3]))",
+   "nudges": [
+    "Count by the shape of the group sizes: 4, then 3+1, then 2+2, then 2+1+1, then 1+1+1+1. How many splits has each shape?"
+   ],
+   "showed": "Fifteen for four rabbits. Keep in mind how quickly this grows."
+  },
+  {
+   "id": "groups1",
+   "kind": "list",
+   "ordered": true,
+   "prompt": "Four rabbits, with liking 5 for rabbits 1 and 2, -4 for 1 and 3, 2 for 1 and 4, 3 for 2 and 3, -6 for 2 and 4, 1 for 3 and 4. Rabbit 1 sits in some group. For each of these exact groups of rabbit 1, give the best total score over all splits of the four rabbits that have exactly that group: {1}, {1,2}, {1,3}, {1,4}, {1,2,3}, {1,2,4}, {1,3,4}, {1,2,3,4}.",
+   "answer": [
+    3,
+    6,
+    -4,
+    5,
+    4,
+    1,
+    -1,
+    1
+   ],
+   "verify": "\ndef parts(items):\n    if not items:\n        yield []\n        return\n    first, rest = items[0], items[1:]\n    for p in parts(rest):\n        yield [[first]] + p\n        for i in range(len(p)):\n            yield p[:i] + [[first] + p[i]] + p[i + 1:]\ndef score(p, a):\n    return sum(a[x][y] for g in p for x in g for y in g if x < y)\ndef mat(n, pairs):\n    a = [[0] * n for _ in range(n)]\n    for (x, y), v in pairs.items():\n        a[x - 1][y - 1] = a[y - 1][x - 1] = v\n    return a\na = mat(4, {(1,2):5,(1,3):-4,(1,4):2,(2,3):3,(2,4):-6,(3,4):1})\ndef best(g):\n    return max(score(p, a) for p in parts([0,1,2,3]) if sorted(g) in [sorted(x) for x in p])\nresult = [best(g) for g in ([0],[0,1],[0,2],[0,3],[0,1,2],[0,1,3],[0,2,3],[0,1,2,3])]",
+   "nudges": [
+    "Take the group {1,2}. The rabbits 3 and 4 are split on their own: which two ways, and what does each add?",
+    "Take the group {1}. Which splits of rabbits 2, 3 and 4 are possible, and which is best?"
+   ],
+   "showed": "The largest of the eight is the answer for the whole task. Notice how often you had to split a smaller set of rabbits on its own."
+  },
+  {
+   "id": "subsets",
+   "kind": "list",
+   "ordered": true,
+   "prompt": "Same four rabbits and same liking numbers. Now split only some of them, ignoring the others. Give the best total score for each of these sets of rabbits, in this order: {2}, {3}, {4}, {2,3}, {2,4}, {3,4}, {2,3,4}.",
+   "answer": [
+    0,
+    0,
+    0,
+    3,
+    0,
+    1,
+    3
+   ],
+   "verify": "\ndef parts(items):\n    if not items:\n        yield []\n        return\n    first, rest = items[0], items[1:]\n    for p in parts(rest):\n        yield [[first]] + p\n        for i in range(len(p)):\n            yield p[:i] + [[first] + p[i]] + p[i + 1:]\ndef score(p, a):\n    return sum(a[x][y] for g in p for x in g for y in g if x < y)\ndef mat(n, pairs):\n    a = [[0] * n for _ in range(n)]\n    for (x, y), v in pairs.items():\n        a[x - 1][y - 1] = a[y - 1][x - 1] = v\n    return a\na = mat(4, {(1,2):5,(1,3):-4,(1,4):2,(2,3):3,(2,4):-6,(3,4):1})\ndef best(s):\n    return max(score(p, a) for p in parts(list(s)))\nresult = [best(s) for s in ([1],[2],[3],[1,2],[1,3],[2,3],[1,2,3])]",
+   "nudges": [
+    "For {2,3,4} list the five ways to split it. Which is best?"
+   ],
+   "showed": "Compare with your last answer: the values for {3,4}, {2,3,4} and so on appeared inside it. How did you reach them: by redoing the work, or by remembering?"
+  },
+  {
+   "id": "why",
+   "kind": "choice",
+   "prompt": "In the step about the groups of rabbit 1 you tried only the groups that contain rabbit 1, and never groups of rabbit 2, 3 or 4 separately. Why was that enough to cover every split?",
+   "options": [
+    "Every split of S has exactly one group with that rabbit, so no split is missed and none is counted twice",
+    "Groups without that rabbit can never score more",
+    "The group with that rabbit is always the biggest group, so it must be tried first"
+   ],
+   "answer": 0,
+   "nudges": [
+    "In the split {1,3},{2},{4} of four rabbits, which group holds rabbit 1? Could the same split be reached by starting from a different group?",
+    "If you allowed starting from any group of S, how many different orders could build the split {1,2},{3},{4,5}?"
+   ],
+   "showed": "One chosen rabbit pins down one group per split, so each split is reached exactly once."
+  },
+  {
+   "id": "bell16",
+   "kind": "choice",
+   "prompt": "You have 16 rabbits. About how many different splits into groups are there? (For 4 rabbits it was 15; for 5 it is 52, for 6 it is 203.)",
+   "options": [
+    "About ten billion",
+    "About a million",
+    "About sixty-five thousand",
+    "About a thousand"
+   ],
+   "answer": 0,
+   "nudges": [
+    "How much bigger is 203 than 52, and 52 than 15? Keep going for ten more steps?"
+   ],
+   "showed": "Over ten billion. Trying every split is out of the question.",
+   "verify": "b = [1]\nrow = [1]\nfor _ in range(16):\n    new = [row[-1]]\n    for x in row: new.append(new[-1] + x)\n    row = new\nresult = 0 if 10**10 <= row[0] < 2 * 10**10 else 1"
+  },
+  {
+   "id": "sets16",
+   "kind": "number",
+   "prompt": "Rabbits are numbered 1 to 16. How many different sets of rabbits can be formed, counting the empty set and the set of all 16?",
+   "answer": 65536,
+   "verify": "result = sum(1 for m in range(1 << 16))",
+   "nudges": [
+    "How many sets can be formed from 1 rabbit? From 2? From 3?"
+   ],
+   "showed": "65536 sets: one value to store for each."
+  },
+  {
+   "id": "tries16",
+   "kind": "number",
+   "prompt": "For a non-empty set of rabbits, count one try for every group that contains the smallest-numbered rabbit of the set, where a group may use any rabbits of the set. For a set of size 1 that is 1 try; for size 2 it is 2 tries. Adding up these tries over all non-empty sets of the 16 rabbits, how many tries are there?",
+   "answer": 21523360,
+   "verify": "result = sum(2 ** (bin(m).count('1') - 1) for m in range(1, 1 << 16))",
+   "nudges": [
+    "For a set of size k, how many tries? Then how many sets of 16 rabbits have size k?"
+   ],
+   "showed": "About twenty million, against ten billion splits. That is fast."
+  },
+  {
+   "id": "h-six",
+   "kind": "number",
+   "prompt": "Six rabbits are split into groups; a group scores the sum of the liking over the pairs inside it, and a lonely rabbit scores 0. Liking: rabbits 1-2: 6, 1-3: -5, 2-3: 4, 3-4: 7, 4-5: -8, 3-5: 2, 5-6: 9, 4-6: -3, 1-6: -2; every other pair 0. What is the largest total score?",
+   "answer": 22,
+   "verify": "\ndef parts(items):\n    if not items:\n        yield []\n        return\n    first, rest = items[0], items[1:]\n    for p in parts(rest):\n        yield [[first]] + p\n        for i in range(len(p)):\n            yield p[:i] + [[first] + p[i]] + p[i + 1:]\ndef score(p, a):\n    return sum(a[x][y] for g in p for x in g for y in g if x < y)\ndef mat(n, pairs):\n    a = [[0] * n for _ in range(n)]\n    for (x, y), v in pairs.items():\n        a[x - 1][y - 1] = a[y - 1][x - 1] = v\n    return a\na = mat(6, {(1,2):6,(1,3):-5,(2,3):4,(3,4):7,(4,5):-8,(3,5):2,(5,6):9,(4,6):-3,(1,6):-2})\nresult = max(score(p, a) for p in parts(list(range(6))))",
+   "nudges": [
+    "Is putting everyone together good here? What does it total?",
+    "Is everyone alone good? What is the best you can do with two groups?"
+   ],
+   "showed": "Neither extreme wins; a group's score counts every pair inside it, including bad ones.",
+   "tier": "hard"
+  },
+  {
+   "id": "h-chain",
+   "kind": "number",
+   "prompt": "Seven rabbits in a line. Neighbours (1-2, 2-3, ..., 6-7) like each other: 5. Every other pair: -3. Rabbits are split into groups; a group scores the sum over pairs inside it. What is the largest total?",
+   "answer": 17,
+   "verify": "\ndef parts(items):\n    if not items:\n        yield []\n        return\n    first, rest = items[0], items[1:]\n    for p in parts(rest):\n        yield [[first]] + p\n        for i in range(len(p)):\n            yield p[:i] + [[first] + p[i]] + p[i + 1:]\ndef score(p, a):\n    return sum(a[x][y] for g in p for x in g for y in g if x < y)\ndef mat(n, pairs):\n    a = [[0] * n for _ in range(n)]\n    for (x, y), v in pairs.items():\n        a[x - 1][y - 1] = a[y - 1][x - 1] = v\n    return a\na = [[(5 if abs(i-j)==1 else -3) if i != j else 0 for j in range(7)] for i in range(7)]\nresult = max(score(p, a) for p in parts(list(range(7))))",
+   "nudges": [
+    "A group of 3 neighbours, 1-2-3: what does it score, compared with the groups 1-2 and 3 apart?"
+   ],
+   "showed": "Groups of two win: a third member adds a bad pair.",
+   "tier": "hard"
+  },
+  {
+   "id": "h-twelve",
+   "kind": "number",
+   "prompt": "Twelve rabbits, numbered 0 to 11. The liking between rabbits i and j (i different from j) is ((7(i+j) + i*j) mod 13) - 6. Rabbits are split into groups; a group scores the sum over the pairs inside it. What is the largest total? (A small program is wanted.)",
+   "answer": 59,
+   "verify": "\ndef parts(items):\n    if not items:\n        yield []\n        return\n    first, rest = items[0], items[1:]\n    for p in parts(rest):\n        yield [[first]] + p\n        for i in range(len(p)):\n            yield p[:i] + [[first] + p[i]] + p[i + 1:]\ndef score(p, a):\n    return sum(a[x][y] for g in p for x in g for y in g if x < y)\ndef mat(n, pairs):\n    a = [[0] * n for _ in range(n)]\n    for (x, y), v in pairs.items():\n        a[x - 1][y - 1] = a[y - 1][x - 1] = v\n    return a\nn = 12\na = [[(((7*(i+j) + i*j) % 13) - 6 if i != j else 0) for j in range(n)] for i in range(n)]\ndef fast(n, a):\n    best = [0] * (1 << n)\n    sc = [0] * (1 << n)\n    for m in range(1, 1 << n):\n        low = m & -m; i = low.bit_length() - 1\n        rest = m ^ low\n        sub = rest\n        while True:\n            g = sub | low\n            s = 0\n            idx = [x for x in range(n) if g >> x & 1]\n            for p in range(len(idx)):\n                for q in range(p + 1, len(idx)): s += a[idx[p]][idx[q]]\n            best[m] = max(best[m] if sub != rest else -10**18, s + best[m ^ g])\n            if sub == 0: break\n            sub = (sub - 1) & rest\n    return best[(1 << n) - 1]\nb = [[(((7*(i+j) + i*j) % 13) - 6 if i != j else 0) for j in range(7)] for i in range(7)]\nassert fast(7, b) == max(score(p, b) for p in parts(list(range(7))))\nresult = fast(12, a)",
+   "nudges": [
+    "Why can you not list the splits? How many are there for 12 rabbits?"
+   ],
+   "showed": "The set table makes it feasible.",
+   "tier": "hard"
+  }
+ ],
+ "reveal": {
+  "name": "Best split of a set, grouped by its lowest member",
+  "statement": "For every set of items store the best score of splitting that set alone. To fill it, try every group that contains the lowest item of the set, and add the stored best for the rest.",
+  "remark": "Trying every group of every set costs about three to the power n, so n up to 16 or so; the group score for each subset should be precomputed, not recomputed."
+ },
+ "cold": "h-six"
+}

@@ -1,0 +1,182 @@
+{
+ "idea": "atdp-d",
+ "opening": "Packing a bag of limited weight with items of different values, each item at most once.",
+ "steps": [
+  {
+   "id": "open",
+   "kind": "number",
+   "prompt": "Four items have (weight, value): (3, 5), (4, 6), (2, 3) and (5, 9). A bag holds a total weight of at most 8. Each item can be taken once or not at all. What is the largest total value you can carry?",
+   "answer": 14,
+   "verify": "\nimport itertools\ndef opt(items, W, exact=False):\n    best = -1 if exact else 0\n    for k in range(len(items) + 1):\n        for c in itertools.combinations(range(len(items)), k):\n            w = sum(items[i][0] for i in c)\n            if (w == W) if exact else (w <= W): best = max(best, sum(items[i][1] for i in c))\n    return best\nresult = opt([(3, 5), (4, 6), (2, 3), (5, 9)], 8)",
+   "nudges": [
+    "Which pairs of items fit in the bag? Which triples?"
+   ],
+   "showed": "The best choice here is a pair of items; adding a third never fits."
+  },
+  {
+   "id": "greedy",
+   "kind": "number",
+   "prompt": "Five items have (weight, value): (6, 6), (2, 4), (5, 9), (2, 6), (2, 11). The bag holds at most 10. A greedy packer sorts the items by value divided by weight, largest first, and goes down the list: it takes an item if it still fits and skips it otherwise. What total value does it carry?",
+   "answer": 21,
+   "verify": "items = [(6, 6), (2, 4), (5, 9), (2, 6), (2, 11)]\norder = sorted(items, key=lambda x: -x[1] / x[0])\nt = result = 0\nfor w, v in order:\n    if t + w <= 10: t += w; result += v",
+   "nudges": [
+    "Write the items in the packer's order. After the first three, how much room is left, and which of the rest fit?"
+   ],
+   "showed": "The packer ends with unused room that no remaining item can fill."
+  },
+  {
+   "id": "greedy-best",
+   "kind": "number",
+   "prompt": "Same five items and bag of 10. What is the largest total value that fits?",
+   "answer": 26,
+   "verify": "\nimport itertools\ndef opt(items, W, exact=False):\n    best = -1 if exact else 0\n    for k in range(len(items) + 1):\n        for c in itertools.combinations(range(len(items)), k):\n            w = sum(items[i][0] for i in c)\n            if (w == W) if exact else (w <= W): best = max(best, sum(items[i][1] for i in c))\n    return best\nresult = opt([(6, 6), (2, 4), (5, 9), (2, 6), (2, 11)], 10)",
+   "nudges": [
+    "Does the best choice use the item with the lowest value per weight? Which items does it leave out?"
+   ],
+   "showed": "Better than the packer. A good ratio does not guarantee a good fit."
+  },
+  {
+   "id": "state",
+   "kind": "choice",
+   "prompt": "Items are considered one at a time. After deciding the first three, what must be remembered so that the best final choice can still be found?",
+   "options": [
+    "For each possible total weight used so far, the largest value reached with it",
+    "Exactly which of the three items were taken",
+    "The largest value reached so far, whatever its weight"
+   ],
+   "answer": 0,
+   "nudges": [
+    "Two choices among the first three items both weigh 5. One is worth 8 and the other 9. Which one would you keep, and does it matter which items they contain?",
+    "Two choices have the same value but weigh 4 and 6. Does the 4-weight one lose anything compared with the 6-weight one?"
+   ],
+   "showed": "Only the weight used and the best value for it matter, not which items made it."
+  },
+  {
+   "id": "row",
+   "kind": "list",
+   "ordered": true,
+   "prompt": "Use the first three items of the first example: (3, 5), (4, 6), (2, 3). For every bag size 0, 1, 2, ..., 8, give the largest value those three items can fill a bag of that size with (a bag of size $c$ holds total weight at most $c$). Give nine numbers.",
+   "answer": [
+    0,
+    0,
+    3,
+    5,
+    6,
+    8,
+    9,
+    11,
+    11
+   ],
+   "verify": "\nimport itertools\ndef opt(items, W, exact=False):\n    best = -1 if exact else 0\n    for k in range(len(items) + 1):\n        for c in itertools.combinations(range(len(items)), k):\n            w = sum(items[i][0] for i in c)\n            if (w == W) if exact else (w <= W): best = max(best, sum(items[i][1] for i in c))\n    return best\nits = [(3, 5), (4, 6), (2, 3), (5, 9)][:3]\nresult = [opt(its, c) for c in range(9)]",
+   "nudges": [
+    "For size 2: which items fit?",
+    "For size 8, can all three be taken together?"
+   ],
+   "showed": "Nine numbers describe everything about those three items."
+  },
+  {
+   "id": "next",
+   "kind": "list",
+   "ordered": true,
+   "prompt": "Now the fourth item (5, 9) arrives. The nine numbers for the first three items (bag sizes 0 to 8) are 0, 0, 3, 5, 6, 8, 9, 11, 11. Give the nine numbers for all four items.",
+   "answer": [
+    0,
+    0,
+    3,
+    5,
+    6,
+    9,
+    9,
+    12,
+    14
+   ],
+   "verify": "\nimport itertools\ndef opt(items, W, exact=False):\n    best = -1 if exact else 0\n    for k in range(len(items) + 1):\n        for c in itertools.combinations(range(len(items)), k):\n            w = sum(items[i][0] for i in c)\n            if (w == W) if exact else (w <= W): best = max(best, sum(items[i][1] for i in c))\n    return best\nits = [(3, 5), (4, 6), (2, 3), (5, 9)]\nassert [opt(its[:3], c) for c in range(9)] == [0, 0, 3, 5, 6, 8, 9, 11, 11]\nresult = [opt(its, c) for c in range(9)]",
+   "nudges": [
+    "For bag size 8: if the new item is taken, how much room is left and what is the old row's value for that room?",
+    "For bag size 4: can the new item be taken at all?"
+   ],
+   "showed": "Each new number is either the old number or the new item plus an old number for the smaller bag."
+  },
+  {
+   "id": "once",
+   "kind": "number",
+   "prompt": "One item with (weight, value) = (2, 5) and a bag of size 6. A program keeps an array best[0..6], all zero at the start. For $c$ going **upwards** from 2 to 6 it sets best[$c$] = max(best[$c$], best[$c - 2$] + 5). What is best[6] at the end?",
+   "answer": 15,
+   "verify": "best = [0] * 7\nfor c in range(2, 7): best[c] = max(best[c], best[c - 2] + 5)\nresult = best[6]",
+   "nudges": [
+    "Do it step by step for $c$ = 2, 3, 4, 5, 6. What does best[4] hold when you reach $c$ = 6?"
+   ],
+   "showed": "15, but one copy of the item gives 5. Reusing one array in place needs the right order."
+  },
+  {
+   "id": "cells",
+   "kind": "number",
+   "prompt": "There are 100 items and the bag size is $W = 10^5$. For each item and each bag size from 1 to $W$ one number is worked out. How many numbers is that in all?",
+   "answer": 10000000,
+   "verify": "result = 100 * 10 ** 5",
+   "nudges": [
+    "How many items, and how many bag sizes for each?"
+   ],
+   "showed": "Ten million: fine. If the bag size were $10^9$, the same count would be $10^{11}$."
+  },
+  {
+   "id": "big",
+   "kind": "choice",
+   "prompt": "Each of the 100 items is worth up to $10^9$. What does that mean for the numbers in the table?",
+   "options": [
+    "The largest answer can reach $10^{11}$, so a 32-bit integer is not enough",
+    "Nothing: the answer is at most $10^9$ since one bag is used",
+    "The table needs $10^9$ columns"
+   ],
+   "answer": 0,
+   "nudges": [
+    "How many items can be in the best choice, and what is each worth at most?"
+   ],
+   "showed": "Sums reach $10^{11}$: use 64-bit integers."
+  },
+  {
+   "id": "h-six",
+   "kind": "number",
+   "prompt": "Six items have (weight, value): (4, 7), (5, 8), (6, 11), (7, 12), (9, 14), (3, 4). The bag holds at most 17. Each item is taken at most once. What is the largest total value?",
+   "answer": 30,
+   "verify": "\nimport itertools\ndef opt(items, W, exact=False):\n    best = -1 if exact else 0\n    for k in range(len(items) + 1):\n        for c in itertools.combinations(range(len(items)), k):\n            w = sum(items[i][0] for i in c)\n            if (w == W) if exact else (w <= W): best = max(best, sum(items[i][1] for i in c))\n    return best\nresult = opt([(4, 7), (5, 8), (6, 11), (7, 12), (9, 14), (3, 4)], 17)",
+   "nudges": [
+    "Fill a table: for each item added in turn, and each bag size, the largest value. How is each entry built from the previous item's entries?"
+   ],
+   "showed": "A table of 6 by 18 numbers instead of 64 subsets.",
+   "tier": "hard"
+  },
+  {
+   "id": "h-exact",
+   "kind": "number",
+   "prompt": "Six items have (weight, value): (4, 7), (5, 8), (6, 11), (7, 12), (9, 14), (3, 4). This time the bag must be filled to exactly weight 23, no less. If no choice of items has total weight exactly 23, the answer is -1. What is the answer?",
+   "answer": 37,
+   "verify": "\nimport itertools\ndef opt(items, W, exact=False):\n    best = -1 if exact else 0\n    for k in range(len(items) + 1):\n        for c in itertools.combinations(range(len(items)), k):\n            w = sum(items[i][0] for i in c)\n            if (w == W) if exact else (w <= W): best = max(best, sum(items[i][1] for i in c))\n    return best\nresult = opt([(4, 7), (5, 8), (6, 11), (7, 12), (9, 14), (3, 4)], 23, exact=True)",
+   "nudges": [
+    "Which bag sizes can be filled exactly with the first item alone, and which with the first two?",
+    "What should the table hold for a bag size that cannot be filled exactly?"
+   ],
+   "showed": "Sizes that cannot be hit must be marked, not set to zero.",
+   "tier": "hard"
+  },
+  {
+   "id": "h-two",
+   "kind": "number",
+   "prompt": "Seven items have (weight, value): (3, 5), (4, 6), (2, 3), (5, 9), (3, 4), (2, 5), (4, 7). There are two bags, one of size 8 and one of size 5. Each item goes into the first bag, into the second bag, or is left out. What is the largest total value in both bags together?",
+   "answer": 24,
+   "verify": "import itertools\nitems = [(3, 5), (4, 6), (2, 3), (5, 9), (3, 4), (2, 5), (4, 7)]\nresult = 0\nfor a in itertools.product(range(3), repeat=7):\n    w1 = sum(items[i][0] for i in range(7) if a[i] == 1); w2 = sum(items[i][0] for i in range(7) if a[i] == 2)\n    if w1 <= 8 and w2 <= 5: result = max(result, sum(items[i][1] for i in range(7) if a[i]))",
+   "nudges": [
+    "After deciding some items, is the weight used in the first bag alone enough to remember?",
+    "How many numbers describe the situation after some items are decided?"
+   ],
+   "showed": "The table now has two bag sizes as indices.",
+   "tier": "hard"
+  }
+ ],
+ "reveal": {
+  "name": "Table over the weight used",
+  "statement": "Go through the items one at a time and for each bag size keep the largest value reachable. A new item either is left out, or is taken and adds its value to the best for the bag size reduced by its weight.",
+  "remark": "Values may be huge, so sums need 64 bits. This table works because the bag size is small; it breaks when the weights are large."
+ },
+ "cold": "h-six"
+}

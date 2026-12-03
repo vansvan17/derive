@@ -1,0 +1,173 @@
+{
+ "idea": "atdp-t",
+ "opening": "Counting the orderings of 1 to n that follow a given string of < and > between neighbours.",
+ "steps": [
+  {
+   "id": "open",
+   "kind": "number",
+   "prompt": "How many orderings of the numbers 1, 2, 3, 4 (each used once) have the first number smaller than the second, the second bigger than the third, and the third bigger than the fourth?",
+   "answer": 3,
+   "verify": "import itertools\ndef count(n, s, last=None):\n    c = 0\n    for p in itertools.permutations(range(1, n + 1)):\n        if last is not None and p[-1] != last: continue\n        if all((p[i] < p[i + 1]) if s[i] == '<' else (p[i] > p[i + 1]) for i in range(n - 1)): c += 1\n    return c\nresult = count(4, '<>>')",
+   "nudges": [
+    "Where can the number 4 stand? What about 1?"
+   ],
+   "showed": "Three of them."
+  },
+  {
+   "id": "ends",
+   "kind": "list",
+   "ordered": true,
+   "prompt": "Orderings of 1, 2, 3 (each once) where the first is smaller than the second and the second is bigger than the third. For each value $v$ = 1, 2, 3, how many such orderings end in $v$? Give the three counts for $v$ = 1, 2, 3.",
+   "answer": [
+    1,
+    1,
+    0
+   ],
+   "verify": "import itertools\ndef count(n, s, last=None):\n    c = 0\n    for p in itertools.permutations(range(1, n + 1)):\n        if last is not None and p[-1] != last: continue\n        if all((p[i] < p[i + 1]) if s[i] == '<' else (p[i] > p[i + 1]) for i in range(n - 1)): c += 1\n    return c\nresult = [count(3, '<>', last=v) for v in (1, 2, 3)]",
+   "nudges": [
+    "Which of the six orderings of 1, 2, 3 survive the rule?",
+    "Which orderings are left, and what are their last numbers?"
+   ],
+   "showed": "There are two orderings, ending in 2 and in 1."
+  },
+  {
+   "id": "four",
+   "kind": "number",
+   "prompt": "Orderings of 1, 2, 3, 4 (each once) where the first is smaller than the second, the second is bigger than the third, and the third is smaller than the fourth. How many end in 3?",
+   "answer": 2,
+   "verify": "import itertools\ndef count(n, s, last=None):\n    c = 0\n    for p in itertools.permutations(range(1, n + 1)):\n        if last is not None and p[-1] != last: continue\n        if all((p[i] < p[i + 1]) if s[i] == '<' else (p[i] > p[i + 1]) for i in range(n - 1)): c += 1\n    return c\nresult = count(4, '<><', last=3)",
+   "nudges": [
+    "Take the 3 away from the end. The other three numbers 1, 2, 4 stand in some order: what must the rule say about them?",
+    "Relabel 1, 2, 4 as 1, 2, 3. Which of your three counts from the question before can you reuse, and for which last numbers?"
+   ],
+   "showed": "The first three places form an ordering of the same kind, and only its last number matters."
+  },
+  {
+   "id": "contrast",
+   "kind": "list",
+   "ordered": true,
+   "prompt": "Same four numbers. Count the orderings that end in 1 under the rule 'first smaller than second, second bigger than third, third smaller than fourth'. Then count the orderings that end in 1 under the rule 'first smaller than second, second bigger than third, third bigger than fourth'. Give the two counts in that order.",
+   "answer": [
+    0,
+    2
+   ],
+   "verify": "import itertools\ndef count(n, s, last=None):\n    c = 0\n    for p in itertools.permutations(range(1, n + 1)):\n        if last is not None and p[-1] != last: continue\n        if all((p[i] < p[i + 1]) if s[i] == '<' else (p[i] > p[i + 1]) for i in range(n - 1)): c += 1\n    return c\nresult = [count(4, '<><', last=1), count(4, '<>>', last=1)]",
+   "nudges": [
+    "For the first rule, can the third number be smaller than a fourth number equal to 1?",
+    "For the second rule, which numbers may the third be, if the fourth is 1?"
+   ],
+   "showed": "A smaller-than rule at the end looks at small last numbers of the shorter ordering, a bigger-than rule at larger ones."
+  },
+  {
+   "id": "state",
+   "kind": "choice",
+   "prompt": "An ordering of 1 to $n$ is built place by place from the left, and each new place must obey the next < or > symbol. After the first $i$ places are fixed, what is the least you need to know about them to count how to continue?",
+   "options": [
+    "How the last number ranks among the first $i$ numbers (how many of them are smaller than it)",
+    "The actual values of the first $i$ numbers",
+    "How many of the first $i$ symbols were <",
+    "The value of the first number"
+   ],
+   "answer": 0,
+   "nudges": [
+    "In your counts for 'ends in 3', did the actual values of the other numbers matter, or only how the last one compared?",
+    "Could you relabel any set of $i$ numbers as 1 to $i$ without changing the answer?"
+   ],
+   "showed": "Relabelling keeps the order, so only the rank of the last number matters."
+  },
+  {
+   "id": "table",
+   "kind": "list",
+   "ordered": true,
+   "prompt": "The symbols for four numbers are < then > then <. For each length $i$ = 1, 2, 3, 4 and each $j$ = 1 to $i$, count the orderings of 1 to $i$ that obey the first $i - 1$ symbols and whose last number is $j$-th smallest, which is the number $j$ itself. Give the 10 numbers: first the one for $i$ = 1, then those for $i$ = 2 with $j$ = 1, 2, then $i$ = 3, then $i$ = 4.",
+   "answer": [
+    1,
+    0,
+    1,
+    1,
+    1,
+    0,
+    0,
+    1,
+    2,
+    2
+   ],
+   "verify": "import itertools\ndef count(n, s, last=None):\n    c = 0\n    for p in itertools.permutations(range(1, n + 1)):\n        if last is not None and p[-1] != last: continue\n        if all((p[i] < p[i + 1]) if s[i] == '<' else (p[i] > p[i + 1]) for i in range(n - 1)): c += 1\n    return c\nresult = [count(i, '<><'[:i - 1], last=j) for i in range(1, 5) for j in range(1, i + 1)]",
+   "nudges": [
+    "For $i$ = 2 and the symbol <, which $j$ are possible?",
+    "For $i$ = 3, symbol >: the third number is $j$, the second must be bigger. How many of the two earlier orderings fit?"
+   ],
+   "showed": "The four entries of the last row add up to the number of orderings with these symbols; each entry comes from the row above."
+  },
+  {
+   "id": "cost",
+   "kind": "number",
+   "prompt": "For 3000 numbers, the table above has an entry for each $i$ from 1 to 3000 and each $j$ from 1 to $i$. Suppose the symbol is < every time, and each entry is made by adding $j - 1$ entries of the row before. How many additions are there in all?",
+   "answer": 4499999500,
+   "verify": "n = 3000\nresult = sum(j - 1 for i in range(1, n + 1) for j in range(1, i + 1))",
+   "nudges": [
+    "How many additions for the entries in row $i$?"
+   ],
+   "showed": "About $4.5 \\cdot 10^9$: too slow for a second; many of these additions repeat the same partial sums."
+  },
+  {
+   "id": "h-sums",
+   "kind": "list",
+   "ordered": true,
+   "prompt": "A row of the table is 2, 0, 3, 1, 4. For $j$ = 1 to 6, let $A_j$ be the sum of the first $j - 1$ numbers of the row and $B_j$ the sum of the numbers from the $j$-th on. Give $A_1, \\dots, A_6$ and then $B_1, \\dots, B_6$ (12 numbers).",
+   "answer": [
+    0,
+    2,
+    2,
+    5,
+    6,
+    10,
+    10,
+    8,
+    8,
+    5,
+    4,
+    0
+   ],
+   "verify": "r = [2, 0, 3, 1, 4]\nresult = [sum(r[:j - 1]) for j in range(1, 7)] + [sum(r[j - 1:]) for j in range(1, 7)]",
+   "nudges": [
+    "How does $A_4$ compare with $A_3$?",
+    "How does $B_3$ compare with $B_4$ and the row's numbers?"
+   ],
+   "showed": "Each sum is the neighbouring one plus or minus one entry, so a whole row costs about $i$ additions.",
+   "tier": "hard"
+  },
+  {
+   "id": "h-seven",
+   "kind": "number",
+   "prompt": "How many orderings of 1, 2, 3, 4, 5, 6, 7 (each once) obey: first bigger than second, second smaller than third, third smaller than fourth, fourth bigger than fifth, fifth bigger than sixth, sixth smaller than seventh?",
+   "answer": 132,
+   "verify": "import itertools\ndef count(n, s, last=None):\n    c = 0\n    for p in itertools.permutations(range(1, n + 1)):\n        if last is not None and p[-1] != last: continue\n        if all((p[i] < p[i + 1]) if s[i] == '<' else (p[i] > p[i + 1]) for i in range(n - 1)): c += 1\n    return c\nresult = count(7, '><<>><')",
+   "nudges": [
+    "Where must the number 1 be? Can it be at the start?",
+    "Can you fill the table row by row, using the sums from before?"
+   ],
+   "showed": "Seven numbers: the table has 28 entries; the check over all 5040 orderings agrees.",
+   "tier": "hard"
+  },
+  {
+   "id": "h-nine",
+   "kind": "number",
+   "prompt": "How many orderings of 1 to 9 (each once) go up, down, up, down, and so on: the first number is smaller than the second, the second bigger than the third, the third smaller than the fourth, and so on to the ninth?",
+   "answer": 7936,
+   "verify": "import itertools\ndef count(n, s, last=None):\n    c = 0\n    for p in itertools.permutations(range(1, n + 1)):\n        if last is not None and p[-1] != last: continue\n        if all((p[i] < p[i + 1]) if s[i] == '<' else (p[i] > p[i + 1]) for i in range(n - 1)): c += 1\n    return c\nresult = count(9, '<><><><>')",
+   "nudges": [
+    "Do it for 3 numbers, then 4, then 5. What do you get?",
+    "At each step, which sums of the row above do you need?"
+   ],
+   "showed": "Alternating orderings are counted by a known sequence; the table gives it row by row.",
+   "tier": "hard"
+  }
+ ],
+ "reveal": {
+  "name": "Rank of the last number with running sums",
+  "statement": "Store, for each length, the number of orderings by the rank of the last number among those so far; a < symbol sums the entries of lower rank in the row before, a > symbol those of the same or higher rank. Each such sum is a prefix or suffix sum of the previous row, so a whole row is built in linear time.",
+  "remark": "For 3000 numbers the table has 4.5 million entries; take every sum modulo the prime, and keep only the previous row."
+ },
+ "cold": "h-nine"
+}

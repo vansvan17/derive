@@ -1,0 +1,213 @@
+{
+ "idea": "atdp-f",
+ "opening": "Two words, and the longest string of letters that can be read from both in order.",
+ "steps": [
+  {
+   "id": "open",
+   "kind": "number",
+   "prompt": "A subsequence of a word is what remains after deleting some letters (maybe none) and keeping the order of the rest. The words are orchard and chariot. What is the length of the longest string that is a subsequence of both?",
+   "answer": 4,
+   "verify": "\nimport itertools\ndef issub(a, b):\n    it = iter(b)\n    return all(ch in it for ch in a)\ndef lcs(s, t):\n    best = 0\n    for k in range(len(s) + 1):\n        for c in itertools.combinations(range(len(s)), k):\n            a = ''.join(s[i] for i in c)\n            if issub(a, t): best = max(best, k)\n    return best\nresult = lcs('orchard', 'chariot')",
+   "nudges": [
+    "Which letters of orchard also appear in chariot? In which order do they appear in each word?"
+   ],
+   "showed": "Four letters, in a block."
+  },
+  {
+   "id": "greedy",
+   "kind": "number",
+   "prompt": "A quick method for the same two words: go through the letters of orchard from left to right. For each letter, if it appears in chariot after the position of the last letter matched so far, match it with its first such appearance. How many letters does this method match?",
+   "answer": 1,
+   "verify": "s, t = 'orchard', 'chariot'\np = 0; result = 0\nfor ch in s:\n    k = t.find(ch, p)\n    if k >= 0: result += 1; p = k + 1",
+   "nudges": [
+    "Follow it letter by letter. What does the first letter o match, and what is left of chariot after that?"
+   ],
+   "showed": "One letter. Matching early can burn the rest of the other word."
+  },
+  {
+   "id": "subsets",
+   "kind": "number",
+   "prompt": "A word has 20 letters. A subsequence is determined by which positions are kept (the empty subsequence counts). How many different sets of kept positions are there?",
+   "answer": 1048576,
+   "verify": "result = sum(1 for m in range(1 << 20))",
+   "nudges": [
+    "How many choices are there for the first position, and for each position after it?"
+   ],
+   "showed": "About a million for 20 letters, and the words in the task have 3000 letters. Checking subsequences one by one is out."
+  },
+  {
+   "id": "same",
+   "kind": "list",
+   "ordered": true,
+   "prompt": "The words ripple and triple end with the same letter. Give the length of the longest common subsequence for these four pairs, in this order: rippl and triple; ripple and tripl; rippl and tripl; ripple and triple. (Here rippl is ripple without its last letter, tripl is triple without its last letter.)",
+   "answer": [
+    4,
+    4,
+    4,
+    5
+   ],
+   "verify": "\nimport itertools\ndef issub(a, b):\n    it = iter(b)\n    return all(ch in it for ch in a)\ndef lcs(s, t):\n    best = 0\n    for k in range(len(s) + 1):\n        for c in itertools.combinations(range(len(s)), k):\n            a = ''.join(s[i] for i in c)\n            if issub(a, t): best = max(best, k)\n    return best\nresult = [lcs('rippl', 'triple'), lcs('ripple', 'tripl'), lcs('rippl', 'tripl'), lcs('ripple', 'triple')]",
+   "nudges": [
+    "Compare the last number with the third. What does the shared last letter e do to the count?"
+   ],
+   "showed": "4, 4, 4 and 5: the full answer is the third pair plus one."
+  },
+  {
+   "id": "differ",
+   "kind": "list",
+   "ordered": true,
+   "prompt": "The words tapestry and triple end with different letters (y and e). Give the longest common subsequence length for these four pairs, in this order: tapestr and triple; tapestry and tripl; tapestr and tripl; tapestry and triple. (Here tapestr is tapestry without its last letter, tripl is triple without its last letter.)",
+   "answer": [
+    3,
+    2,
+    2,
+    3
+   ],
+   "verify": "\nimport itertools\ndef issub(a, b):\n    it = iter(b)\n    return all(ch in it for ch in a)\ndef lcs(s, t):\n    best = 0\n    for k in range(len(s) + 1):\n        for c in itertools.combinations(range(len(s)), k):\n            a = ''.join(s[i] for i in c)\n            if issub(a, t): best = max(best, k)\n    return best\nresult = [lcs('tapestr', 'triple'), lcs('tapestry', 'tripl'), lcs('tapestr', 'tripl'), lcs('tapestry', 'triple')]",
+   "nudges": [
+    "Compare the last number with the first three. Which of them equals it, and which one is smaller?"
+   ],
+   "showed": "3, 2, 2 and 3: here the full answer equals the best of the two shorter pairs; no letter is added."
+  },
+  {
+   "id": "table",
+   "kind": "list",
+   "ordered": true,
+   "prompt": "For every $i$ from 1 to 3 and $j$ from 1 to 4, give the length of the longest common subsequence of the first $i$ letters of bat and the first $j$ letters of tbab. Give twelve numbers: $i = 1$ with $j = 1, 2, 3, 4$, then $i = 2$, then $i = 3$.",
+   "answer": [
+    0,
+    1,
+    1,
+    1,
+    0,
+    1,
+    2,
+    2,
+    1,
+    1,
+    2,
+    2
+   ],
+   "verify": "\nimport itertools\ndef issub(a, b):\n    it = iter(b)\n    return all(ch in it for ch in a)\ndef lcs(s, t):\n    best = 0\n    for k in range(len(s) + 1):\n        for c in itertools.combinations(range(len(s)), k):\n            a = ''.join(s[i] for i in c)\n            if issub(a, t): best = max(best, k)\n    return best\nresult = [lcs('bat'[:i], 'tbab'[:j]) for i in range(1, 4) for j in range(1, 5)]",
+   "nudges": [
+    "Start with $i = 1$ (just b). Which prefixes of tbab contain a b?",
+    "For the cell with the first 3 letters bat and the first 2 letters of tbab: do the last letters t and b agree, and which neighbouring cells do you already have?"
+   ],
+   "showed": "Each number came from the three neighbours above and to the left."
+  },
+  {
+   "id": "work",
+   "kind": "number",
+   "prompt": "Two words of 3000 letters each. For every pair (the first $i$ letters of one word, the first $j$ letters of the other), with $i$ and $j$ from 0 to 3000, there is one table entry. How many entries are there?",
+   "answer": 9006001,
+   "verify": "result = sum(1 for i in range(3001) for j in range(3001))",
+   "nudges": [
+    "How many choices for $i$, and how many for $j$?"
+   ],
+   "showed": "Nine million entries: fine."
+  },
+  {
+   "id": "h-len",
+   "kind": "number",
+   "prompt": "What is the length of the longest common subsequence of the words margarine and tangerine?",
+   "answer": 6,
+   "verify": "\nimport itertools\ndef issub(a, b):\n    it = iter(b)\n    return all(ch in it for ch in a)\ndef lcs(s, t):\n    best = 0\n    for k in range(len(s) + 1):\n        for c in itertools.combinations(range(len(s)), k):\n            a = ''.join(s[i] for i in c)\n            if issub(a, t): best = max(best, k)\n    return best\nresult = lcs('margarine', 'tangerine')",
+   "nudges": [
+    "Fill a grid with the first $i$ letters of one word along one side and the first $j$ of the other along the other side. What does each cell take from its neighbours?"
+   ],
+   "showed": "One hundred entries instead of 1024 subsequences to check.",
+   "tier": "hard"
+  },
+  {
+   "id": "h-build",
+   "kind": "build",
+   "prompt": "Type a longest common subsequence of the words gardenias and radishes as letters with no spaces (for example abc). Any longest one is accepted.",
+   "accept": "def ok(v):\n    if any(x < 1 or x > 26 for x in v): return 'Type letters a to z only.'\n    w = ''.join(chr(96 + x) for x in v)\n    def sub(a, b):\n        it = iter(b)\n        return all(ch in it for ch in a)\n    if not sub(w, 'gardenias'): return 'That is not a subsequence of gardenias.'\n    if not sub(w, 'radishes'): return 'That is not a subsequence of radishes.'\n    return '' if len(w) == 4 else 'It is common to both, but a longer one exists.'\n",
+   "verify": {
+    "works": [
+     [
+      1,
+      4,
+      5,
+      19
+     ],
+     [
+      18,
+      4,
+      9,
+      19
+     ]
+    ],
+    "fails": [
+     [
+      1,
+      4,
+      19
+     ],
+     [
+      1,
+      4,
+      5,
+      24
+     ],
+     [
+      5,
+      19,
+      1
+     ]
+    ]
+   },
+   "nudges": [
+    "First find the length of the longest. Then, from the full pair, how do you walk back through your grid to see which letters were matched?"
+   ],
+   "showed": "Several answers work. Walking back through the grid, a diagonal step is a matched letter.",
+   "symbols": {
+    "a": 1,
+    "b": 2,
+    "c": 3,
+    "d": 4,
+    "e": 5,
+    "f": 6,
+    "g": 7,
+    "h": 8,
+    "i": 9,
+    "j": 10,
+    "k": 11,
+    "l": 12,
+    "m": 13,
+    "n": 14,
+    "o": 15,
+    "p": 16,
+    "q": 17,
+    "r": 18,
+    "s": 19,
+    "t": 20,
+    "u": 21,
+    "v": 22,
+    "w": 23,
+    "x": 24,
+    "y": 25,
+    "z": 26
+   },
+   "tier": "hard"
+  },
+  {
+   "id": "h-three",
+   "kind": "number",
+   "prompt": "A string that is a subsequence of all three words: planets, platens and plantain. What is the greatest possible length?",
+   "answer": 4,
+   "verify": "\nimport itertools\ndef issub(a, b):\n    it = iter(b)\n    return all(ch in it for ch in a)\ndef lcs(s, t):\n    best = 0\n    for k in range(len(s) + 1):\n        for c in itertools.combinations(range(len(s)), k):\n            a = ''.join(s[i] for i in c)\n            if issub(a, t): best = max(best, k)\n    return best\nw = ['planets', 'platens', 'plantain']\nresult = max(k for k in range(8) for c in itertools.combinations(range(len(w[0])), k) if all(issub(''.join(w[0][i] for i in c), x) for x in w))",
+   "nudges": [
+    "Two words gave a grid with two indices. How many indices describe a position in all three words?"
+   ],
+   "showed": "A new index for each extra word.",
+   "tier": "hard"
+  }
+ ],
+ "reveal": {
+  "name": "Two prefixes, one cell each",
+  "statement": "Index a table by a prefix of each string. If the last letters agree the cell is the diagonal cell plus one, otherwise it is the larger of the cell above and the cell to the left. A longest string is recovered by walking back from the last cell.",
+  "remark": "The walk back must follow the same choice the table made, so keep the table, not only the last row, when the string itself is wanted."
+ },
+ "cold": "h-len"
+}

@@ -1,0 +1,133 @@
+{
+ "idea": "atdp-o",
+ "opening": "Pairing every man with a different woman who suits him, and counting the ways.",
+ "steps": [
+  {
+   "id": "open",
+   "kind": "number",
+   "prompt": "Three men and three women. Man 1 gets along with women 1 and 2. Man 2 gets along with women 2 and 3. Man 3 gets along with women 1 and 3. Every man is paired with a different woman he gets along with. How many complete pairings are there?",
+   "answer": 2,
+   "verify": "import itertools\ndef ways(M):\n    n = len(M)\n    return sum(all(M[i][p[i]] for i in range(n)) for p in itertools.permutations(range(n)))\nresult = ways([[1, 1, 0], [0, 1, 1], [1, 0, 1]])",
+   "nudges": [
+    "Start with woman 1: which man can she be paired with, and who is left for the others?"
+   ],
+   "showed": "Two pairings."
+  },
+  {
+   "id": "same",
+   "kind": "list",
+   "ordered": true,
+   "prompt": "Four men and four women. Man 1 gets along with women 1, 2, 3. Man 2 with women 1, 2, 3. Man 3 with women 2, 3, 4. Man 4 with women 3, 4. Suppose men 1 and 2 are already paired, and the others still have to be. Case A: man 1 with woman 1, man 2 with woman 2. Case B: man 1 with woman 2, man 2 with woman 1. Case C: man 1 with woman 1, man 2 with woman 3. In each case, in how many ways can men 3 and 4 then be paired with different unused women they get along with? Give the numbers for A, B, C.",
+   "answer": [
+    2,
+    2,
+    1
+   ],
+   "verify": "import itertools\nM = [[1, 1, 1, 0], [1, 1, 1, 0], [0, 1, 1, 1], [0, 0, 1, 1]]\ndef finish(fixed):\n    used = set(fixed.values()); cnt = 0\n    for p in itertools.permutations(range(4)):\n        if all(p[m] == w for m, w in fixed.items()) and all(M[i][p[i]] for i in range(4)): cnt += 1\n    return cnt\nresult = [finish({0: 0, 1: 1}), finish({0: 1, 1: 0}), finish({0: 0, 1: 2})]",
+   "nudges": [
+    "In case A, which women are still free, and in how many ways can men 3 and 4 take them?",
+    "Compare the free women in cases A and B. What do you notice?"
+   ],
+   "showed": "A and B leave the same women free, so they have the same number of finishes. C leaves different women free."
+  },
+  {
+   "id": "state",
+   "kind": "choice",
+   "prompt": "Men are paired one after another, in order. Looking at the men already paired, what is the least you must remember to count how the rest can finish?",
+   "options": [
+    "Which women have been used, as a set, and nothing else about who got whom",
+    "Exactly who was paired with whom, man by man",
+    "Only how many women have been used so far",
+    "Which woman the last man got, and how many women are used"
+   ],
+   "answer": 0,
+   "nudges": [
+    "In your cases A and B the pairings differ. Did the number of finishes?",
+    "In case C, what changed compared with A: the pairing, or the free women?"
+   ],
+   "showed": "Only the set of used women matters, not the way it was paired."
+  },
+  {
+   "id": "which",
+   "kind": "choice",
+   "prompt": "Suppose all you keep is the set of women already used, say 3 of the 6 women. How do you know which man is the next one to be paired?",
+   "options": [
+    "The men are taken in order, so it is man number (size of the set) + 1",
+    "You must also keep a second number: the man",
+    "It does not matter which man comes next",
+    "The man whose number equals the largest woman in the set"
+   ],
+   "answer": 0,
+   "nudges": [
+    "If 3 women are used, how many men have been paired?"
+   ],
+   "showed": "One man is paired per woman used. The set alone says whose turn it is."
+  },
+  {
+   "id": "table",
+   "kind": "list",
+   "ordered": true,
+   "prompt": "Back to the 3 men and 3 women of the first question. For each set of women, count the ways to pair the first men with exactly those women: as many men, taken in order from man 1, as there are women in the set, each with a different woman of the set that he gets along with. Give the eight numbers for the sets, in this order: none, {1}, {2}, {1,2}, {3}, {1,3}, {2,3}, {1,2,3}.",
+   "answer": [
+    1,
+    1,
+    1,
+    1,
+    0,
+    1,
+    1,
+    2
+   ],
+   "verify": "import itertools\nM = [[1, 1, 0], [0, 1, 1], [1, 0, 1]]\nres = []\nfor S in range(8):\n    k = bin(S).count('1'); women = [w for w in range(3) if S >> w & 1]\n    res.append(sum(all(M[i][p[i]] for i in range(k)) for p in itertools.permutations(women)))\nresult = res",
+   "nudges": [
+    "For {1,2}: men 1 and 2 are paired with women 1 and 2. In how many ways?",
+    "For {3}: does man 1 get along with woman 3?"
+   ],
+   "showed": "0 appears where a man cannot be placed. The last entry is the answer to the first question."
+  },
+  {
+   "id": "cost",
+   "kind": "number",
+   "prompt": "For 21 men and 21 women, a table holds one number for every set of women. To fill an entry you try each woman who is not in the set, as the one given to the next man. Counting one try for each pair (set, woman not in the set), how many tries are there in all?",
+   "answer": 22020096,
+   "verify": "from math import comb\nresult = sum(comb(21, k) * (21 - k) for k in range(22))",
+   "nudges": [
+    "How many sets have exactly k women, and how many women are outside each?",
+    "Try 3 women instead of 21 first. How many tries?"
+   ],
+   "showed": "About 22 million. Pairing men one by one with no table would try up to 21! assignments."
+  },
+  {
+   "id": "h-six",
+   "kind": "number",
+   "prompt": "Six men and six women, numbered 1 to 6. Man $i$ and woman $j$ get along unless $i + j$ is a multiple of 3. Every man gets a different woman he gets along with. How many complete pairings are there?",
+   "answer": 80,
+   "verify": "import itertools\nn = 6\nM = [[(i + j) % 3 != 0 for j in range(1, n + 1)] for i in range(1, n + 1)]\nresult = sum(all(M[i][p[i]] for i in range(n)) for p in itertools.permutations(range(n)))",
+   "nudges": [
+    "Which women does man 1 get along with? Man 3?",
+    "Fill the table by sets of women, as before. What goes in for the set of all six?"
+   ],
+   "showed": "The table has 64 entries; going through all $6! = 720$ assignments gives the same number.",
+   "tier": "hard"
+  },
+  {
+   "id": "h-eight",
+   "kind": "number",
+   "prompt": "Eight men and eight women, numbered 1 to 8. Man $i$ does not get along with woman $i$ and does not get along with woman $i+1$ (for man 8, the woman after is woman 1). He gets along with every other woman. Every man gets a different woman he gets along with. How many complete pairings are there?",
+   "answer": 4738,
+   "verify": "import itertools\nn = 8\nM = [[j != i and j != (i + 1) % n for j in range(n)] for i in range(n)]\nresult = sum(all(M[i][p[i]] for i in range(n)) for p in itertools.permutations(range(n)))",
+   "nudges": [
+    "Try 3 men and 3 women with the same rule. What do you get?",
+    "A set of women has been used by the first men. What decides which women man $k$ may still take?"
+   ],
+   "showed": "The table over sets of women has $2^8 = 256$ entries.",
+   "tier": "hard"
+  }
+ ],
+ "reveal": {
+  "name": "Subsets of partners already used",
+  "statement": "Handle the men in order and remember only which set of women has been used, so the next man is the one whose number is the set's size plus one. The count for a set is the sum, over each woman of the set who suits the man numbered as the set size, of the count for the set without her.",
+  "remark": "With 21 people there are about two million sets, each tried against 21 women; the table must be a flat array indexed by the set written as a binary number."
+ },
+ "cold": "h-eight"
+}

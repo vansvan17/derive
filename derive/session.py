@@ -72,7 +72,7 @@ def describe(service, store, stage):
         idea = content.ideas[stage['id']]
         derived = stage['id'] in service.derived(store)
         if idea.get('track') == 'cses':
-            title = 'CSES: ' + idea['cses']['title']
+            title = idea['cses'].get('site', 'CSES') + ': ' + idea['cses']['title']
         elif derived:
             title = idea['name']
         elif idea.get('track') == 'pattern':
@@ -183,8 +183,10 @@ def area_plan(service, store, goal):
     said = ' '.join(str(goal).casefold().split())
     areas = [a['id'] for a in service.content.areas if a['title'].casefold() in said]
     derived = service.derived(store)
-    if 'cses' in said.split() and not areas:                     # "cses dp": the CSES section, in its own order
-        return [{'kind': 'chain', 'id': p['id']} for p in service.content.cses['problems'] if p['id'] in service.content.chains and p['id'] not in derived][:PLAN_MAX]
+    for word, site in (('cses', 'CSES'), ('atcoder', 'AtCoder')):   # "cses dp" or "atcoder dp": that set, in its own order
+        if word in said.split() and not areas:
+            return [{'kind': 'chain', 'id': p['id']} for p in service.content.cses['problems']
+                    if p.get('site', 'CSES') == site and p['id'] in service.content.chains and p['id'] not in derived][:PLAN_MAX]
     return [{'kind': 'chain', 'id': i} for i in service.content.order if service.content.ideas[i]['area'] in areas and i in service.content.chains and i not in derived][:PLAN_MAX]
 
 
@@ -465,6 +467,7 @@ How to choose:
 - Order: something that teaches (a chain or a Toolbox page), then something that uses it (a task), then one harder thing. 3 to 6 items for the minutes she has; a chain takes 15 to 40 minutes, a task 15 to 35.
 - If she asks to finish or work through a whole area of the map (or "derive" for a topic), the plan is EVERY chain of that area that is not done, in catalogue order, and nothing else unless she asked for more. Locked ones are included: they open as she finishes the earlier ones. Up to 24 items; say honestly if that is more than fits in her time, and that the rest waits for the next sitting.
 - The app has a CSES DP section: one chain per task of the CSES dynamic programming set, each ending with her solving that task on CSES. If she says CSES, she means these (the lines marked "CSES DP section"), in catalogue order, starting at the first one not done. Refer to each by its CSES task title.
+- It also has an AtCoder DP section of the same kind: one chain per task of the AtCoder Educational DP contest (the lines marked "AtCoder DP section"). If she says AtCoder, she means these.
 - Otherwise, a chain marked "locked" cannot be opened yet; do not pick it. Do not pick anything marked done unless she asks to revise.
 - Chains marked "name hidden" teach a result she is meant to discover. NEVER write that name, or an obvious synonym, in "say" or "why": refer to it as "a chain in <area>". (If she named the topic herself you may use her own words.)
 
@@ -527,7 +530,8 @@ def catalogue(service, store):
             state = 'done' if i in derived else 'started' if service.done_steps(store, i) else 'open'
             if i not in derived:
                 secret.append(info['name'])
-            lines.append(f'{i} | CSES DP section | chain for the CSES task "{info["cses"]["title"]}" (call it by that title; its lesson name is hidden) | {state}')
+            site = info['cses'].get('site', 'CSES')
+            lines.append(f'{i} | {site} DP section | chain for the {site} task "{info["cses"]["title"]}" (call it by that title; its lesson name is hidden) | {state}')
             continue
         state = 'done' if i in derived else 'started' if service.done_steps(store, i) else 'open' if service.chain_open(i, derived) else 'locked'
         hidden = i not in derived

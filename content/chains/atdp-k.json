@@ -1,0 +1,132 @@
+{
+ "idea": "atdp-k",
+ "opening": "Two players, one pile of stones, and a fixed set of allowed removals.",
+ "steps": [
+  {
+   "id": "open",
+   "kind": "choice",
+   "prompt": "Players alternate. On a turn, the player to move must take exactly 2 or exactly 3 stones from the pile. A player who cannot move loses. The pile has 5 stones. With best play, does the player to move win or lose?",
+   "options": [
+    "The player to move loses",
+    "The player to move wins"
+   ],
+   "answer": 0,
+   "verify": "result = 0",
+   "nudges": [
+    "List the two possible first moves. After each, can the other player move, and what happens then?"
+   ],
+   "showed": "The player to move loses."
+  },
+  {
+   "id": "table",
+   "kind": "list",
+   "prompt": "Same rules (take 2 or 3 stones; a player who cannot move loses). Which pile sizes from 0 to 10 are losing for the player to move? List them.",
+   "answer": [
+    0,
+    1,
+    5,
+    6,
+    10
+   ],
+   "ordered": false,
+   "nudges": [
+    "Check sizes 0, 1, 2, 3, 4 first. Which ones can reach a size you found losing?"
+   ],
+   "showed": "0, 1, 5, 6 and 10.",
+   "verify": "import functools\ndef win(moves, n, misere=False):\n    @functools.lru_cache(None)\n    def w(n):\n        for m in moves:\n            if m <= n:\n                if misere and m == n: continue\n                if not w(n - m): return True\n        return False\n    return w(n)\nresult = [n for n in range(11) if not win((2, 3), n)]"
+  },
+  {
+   "id": "mem",
+   "kind": "choice",
+   "prompt": "Players alternate removing stones. What do you need to know about the game so far to decide the best play from here?",
+   "options": [
+    "Only the number of stones left",
+    "The sequence of moves made so far",
+    "How many moves have been made",
+    "Who made the last move"
+   ],
+   "answer": 0,
+   "verify": "result = 0",
+   "nudges": [
+    "Two games reached a pile of 8 by different moves. Would the best move differ?"
+   ],
+   "showed": "Only the number of stones left, since both players have the same moves."
+  },
+  {
+   "id": "contrast",
+   "kind": "number",
+   "prompt": "New rules: a player takes exactly 3 or exactly 5 stones, and a player who cannot move loses. For how many pile sizes from 0 to 20 does the player to move lose?",
+   "answer": 9,
+   "nudges": [
+    "Try sizes 0, 1, 2, 3, 4, 5. Which are losing?"
+   ],
+   "showed": "Small piles with no legal move are losing, too.",
+   "verify": "import functools\ndef win(moves, n, misere=False):\n    @functools.lru_cache(None)\n    def w(n):\n        for m in moves:\n            if m <= n:\n                if misere and m == n: continue\n                if not w(n - m): return True\n        return False\n    return w(n)\nresult = sum(1 for n in range(21) if not win((3, 5), n))"
+  },
+  {
+   "id": "tree",
+   "kind": "number",
+   "prompt": "Moves take 1 or 2 stones. How many different sequences of moves take a pile of 20 stones exactly down to 0? (Sequences of 1 then 2 and of 2 then 1 are different.)",
+   "answer": 10946,
+   "nudges": [
+    "Count them for piles of 1, 2, 3, 4, 5. What do you notice?"
+   ],
+   "showed": "10946 sequences for just 20 stones: exploring them all is hopeless for 100000.",
+   "verify": "import functools\n@functools.lru_cache(None)\ndef ways(n): return 1 if n == 0 else sum(ways(n - m) for m in (1, 2) if m <= n)\nresult = ways(20)"
+  },
+  {
+   "id": "size",
+   "kind": "number",
+   "prompt": "There are 100 allowed move sizes and a pile of up to $10^5$ stones. For every pile size from 1 to $10^5$ and every allowed move, one check is made. How many checks?",
+   "answer": 10000000,
+   "nudges": [
+    "How many pile sizes, and how many moves for each?"
+   ],
+   "showed": "Ten million checks: fine.",
+   "verify": "result = 100 * 10 ** 5"
+  },
+  {
+   "id": "h-count",
+   "kind": "number",
+   "prompt": "Take 2, 5 or 6 stones; a player who cannot move loses. For how many pile sizes from 1 to 40 does the player to move win?",
+   "answer": 26,
+   "nudges": [
+    "Start with the first dozen sizes. Which are losing?"
+   ],
+   "showed": "Count the winning sizes, not the losing ones.",
+   "verify": "import functools\ndef win(moves, n, misere=False):\n    @functools.lru_cache(None)\n    def w(n):\n        for m in moves:\n            if m <= n:\n                if misere and m == n: continue\n                if not w(n - m): return True\n        return False\n    return w(n)\nresult = sum(1 for n in range(1, 41) if win((2, 5, 6), n))",
+   "tier": "hard"
+  },
+  {
+   "id": "h-last",
+   "kind": "number",
+   "prompt": "New rule: a player takes 1, 2 or 3 stones, and the player who takes the very last stone loses. For how many pile sizes from 1 to 30 does the player to move lose?",
+   "answer": 8,
+   "nudges": [
+    "What happens with a pile of exactly 1 stone? With 2 stones?"
+   ],
+   "showed": "A pile of one stone is now a loss for the player to move.",
+   "verify": "import functools\ndef win(moves, n, misere=False):\n    @functools.lru_cache(None)\n    def w(n):\n        for m in moves:\n            if m <= n:\n                if misere and m == n: continue\n                if not w(n - m): return True\n        return False\n    return w(n)\nresult = sum(1 for n in range(1, 31) if not win((1, 2, 3), n, True))",
+   "tier": "hard"
+  },
+  {
+   "id": "h-cold",
+   "kind": "number",
+   "prompt": "Players alternate removing exactly 3, 4 or 7 stones from one pile. A player who cannot move loses. For how many pile sizes from 1 to 50 does the player to move lose?",
+   "answer": 15,
+   "nudges": [
+    "Find the losing sizes among 1 to 12. How does each later size get decided?",
+    "Which earlier sizes does size 15 depend on?"
+   ],
+   "showed": "Check each size against all three moves.",
+   "verify": "import functools\ndef win(moves, n, misere=False):\n    @functools.lru_cache(None)\n    def w(n):\n        for m in moves:\n            if m <= n:\n                if misere and m == n: continue\n                if not w(n - m): return True\n        return False\n    return w(n)\nresult = sum(1 for n in range(1, 51) if not win((3, 4, 7), n))",
+   "tier": "hard"
+  }
+ ],
+ "reveal": {
+  "name": "Win if some move reaches a loss",
+  "statement": "A pile is winning exactly when some allowed move leads to a losing pile, and losing when every allowed move (or no move at all) leads to a winning pile. Fill in the sizes from 0 upwards.",
+  "remark": "Only try moves that do not exceed the pile, and remember that a pile smaller than every move is losing."
+ },
+ "cold": "h-cold"
+}

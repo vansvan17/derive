@@ -736,7 +736,7 @@ class App(unittest.TestCase):
         self.assertTrue(all(p['title'] == 'A chain in Numbers and remainders' for p in whole['plan']))
         # "cses dp" means the CSES section: its chains in order, called by the task's title, and the tutor is shown them
         cses = self.post('/session/plan', {'minutes': 120, 'goal': 'i want to do cses dp'})[1]
-        self.assertEqual([p['id'] for p in cses['plan']], [p['id'] for p in self.service.content.cses['problems'] if p['id'] in self.service.content.chains])
+        self.assertEqual([p['id'] for p in cses['plan']], [p['id'] for p in self.service.content.cses['problems'] if p.get('site', 'CSES') == 'CSES' and p['id'] in self.service.content.chains])
         self.assertEqual(cses['plan'][0]['title'], 'CSES: Dice Combinations')
         with self.service.store() as store:
             self.assertIn('cses-dice-combinations | CSES DP section | chain for the CSES task "Dice Combinations"', session.catalogue(self.service, store)[0])
@@ -1014,7 +1014,7 @@ class App(unittest.TestCase):
 
     def test_the_cses_section_lists_every_task_with_a_chain_and_stays_off_the_map(self):
         page = self.get('/cses')
-        self.assertEqual(len(page['problems']), 23)
+        self.assertEqual((sum(1 for p in page['problems'] if p['site'] == 'CSES'), sum(1 for p in page['problems'] if p['site'] == 'AtCoder')), (23, 26))
         self.assertTrue(all(p['has_chain'] and p['steps_total'] >= 6 for p in page['problems']))
         self.assertEqual({p['topic'] for p in page['problems']}, {t['id'] for t in page['topics']})
         self.assertFalse(any(i['id'].startswith('cses-') for i in self.get('/map')['ideas']))

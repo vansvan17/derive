@@ -1,0 +1,183 @@
+{
+ "idea": "atdp-v",
+ "opening": "Painting a tree so the black vertices stay connected, for each vertex forced black.",
+ "steps": [
+  {
+   "id": "open",
+   "kind": "list",
+   "ordered": true,
+   "prompt": "A tree has vertices 1, 2, 3 and edges 1-2 and 2-3. Each vertex is painted black or white. The black vertices must be connected: you can walk between any two of them using black vertices only. For each of the vertices 1, 2, 3 in turn, count the paintings where that vertex is black and the connectedness holds. Give the three counts.",
+   "answer": [
+    3,
+    4,
+    3
+   ],
+   "verify": "\ndef connected(n, adj, mask):\n    if mask == 0: return False\n    start = (mask & -mask).bit_length() - 1\n    seen = 1 << start; stack = [start]\n    while stack:\n        x = stack.pop()\n        for y in adj[x]:\n            if mask >> y & 1 and not seen >> y & 1:\n                seen |= 1 << y; stack.append(y)\n    return seen == mask\ndef adjacency(n, edges):\n    adj = [[] for _ in range(n)]\n    for x, y in edges:\n        adj[x - 1].append(y - 1); adj[y - 1].append(x - 1)\n    return adj\ndef count(n, edges, black=(), white=()):\n    adj = adjacency(n, edges)\n    need = sum(1 << (b - 1) for b in black); ban = sum(1 << (w - 1) for w in white)\n    return sum(1 for m in range(1 << n) if m & need == need and m & ban == 0 and connected(n, adj, m))\ndef answers(n, edges):\n    return [count(n, edges, black=[v]) for v in range(1, n + 1)]\nresult = answers(3, [(1,2),(2,3)])",
+   "nudges": [
+    "List the allowed black sets that contain vertex 1. Is {1,3} allowed?"
+   ],
+   "showed": "3, 4, 3. A vertex in the middle can be reached from more directions."
+  },
+  {
+   "id": "star",
+   "kind": "list",
+   "ordered": true,
+   "prompt": "Now a star: vertex 1 is joined to 2, 3 and 4, and there are no other edges. Same rules. For each of vertices 1, 2, 3, 4 in turn, count the paintings where that vertex is black and the black vertices are connected.",
+   "answer": [
+    8,
+    5,
+    5,
+    5
+   ],
+   "verify": "\ndef connected(n, adj, mask):\n    if mask == 0: return False\n    start = (mask & -mask).bit_length() - 1\n    seen = 1 << start; stack = [start]\n    while stack:\n        x = stack.pop()\n        for y in adj[x]:\n            if mask >> y & 1 and not seen >> y & 1:\n                seen |= 1 << y; stack.append(y)\n    return seen == mask\ndef adjacency(n, edges):\n    adj = [[] for _ in range(n)]\n    for x, y in edges:\n        adj[x - 1].append(y - 1); adj[y - 1].append(x - 1)\n    return adj\ndef count(n, edges, black=(), white=()):\n    adj = adjacency(n, edges)\n    need = sum(1 << (b - 1) for b in black); ban = sum(1 << (w - 1) for w in white)\n    return sum(1 for m in range(1 << n) if m & need == need and m & ban == 0 and connected(n, adj, m))\ndef answers(n, edges):\n    return [count(n, edges, black=[v]) for v in range(1, n + 1)]\nresult = answers(4, [(1,2),(1,3),(1,4)])",
+   "nudges": [
+    "For vertex 2 black: if vertex 1 is white, which other vertices may be black? If vertex 1 is black, which?"
+   ],
+   "showed": "8, 5, 5, 5. Whether the centre is black decides everything for a leaf."
+  },
+  {
+   "id": "hang",
+   "kind": "list",
+   "ordered": true,
+   "prompt": "A tree has edges 1-2, 1-3, 2-4, 2-5, 3-6. Count the valid paintings (black vertices connected) in these four cases, and give the counts in order: (a) vertex 1 is black; (b) vertex 2 is black and vertex 1 is white; (c) vertex 3 is black and vertex 1 is white; (d) vertex 4 is black and vertex 2 is white.",
+   "answer": [
+    15,
+    4,
+    2,
+    1
+   ],
+   "verify": "\ndef connected(n, adj, mask):\n    if mask == 0: return False\n    start = (mask & -mask).bit_length() - 1\n    seen = 1 << start; stack = [start]\n    while stack:\n        x = stack.pop()\n        for y in adj[x]:\n            if mask >> y & 1 and not seen >> y & 1:\n                seen |= 1 << y; stack.append(y)\n    return seen == mask\ndef adjacency(n, edges):\n    adj = [[] for _ in range(n)]\n    for x, y in edges:\n        adj[x - 1].append(y - 1); adj[y - 1].append(x - 1)\n    return adj\ndef count(n, edges, black=(), white=()):\n    adj = adjacency(n, edges)\n    need = sum(1 << (b - 1) for b in black); ban = sum(1 << (w - 1) for w in white)\n    return sum(1 for m in range(1 << n) if m & need == need and m & ban == 0 and connected(n, adj, m))\ndef answers(n, edges):\n    return [count(n, edges, black=[v]) for v in range(1, n + 1)]\nE = [(1,2),(1,3),(2,4),(2,5),(3,6)]\nresult = [count(6, E, black=[1]), count(6, E, black=[2], white=[1]), count(6, E, black=[3], white=[1]), count(6, E, black=[4], white=[2])]",
+   "nudges": [
+    "In case (b), vertex 1 is white. Which vertices can still be black, and what stops vertex 3 and 6?",
+    "What do you get if you add 1 to the numbers for (b) and (c) and multiply them?"
+   ],
+   "showed": "15, 4, 2, 1. Look at 15 against (4+1) and (2+1)."
+  },
+  {
+   "id": "two",
+   "kind": "number",
+   "prompt": "Same tree (edges 1-2, 1-3, 2-4, 2-5, 3-6). How many valid paintings have vertex 2 black?",
+   "answer": 16,
+   "verify": "\ndef connected(n, adj, mask):\n    if mask == 0: return False\n    start = (mask & -mask).bit_length() - 1\n    seen = 1 << start; stack = [start]\n    while stack:\n        x = stack.pop()\n        for y in adj[x]:\n            if mask >> y & 1 and not seen >> y & 1:\n                seen |= 1 << y; stack.append(y)\n    return seen == mask\ndef adjacency(n, edges):\n    adj = [[] for _ in range(n)]\n    for x, y in edges:\n        adj[x - 1].append(y - 1); adj[y - 1].append(x - 1)\n    return adj\ndef count(n, edges, black=(), white=()):\n    adj = adjacency(n, edges)\n    need = sum(1 << (b - 1) for b in black); ban = sum(1 << (w - 1) for w in white)\n    return sum(1 for m in range(1 << n) if m & need == need and m & ban == 0 and connected(n, adj, m))\ndef answers(n, edges):\n    return [count(n, edges, black=[v]) for v in range(1, n + 1)]\nresult = count(6, [(1,2),(1,3),(2,4),(2,5),(3,6)], black=[2])",
+   "nudges": [
+    "Hang the tree from vertex 2. Vertex 1 is now a neighbour of vertex 2: with 1 black, what can vertex 3 and 6 do? With 1 white?",
+    "Which numbers from your last answer still apply to the side of vertices 4 and 5?"
+   ],
+   "showed": "16. Part of the work for vertex 1 could be reused; the part above vertex 2 is new."
+  },
+  {
+   "id": "six",
+   "kind": "number",
+   "prompt": "Same tree again. How many valid paintings have vertex 6 black?",
+   "answer": 7,
+   "verify": "\ndef connected(n, adj, mask):\n    if mask == 0: return False\n    start = (mask & -mask).bit_length() - 1\n    seen = 1 << start; stack = [start]\n    while stack:\n        x = stack.pop()\n        for y in adj[x]:\n            if mask >> y & 1 and not seen >> y & 1:\n                seen |= 1 << y; stack.append(y)\n    return seen == mask\ndef adjacency(n, edges):\n    adj = [[] for _ in range(n)]\n    for x, y in edges:\n        adj[x - 1].append(y - 1); adj[y - 1].append(x - 1)\n    return adj\ndef count(n, edges, black=(), white=()):\n    adj = adjacency(n, edges)\n    need = sum(1 << (b - 1) for b in black); ban = sum(1 << (w - 1) for w in white)\n    return sum(1 for m in range(1 << n) if m & need == need and m & ban == 0 and connected(n, adj, m))\ndef answers(n, edges):\n    return [count(n, edges, black=[v]) for v in range(1, n + 1)]\nresult = count(6, [(1,2),(1,3),(2,4),(2,5),(3,6)], black=[6])",
+   "nudges": [
+    "From vertex 6 the only neighbour is 3. If 3 is white, how many paintings? If 3 is black, what can 1 do, and then 2?"
+   ],
+   "showed": "Going two steps up, each step needed what was above it as one new number."
+  },
+  {
+   "id": "cost",
+   "kind": "number",
+   "prompt": "Suppose every vertex's answer is found separately, by a pass over the whole tree of $n$ vertices (one step per vertex). With $n = 10^5$ vertices, how many steps do all the answers take?",
+   "answer": 10000000000,
+   "verify": "result = 10**5 * 10**5",
+   "nudges": [
+    "How many vertices need an answer, and how long is each pass?"
+   ],
+   "showed": "Ten billion steps. The answer for 2 reused part of the answer for 1: that must be exploited."
+  },
+  {
+   "id": "others",
+   "kind": "list",
+   "ordered": true,
+   "prompt": "Three numbers: 3, 2, 5. For each of them in turn, give the product of the other two, taken modulo 6.",
+   "answer": [
+    4,
+    3,
+    0
+   ],
+   "verify": "v = [3, 2, 5]\nresult = [(v[1]*v[2]) % 6, (v[0]*v[2]) % 6, (v[0]*v[1]) % 6]",
+   "nudges": [
+    "What is the product of all three modulo 6? Could you get 4 from it by dividing by 3?"
+   ],
+   "showed": "4, 3, 0. Dividing the total by the number itself is impossible when the modulus is not prime."
+  },
+  {
+   "id": "how",
+   "kind": "choice",
+   "prompt": "A vertex has $d$ branches with factors $f_1, \\dots, f_d$ ($d$ up to $10^5$) and the modulus is not necessarily prime. For every branch you want the product of the other factors, in about $d$ steps in total. Which method works?",
+   "options": [
+    "Products of the factors to the left of each branch and to the right of it, multiplied together",
+    "The product of all factors divided by the branch's own factor",
+    "Multiply the other $d-1$ factors afresh for each branch"
+   ],
+   "answer": 0,
+   "nudges": [
+    "Which of the three fails on 3, 2, 5 modulo 6, and which costs about $d^2$ steps?"
+   ],
+   "showed": "Only the left and right products give every answer in about $d$ steps with any modulus."
+  },
+  {
+   "id": "h-seven",
+   "kind": "list",
+   "ordered": true,
+   "prompt": "A tree on 7 vertices has edges 1-2, 2-3, 2-4, 4-5, 4-6, 6-7. Each vertex is black or white and the black vertices must be connected. For each vertex 1 to 7, count the paintings where that vertex is black. Give the seven counts in order.",
+   "answer": [
+    15,
+    28,
+    15,
+    30,
+    16,
+    22,
+    12
+   ],
+   "verify": "\ndef connected(n, adj, mask):\n    if mask == 0: return False\n    start = (mask & -mask).bit_length() - 1\n    seen = 1 << start; stack = [start]\n    while stack:\n        x = stack.pop()\n        for y in adj[x]:\n            if mask >> y & 1 and not seen >> y & 1:\n                seen |= 1 << y; stack.append(y)\n    return seen == mask\ndef adjacency(n, edges):\n    adj = [[] for _ in range(n)]\n    for x, y in edges:\n        adj[x - 1].append(y - 1); adj[y - 1].append(x - 1)\n    return adj\ndef count(n, edges, black=(), white=()):\n    adj = adjacency(n, edges)\n    need = sum(1 << (b - 1) for b in black); ban = sum(1 << (w - 1) for w in white)\n    return sum(1 for m in range(1 << n) if m & need == need and m & ban == 0 and connected(n, adj, m))\ndef answers(n, edges):\n    return [count(n, edges, black=[v]) for v in range(1, n + 1)]\nresult = answers(7, [(1,2),(2,3),(2,4),(4,5),(4,6),(6,7)])",
+   "nudges": [
+    "Start from the leaf 7. What happens one step up at a time?",
+    "For vertex 4, which three branches meet there, and what does each branch give?"
+   ],
+   "showed": "Each answer uses the branches below plus what the rest of the tree offers from above.",
+   "tier": "hard"
+  },
+  {
+   "id": "h-mod",
+   "kind": "list",
+   "ordered": true,
+   "prompt": "A tree has edges 1-2, 1-3, 1-4, 2-5, 3-6. Black vertices must be connected. For each vertex 1 to 6 give the number of valid paintings in which it is black, taken modulo 3.",
+   "answer": [
+    0,
+    2,
+    2,
+    1,
+    2,
+    2
+   ],
+   "verify": "\ndef connected(n, adj, mask):\n    if mask == 0: return False\n    start = (mask & -mask).bit_length() - 1\n    seen = 1 << start; stack = [start]\n    while stack:\n        x = stack.pop()\n        for y in adj[x]:\n            if mask >> y & 1 and not seen >> y & 1:\n                seen |= 1 << y; stack.append(y)\n    return seen == mask\ndef adjacency(n, edges):\n    adj = [[] for _ in range(n)]\n    for x, y in edges:\n        adj[x - 1].append(y - 1); adj[y - 1].append(x - 1)\n    return adj\ndef count(n, edges, black=(), white=()):\n    adj = adjacency(n, edges)\n    need = sum(1 << (b - 1) for b in black); ban = sum(1 << (w - 1) for w in white)\n    return sum(1 for m in range(1 << n) if m & need == need and m & ban == 0 and connected(n, adj, m))\ndef answers(n, edges):\n    return [count(n, edges, black=[v]) for v in range(1, n + 1)]\nresult = [x % 3 for x in answers(6, [(1,2),(1,3),(1,4),(2,5),(3,6)])]",
+   "nudges": [
+    "Compute the true counts first. Which branch of vertex 1 has factor 3, and what happens to a total of products?",
+    "Which answer uses the branches of vertex 1 except one of them?"
+   ],
+   "showed": "A branch whose factor is 0 modulo the modulus breaks any division idea.",
+   "tier": "hard"
+  },
+  {
+   "id": "h-heap",
+   "kind": "number",
+   "prompt": "Vertices 1 to 16, where vertex $i$ (for $i \\ge 2$) is joined to vertex $\\lfloor i/2 \\rfloor$. Black vertices must be connected. Add up, over all 16 vertices, the number of valid paintings in which that vertex is black. Give the total modulo 1000003. (A small program is wanted.)",
+   "answer": 9353,
+   "verify": "\ndef connected(n, adj, mask):\n    if mask == 0: return False\n    start = (mask & -mask).bit_length() - 1\n    seen = 1 << start; stack = [start]\n    while stack:\n        x = stack.pop()\n        for y in adj[x]:\n            if mask >> y & 1 and not seen >> y & 1:\n                seen |= 1 << y; stack.append(y)\n    return seen == mask\ndef adjacency(n, edges):\n    adj = [[] for _ in range(n)]\n    for x, y in edges:\n        adj[x - 1].append(y - 1); adj[y - 1].append(x - 1)\n    return adj\ndef count(n, edges, black=(), white=()):\n    adj = adjacency(n, edges)\n    need = sum(1 << (b - 1) for b in black); ban = sum(1 << (w - 1) for w in white)\n    return sum(1 for m in range(1 << n) if m & need == need and m & ban == 0 and connected(n, adj, m))\ndef answers(n, edges):\n    return [count(n, edges, black=[v]) for v in range(1, n + 1)]\nE = [(i, i // 2) for i in range(2, 17)]\nresult = sum(answers(16, E)) % 1000003",
+   "nudges": [
+    "How many paintings in all are there to check, and how long does one answer take by passing over the whole tree?"
+   ],
+   "showed": "Sixteen vertices are small. The same method must cope with 100000.",
+   "tier": "hard"
+  }
+ ],
+ "reveal": {
+  "name": "Rerooting with products of the other branches",
+  "statement": "Count paintings with a vertex black in the subtree below it, as a product of one plus each child's count. Then pass down an extra branch for the part above, built from the parent's value and the product of the siblings.",
+  "remark": "With a modulus that need not be prime, never divide to leave a child out: use products of the factors to the left and to the right."
+ },
+ "cold": "h-seven"
+}

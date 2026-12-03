@@ -1,0 +1,118 @@
+{
+ "idea": "atdp-r",
+ "opening": "Counting trips of a fixed number of roads on a small one-way road map, when that number is huge.",
+ "steps": [
+  {
+   "id": "open",
+   "kind": "number",
+   "prompt": "Three places 1, 2, 3 with one-way roads 1 to 2, 2 to 3, 3 to 1 and 1 to 3. A trip is a list of places where each step follows a road; places may repeat. How many trips are there that use exactly 2 roads, over all starting places and all ending places?",
+   "answer": 5,
+   "verify": "import itertools\ndef walks(n, E, k):\n    # every sequence of k + 1 vertices where each step follows an edge\n    out = []\n    for seq in itertools.product(range(n), repeat=k + 1):\n        if all((seq[i], seq[i + 1]) in E for i in range(k)): out.append(seq)\n    return out\nE = set([(0, 1), (1, 2), (2, 0), (0, 2)])\nresult = len(walks(3, E, 2))",
+   "nudges": [
+    "Start at place 1: how many roads leave it, and then how many from each place you reach?"
+   ],
+   "showed": "Five."
+  },
+  {
+   "id": "table",
+   "kind": "list",
+   "ordered": true,
+   "prompt": "Four places 1 to 4 with one-way roads 1 to 2, 1 to 3, 2 to 3, 2 to 4, 3 to 4, 3 to 1 and 4 to 1. A trip may start anywhere and must use exactly 3 roads. For each place 1 to 4, give the number of trips that end there.",
+   "answer": [
+    6,
+    4,
+    6,
+    5
+   ],
+   "verify": "import itertools\ndef walks(n, E, k):\n    # every sequence of k + 1 vertices where each step follows an edge\n    out = []\n    for seq in itertools.product(range(n), repeat=k + 1):\n        if all((seq[i], seq[i + 1]) in E for i in range(k)): out.append(seq)\n    return out\nE = set([(0, 1), (0, 2), (1, 2), (1, 3), (2, 3), (2, 0), (3, 0)])\nw = walks(4, E, 3)\nresult = [sum(1 for s in w if s[-1] == v) for v in range(4)]",
+   "nudges": [
+    "For each place, how many trips with 1 road end there, and then with 2 roads?",
+    "A trip with 3 roads ending at place 1 comes from a trip with 2 roads ending where?"
+   ],
+   "showed": "Each count for $k$ roads comes from the counts for $k-1$ roads."
+  },
+  {
+   "id": "cost",
+   "kind": "number",
+   "prompt": "There are 50 places and a trip must use exactly $k$ roads, where $k$ can be as large as $10^{18}$. A table gives, for each number of roads and each place, the number of trips ending there, and each entry adds up the entries for the previous number of roads over up to 50 places. Counting one addition per entry per place it adds, at most how many digits does the total number of additions have for $k = 10^{18}$?",
+   "answer": 22,
+   "verify": "result = len(str(50 * 50 * 10 ** 18))",
+   "nudges": [
+    "How many numbers of roads are there, how many places, and how many additions for each?"
+   ],
+   "showed": "About $2.5 \\cdot 10^{21}$ additions: hopeless, however fast."
+  },
+  {
+   "id": "mid",
+   "kind": "number",
+   "prompt": "Same four places and roads as before (1 to 2, 1 to 3, 2 to 3, 2 to 4, 3 to 4, 3 to 1, 4 to 1). How many trips use exactly 4 roads, start at place 1 and end at place 4?",
+   "answer": 2,
+   "verify": "import itertools\ndef walks(n, E, k):\n    # every sequence of k + 1 vertices where each step follows an edge\n    out = []\n    for seq in itertools.product(range(n), repeat=k + 1):\n        if all((seq[i], seq[i + 1]) in E for i in range(k)): out.append(seq)\n    return out\nE = set([(0, 1), (0, 2), (1, 2), (1, 3), (2, 3), (2, 0), (3, 0)])\nresult = sum(1 for s in walks(4, E, 4) if s[0] == 0 and s[-1] == 3)",
+   "nudges": [
+    "Where can you be after 2 roads from place 1, and how many trips lead to each such place?",
+    "From each of those places, how many trips of 2 roads reach place 4?"
+   ],
+   "showed": "Cut every such trip in the middle and the count splits over where the middle is."
+  },
+  {
+   "id": "mat",
+   "kind": "choice",
+   "prompt": "Let $T_1[u][v]$ be 1 if there is a road from $u$ to $v$, else 0. Let $T_2[u][v]$ be the number of trips of exactly 2 roads from $u$ to $v$. How do you get $T_2[u][v]$ from $T_1$?",
+   "options": [
+    "Add up $T_1[u][w] \\cdot T_1[w][v]$ over every place $w$",
+    "Add up $T_1[u][w] + T_1[w][v]$ over every place $w$",
+    "Take $T_1[u][v] \\cdot T_1[u][v]$",
+    "Take the largest $T_1[u][w] \\cdot T_1[w][v]$ over $w$"
+   ],
+   "answer": 0,
+   "nudges": [
+    "Which places can be in the middle of a 2-road trip from $u$ to $v$? In how many ways for one such place?"
+   ],
+   "showed": "The same rule joins a table for $a$ roads with a table for $b$ roads into a table for $a + b$ roads."
+  },
+  {
+   "id": "chain",
+   "kind": "number",
+   "prompt": "You have the table for trips of exactly 1 road. Joining the table for $a$ roads with the table for $b$ roads gives the table for $a + b$ roads, and that counts as one joining. A table once made can be used again. What is the fewest joinings that give the table for exactly 13 roads?",
+   "answer": 5,
+   "verify": "# fewest combinations to reach exactly 13 edges, starting from the 1-edge table\nbest = 99\ndef go(have, steps):\n    global best\n    if steps >= best: return\n    if 13 in have: best = steps; return\n    for a in have:\n        for b in have:\n            c = a + b\n            if c <= 13 and c not in have: go(have | {c}, steps + 1)\ngo(frozenset([1]), 0)\nresult = best",
+   "nudges": [
+    "How do you reach 8 roads from 1? Then what is missing for 13?",
+    "Is there a way with fewer joinings than the doubling route 1, 2, 4, 8 plus the rest?"
+   ],
+   "showed": "Repeated doubling plus a few joinings: about $\\log_2 k$ steps instead of $k$."
+  },
+  {
+   "id": "h-sink",
+   "kind": "number",
+   "prompt": "Four places 1 to 4 with one-way roads 1 to 2, 1 to 3, 2 to 3, 3 to 1, 3 to 4 and 2 to 4. No road leaves place 4. A trip may start and end anywhere and uses exactly 6 roads. How many trips are there?",
+   "answer": 24,
+   "verify": "import itertools\ndef walks(n, E, k):\n    # every sequence of k + 1 vertices where each step follows an edge\n    out = []\n    for seq in itertools.product(range(n), repeat=k + 1):\n        if all((seq[i], seq[i + 1]) in E for i in range(k)): out.append(seq)\n    return out\nE = set([(0, 1), (0, 2), (1, 2), (2, 0), (2, 3), (1, 3)])\nresult = len(walks(4, E, 6))",
+   "nudges": [
+    "What happens to a trip that reaches place 4 before its sixth road?",
+    "Do the counts of trips ending at place 4 keep growing, or do they feed into the next row?"
+   ],
+   "showed": "A trip that reaches a dead end stops being counted: its count never carries on.",
+   "tier": "hard"
+  },
+  {
+   "id": "h-big",
+   "kind": "number",
+   "prompt": "Five places 1 to 5 with one-way roads 1 to 2, 2 to 3, 3 to 4, 4 to 5, 5 to 1, 1 to 3, 3 to 1 and 4 to 4. A trip may start and end anywhere and uses exactly $10^{15}$ roads. Give the number of trips, modulo $10^9 + 7$.",
+   "answer": 183685448,
+   "verify": "MOD = 10 ** 9 + 7\nn = 5\nE = [(0, 1), (1, 2), (2, 3), (3, 4), (4, 0), (0, 2), (2, 0), (3, 3)]\nA = [[1 if (i, j) in E else 0 for j in range(n)] for i in range(n)]\ndef mul(X, Y): return [[sum(X[i][k] * Y[k][j] for k in range(n)) % MOD for j in range(n)] for i in range(n)]\ndef power(M, e):\n    R = [[int(i == j) for j in range(n)] for i in range(n)]\n    while e:\n        if e & 1: R = mul(R, M)\n        M = mul(M, M); e >>= 1\n    return R\ndef slow(k):\n    cnt = [1] * n\n    for _ in range(k): cnt = [sum(cnt[i] for i in range(n) if A[i][j]) % MOD for j in range(n)]\n    return sum(cnt) % MOD\nassert all(sum(sum(r) for r in power(A, k)) % MOD == slow(k) for k in (1, 2, 5, 17, 40))\nresult = sum(sum(r) for r in power(A, 10 ** 15)) % MOD",
+   "nudges": [
+    "Make the table of 1-road trips as a 5 by 5 table of 0 and 1. What does joining it with itself give?",
+    "How many joinings do you need for $10^{15}$ roads, if you double each time?"
+   ],
+   "showed": "About 50 joinings of a 5 by 5 table: a few thousand operations in all.",
+   "tier": "hard"
+  }
+ ],
+ "reveal": {
+  "name": "The step table, joined with itself",
+  "statement": "Write the roads as a table of 0 and 1; joining two tables by adding products over the middle place is matrix multiplication, so the table for $k$ roads is the $k$-th power of the road table. Raise it to the power by repeated squaring in about $\\log k$ multiplications.",
+  "remark": "Reduce every entry modulo the prime after each multiplication, and remember that the answer sums all entries, not only one."
+ },
+ "cold": "h-big"
+}

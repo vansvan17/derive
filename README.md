@@ -45,7 +45,7 @@ Nothing leaves your computer except the calls listed below, and there is no acco
 |---|---|
 | Today | three ideas a day from the atlas: an easy one, a medium one and one that is hard to spot (subtle, never heavy machinery), each with its card and the Codeforces problems that rest on it; an unfinished idea is owed the next day; contest days count as full, and an upsolve list sits beside it |
 | Map | 104 ideas in 13 areas, every one with a chain |
-| Chains | 137: 104 on the map, 23 for CSES dynamic programming, 10 ways of thinking; each has a hard part |
+| Chains | 163: 104 on the map, 23 for CSES dynamic programming, 26 for the AtCoder Educational DP contest, 10 ways of thinking; each has a hard part |
 | Puzzles | 203, in seven sets |
 | Real problems | 126 from Codeforces, rated 1600 to 2500, each read with its editorial before being added |
 | Toolbox | 299 standard techniques, each with a task you write against the local judge |

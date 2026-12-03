@@ -1,0 +1,163 @@
+{
+ "idea": "atdp-g",
+ "opening": "A network of one-way roads with no loops, and the longest trip that can be made.",
+ "steps": [
+  {
+   "id": "open",
+   "kind": "number",
+   "prompt": "A directed graph has vertices 1 to 7 and these one-way edges: 3 to 5, 5 to 2, 2 to 7, 7 to 1, 5 to 1, 1 to 4, 4 to 6, 3 to 6, 2 to 6. There are no cycles. The length of a path is its number of edges. What is the length of the longest path that can be walked, starting at any vertex?",
+   "answer": 6,
+   "verify": "\ndef paths_from(adj, v):\n    # every path starting at v, as a list of vertices, by plain recursion\n    out = [[v]]\n    for w in adj.get(v, []):\n        out += [[v] + p for p in paths_from(adj, w)]\n    return out\ndef mk(edges):\n    adj = {}\n    for a, b in edges: adj.setdefault(a, []).append(b)\n    return adj\ndef longest_from(adj, v): return max(len(p) - 1 for p in paths_from(adj, v))\nadj = mk([(3, 5), (5, 2), (2, 7), (7, 1), (5, 1), (1, 4), (4, 6), (3, 6), (2, 6)])\nresult = max(longest_from(adj, v) for v in range(1, 8))",
+   "nudges": [
+    "Which vertices have no edge coming in, and how far can you walk from each of them?"
+   ],
+   "showed": "Several routes exist; the longest uses many of the vertices."
+  },
+  {
+   "id": "branch",
+   "kind": "number",
+   "prompt": "Same graph. You are told that the longest path starting at vertex 2 has length 4 and the longest path starting at vertex 1 has length 2. Vertex 5 has edges to vertex 2 and to vertex 1 only. What is the length of the longest path starting at vertex 5?",
+   "answer": 5,
+   "verify": "\ndef paths_from(adj, v):\n    # every path starting at v, as a list of vertices, by plain recursion\n    out = [[v]]\n    for w in adj.get(v, []):\n        out += [[v] + p for p in paths_from(adj, w)]\n    return out\ndef mk(edges):\n    adj = {}\n    for a, b in edges: adj.setdefault(a, []).append(b)\n    return adj\ndef longest_from(adj, v): return max(len(p) - 1 for p in paths_from(adj, v))\nadj = mk([(3, 5), (5, 2), (2, 7), (7, 1), (5, 1), (1, 4), (4, 6), (3, 6), (2, 6)])\nassert longest_from(adj, 2) == 4 and longest_from(adj, 1) == 2 and sorted(adj[5]) == [1, 2]\nresult = longest_from(adj, 5)",
+   "nudges": [
+    "The first edge goes to vertex 2 or to vertex 1. What is the longest path for each choice, counting that first edge?"
+   ],
+   "showed": "Only the answers of the neighbours mattered, not the paths behind them."
+  },
+  {
+   "id": "order",
+   "kind": "build",
+   "prompt": "For every vertex of the same graph you will write down the length of the longest path starting at it, one vertex at a time. To fill in a vertex you may only use values you have already written. Type the seven vertices in an order in which this works, as numbers separated by spaces.",
+   "accept": "def ok(v):\n    edges = [(3, 5), (5, 2), (2, 7), (7, 1), (5, 1), (1, 4), (4, 6), (3, 6), (2, 6)]\n    if sorted(v) != list(range(1, 8)): return 'Use each of the vertices 1 to 7 exactly once.'\n    pos = {x: i for i, x in enumerate(v)}\n    for a, b in edges:\n        if pos[a] < pos[b]: return f'Vertex {a} comes before vertex {b}, but its value needs the value of {b}.'\n    return ''\n",
+   "verify": {
+    "works": [
+     [
+      6,
+      4,
+      1,
+      7,
+      2,
+      5,
+      3
+     ]
+    ],
+    "fails": [
+     [
+      3,
+      5,
+      2,
+      7,
+      1,
+      4,
+      6
+     ],
+     [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+     ],
+     [
+      6,
+      4,
+      1
+     ]
+    ]
+   },
+   "nudges": [
+    "Which vertex can you fill in first, with nothing else written?",
+    "After that, which vertices only point to ones you already have?"
+   ],
+   "showed": "Every vertex comes after the vertices it points to. Because there are no cycles, such an order always exists."
+  },
+  {
+   "id": "table",
+   "kind": "list",
+   "ordered": true,
+   "prompt": "Same graph. For each vertex 1, 2, ..., 7 give the length of the longest path starting at that vertex (a vertex with no edge going out has length 0). Give seven numbers in order of the vertex number.",
+   "answer": [
+    2,
+    4,
+    6,
+    1,
+    5,
+    0,
+    3
+   ],
+   "verify": "\ndef paths_from(adj, v):\n    # every path starting at v, as a list of vertices, by plain recursion\n    out = [[v]]\n    for w in adj.get(v, []):\n        out += [[v] + p for p in paths_from(adj, w)]\n    return out\ndef mk(edges):\n    adj = {}\n    for a, b in edges: adj.setdefault(a, []).append(b)\n    return adj\ndef longest_from(adj, v): return max(len(p) - 1 for p in paths_from(adj, v))\nadj = mk([(3, 5), (5, 2), (2, 7), (7, 1), (5, 1), (1, 4), (4, 6), (3, 6), (2, 6)])\nresult = [longest_from(adj, v) for v in range(1, 8)]",
+   "nudges": [
+    "Start with the vertices that have no edges going out. Then which vertex can you fill in next?",
+    "Vertex 5 has edges to 2 and 1. How does its number relate to theirs?"
+   ],
+   "showed": "Each number is one more than the largest among the vertices it points to."
+  },
+  {
+   "id": "ladder",
+   "kind": "number",
+   "prompt": "A graph has 14 layers of 2 vertices each. Every vertex in a layer has an edge to both vertices of the next layer, and there are no other edges. Count the paths that start at any vertex of layer 1 and end at any vertex of layer 14 (every path is made of one vertex per layer). How many such paths are there?",
+   "answer": 16384,
+   "verify": "adj = {}\nfor l in range(13):\n    for a in range(2):\n        adj[(l, a)] = [(l + 1, 0), (l + 1, 1)]\ndef go(v):\n    if v[0] == 13: return 1\n    return sum(go(w) for w in adj[v])\nresult = go((0, 0)) + go((0, 1))",
+   "nudges": [
+    "How many paths for 2 layers? 3 layers? 4 layers?"
+   ],
+   "showed": "Doubling with each layer: 16384 paths from only 28 vertices and 52 edges. Listing paths is out of the question for large graphs."
+  },
+  {
+   "id": "starts",
+   "kind": "number",
+   "prompt": "A graph has vertices 1 to 8 and these edges: 1 to 2, 3 to 4, 4 to 5, 5 to 6, 6 to 2, 7 to 8, 8 to 5. No cycles. What is the length of the longest path in the graph, starting at any vertex?",
+   "answer": 4,
+   "verify": "\ndef paths_from(adj, v):\n    # every path starting at v, as a list of vertices, by plain recursion\n    out = [[v]]\n    for w in adj.get(v, []):\n        out += [[v] + p for p in paths_from(adj, w)]\n    return out\ndef mk(edges):\n    adj = {}\n    for a, b in edges: adj.setdefault(a, []).append(b)\n    return adj\ndef longest_from(adj, v): return max(len(p) - 1 for p in paths_from(adj, v))\nadj = mk([(1, 2), (3, 4), (4, 5), (5, 6), (6, 2), (7, 8), (8, 5)])\nresult = max(longest_from(adj, v) for v in range(1, 9))",
+   "nudges": [
+    "Is vertex 1 a good place to start? Which vertices have the largest value?"
+   ],
+   "showed": "The answer is the largest of all the per-vertex values, not the value of one chosen vertex."
+  },
+  {
+   "id": "h-big",
+   "kind": "number",
+   "prompt": "A directed graph with no cycles has vertices 1 to 9 and these edges: 8 to 3, 8 to 5, 3 to 6, 3 to 2, 5 to 6, 5 to 7, 6 to 1, 2 to 9, 1 to 9, 7 to 4, 9 to 4, 6 to 4. What is the length (number of edges) of the longest path in the graph, starting anywhere?",
+   "answer": 5,
+   "verify": "\ndef paths_from(adj, v):\n    # every path starting at v, as a list of vertices, by plain recursion\n    out = [[v]]\n    for w in adj.get(v, []):\n        out += [[v] + p for p in paths_from(adj, w)]\n    return out\ndef mk(edges):\n    adj = {}\n    for a, b in edges: adj.setdefault(a, []).append(b)\n    return adj\ndef longest_from(adj, v): return max(len(p) - 1 for p in paths_from(adj, v))\nadj = mk([(8, 3), (8, 5), (3, 6), (3, 2), (5, 6), (5, 7), (6, 1), (2, 9), (1, 9), (7, 4), (9, 4), (6, 4)])\nresult = max(longest_from(adj, v) for v in range(1, 10))",
+   "nudges": [
+    "In which order can the nine values be filled in? Which vertex first?"
+   ],
+   "showed": "Nine values and twelve edges looked at, instead of every path.",
+   "tier": "hard"
+  },
+  {
+   "id": "h-ways",
+   "kind": "number",
+   "prompt": "Same nine vertices and edges as in the previous question: 8 to 3, 8 to 5, 3 to 6, 3 to 2, 5 to 6, 5 to 7, 6 to 1, 2 to 9, 1 to 9, 7 to 4, 9 to 4, 6 to 4. How many different paths lead from vertex 8 to vertex 4 (of any length)?",
+   "answer": 6,
+   "verify": "\ndef paths_from(adj, v):\n    # every path starting at v, as a list of vertices, by plain recursion\n    out = [[v]]\n    for w in adj.get(v, []):\n        out += [[v] + p for p in paths_from(adj, w)]\n    return out\ndef mk(edges):\n    adj = {}\n    for a, b in edges: adj.setdefault(a, []).append(b)\n    return adj\ndef longest_from(adj, v): return max(len(p) - 1 for p in paths_from(adj, v))\nadj = mk([(8, 3), (8, 5), (3, 6), (3, 2), (5, 6), (5, 7), (6, 1), (2, 9), (1, 9), (7, 4), (9, 4), (6, 4)])\nresult = sum(1 for p in paths_from(adj, 8) if p[-1] == 4)",
+   "nudges": [
+    "For each vertex, how many paths lead from 8 to it? Which neighbours feed it?"
+   ],
+   "showed": "Adding instead of taking the largest: another table with the same shape.",
+   "tier": "hard"
+  },
+  {
+   "id": "h-cut",
+   "kind": "number",
+   "prompt": "Same graph again: 8 to 3, 8 to 5, 3 to 6, 3 to 2, 5 to 6, 5 to 7, 6 to 1, 2 to 9, 1 to 9, 7 to 4, 9 to 4, 6 to 4. You may delete exactly one vertex (together with all its edges). What is the smallest possible length of the longest path in what remains?",
+   "answer": 3,
+   "verify": "\ndef paths_from(adj, v):\n    # every path starting at v, as a list of vertices, by plain recursion\n    out = [[v]]\n    for w in adj.get(v, []):\n        out += [[v] + p for p in paths_from(adj, w)]\n    return out\ndef mk(edges):\n    adj = {}\n    for a, b in edges: adj.setdefault(a, []).append(b)\n    return adj\ndef longest_from(adj, v): return max(len(p) - 1 for p in paths_from(adj, v))\nedges = [(8, 3), (8, 5), (3, 6), (3, 2), (5, 6), (5, 7), (6, 1), (2, 9), (1, 9), (7, 4), (9, 4), (6, 4)]\nbest = 99\nfor d in range(1, 10):\n    adj = mk([e for e in edges if d not in e])\n    best = min(best, max(longest_from(adj, v) for v in range(1, 10) if v != d))\nresult = best",
+   "nudges": [
+    "For each vertex, what is the longest path that goes through it? Which vertices lie on a longest path?",
+    "Deleting a vertex that is on no longest path: does the longest path change?"
+   ],
+   "showed": "A path through a vertex is a path ending there joined to one starting there.",
+   "tier": "hard"
+  }
+ ],
+ "reveal": {
+  "name": "Longest path by processing in order",
+  "statement": "In a graph without cycles, store for each vertex the longest path starting at it. That value is one more than the largest value among its out-neighbours, so vertices must be processed after all vertices they point to, by memoised search or by a topological order.",
+  "remark": "The answer is the largest value over all vertices. A cycle would make the order impossible, and deep recursion can overflow the stack on a long chain."
+ },
+ "cold": "h-big"
+}

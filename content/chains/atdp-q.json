@@ -1,0 +1,147 @@
+{
+ "idea": "atdp-q",
+ "opening": "Picking flowers left to right, each taller than the last, to collect the most beauty.",
+ "steps": [
+  {
+   "id": "open",
+   "kind": "number",
+   "prompt": "Five flowers stand in a row, left to right, with distinct heights 30, 10, 40, 20, 50 and beauties 6, 2, 5, 9, 7. You pick some of them, keeping their left-to-right order, so that each picked flower is taller than the one picked before it. The score is the sum of the beauties of the picked flowers. What is the best score?",
+   "answer": 18,
+   "verify": "import itertools\ndef best(h, b, last=None):\n    n = len(h); top = 0\n    for mask in range(1, 1 << n):\n        idx = [i for i in range(n) if mask >> i & 1]\n        if last is not None and idx[-1] != last: continue\n        if all(h[idx[k]] < h[idx[k + 1]] for k in range(len(idx) - 1)):\n            top = max(top, sum(b[i] for i in idx))\n    return top\nresult = best([30, 10, 40, 20, 50], [6, 2, 5, 9, 7])",
+   "nudges": [
+    "Which flowers can follow the flower of height 10?",
+    "Is the chain with the most flowers also the best?"
+   ],
+   "showed": "The best chain is not the longest one."
+  },
+  {
+   "id": "grow",
+   "kind": "list",
+   "ordered": true,
+   "prompt": "Five flowers in a row have heights 20, 50, 10, 40, 30 and beauties 4, 10, 7, 3, 6. A sixth flower is placed on the right, with beauty 1. A chain is a pick of flowers in left-to-right order with strictly increasing heights. Give the best total beauty of a chain whose last flower is the sixth one, if its height is 60, then if it is 35, then if it is 5.",
+   "answer": [
+    15,
+    14,
+    1
+   ],
+   "verify": "import itertools\ndef best(h, b, last=None):\n    n = len(h); top = 0\n    for mask in range(1, 1 << n):\n        idx = [i for i in range(n) if mask >> i & 1]\n        if last is not None and idx[-1] != last: continue\n        if all(h[idx[k]] < h[idx[k + 1]] for k in range(len(idx) - 1)):\n            top = max(top, sum(b[i] for i in idx))\n    return top\nH = [20, 50, 10, 40, 30]; B = [4, 10, 7, 3, 6]\nres = []\nfor nh in (60, 35, 5):\n    res.append(best(H + [nh], B + [1], last=5))\nresult = res",
+   "nudges": [
+    "For height 60, which of the five flowers may come before it?",
+    "For height 35, which flowers may come before it, and what are their best totals?"
+   ],
+   "showed": "Only flowers that are shorter and to the left count. The sixth flower sees different earlier flowers each time."
+  },
+  {
+   "id": "state",
+   "kind": "choice",
+   "prompt": "Flowers are looked at left to right. Before looking at the next flower, what do you need about the chains made from flowers already seen, to know the best chain that the next flower can end?",
+   "options": [
+    "For each earlier flower, the best total of a chain ending at it (together with that flower's height)",
+    "Only the best total over all chains made so far",
+    "For each length, how many chains have that length",
+    "The list of flowers of the best chain so far"
+   ],
+   "answer": 0,
+   "nudges": [
+    "In your three cases the sixth flower had different heights. Did the answer depend only on the single best total so far?",
+    "What would you lose if you kept only the one best chain?"
+   ],
+   "showed": "A new flower can extend a chain only if its last height is lower, so the best total per ending flower is the information."
+  },
+  {
+   "id": "table",
+   "kind": "list",
+   "ordered": true,
+   "prompt": "Five flowers with heights 20, 50, 10, 40, 30 and beauties 4, 10, 7, 3, 6 (left to right). For each flower, from left to right, give the best total beauty of a chain whose last flower is that flower.",
+   "answer": [
+    4,
+    14,
+    7,
+    10,
+    13
+   ],
+   "verify": "import itertools\ndef best(h, b, last=None):\n    n = len(h); top = 0\n    for mask in range(1, 1 << n):\n        idx = [i for i in range(n) if mask >> i & 1]\n        if last is not None and idx[-1] != last: continue\n        if all(h[idx[k]] < h[idx[k + 1]] for k in range(len(idx) - 1)):\n            top = max(top, sum(b[i] for i in idx))\n    return top\nH = [20, 50, 10, 40, 30]; B = [4, 10, 7, 3, 6]\nresult = [best(H[:i + 1], B[:i + 1], last=i) for i in range(5)]",
+   "nudges": [
+    "The first flower can only stand alone. What about the second, height 50?",
+    "For the fourth flower, height 40, which earlier flowers are shorter?"
+   ],
+   "showed": "Each entry is its own beauty plus the best entry among earlier shorter flowers."
+  },
+  {
+   "id": "cost",
+   "kind": "number",
+   "prompt": "For $n = 200000$ flowers, each flower is compared with every flower to its left to find the best earlier shorter chain. Counting one comparison per pair (a flower, a flower to its left), how many comparisons is that?",
+   "answer": 19999900000,
+   "verify": "n = 200000\nresult = sum(range(n))",
+   "nudges": [
+    "How many flowers are to the left of the 1st flower, of the 2nd, of the last?"
+   ],
+   "showed": "About $2 \\cdot 10^{10}$ comparisons: far too many for a second."
+  },
+  {
+   "id": "need",
+   "kind": "choice",
+   "prompt": "Heights are a permutation of 1 to $n$. Keep a row with one slot per height. When a flower is processed, write its best total into the slot of its height. For the next flower with height $h$, which question about the row gives the best earlier chain it may extend?",
+   "options": [
+    "The largest value among slots 1 to $h-1$",
+    "The sum of the values in slots 1 to $h-1$",
+    "The value in slot $h-1$ only",
+    "The largest value among slots $h+1$ to $n$"
+   ],
+   "answer": 0,
+   "nudges": [
+    "Which earlier flowers may come before a flower of height $h$? Which slots hold them?"
+   ],
+   "showed": "A question about a prefix of the row, asked once per flower, and an update of one slot."
+  },
+  {
+   "id": "h-cover",
+   "kind": "number",
+   "prompt": "A row has 16 slots, numbered 1 to 16. You may keep one stored number for each aligned block: a block of size $s$ (for $s$ = 1, 2, 4, 8, 16) covers slots $ks+1$ to $(k+1)s$, for whole $k \\ge 0$. For example, slots 5 to 8 is a block of size 4, but slots 4 to 7 is not a block. What is the fewest blocks that together cover exactly slots 1 to 11?",
+   "answer": 3,
+   "verify": "# fewest aligned blocks of size 1,2,4,8,16 that exactly cover slots 1..11\nfrom functools import lru_cache\n@lru_cache(None)\ndef f(pos):\n    if pos == 11: return 0\n    best = 99\n    for size in (1, 2, 4, 8, 16):\n        if pos % size == 0 and pos + size <= 11: best = min(best, 1 + f(pos + size))\n    return best\nresult = f(0)",
+   "nudges": [
+    "Which is the largest block that fits inside slots 1 to 11?",
+    "What is left after it, and which is the largest block that fits there?"
+   ],
+   "showed": "Eight, two, one: a prefix is made of few blocks, one for each binary digit that is set.",
+   "tier": "hard"
+  },
+  {
+   "id": "h-touch",
+   "kind": "list",
+   "ordered": true,
+   "prompt": "Using the same aligned blocks (sizes 1, 2, 4, 8, ...), when the number in one slot changes, every block containing that slot may need a new stored number. How many blocks contain slot 6 in a row of 16 slots? And how many blocks contain slot 123456 in a row of 262144 slots (blocks of sizes 1, 2, 4, ... up to 262144)? Give the two counts in this order.",
+   "answer": [
+    5,
+    19
+   ],
+   "verify": "def blocks(slot, total):\n    # slot counted from 1; blocks of size 1, 2, 4, ... up to total, aligned at multiples of their size\n    cnt = 0; size = 1\n    while size <= total:\n        start = (slot - 1) // size * size + 1\n        if start + size - 1 <= total: cnt += 1\n        size *= 2\n    return cnt\nresult = [blocks(6, 16), blocks(123456, 262144)]",
+   "nudges": [
+    "In a row of 16 slots, which blocks contain slot 6, one for each size?",
+    "For each size, is there exactly one block of that size containing the slot?"
+   ],
+   "showed": "One block per size: about 19 blocks for 200000 slots, so each flower costs about 40 block visits, not 200000.",
+   "tier": "hard"
+  },
+  {
+   "id": "h-twelve",
+   "kind": "number",
+   "prompt": "Twelve flowers stand in a row, left to right. Their heights are 7, 3, 10, 1, 12, 5, 9, 2, 11, 4, 8, 6 and their beauties are 5, 9, 3, 14, 2, 8, 6, 11, 4, 10, 7, 13. You pick some flowers, keeping their left-to-right order, so that each picked flower is taller than the one picked before it. What is the largest possible sum of beauties of the picked flowers?",
+   "answer": 48,
+   "verify": "import itertools\ndef best(h, b, last=None):\n    n = len(h); top = 0\n    for mask in range(1, 1 << n):\n        idx = [i for i in range(n) if mask >> i & 1]\n        if last is not None and idx[-1] != last: continue\n        if all(h[idx[k]] < h[idx[k + 1]] for k in range(len(idx) - 1)):\n            top = max(top, sum(b[i] for i in idx))\n    return top\nresult = best([7, 3, 10, 1, 12, 5, 9, 2, 11, 4, 8, 6], [5, 9, 3, 14, 2, 8, 6, 11, 4, 10, 7, 13])",
+   "nudges": [
+    "Working back from the last flower, which flower ends the best chain?",
+    "The tallest flower has little beauty. Does it belong in the best chain?"
+   ],
+   "showed": "The best chain mixes short, tall and middle flowers; a long chain is not the best one.",
+   "tier": "hard"
+  }
+ ],
+ "reveal": {
+  "name": "Best chain per height in a maximum tree",
+  "statement": "Keep one slot per height holding the best total of a chain ending at that height, and for each flower take the largest slot below its height, add its beauty, and store it. A tree of aligned blocks that stores the maximum of each block answers a prefix maximum and an update in about log n steps.",
+  "remark": "Strictly taller means the query covers heights below the flower's own height and not including it; and a plain table with a scan over earlier flowers is about 2e10 steps for 200000 flowers."
+ },
+ "cold": "h-twelve"
+}

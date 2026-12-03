@@ -1,0 +1,162 @@
+{
+ "idea": "atdp-h",
+ "opening": "Counting routes across a grid with walls, one step right or down at a time.",
+ "steps": [
+  {
+   "id": "open",
+   "kind": "number",
+   "prompt": "A grid has 3 rows and 4 columns and no walls. A walker starts in the upper-left cell and must reach the lower-right cell. Each step goes one cell right or one cell down. How many different routes are there?",
+   "answer": 10,
+   "nudges": [
+    "How many steps does every route have, and how many of them go down?"
+   ],
+   "showed": "Ten routes.",
+   "verify": "import itertools\ndef paths(g, tr=None, tc=None):\n    h = len(g); w = len(g[0])\n    tr = h - 1 if tr is None else tr; tc = w - 1 if tc is None else tc\n    if g[0][0] == '#' or g[tr][tc] == '#': return 0\n    total = 0\n    for downs in itertools.combinations(range(tr + tc), tr):\n        r = c = 0; ok = True\n        for i in range(tr + tc):\n            if i in downs: r += 1\n            else: c += 1\n            if g[r][c] == '#': ok = False; break\n        total += ok\n    return total\nresult = paths(['....', '....', '....'])"
+  },
+  {
+   "id": "table",
+   "kind": "list",
+   "prompt": "Same grid, no walls. For each cell, count the routes from the upper-left cell to that cell (right or down steps only). Give all 12 numbers, row by row from the top.",
+   "answer": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    2,
+    3,
+    4,
+    1,
+    3,
+    6,
+    10
+   ],
+   "ordered": true,
+   "nudges": [
+    "Do the first row and the first column first. For the cell in row 2, column 2, write out its routes. How do they end?"
+   ],
+   "showed": "1 1 1 1 / 1 2 3 4 / 1 3 6 10.",
+   "verify": "import itertools\ndef paths(g, tr=None, tc=None):\n    h = len(g); w = len(g[0])\n    tr = h - 1 if tr is None else tr; tc = w - 1 if tc is None else tc\n    if g[0][0] == '#' or g[tr][tc] == '#': return 0\n    total = 0\n    for downs in itertools.combinations(range(tr + tc), tr):\n        r = c = 0; ok = True\n        for i in range(tr + tc):\n            if i in downs: r += 1\n            else: c += 1\n            if g[r][c] == '#': ok = False; break\n        total += ok\n    return total\ng = ['....', '....', '....']\nresult = [paths(g, r, c) for r in range(3) for c in range(4)]"
+  },
+  {
+   "id": "wall",
+   "kind": "number",
+   "prompt": "Now the cell in row 2, column 3 is a wall: a route may not stand on it. Everything else is as before. How many routes lead from the upper-left cell to the lower-right cell?",
+   "answer": 4,
+   "nudges": [
+    "Which of the ten earlier routes avoid that cell?"
+   ],
+   "showed": "Four routes are left.",
+   "verify": "import itertools\ndef paths(g, tr=None, tc=None):\n    h = len(g); w = len(g[0])\n    tr = h - 1 if tr is None else tr; tc = w - 1 if tc is None else tc\n    if g[0][0] == '#' or g[tr][tc] == '#': return 0\n    total = 0\n    for downs in itertools.combinations(range(tr + tc), tr):\n        r = c = 0; ok = True\n        for i in range(tr + tc):\n            if i in downs: r += 1\n            else: c += 1\n            if g[r][c] == '#': ok = False; break\n        total += ok\n    return total\nresult = paths(['....', '..#.', '....'])"
+  },
+  {
+   "id": "near",
+   "kind": "list",
+   "prompt": "Same grid with the wall in row 2, column 3. Give the number of routes to each of these three cells, in this order: the wall cell itself, the cell in row 2, column 4, the cell in row 3, column 3.",
+   "answer": [
+    0,
+    1,
+    3
+   ],
+   "ordered": true,
+   "nudges": [
+    "List the routes to the cell in row 2, column 4. Where must each of them have been one step earlier?",
+    "Is any route to the cell in row 3, column 3 still allowed to come from the wall?"
+   ],
+   "showed": "0, 1 and 3. Compare 1 and 3 with the 4 and 6 you found without the wall.",
+   "verify": "import itertools\ndef paths(g, tr=None, tc=None):\n    h = len(g); w = len(g[0])\n    tr = h - 1 if tr is None else tr; tc = w - 1 if tc is None else tc\n    if g[0][0] == '#' or g[tr][tc] == '#': return 0\n    total = 0\n    for downs in itertools.combinations(range(tr + tc), tr):\n        r = c = 0; ok = True\n        for i in range(tr + tc):\n            if i in downs: r += 1\n            else: c += 1\n            if g[r][c] == '#': ok = False; break\n        total += ok\n    return total\ng = ['....', '..#.', '....']\nresult = [paths(g, 1, 2), paths(g, 1, 3), paths(g, 2, 2)]"
+  },
+  {
+   "id": "start",
+   "kind": "choice",
+   "prompt": "The upper-left cell is itself a wall. How many routes are there to the lower-right cell?",
+   "options": [
+    "0",
+    "1",
+    "It depends on the other walls"
+   ],
+   "answer": 0,
+   "verify": "result = 0",
+   "nudges": [
+    "Where does every route begin?"
+   ],
+   "showed": "None. A program that sets the start cell to 1 without looking gets this wrong."
+  },
+  {
+   "id": "digits",
+   "kind": "number",
+   "prompt": "In a grid with 1000 rows and 1000 columns and no walls, the number of routes is $\\binom{1998}{999}$. How many digits does that number have?",
+   "answer": 600,
+   "nudges": [
+    "Write a program or use logarithms: how would you count the digits of a big number?"
+   ],
+   "showed": "600 digits. Far too big for a normal integer, so the task asks for the remainder after dividing by 1000000007.",
+   "verify": "import math\nresult = len(str(math.comb(1998, 999)))"
+  },
+  {
+   "id": "cells",
+   "kind": "number",
+   "prompt": "If a program fills in one number for every cell of a 1000 by 1000 grid, how many numbers does it write? Each number should be computed from a few earlier ones.",
+   "answer": 1000000,
+   "nudges": [
+    "How many cells does one row have, and how many rows are there?"
+   ],
+   "showed": "One million cells: fast, if each takes a couple of additions.",
+   "verify": "result = 1000 * 1000"
+  },
+  {
+   "id": "mod",
+   "kind": "number",
+   "prompt": "A grid with 20 rows and 20 columns has no walls, and the number of routes is $\\binom{38}{19}$. What is the remainder when that number is divided by $1000000007$?",
+   "answer": 345263555,
+   "nudges": [
+    "Remainders can be taken after every single addition. Does that change the final remainder?"
+   ],
+   "showed": "Taking the remainder after each addition gives the same result as taking it at the end.",
+   "verify": "import math\nresult = math.comb(38, 19) % (10 ** 9 + 7)"
+  },
+  {
+   "id": "h-six",
+   "kind": "number",
+   "prompt": "A grid has 6 rows and 7 columns. Rows from the top, # is a wall: ....... / .#...#. / ...#... / .#...#. / ...#... / ....... . How many routes lead from the upper-left cell to the lower-right cell (right or down steps)?",
+   "answer": 24,
+   "nudges": [
+    "Fill in a number for every cell, row by row. What goes into a wall cell?"
+   ],
+   "showed": "Eleven steps per route, and a table of 42 cells beats listing the routes.",
+   "verify": "import itertools\ndef paths(g, tr=None, tc=None):\n    h = len(g); w = len(g[0])\n    tr = h - 1 if tr is None else tr; tc = w - 1 if tc is None else tc\n    if g[0][0] == '#' or g[tr][tc] == '#': return 0\n    total = 0\n    for downs in itertools.combinations(range(tr + tc), tr):\n        r = c = 0; ok = True\n        for i in range(tr + tc):\n            if i in downs: r += 1\n            else: c += 1\n            if g[r][c] == '#': ok = False; break\n        total += ok\n    return total\nresult = paths(['.......', '.#...#.', '...#...', '.#...#.', '...#...', '.......'])",
+   "tier": "hard"
+  },
+  {
+   "id": "h-mod",
+   "kind": "number",
+   "prompt": "A grid has 30 rows and 30 columns, no walls. The number of routes is $\\binom{58}{29}$. What is its remainder when divided by $1000000007$? (A small program that fills a table and takes the remainder at every addition does it.)",
+   "answer": 289070178,
+   "nudges": [
+    "How large would an unreduced number in the middle of the table get, and what does that mean for the type your program uses?"
+   ],
+   "showed": "The table stays small if every addition is reduced at once.",
+   "verify": "import math\nresult = math.comb(58, 29) % (10 ** 9 + 7)",
+   "tier": "hard"
+  },
+  {
+   "id": "h-wall",
+   "kind": "number",
+   "prompt": "A grid has 7 rows and 7 columns. Number the rows and the columns from 1. Every cell whose row number and column number are both even is a wall (nine walls in all). A walker goes from the upper-left cell to the lower-right cell, one step right or down at a time, never standing on a wall. How many routes are there?",
+   "answer": 20,
+   "nudges": [
+    "Every route has 12 steps. Which cells can the walker stand on after 2 steps, and which of them are walls?",
+    "In row 2, which cells are free, and where can a walker go from them?"
+   ],
+   "showed": "Twenty routes; the table gives it in 49 cells.",
+   "verify": "import itertools\ndef paths(g, tr=None, tc=None):\n    h = len(g); w = len(g[0])\n    tr = h - 1 if tr is None else tr; tc = w - 1 if tc is None else tc\n    if g[0][0] == '#' or g[tr][tc] == '#': return 0\n    total = 0\n    for downs in itertools.combinations(range(tr + tc), tr):\n        r = c = 0; ok = True\n        for i in range(tr + tc):\n            if i in downs: r += 1\n            else: c += 1\n            if g[r][c] == '#': ok = False; break\n        total += ok\n    return total\ng = [''.join('#' if r % 2 == 1 and c % 2 == 1 else '.' for c in range(7)) for r in range(7)]\nresult = paths(g)",
+   "tier": "hard"
+  }
+ ],
+ "reveal": {
+  "name": "Routes into a cell, from above and from the left",
+  "statement": "The number of routes to a cell is the number of routes to the cell above it plus the number to the cell on its left, and a wall cell has none. Fill the table row by row from the start cell, which has one route unless it is a wall.",
+  "remark": "Take the remainder after every addition, and check the start and goal cells for walls."
+ },
+ "cold": "h-wall"
+}

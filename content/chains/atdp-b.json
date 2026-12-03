@@ -1,0 +1,140 @@
+{
+ "idea": "atdp-b",
+ "opening": "A frog crossing stones of different heights, now with jumps of any length up to a limit.",
+ "steps": [
+  {
+   "id": "open",
+   "kind": "number",
+   "prompt": "Six stones in a row have heights 6, 1, 7, 2, 9, 3. A frog starts on stone 1 and must reach stone 6. This frog may jump forward over at most two stones: from a stone it can land on any of the next three stones. A jump costs the difference between the two heights (a positive number). What is the least total cost?",
+   "answer": 5,
+   "verify": "\ndef routes(n, K):\n    out = []\n    def go(i, path):\n        if i == n - 1: out.append(path); return\n        for j in range(i + 1, min(n - 1, i + K) + 1): go(j, path + [j])\n    go(0, [0])\n    return out\ndef cost(h, p): return sum(abs(h[p[k]] - h[p[k + 1]]) for k in range(len(p) - 1))\ndef best(h, K): return min(cost(h, p) for p in routes(len(h), K))\nh = [6, 1, 7, 2, 9, 3]\nresult = best(h, 3)",
+   "nudges": [
+    "How far can the first jump go, and what does each possible jump cost?"
+   ],
+   "showed": "Longer jumps give more routes to choose from."
+  },
+  {
+   "id": "table",
+   "kind": "list",
+   "ordered": true,
+   "prompt": "Same stones and same frog (heights 6, 1, 7, 2, 9, 3, any of the next three stones). For each stone from 1 to 6, give the least total cost to get there from stone 1.",
+   "answer": [
+    0,
+    5,
+    1,
+    4,
+    3,
+    5
+   ],
+   "verify": "\ndef routes(n, K):\n    out = []\n    def go(i, path):\n        if i == n - 1: out.append(path); return\n        for j in range(i + 1, min(n - 1, i + K) + 1): go(j, path + [j])\n    go(0, [0])\n    return out\ndef cost(h, p): return sum(abs(h[p[k]] - h[p[k + 1]]) for k in range(len(p) - 1))\ndef best(h, K): return min(cost(h, p) for p in routes(len(h), K))\nh = [6, 1, 7, 2, 9, 3]\nresult = [best(h[:k + 1], 3) for k in range(6)]",
+   "nudges": [
+    "For stone 4, which stones can the last jump start from, and what was the cost of reaching each of them?",
+    "Is the number for stone 5 larger or smaller than for stone 4? Does that surprise you?"
+   ],
+   "showed": "The numbers do not have to grow from left to right."
+  },
+  {
+   "id": "dip",
+   "kind": "list",
+   "ordered": true,
+   "prompt": "A frog may land on either of the next two stones. Heights are 0, 100, 0 and the frog starts on stone 1. Give the least cost to reach stone 2 and then the least cost to reach stone 3, in that order.",
+   "answer": [
+    100,
+    0
+   ],
+   "verify": "\ndef routes(n, K):\n    out = []\n    def go(i, path):\n        if i == n - 1: out.append(path); return\n        for j in range(i + 1, min(n - 1, i + K) + 1): go(j, path + [j])\n    go(0, [0])\n    return out\ndef cost(h, p): return sum(abs(h[p[k]] - h[p[k + 1]]) for k in range(len(p) - 1))\ndef best(h, K): return min(cost(h, p) for p in routes(len(h), K))\nh = [0, 100, 0]\nresult = [best(h[:2], 2), best(h[:3], 2)]",
+   "nudges": [
+    "Can the frog get to stone 3 without touching stone 2?"
+   ],
+   "showed": "Further along can be cheaper. A rule such as 'only look at the nearest stone' fails."
+  },
+  {
+   "id": "pairs",
+   "kind": "number",
+   "prompt": "A frog may land on any of the next 4 stones. Stones are numbered 1 to 10. For each stone, count the earlier stones from which a final jump into it is possible. Add the ten counts together. What is the total?",
+   "answer": 30,
+   "verify": "n, K = 10, 4\nresult = sum(1 for i in range(n) for j in range(n) if 1 <= i - j <= K)",
+   "nudges": [
+    "Stone 1 has no stone before it. How many have stone 2? Stone 3? Stone 6?"
+   ],
+   "showed": "30. Stones near the start have fewer choices; every stone from 5 on has exactly 4."
+  },
+  {
+   "id": "work",
+   "kind": "number",
+   "prompt": "Now there are $N = 100000$ stones and the frog may land on any of the next $K = 100$ stones. Count the pairs (earlier stone, later stone) such that a jump from the earlier to the later is allowed. How many pairs are there?",
+   "answer": 9994950,
+   "verify": "N, K = 100000, 100\nresult = sum(min(i, K) for i in range(N))",
+   "nudges": [
+    "How many earlier stones can reach a stone far from the start? How many for stone 3?"
+   ],
+   "showed": "About ten million: fine for a program. Trying every route is far beyond reach."
+  },
+  {
+   "id": "rule",
+   "kind": "number",
+   "prompt": "Heights are 6, 1, 7, 2, 9, 3, 1 and the frog may land on any of the next three stones. You know the least cost to reach stone 4 is 4, to reach stone 5 is 3 and to reach stone 6 is 5. Without listing routes: what is the least cost to reach stone 7 (height 1)?",
+   "answer": 5,
+   "verify": "\ndef routes(n, K):\n    out = []\n    def go(i, path):\n        if i == n - 1: out.append(path); return\n        for j in range(i + 1, min(n - 1, i + K) + 1): go(j, path + [j])\n    go(0, [0])\n    return out\ndef cost(h, p): return sum(abs(h[p[k]] - h[p[k + 1]]) for k in range(len(p) - 1))\ndef best(h, K): return min(cost(h, p) for p in routes(len(h), K))\nh = [6, 1, 7, 2, 9, 3, 1]\nc = [best(h[:k + 1], 3) for k in range(7)]\nassert c[3] == 4 and c[4] == 3 and c[5] == 5\nresult = c[6]",
+   "nudges": [
+    "Which stones can the last jump into stone 7 start from? What does each choice cost in total?"
+   ],
+   "showed": "Three earlier answers and three jump costs were enough."
+  },
+  {
+   "id": "edge",
+   "kind": "number",
+   "prompt": "Five stones have heights 3, 9, 1, 7, 2 and the frog may land on any of the next 10 stones (jumps cannot go past the last stone). What is the least cost from stone 1 to stone 5?",
+   "answer": 1,
+   "verify": "\ndef routes(n, K):\n    out = []\n    def go(i, path):\n        if i == n - 1: out.append(path); return\n        for j in range(i + 1, min(n - 1, i + K) + 1): go(j, path + [j])\n    go(0, [0])\n    return out\ndef cost(h, p): return sum(abs(h[p[k]] - h[p[k + 1]]) for k in range(len(p) - 1))\ndef best(h, K): return min(cost(h, p) for p in routes(len(h), K))\nh = [3, 9, 1, 7, 2]\nresult = best(h, 10)",
+   "nudges": [
+    "What does a single jump from stone 1 to stone 5 cost? Could stopping on the way ever be cheaper?"
+   ],
+   "showed": "One direct jump: stopping on the way never helps here."
+  },
+  {
+   "id": "h-gap",
+   "kind": "number",
+   "prompt": "Take six stones whose heights are whole numbers from 0 to 3 (all 4096 height lists are possible). For a given height list let $c_2$ be the least cost to reach stone 6 when the frog may land on either of the next two stones, and $c_5$ the least cost when it may land on any of the next five stones. What is the largest possible value of $c_2 - c_5$ over all 4096 lists?",
+   "answer": 6,
+   "verify": "\ndef routes(n, K):\n    out = []\n    def go(i, path):\n        if i == n - 1: out.append(path); return\n        for j in range(i + 1, min(n - 1, i + K) + 1): go(j, path + [j])\n    go(0, [0])\n    return out\ndef cost(h, p): return sum(abs(h[p[k]] - h[p[k + 1]]) for k in range(len(p) - 1))\ndef best(h, K): return min(cost(h, p) for p in routes(len(h), K))\nimport itertools\nresult = max(best(h, 2) - best(h, 5) for h in itertools.product(range(4), repeat=6))",
+   "nudges": [
+    "Which stones does the cost-$c_5$ frog use? What is $c_5$ for any list?",
+    "Try heights 0, 3, 3, 3, 3, 0. What do the two frogs pay?"
+   ],
+   "showed": "The frog with a long jump always jumps straight there. The short-jump frog pays for every step it cannot skip.",
+   "tier": "hard"
+  },
+  {
+   "id": "h-ties",
+   "kind": "number",
+   "prompt": "Eight stones have heights 5, 2, 5, 2, 5, 8, 5, 2. The frog may land on any of the next three stones. How many different routes from stone 1 to stone 8 have exactly the least total cost? (Two routes are different if they stand on different sets of stones.)",
+   "answer": 2,
+   "verify": "\ndef routes(n, K):\n    out = []\n    def go(i, path):\n        if i == n - 1: out.append(path); return\n        for j in range(i + 1, min(n - 1, i + K) + 1): go(j, path + [j])\n    go(0, [0])\n    return out\ndef cost(h, p): return sum(abs(h[p[k]] - h[p[k + 1]]) for k in range(len(p) - 1))\ndef best(h, K): return min(cost(h, p) for p in routes(len(h), K))\nh = [5, 2, 5, 2, 5, 8, 5, 2]\nc = [cost(h, p) for p in routes(8, 3)]\nresult = c.count(min(c))",
+   "nudges": [
+    "For each stone, what is the least cost to reach it, and how many cheapest routes reach it?",
+    "A way into a stone is only useful if it gives that stone's least cost. How are cheapest routes counted then?"
+   ],
+   "showed": "A second number per stone, next to the cost.",
+   "tier": "hard"
+  },
+  {
+   "id": "h-cold",
+   "kind": "number",
+   "prompt": "Nine stones have heights 8, 3, 12, 5, 14, 2, 9, 16, 4. A frog starts on stone 1 and may land on any of the next four stones. A jump costs the difference of heights. What is the least total cost to reach stone 9?",
+   "answer": 8,
+   "verify": "\ndef routes(n, K):\n    out = []\n    def go(i, path):\n        if i == n - 1: out.append(path); return\n        for j in range(i + 1, min(n - 1, i + K) + 1): go(j, path + [j])\n    go(0, [0])\n    return out\ndef cost(h, p): return sum(abs(h[p[k]] - h[p[k + 1]]) for k in range(len(p) - 1))\ndef best(h, K): return min(cost(h, p) for p in routes(len(h), K))\nh = [8, 3, 12, 5, 14, 2, 9, 16, 4]\nresult = best(h, 4)",
+   "nudges": [
+    "Write down the least cost to reach each stone from the left. How is each one built from the earlier ones?"
+   ],
+   "showed": "Nine entries with up to four options each, against thousands of routes.",
+   "tier": "hard"
+  }
+ ],
+ "reveal": {
+  "name": "Best over a window of earlier stones",
+  "statement": "For each stone store the least cost to arrive there. It is the smallest, over the previous K stones, of that stone's stored cost plus the cost of the jump from it. Fill left to right, and for stones near the start look at fewer than K predecessors.",
+  "remark": "With large K each stone looks at K others, so N times K must still fit in the time limit."
+ },
+ "cold": "h-cold"
+}

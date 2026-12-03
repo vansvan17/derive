@@ -1,0 +1,159 @@
+{
+ "idea": "atdp-y",
+ "opening": "Counting right-and-down routes across a huge grid with a few walls in it.",
+ "steps": [
+  {
+   "id": "open",
+   "kind": "number",
+   "prompt": "A walker starts in the top-left cell of a grid with 3 rows and 4 columns and must reach the bottom-right cell, moving one cell right or down at a time. There are no walls. How many routes are there?",
+   "answer": 10,
+   "verify": "\ndef grid_count(H, W, walls, through=(), forbid=()):\n    walls = set(walls)\n    def go(r, c, hit):\n        if (r, c) in walls: return 0\n        if (r, c) in forbid: return 0\n        hit = hit | frozenset([(r, c)]) if (r, c) in through else hit\n        if (r, c) == (H, W): return 1 if len(hit) == len(through) else 0\n        t = 0\n        if r < H: t += go(r + 1, c, hit)\n        if c < W: t += go(r, c + 1, hit)\n        return t\n    return go(1, 1, frozenset())\ndef table_count(H, W, walls):\n    walls = set(walls); w = [[0] * (W + 1) for _ in range(H + 1)]\n    for r in range(1, H + 1):\n        for c in range(1, W + 1):\n            if (r, c) in walls: continue\n            w[r][c] = 1 if r == c == 1 else w[r - 1][c] + w[r][c - 1]\n    return w[H][W]\ndef to_cell(H, W, target, walls):\n    # routes from (1,1) to target that touch no wall other than target itself\n    r0, c0 = target\n    return grid_count(r0, c0, [x for x in walls if x != target] , through=(), forbid=()) if False else _to(r0, c0, set(walls) - {target})\ndef _to(R, C, walls):\n    def go(r, c):\n        if (r, c) in walls: return 0\n        if (r, c) == (R, C): return 1\n        t = 0\n        if r < R: t += go(r + 1, c)\n        if c < C: t += go(r, c + 1)\n        return t\n    return go(1, 1)\nresult = grid_count(3, 4, [])",
+   "nudges": [
+    "How many moves does a route have, and how many of them go down?"
+   ],
+   "showed": "Ten."
+  },
+  {
+   "id": "one",
+   "kind": "list",
+   "ordered": true,
+   "prompt": "Same grid, 3 rows and 4 columns. For the cell in row 2, column 2, give two numbers: how many routes pass through it, and how many routes avoid it.",
+   "answer": [
+    6,
+    4
+   ],
+   "verify": "\ndef grid_count(H, W, walls, through=(), forbid=()):\n    walls = set(walls)\n    def go(r, c, hit):\n        if (r, c) in walls: return 0\n        if (r, c) in forbid: return 0\n        hit = hit | frozenset([(r, c)]) if (r, c) in through else hit\n        if (r, c) == (H, W): return 1 if len(hit) == len(through) else 0\n        t = 0\n        if r < H: t += go(r + 1, c, hit)\n        if c < W: t += go(r, c + 1, hit)\n        return t\n    return go(1, 1, frozenset())\ndef table_count(H, W, walls):\n    walls = set(walls); w = [[0] * (W + 1) for _ in range(H + 1)]\n    for r in range(1, H + 1):\n        for c in range(1, W + 1):\n            if (r, c) in walls: continue\n            w[r][c] = 1 if r == c == 1 else w[r - 1][c] + w[r][c - 1]\n    return w[H][W]\ndef to_cell(H, W, target, walls):\n    # routes from (1,1) to target that touch no wall other than target itself\n    r0, c0 = target\n    return grid_count(r0, c0, [x for x in walls if x != target] , through=(), forbid=()) if False else _to(r0, c0, set(walls) - {target})\ndef _to(R, C, walls):\n    def go(r, c):\n        if (r, c) in walls: return 0\n        if (r, c) == (R, C): return 1\n        t = 0\n        if r < R: t += go(r + 1, c)\n        if c < C: t += go(r, c + 1)\n        return t\n    return go(1, 1)\nresult = [grid_count(3, 4, [], through=[(2, 2)]), grid_count(3, 4, [(2, 2)])]",
+   "nudges": [
+    "Count the routes from the start to that cell, and from that cell to the goal. How do the two counts combine?"
+   ],
+   "showed": "6 and 4: through a cell is a product, avoiding it is total minus through."
+  },
+  {
+   "id": "two",
+   "kind": "list",
+   "ordered": true,
+   "prompt": "A grid with 4 rows and 4 columns, no walls. Give four numbers: how many routes pass through cell (2,2); how many through cell (3,3); how many through both; how many through at least one of them. (Cell (row, column), counted from the top-left.)",
+   "answer": [
+    12,
+    12,
+    8,
+    16
+   ],
+   "verify": "\ndef grid_count(H, W, walls, through=(), forbid=()):\n    walls = set(walls)\n    def go(r, c, hit):\n        if (r, c) in walls: return 0\n        if (r, c) in forbid: return 0\n        hit = hit | frozenset([(r, c)]) if (r, c) in through else hit\n        if (r, c) == (H, W): return 1 if len(hit) == len(through) else 0\n        t = 0\n        if r < H: t += go(r + 1, c, hit)\n        if c < W: t += go(r, c + 1, hit)\n        return t\n    return go(1, 1, frozenset())\ndef table_count(H, W, walls):\n    walls = set(walls); w = [[0] * (W + 1) for _ in range(H + 1)]\n    for r in range(1, H + 1):\n        for c in range(1, W + 1):\n            if (r, c) in walls: continue\n            w[r][c] = 1 if r == c == 1 else w[r - 1][c] + w[r][c - 1]\n    return w[H][W]\ndef to_cell(H, W, target, walls):\n    # routes from (1,1) to target that touch no wall other than target itself\n    r0, c0 = target\n    return grid_count(r0, c0, [x for x in walls if x != target] , through=(), forbid=()) if False else _to(r0, c0, set(walls) - {target})\ndef _to(R, C, walls):\n    def go(r, c):\n        if (r, c) in walls: return 0\n        if (r, c) == (R, C): return 1\n        t = 0\n        if r < R: t += go(r + 1, c)\n        if c < C: t += go(r, c + 1)\n        return t\n    return go(1, 1)\nresult = [grid_count(4, 4, [], through=[(2, 2)]), grid_count(4, 4, [], through=[(3, 3)]), grid_count(4, 4, [], through=[(2, 2), (3, 3)]), 20 - grid_count(4, 4, [(2, 2), (3, 3)])]",
+   "nudges": [
+    "Add your first two numbers. Is that the number of routes through at least one, or too many, and by how much?"
+   ],
+   "showed": "12, 12, 8, 16: routes through both were counted twice."
+  },
+  {
+   "id": "first",
+   "kind": "list",
+   "ordered": true,
+   "prompt": "A grid with 5 rows and 5 columns has three walls: (2,2), (2,4) and (4,3). For each wall in that order, count the routes from the top-left cell to that wall that touch none of the other two walls on the way. Give three numbers.",
+   "answer": [
+    2,
+    2,
+    4
+   ],
+   "verify": "\ndef grid_count(H, W, walls, through=(), forbid=()):\n    walls = set(walls)\n    def go(r, c, hit):\n        if (r, c) in walls: return 0\n        if (r, c) in forbid: return 0\n        hit = hit | frozenset([(r, c)]) if (r, c) in through else hit\n        if (r, c) == (H, W): return 1 if len(hit) == len(through) else 0\n        t = 0\n        if r < H: t += go(r + 1, c, hit)\n        if c < W: t += go(r, c + 1, hit)\n        return t\n    return go(1, 1, frozenset())\ndef table_count(H, W, walls):\n    walls = set(walls); w = [[0] * (W + 1) for _ in range(H + 1)]\n    for r in range(1, H + 1):\n        for c in range(1, W + 1):\n            if (r, c) in walls: continue\n            w[r][c] = 1 if r == c == 1 else w[r - 1][c] + w[r][c - 1]\n    return w[H][W]\ndef to_cell(H, W, target, walls):\n    # routes from (1,1) to target that touch no wall other than target itself\n    r0, c0 = target\n    return grid_count(r0, c0, [x for x in walls if x != target] , through=(), forbid=()) if False else _to(r0, c0, set(walls) - {target})\ndef _to(R, C, walls):\n    def go(r, c):\n        if (r, c) in walls: return 0\n        if (r, c) == (R, C): return 1\n        t = 0\n        if r < R: t += go(r + 1, c)\n        if c < C: t += go(r, c + 1)\n        return t\n    return go(1, 1)\nwalls = [(2,2),(2,4),(4,3)]\nresult = [_to(r, c, set(walls) - {(r, c)}) for r, c in walls]",
+   "nudges": [
+    "Wall (2,4): how many routes reach it in total, and how many of those pass through wall (2,2)?",
+    "Wall (4,3): can a route pass through wall (2,4) on the way to it?"
+   ],
+   "showed": "2, 2, 4: total minus the routes that pass an earlier wall."
+  },
+  {
+   "id": "avoid",
+   "kind": "number",
+   "prompt": "Same 5 by 5 grid with walls at (2,2), (2,4) and (4,3), where a route may not enter a wall. How many routes lead from the top-left cell to the bottom-right cell?",
+   "answer": 10,
+   "verify": "\ndef grid_count(H, W, walls, through=(), forbid=()):\n    walls = set(walls)\n    def go(r, c, hit):\n        if (r, c) in walls: return 0\n        if (r, c) in forbid: return 0\n        hit = hit | frozenset([(r, c)]) if (r, c) in through else hit\n        if (r, c) == (H, W): return 1 if len(hit) == len(through) else 0\n        t = 0\n        if r < H: t += go(r + 1, c, hit)\n        if c < W: t += go(r, c + 1, hit)\n        return t\n    return go(1, 1, frozenset())\ndef table_count(H, W, walls):\n    walls = set(walls); w = [[0] * (W + 1) for _ in range(H + 1)]\n    for r in range(1, H + 1):\n        for c in range(1, W + 1):\n            if (r, c) in walls: continue\n            w[r][c] = 1 if r == c == 1 else w[r - 1][c] + w[r][c - 1]\n    return w[H][W]\ndef to_cell(H, W, target, walls):\n    # routes from (1,1) to target that touch no wall other than target itself\n    r0, c0 = target\n    return grid_count(r0, c0, [x for x in walls if x != target] , through=(), forbid=()) if False else _to(r0, c0, set(walls) - {target})\ndef _to(R, C, walls):\n    def go(r, c):\n        if (r, c) in walls: return 0\n        if (r, c) == (R, C): return 1\n        t = 0\n        if r < R: t += go(r + 1, c)\n        if c < C: t += go(r, c + 1)\n        return t\n    return go(1, 1)\nresult = grid_count(5, 5, [(2,2),(2,4),(4,3)])",
+   "nudges": [
+    "Start from all routes. From each wall, how many ways onward are there, and how many routes reach that wall without an earlier one?"
+   ],
+   "showed": "Total minus the routes that meet some wall; each route is removed once, at its first wall."
+  },
+  {
+   "id": "order",
+   "kind": "choice",
+   "prompt": "To count, for each wall, the routes that reach it without another wall on the way, the walls above and to the left of it must already have their numbers. In what order should the walls be listed so this holds for every wall?",
+   "options": [
+    "By row, and by column within the same row",
+    "By column, largest first",
+    "In the order they were given",
+    "By the total number of routes to them"
+   ],
+   "answer": 0,
+   "nudges": [
+    "Which walls can lie before wall (4,3) on a route: (2,2)? (2,4)? How do they compare by row?"
+   ],
+   "showed": "Sorted by row then column: every wall that can come earlier on a route is listed earlier."
+  },
+  {
+   "id": "cells",
+   "kind": "number",
+   "prompt": "A table with one entry per cell of a grid with $10^5$ rows and $10^5$ columns. How many entries?",
+   "answer": 10000000000,
+   "verify": "result = 10**5 * 10**5",
+   "nudges": [
+    "How many rows, and how many cells in each?"
+   ],
+   "showed": "Ten billion: far too many. But there are only 3000 walls."
+  },
+  {
+   "id": "pairs",
+   "kind": "number",
+   "prompt": "There are 3000 walls. For each pair of walls (first, second) you check once. How many pairs of two different walls are there?",
+   "answer": 4498500,
+   "verify": "result = sum(1 for i in range(3000) for j in range(i))",
+   "nudges": [
+    "For the first wall of the list, how many walls come before it? For the last?"
+   ],
+   "showed": "About four and a half million: cheap, if each check is one formula."
+  },
+  {
+   "id": "h-wall",
+   "kind": "number",
+   "prompt": "A walker moves right or down from the top-left to the bottom-right cell of a grid with 7 rows and 9 columns. Walls: (2,3), (3,5), (4,2), (4,6), (5,5), (6,3). It may not enter a wall. How many routes?",
+   "answer": 205,
+   "verify": "\ndef grid_count(H, W, walls, through=(), forbid=()):\n    walls = set(walls)\n    def go(r, c, hit):\n        if (r, c) in walls: return 0\n        if (r, c) in forbid: return 0\n        hit = hit | frozenset([(r, c)]) if (r, c) in through else hit\n        if (r, c) == (H, W): return 1 if len(hit) == len(through) else 0\n        t = 0\n        if r < H: t += go(r + 1, c, hit)\n        if c < W: t += go(r, c + 1, hit)\n        return t\n    return go(1, 1, frozenset())\ndef table_count(H, W, walls):\n    walls = set(walls); w = [[0] * (W + 1) for _ in range(H + 1)]\n    for r in range(1, H + 1):\n        for c in range(1, W + 1):\n            if (r, c) in walls: continue\n            w[r][c] = 1 if r == c == 1 else w[r - 1][c] + w[r][c - 1]\n    return w[H][W]\ndef to_cell(H, W, target, walls):\n    # routes from (1,1) to target that touch no wall other than target itself\n    r0, c0 = target\n    return grid_count(r0, c0, [x for x in walls if x != target] , through=(), forbid=()) if False else _to(r0, c0, set(walls) - {target})\ndef _to(R, C, walls):\n    def go(r, c):\n        if (r, c) in walls: return 0\n        if (r, c) == (R, C): return 1\n        t = 0\n        if r < R: t += go(r + 1, c)\n        if c < C: t += go(r, c + 1)\n        return t\n    return go(1, 1)\nresult = table_count(7, 9, [(2,3),(3,5),(4,2),(4,6),(5,5),(6,3)])",
+   "nudges": [
+    "Total routes without walls first, then which ones touch (3,5)?",
+    "Which walls lie after (3,5) on some route, and which cannot be reached from it?"
+   ],
+   "showed": "Count by first wall met.",
+   "tier": "hard"
+  },
+  {
+   "id": "h-shadow",
+   "kind": "number",
+   "prompt": "Grid with 6 rows and 6 columns, walls at (2,3), (3,2), (3,3), (4,5), (5,4) and (1,6). A route moves right or down and never enters a wall. How many routes?",
+   "answer": 11,
+   "verify": "\ndef grid_count(H, W, walls, through=(), forbid=()):\n    walls = set(walls)\n    def go(r, c, hit):\n        if (r, c) in walls: return 0\n        if (r, c) in forbid: return 0\n        hit = hit | frozenset([(r, c)]) if (r, c) in through else hit\n        if (r, c) == (H, W): return 1 if len(hit) == len(through) else 0\n        t = 0\n        if r < H: t += go(r + 1, c, hit)\n        if c < W: t += go(r, c + 1, hit)\n        return t\n    return go(1, 1, frozenset())\ndef table_count(H, W, walls):\n    walls = set(walls); w = [[0] * (W + 1) for _ in range(H + 1)]\n    for r in range(1, H + 1):\n        for c in range(1, W + 1):\n            if (r, c) in walls: continue\n            w[r][c] = 1 if r == c == 1 else w[r - 1][c] + w[r][c - 1]\n    return w[H][W]\ndef to_cell(H, W, target, walls):\n    # routes from (1,1) to target that touch no wall other than target itself\n    r0, c0 = target\n    return grid_count(r0, c0, [x for x in walls if x != target] , through=(), forbid=()) if False else _to(r0, c0, set(walls) - {target})\ndef _to(R, C, walls):\n    def go(r, c):\n        if (r, c) in walls: return 0\n        if (r, c) == (R, C): return 1\n        t = 0\n        if r < R: t += go(r + 1, c)\n        if c < C: t += go(r, c + 1)\n        return t\n    return go(1, 1)\nresult = table_count(6, 6, [(2,3),(3,2),(3,3),(4,5),(5,4),(1,6)])",
+   "nudges": [
+    "Can any route reach wall (3,3) without meeting another wall first?",
+    "Which walls does a route to (5,4) have to avoid?"
+   ],
+   "showed": "A wall that cannot be reached without an earlier wall removes nothing.",
+   "tier": "hard"
+  },
+  {
+   "id": "h-big",
+   "kind": "number",
+   "prompt": "A grid with 20 rows and 25 columns. Walls: (3,4), (7,9), (7,12), (11,6), (12,20), (15,15). A route goes right or down from the top-left to the bottom-right cell and never enters a wall. How many routes? (A small program is wanted.)",
+   "answer": 237031630732,
+   "verify": "\ndef grid_count(H, W, walls, through=(), forbid=()):\n    walls = set(walls)\n    def go(r, c, hit):\n        if (r, c) in walls: return 0\n        if (r, c) in forbid: return 0\n        hit = hit | frozenset([(r, c)]) if (r, c) in through else hit\n        if (r, c) == (H, W): return 1 if len(hit) == len(through) else 0\n        t = 0\n        if r < H: t += go(r + 1, c, hit)\n        if c < W: t += go(r, c + 1, hit)\n        return t\n    return go(1, 1, frozenset())\ndef table_count(H, W, walls):\n    walls = set(walls); w = [[0] * (W + 1) for _ in range(H + 1)]\n    for r in range(1, H + 1):\n        for c in range(1, W + 1):\n            if (r, c) in walls: continue\n            w[r][c] = 1 if r == c == 1 else w[r - 1][c] + w[r][c - 1]\n    return w[H][W]\ndef to_cell(H, W, target, walls):\n    # routes from (1,1) to target that touch no wall other than target itself\n    r0, c0 = target\n    return grid_count(r0, c0, [x for x in walls if x != target] , through=(), forbid=()) if False else _to(r0, c0, set(walls) - {target})\ndef _to(R, C, walls):\n    def go(r, c):\n        if (r, c) in walls: return 0\n        if (r, c) == (R, C): return 1\n        t = 0\n        if r < R: t += go(r + 1, c)\n        if c < C: t += go(r, c + 1)\n        return t\n    return go(1, 1)\nresult = table_count(20, 25, [(3,4),(7,9),(7,12),(11,6),(12,20),(15,15)])",
+   "nudges": [
+    "How many routes are there with no walls at all? How many pass through a given wall?"
+   ],
+   "showed": "The exact count is large; with 100000 rows only the walls can be used.",
+   "tier": "hard"
+  }
+ ],
+ "reveal": {
+  "name": "Walls sorted, routes that avoid earlier walls",
+  "statement": "Sort the walls and add the goal. For each, take all routes from the start and subtract, for every earlier wall, its routes that reach it first times the plain routes from it onward.",
+  "remark": "Plain routes between two cells are a binomial coefficient: precompute factorials and inverse factorials modulo the prime up to rows plus columns."
+ },
+ "cold": "h-wall"
+}

@@ -1,0 +1,167 @@
+{
+ "idea": "atdp-m",
+ "opening": "Handing out candies to children, each child with a limit, so that all candies go.",
+ "steps": [
+  {
+   "id": "open",
+   "kind": "number",
+   "prompt": "Two children get candies. The first child may get 0, 1 or 2; the second may get 0, 1, 2 or 3. Exactly 4 candies must be handed out in total, all of them. In how many different ways can this be done? (Who gets what matters.)",
+   "answer": 2,
+   "nudges": [
+    "List the possible amounts for the first child. What is left for the second, and is that allowed?"
+   ],
+   "showed": "Two ways.",
+   "verify": "import itertools\ndef ways(limits, k):\n    return sum(1 for x in itertools.product(*[range(a + 1) for a in limits]) if sum(x) == k)\nresult = ways((2, 3), 4)"
+  },
+  {
+   "id": "row",
+   "kind": "list",
+   "prompt": "Same two children (limits 2 and 3). For each total from 0 to 5 candies, give the number of ways to hand out exactly that total. Give the six numbers in order.",
+   "answer": [
+    1,
+    2,
+    3,
+    3,
+    2,
+    1
+   ],
+   "ordered": true,
+   "nudges": [
+    "For a total of 3, which amounts can the first child get, and is the rest allowed for the second child?"
+   ],
+   "showed": "1 2 3 3 2 1.",
+   "verify": "import itertools\ndef ways(limits, k):\n    return sum(1 for x in itertools.product(*[range(a + 1) for a in limits]) if sum(x) == k)\nresult = [ways((2, 3), t) for t in range(6)]"
+  },
+  {
+   "id": "third",
+   "kind": "number",
+   "prompt": "A third child joins, who may get 0, 1 or 2 candies. Exactly 4 candies in total among the three children. How many ways? Use your list of ways for the first two children.",
+   "answer": 8,
+   "nudges": [
+    "The third child takes some amount. How many candies must the first two children share then, and how many ways is that?"
+   ],
+   "showed": "No need to look at the first two children's amounts again.",
+   "verify": "import itertools\ndef ways(limits, k):\n    return sum(1 for x in itertools.product(*[range(a + 1) for a in limits]) if sum(x) == k)\nresult = ways((2, 3, 2), 4)"
+  },
+  {
+   "id": "state",
+   "kind": "choice",
+   "prompt": "Children are handled one after another. After the first few, what must be remembered so that the rest can be handled?",
+   "options": [
+    "For each possible total so far, the number of ways to reach it",
+    "For each child, how many candies they got",
+    "Only the total number of ways so far, ignoring the totals",
+    "The largest total reachable so far"
+   ],
+   "answer": 0,
+   "verify": "result = 0",
+   "nudges": [
+    "Two different hand-outs give the same total so far. Does the rest care how they differ?"
+   ],
+   "showed": "For each possible total, only the number of ways to reach it."
+  },
+  {
+   "id": "zero",
+   "kind": "list",
+   "prompt": "Three children with limits 2, 1 and 2. Give the number of ways to hand out exactly 0 candies, then the number of ways to hand out exactly 8 candies.",
+   "answer": [
+    1,
+    0
+   ],
+   "ordered": true,
+   "nudges": [
+    "What is the most the three children can take together?"
+   ],
+   "showed": "Giving nothing is one way, and too many candies is no way.",
+   "verify": "import itertools\ndef ways(limits, k):\n    return sum(1 for x in itertools.product(*[range(a + 1) for a in limits]) if sum(x) == k)\nresult = [ways((2, 1, 2), 0), ways((2, 1, 2), 8)]"
+  },
+  {
+   "id": "cost",
+   "kind": "number",
+   "prompt": "There are 100 children, each allowed up to $10^5$ candies, and $K = 10^5$ candies to hand out. For each child and each total $t$ from 0 to $K$, a program adds up one old number for every amount $x$ with $x \\le t$ that the child may take. How many old numbers are added in all?",
+   "answer": 500015000100,
+   "nudges": [
+    "For one child and the total $t = 5$, how many amounts $x$ are there? For $t = 6$?",
+    "What do you get adding that over $t$ from 0 to $K$, and then multiplying by 100?"
+   ],
+   "showed": "Five hundred billion additions. Too slow.",
+   "verify": "result = 100 * sum(t + 1 for t in range(10 ** 5 + 1))"
+  },
+  {
+   "id": "slide",
+   "kind": "list",
+   "prompt": "The first two children (limits 2 and 3) have ways 1, 2, 3, 3, 2, 1 for totals 0 to 5. A third child with limit 3 joins. Give the number of ways for totals 4, 5 and 6 among all three children.",
+   "answer": [
+    10,
+    9,
+    6
+   ],
+   "ordered": true,
+   "nudges": [
+    "For total 5: which amounts can the new child take, and which old totals does that use?",
+    "For total 6, which old totals are used? Compare with total 5: what entered and what dropped out?"
+   ],
+   "showed": "10, 9 and 6.",
+   "verify": "import itertools\ndef ways(limits, k):\n    return sum(1 for x in itertools.product(*[range(a + 1) for a in limits]) if sum(x) == k)\nresult = [ways((2, 3, 3), t) for t in (4, 5, 6)]"
+  },
+  {
+   "id": "move",
+   "kind": "list",
+   "prompt": "Third child with limit 3 added to the old list. The number of ways for total 4 uses the old totals 1, 2, 3 and 4 (added together). The number of ways for total 5 uses another four old totals. Which old total is newly used when going from total 4 to total 5, and which one is no longer used? Give the two numbers in that order.",
+   "answer": [
+    5,
+    1
+   ],
+   "ordered": true,
+   "nudges": [
+    "Write the old totals used for total 5. Which of them were not used for total 4?"
+   ],
+   "showed": "5 enters and 1 leaves: the same window slides along.",
+   "verify": "u4 = {4 - x for x in range(4)}\nu5 = {5 - x for x in range(4)}\nresult = [min(u5 - u4), min(u4 - u5)]"
+  },
+  {
+   "id": "h-three",
+   "kind": "number",
+   "prompt": "Three children may get at most 3, 1 and 4 candies. Exactly 6 candies must be handed out in total. How many ways?",
+   "answer": 5,
+   "nudges": [
+    "What are the ways for each total among the first two children, and what does the third child add?"
+   ],
+   "showed": "Child by child.",
+   "verify": "import itertools\ndef ways(limits, k):\n    return sum(1 for x in itertools.product(*[range(a + 1) for a in limits]) if sum(x) == k)\nresult = ways((3, 1, 4), 6)",
+   "tier": "hard"
+  },
+  {
+   "id": "h-four",
+   "kind": "number",
+   "prompt": "Four children may each get at most 4 candies. Exactly 8 candies must be handed out in total. How many ways?",
+   "answer": 85,
+   "nudges": [
+    "After two children, which totals are possible and in how many ways?",
+    "How many old totals does each new total use when a child may take up to 4?"
+   ],
+   "showed": "The same table shape works for equal and unequal limits.",
+   "verify": "import itertools\ndef ways(limits, k):\n    return sum(1 for x in itertools.product(*[range(a + 1) for a in limits]) if sum(x) == k)\nresult = ways((4, 4, 4, 4), 8)",
+   "tier": "hard"
+  },
+  {
+   "id": "h-cold",
+   "kind": "number",
+   "prompt": "Five children may get at most 2, 3, 1, 4 and 2 candies. Exactly 7 candies must be handed out, all of them. In how many different ways can this be done? (Who gets what matters.)",
+   "answer": 57,
+   "nudges": [
+    "Take the first two children only: what are the ways for every total?",
+    "Near the start of the list, how many old totals can a new total use?"
+   ],
+   "showed": "Build up the list child by child.",
+   "verify": "import itertools\ndef ways(limits, k):\n    return sum(1 for x in itertools.product(*[range(a + 1) for a in limits]) if sum(x) == k)\nresult = ways((2, 3, 1, 4, 2), 7)",
+   "tier": "hard"
+  }
+ ],
+ "reveal": {
+  "name": "Ways per total, from a sliding window",
+  "statement": "After each child, keep for every total the number of ways to reach it. With a child limited to $a$, the new value for total $t$ is the sum of the old values for totals $t-a$ to $t$, which running sums compute in one step each.",
+  "remark": "Remainders: a subtraction of running sums can go negative, so add the modulus before taking the remainder. Totals below $a$ start at total 0."
+ },
+ "cold": "h-cold"
+}

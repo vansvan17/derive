@@ -1,0 +1,181 @@
+{
+ "idea": "atdp-x",
+ "opening": "Stacking blocks that can bear a limited load, for the most value.",
+ "steps": [
+  {
+   "id": "open",
+   "kind": "number",
+   "prompt": "Blocks are stacked in a tower. Each block has a weight, a strength and a value. A block may carry everything above it as long as the total weight above it is at most its strength. You may leave blocks out. Blocks (weight, strength, value): (2, 3, 4), (3, 2, 5), (1, 6, 3). What is the largest total value of a tower?",
+   "answer": 12,
+   "verify": "\nimport itertools\ndef valid(order, B):\n    t = 0\n    for i in order:\n        if t > B[i][1]: return False\n        t += B[i][0]\n    return True\ndef best(B):\n    n = len(B); b = 0\n    for k in range(n + 1):\n        for p in itertools.permutations(range(n), k):\n            if valid(p, B): b = max(b, sum(B[i][2] for i in p))\n    return b\ndef best_in_order(B, key):\n    o = sorted(range(len(B)), key=key); b = 0\n    for k in range(len(B) + 1):\n        for c in itertools.combinations(o, k):\n            if valid(c, B): b = max(b, sum(B[i][2] for i in c))\n    return b\nresult = best([(2,3,4),(3,2,5),(1,6,3)])",
+   "nudges": [
+    "Can the block (3,2,5) carry anything at all? Which blocks can it sit under?"
+   ],
+   "showed": "Value 12: all three, in the right order."
+  },
+  {
+   "id": "pairs",
+   "kind": "list",
+   "ordered": true,
+   "prompt": "Two blocks are at the bottom of a tower, one directly over the other, and a pile of weight W sits on top of the upper one. Block A is (weight 2, strength 5), block B is (weight 4, strength 4), block C is (1, 9), block D is (6, 3). For each of these four cases give the largest whole W for which nothing is overloaded: A on top of B, B on top of A, C on top of D, D on top of C.",
+   "answer": [
+    2,
+    1,
+    2,
+    3
+   ],
+   "verify": "def maxW(top, bot):\n    W = 0\n    while True:\n        if W + 1 > top[1] or W + 1 + top[0] > bot[1]: return W\n        W += 1\nA, B, C, D = (2,5), (4,4), (1,9), (6,3)\nresult = [maxW(A,B), maxW(B,A), maxW(C,D), maxW(D,C)]",
+   "nudges": [
+    "For A on top of B: the pile and A weigh on B, the pile alone weighs on A. What limits W from each side?"
+   ],
+   "showed": "2, 1, 2, 3. Compare which block is better on top in each pair, and look at weight plus strength."
+  },
+  {
+   "id": "order",
+   "kind": "build",
+   "prompt": "Four blocks (weight, strength): block 1 is (6, 8), block 2 is (5, 1), block 3 is (1, 4), block 4 is (2, 7). All four are stacked, nothing is left out. Type the block numbers from the top of the tower to the bottom, so that no block is overloaded.",
+   "accept": "def ok(v):\n    if sorted(v) != [1, 2, 3, 4]: return 'Use each of the four blocks once.'\n    B = {1: (6, 8), 2: (5, 1), 3: (1, 4), 4: (2, 7)}\n    t = 0\n    for i in v:\n        if t > B[i][1]: return 'Block %d is overloaded in this order.' % i\n        t += B[i][0]\n    return ''",
+   "verify": {
+    "works": [
+     [
+      3,
+      2,
+      4,
+      1
+     ]
+    ],
+    "fails": [
+     [
+      1,
+      2,
+      3,
+      4
+     ],
+     [
+      2,
+      3,
+      4,
+      1
+     ],
+     [
+      3,
+      4,
+      2,
+      1
+     ]
+    ]
+   },
+   "nudges": [
+    "Which block can carry nothing at all, so what must be above it? Which block sits at the very top?",
+    "Sort the four blocks by strength, and also by weight. Does either order work?"
+   ],
+   "showed": "Only one order works. It is neither by strength nor by weight."
+  },
+  {
+   "id": "greedy",
+   "kind": "list",
+   "ordered": true,
+   "prompt": "The four blocks of the last step now also have values: block 1 is worth 5, block 2 worth 4, block 3 worth 3, block 4 worth 6 (weight, strength as before: (6,8), (5,1), (1,4), (2,7)). Give two numbers: first the best total value over all towers, then the best total value among towers whose blocks, from the top, go in order of increasing strength (some blocks may be left out).",
+   "answer": [
+    18,
+    15
+   ],
+   "verify": "\nimport itertools\ndef valid(order, B):\n    t = 0\n    for i in order:\n        if t > B[i][1]: return False\n        t += B[i][0]\n    return True\ndef best(B):\n    n = len(B); b = 0\n    for k in range(n + 1):\n        for p in itertools.permutations(range(n), k):\n            if valid(p, B): b = max(b, sum(B[i][2] for i in p))\n    return b\ndef best_in_order(B, key):\n    o = sorted(range(len(B)), key=key); b = 0\n    for k in range(len(B) + 1):\n        for c in itertools.combinations(o, k):\n            if valid(c, B): b = max(b, sum(B[i][2] for i in c))\n    return b\nB = [(6,8,5),(5,1,4),(1,4,3),(2,7,6)]\nresult = [best(B), best_in_order(B, lambda i: B[i][1])]",
+   "nudges": [
+    "Which block has the smallest strength, and what happens to blocks sitting above it in a strength-ordered tower?"
+   ],
+   "showed": "Ordering by strength loses value here."
+  },
+  {
+   "id": "state",
+   "kind": "choice",
+   "prompt": "Suppose the blocks are given in the right order, top block first, and you go down the list deciding for each block whether the tower uses it (placed below everything used so far). To decide whether a block can be used, which fact about the blocks used so far is needed?",
+   "options": [
+    "Their total weight",
+    "How many blocks have been used",
+    "Which block was used last",
+    "Their total value"
+   ],
+   "answer": 0,
+   "nudges": [
+    "The new block goes at the bottom. What does it have to carry?"
+   ],
+   "showed": "The total weight so far, together with the best value reaching it."
+  },
+  {
+   "id": "table",
+   "kind": "list",
+   "ordered": true,
+   "prompt": "Blocks (weight, strength, value): (2, 3, 4), (3, 2, 5), (1, 6, 3). For each total weight 0, 1, 2, 3, 4, 5, 6 give the largest value of a valid tower whose blocks weigh exactly that much in all. Write -1 where no valid tower has exactly that weight.",
+   "answer": [
+    0,
+    3,
+    4,
+    7,
+    8,
+    9,
+    12
+   ],
+   "verify": "\nimport itertools\ndef valid(order, B):\n    t = 0\n    for i in order:\n        if t > B[i][1]: return False\n        t += B[i][0]\n    return True\ndef best(B):\n    n = len(B); b = 0\n    for k in range(n + 1):\n        for p in itertools.permutations(range(n), k):\n            if valid(p, B): b = max(b, sum(B[i][2] for i in p))\n    return b\ndef best_in_order(B, key):\n    o = sorted(range(len(B)), key=key); b = 0\n    for k in range(len(B) + 1):\n        for c in itertools.combinations(o, k):\n            if valid(c, B): b = max(b, sum(B[i][2] for i in c))\n    return b\nB = [(2,3,4),(3,2,5),(1,6,3)]\nres = {}\nfor k in range(4):\n    for p in itertools.permutations(range(3), k):\n        if valid(p, B):\n            w = sum(B[i][0] for i in p); res[w] = max(res.get(w, -1), sum(B[i][2] for i in p))\nresult = [res.get(w, -1) for w in range(7)]",
+   "nudges": [
+    "Total weight 5: which blocks, and in which order does it hold?",
+    "Total weight 4: which pair of blocks has this weight, and does it stand?"
+   ],
+   "showed": "One value per total weight."
+  },
+  {
+   "id": "cost",
+   "kind": "number",
+   "prompt": "A table has one entry for each total weight from 0 to $10^4$. For each of 1000 blocks, every entry is looked at once. How many entry updates in all?",
+   "answer": 10001000,
+   "verify": "result = 1000 * (10**4 + 1)",
+   "nudges": [
+    "How many entries, and how many blocks?"
+   ],
+   "showed": "About ten million: fine, if the order of the blocks is right."
+  },
+  {
+   "id": "h-six",
+   "kind": "number",
+   "prompt": "A tower is built from some of six blocks, where a block may carry any weight above it up to its strength. Blocks (weight, strength, value): (4, 9, 7), (2, 3, 4), (6, 5, 8), (3, 8, 6), (1, 2, 2), (5, 12, 9). What is the largest total value of a valid tower?",
+   "answer": 28,
+   "verify": "\nimport itertools\ndef valid(order, B):\n    t = 0\n    for i in order:\n        if t > B[i][1]: return False\n        t += B[i][0]\n    return True\ndef best(B):\n    n = len(B); b = 0\n    for k in range(n + 1):\n        for p in itertools.permutations(range(n), k):\n            if valid(p, B): b = max(b, sum(B[i][2] for i in p))\n    return b\ndef best_in_order(B, key):\n    o = sorted(range(len(B)), key=key); b = 0\n    for k in range(len(B) + 1):\n        for c in itertools.combinations(o, k):\n            if valid(c, B): b = max(b, sum(B[i][2] for i in c))\n    return b\nresult = best([(4,9,7),(2,3,4),(6,5,8),(3,8,6),(1,2,2),(5,12,9)])",
+   "nudges": [
+    "Which blocks can never sit with much weight above them? Where do they go?"
+   ],
+   "showed": "The right order makes the choice a plain knapsack on weight.",
+   "tier": "hard"
+  },
+  {
+   "id": "h-trap",
+   "kind": "number",
+   "prompt": "Five blocks (weight, strength, value): (7, 4, 7), (5, 2, 4), (1, 12, 4), (4, 5, 3), (7, 7, 3). Blocks may be left out; a block may carry up to its strength in weight above it. What is the largest total value of a valid tower?",
+   "answer": 14,
+   "verify": "\nimport itertools\ndef valid(order, B):\n    t = 0\n    for i in order:\n        if t > B[i][1]: return False\n        t += B[i][0]\n    return True\ndef best(B):\n    n = len(B); b = 0\n    for k in range(n + 1):\n        for p in itertools.permutations(range(n), k):\n            if valid(p, B): b = max(b, sum(B[i][2] for i in p))\n    return b\ndef best_in_order(B, key):\n    o = sorted(range(len(B)), key=key); b = 0\n    for k in range(len(B) + 1):\n        for c in itertools.combinations(o, k):\n            if valid(c, B): b = max(b, sum(B[i][2] for i in c))\n    return b\nresult = best([(7,4,7),(5,2,4),(1,12,4),(4,5,3),(7,7,3)])",
+   "nudges": [
+    "Try the order by strength from the top, then the order by weight. Do they find the best?",
+    "Which block should go on top of the block with weight 7 and strength 7?"
+   ],
+   "showed": "A plain ordering by strength or by weight misses the best tower.",
+   "tier": "hard"
+  },
+  {
+   "id": "h-eight",
+   "kind": "number",
+   "prompt": "Eight blocks, numbered $k = 0..7$: block $k$ has weight $(3k \\bmod 7) + 1$, strength $(5k \\bmod 11) + 2$ and value $(4k \\bmod 9) + 3$. A tower uses some of them; a block may carry up to its strength in weight above it. What is the largest total value? (A small program is wanted.)",
+   "answer": 38,
+   "verify": "\nimport itertools\ndef valid(order, B):\n    t = 0\n    for i in order:\n        if t > B[i][1]: return False\n        t += B[i][0]\n    return True\ndef best(B):\n    n = len(B); b = 0\n    for k in range(n + 1):\n        for p in itertools.permutations(range(n), k):\n            if valid(p, B): b = max(b, sum(B[i][2] for i in p))\n    return b\ndef best_in_order(B, key):\n    o = sorted(range(len(B)), key=key); b = 0\n    for k in range(len(B) + 1):\n        for c in itertools.combinations(o, k):\n            if valid(c, B): b = max(b, sum(B[i][2] for i in c))\n    return b\nB = [((3*k) % 7 + 1, (5*k) % 11 + 2, (4*k) % 9 + 3) for k in range(8)]\nresult = best(B)",
+   "nudges": [
+    "How many ordered subsets of eight blocks exist? What about 1000 blocks?"
+   ],
+   "showed": "Eight blocks can be brute-forced; a thousand need the right order and a table.",
+   "tier": "hard"
+  }
+ ],
+ "reveal": {
+  "name": "Weight-plus-strength order, then a knapsack on weight",
+  "statement": "Sort blocks so that the smaller sum of weight and strength goes higher, then go through them in that order: the table gives, for each total weight above, the best value, and a block may be added below only if that weight is at most its strength.",
+  "remark": "The table size is the largest strength, not the sum of all weights: weights above a block never need to exceed it."
+ },
+ "cold": "h-six"
+}

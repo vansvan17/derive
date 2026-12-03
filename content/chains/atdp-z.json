@@ -1,0 +1,179 @@
+{
+ "idea": "atdp-z",
+ "opening": "A frog crossing stones, paying the square of each jump plus a fixed fee.",
+ "steps": [
+  {
+   "id": "open",
+   "kind": "number",
+   "prompt": "A frog sits on the first of a row of stones, with heights 1, 3, 4, 7 (in that order). It wants to reach the last stone, jumping forward to any later stone. A jump from a stone of height $a$ to one of height $b$ costs $(b-a)^2 + 5$. What is the smallest total cost?",
+   "answer": 28,
+   "verify": "\nimport itertools\ndef cost_path(h, path, C):\n    return sum((h[b] - h[a]) ** 2 + C for a, b in zip(path, path[1:]))\ndef dp_brute(h, C):\n    # cheapest cost to reach each stone, trying every set of stops in between\n    out = []\n    for j in range(len(h)):\n        if j == 0: out.append(0); continue\n        out.append(min(cost_path(h, [0] + list(mid) + [j], C) for k in range(j) for mid in itertools.combinations(range(1, j), k)))\n    return out\ndef cheapest(h, C):\n    return dp_brute(h, C)[-1]\nresult = cheapest([1,3,4,7], 5)",
+   "nudges": [
+    "List the routes: which stones can the frog visit between the first and the last? How many routes?"
+   ],
+   "showed": "Each jump pays the fixed 5 plus the square of its height gain."
+  },
+  {
+   "id": "costs",
+   "kind": "list",
+   "ordered": true,
+   "prompt": "Stones with heights 1, 3, 5, 7. A jump costs the square of its height gain plus a fixed amount $C$. For $C$ = 0, then $C$ = 20, then $C$ = 100, give the smallest total cost of going from the first stone to the last.",
+   "answer": [
+    12,
+    56,
+    136
+   ],
+   "verify": "\nimport itertools\ndef cost_path(h, path, C):\n    return sum((h[b] - h[a]) ** 2 + C for a, b in zip(path, path[1:]))\ndef dp_brute(h, C):\n    # cheapest cost to reach each stone, trying every set of stops in between\n    out = []\n    for j in range(len(h)):\n        if j == 0: out.append(0); continue\n        out.append(min(cost_path(h, [0] + list(mid) + [j], C) for k in range(j) for mid in itertools.combinations(range(1, j), k)))\n    return out\ndef cheapest(h, C):\n    return dp_brute(h, C)[-1]\nh = [1,3,5,7]\nresult = [cheapest(h, C) for C in (0, 20, 100)]",
+   "nudges": [
+    "For $C$ = 0, which is cheaper: one jump of 6 or three jumps of 2, and what about for $C$ = 100?"
+   ],
+   "showed": "12, 56, 136: the fixed cost decides how many stops are worth making."
+  },
+  {
+   "id": "table",
+   "kind": "list",
+   "ordered": true,
+   "prompt": "Stones with heights 1, 3, 4, 8, 10. A jump costs the square of its height gain plus 6. For each stone, give the smallest total cost of going from the first stone to it. The first stone costs 0. Give five numbers.",
+   "answer": [
+    0,
+    10,
+    15,
+    37,
+    47
+   ],
+   "verify": "\nimport itertools\ndef cost_path(h, path, C):\n    return sum((h[b] - h[a]) ** 2 + C for a, b in zip(path, path[1:]))\ndef dp_brute(h, C):\n    # cheapest cost to reach each stone, trying every set of stops in between\n    out = []\n    for j in range(len(h)):\n        if j == 0: out.append(0); continue\n        out.append(min(cost_path(h, [0] + list(mid) + [j], C) for k in range(j) for mid in itertools.combinations(range(1, j), k)))\n    return out\ndef cheapest(h, C):\n    return dp_brute(h, C)[-1]\nresult = dp_brute([1,3,4,8,10], 6)",
+   "nudges": [
+    "For the third stone: which routes end there, and what does each cost?",
+    "For the fifth stone, which stone could the last jump start from, and what is the cheapest way to that stone?"
+   ],
+   "showed": "Each answer used the earlier answers."
+  },
+  {
+   "id": "compare",
+   "kind": "number",
+   "prompt": "A frog wants to land on a stone of height $x$, and can jump from one of two earlier stones. Stone A has height 1 and the cheapest cost to reach it is 0. Stone B has height 4 and the cheapest cost to reach it is 50. Ignore any fixed cost per jump (it is the same for both). For how many whole heights $x$ from 5 to 12 is jumping from A strictly cheaper in total than jumping from B?",
+   "answer": 6,
+   "verify": "result = sum(1 for x in range(5, 13) if (x - 1) ** 2 + 0 < (x - 4) ** 2 + 50)",
+   "nudges": [
+    "Work out both totals at $x$ = 5, then at $x$ = 12. Who wins at each end?"
+   ],
+   "showed": "A wins for small $x$, B for large: the best stone to jump from depends on the height."
+  },
+  {
+   "id": "best",
+   "kind": "list",
+   "ordered": true,
+   "prompt": "Three earlier stones: height 1 with cheapest cost 0, height 4 with cheapest cost 50, height 8 with cheapest cost 110. Ignore any fixed cost. For each target height $x$ = 9, 10, 11, ..., 18 in turn, say which earlier stone gives the cheapest total jump: write 1, 2 or 3 for the stones in the order given. Give ten numbers.",
+   "answer": [
+    1,
+    1,
+    2,
+    2,
+    2,
+    3,
+    3,
+    3,
+    3,
+    3
+   ],
+   "verify": "cs = [(1, 0), (4, 50), (8, 110)]\nresult = [min(range(3), key=lambda i: (x - cs[i][0]) ** 2 + cs[i][1]) + 1 for x in range(9, 19)]",
+   "nudges": [
+    "Find the cheapest stone at $x$ = 9 and at $x$ = 18. How many different winners are there between them?",
+    "Once stone 2 has beaten stone 1 for some $x$, can stone 1 win again for a larger $x$?"
+   ],
+   "showed": "1, 1, 2, 2, 2, 3, ...: the winner changes only upwards through the list."
+  },
+  {
+   "id": "linear",
+   "kind": "choice",
+   "prompt": "Two earlier stones with heights $p$ and $q$ and cheapest costs $c_p$ and $c_q$. For a target of height $x$ the totals are $(x-p)^2 + c_p$ and $(x-q)^2 + c_q$. As a function of $x$, what kind of function is the difference of these two totals?",
+   "options": [
+    "A straight line in $x$ (no $x^2$ term)",
+    "A parabola in $x$",
+    "Constant",
+    "An exponential in $x$"
+   ],
+   "answer": 0,
+   "nudges": [
+    "Expand both squares and subtract. Which terms cancel?"
+   ],
+   "showed": "The $x^2$ part is shared by every candidate: each candidate is a straight line in $x$ once it is removed."
+  },
+  {
+   "id": "pairs",
+   "kind": "number",
+   "prompt": "With 200000 stones, trying every earlier stone for every stone means one try per pair of stones (earlier, later). How many pairs are there?",
+   "answer": 19999900000,
+   "verify": "n = 200000\nresult = n * (n - 1) // 2",
+   "nudges": [
+    "For the last stone, how many earlier stones? For the second?"
+   ],
+   "showed": "About twenty billion: too slow. Most earlier stones are never the best."
+  },
+  {
+   "id": "useless",
+   "kind": "number",
+   "prompt": "Five straight lines, each written as $y = mx + b$: $y = -x + 10$, $y = -3x + 22$, $y = -5x + 26$, $y = -7x + 50$ and $y = -9x + 60$. For each whole $x$ from 0 to 30 take the line with the smallest $y$. How many of the five lines are never the smallest at any of these $x$?",
+   "answer": 2,
+   "verify": "L = [(-1,10),(-3,22),(-5,26),(-7,50),(-9,60)]\nused = set(min(range(5), key=lambda i: L[i][0] * x + L[i][1]) for x in range(31))\nresult = 5 - len(used)",
+   "nudges": [
+    "Which line is the smallest at $x$ = 0 and which at $x$ = 30, and what about $x$ = 5 and 10?"
+   ],
+   "showed": "A line that is never the lowest can be thrown away for good."
+  },
+  {
+   "id": "h-six",
+   "kind": "number",
+   "prompt": "A frog goes from the first to the last of six stones with heights 2, 5, 9, 10, 15, 18. It may jump to any later stone. A jump from height $a$ to height $b$ costs $(b-a)^2 + 7$. What is the smallest total cost?",
+   "answer": 95,
+   "verify": "\nimport itertools\ndef cost_path(h, path, C):\n    return sum((h[b] - h[a]) ** 2 + C for a, b in zip(path, path[1:]))\ndef dp_brute(h, C):\n    # cheapest cost to reach each stone, trying every set of stops in between\n    out = []\n    for j in range(len(h)):\n        if j == 0: out.append(0); continue\n        out.append(min(cost_path(h, [0] + list(mid) + [j], C) for k in range(j) for mid in itertools.combinations(range(1, j), k)))\n    return out\ndef cheapest(h, C):\n    return dp_brute(h, C)[-1]\nresult = cheapest([2,5,9,10,15,18], 7)",
+   "nudges": [
+    "What does the route through every stone cost, and what does the single jump cost, and does dropping one stop help?"
+   ],
+   "showed": "A few well-chosen stops beat both extremes.",
+   "tier": "hard"
+  },
+  {
+   "id": "h-skip",
+   "kind": "number",
+   "prompt": "Stones with heights 3, 4, 5, 9, 15, 16, 19, 22, 25, 26 (ten stones). A jump costs the square of its height gain plus 15. For each stone find the cheapest route from the first stone and note the stone it makes its last jump from. How many of the ten stones are never the last-jump origin of the cheapest route to any stone? (There are no ties in this instance.)",
+   "answer": 4,
+   "verify": "\nimport itertools\ndef cost_path(h, path, C):\n    return sum((h[b] - h[a]) ** 2 + C for a, b in zip(path, path[1:]))\ndef dp_brute(h, C):\n    # cheapest cost to reach each stone, trying every set of stops in between\n    out = []\n    for j in range(len(h)):\n        if j == 0: out.append(0); continue\n        out.append(min(cost_path(h, [0] + list(mid) + [j], C) for k in range(j) for mid in itertools.combinations(range(1, j), k)))\n    return out\ndef cheapest(h, C):\n    return dp_brute(h, C)[-1]\nh = [3,4,5,9,15,16,19,22,25,26]; C = 15\nd = dp_brute(h, C)\nused = set()\nfor j in range(1, len(h)):\n    c = [i for i in range(j) if d[i] + (h[j] - h[i]) ** 2 + C == d[j]]\n    assert len(c) == 1\n    used.add(c[0])\nresult = len(h) - len(used)",
+   "nudges": [
+    "Find the cheapest cost to each stone. Which stones have you used as an origin so far?"
+   ],
+   "showed": "Many stones are never worth jumping from: a hint that the candidates can be thinned out.",
+   "tier": "hard"
+  },
+  {
+   "id": "h-lines",
+   "kind": "number",
+   "prompt": "Six straight lines $y = mx + b$: (m, b) = (-2, 30), (-4, 41), (-5, 43), (-8, 80), (-9, 90), (-12, 160). For each whole $x$ from 0 to 30, take the smallest $y$ over the six lines. What is the sum of these 31 values?",
+   "answer": -1807,
+   "verify": "L = [(-2,30),(-4,41),(-5,43),(-8,80),(-9,90),(-12,160)]\nresult = sum(min(m * x + b for m, b in L) for x in range(31))",
+   "nudges": [
+    "Which line is the lowest at $x$ = 0? At which $x$ does another take over?"
+   ],
+   "showed": "Only a few lines ever matter, and they take over in order of slope.",
+   "tier": "hard"
+  },
+  {
+   "id": "h-big",
+   "kind": "number",
+   "prompt": "Thirteen stones, numbered $k$ = 0..12, with height $h_k = k^2 + 3k + 1$. A jump from height $a$ to height $b$ costs $(b-a)^2 + 40$. The frog goes from stone 0 to stone 12, jumping to any later stone. What is the smallest total cost? (A small program is wanted.)",
+   "answer": 3752,
+   "verify": "\nimport itertools\ndef cost_path(h, path, C):\n    return sum((h[b] - h[a]) ** 2 + C for a, b in zip(path, path[1:]))\ndef dp_brute(h, C):\n    # cheapest cost to reach each stone, trying every set of stops in between\n    out = []\n    for j in range(len(h)):\n        if j == 0: out.append(0); continue\n        out.append(min(cost_path(h, [0] + list(mid) + [j], C) for k in range(j) for mid in itertools.combinations(range(1, j), k)))\n    return out\ndef cheapest(h, C):\n    return dp_brute(h, C)[-1]\nh = [k * k + 3 * k + 1 for k in range(13)]\nresult = cheapest(h, 40)",
+   "nudges": [
+    "How many routes are there for 13 stones? For 200000?"
+   ],
+   "showed": "Thirteen stones are easy; two hundred thousand need the thinning.",
+   "tier": "hard"
+  }
+ ],
+ "reveal": {
+  "name": "Minimum of lines at a point (hull trick)",
+  "statement": "Remove the shared squared term and each earlier stone becomes a straight line in the height; the best stone is the lowest line there. Keep only the lines that are ever lowest, in slope order, and move a pointer or search as heights rise.",
+  "remark": "Heights increase, so slopes arrive in order and queries move one way: a deque works. Use 64-bit numbers; costs reach about 10^18."
+ },
+ "cold": "h-six"
+}

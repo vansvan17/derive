@@ -1,0 +1,139 @@
+{
+ "idea": "atdp-l",
+ "opening": "Two players take numbers from either end of a row, each wanting a high score.",
+ "steps": [
+  {
+   "id": "open",
+   "kind": "number",
+   "prompt": "The row is 6, 2, 8, 1. Players alternate; on each turn the player takes the first or the last number of the row and adds it to their own score. Both play as well as possible. At the end, what is the first player's score minus the second player's score?",
+   "answer": 11,
+   "nudges": [
+    "If the first player takes 6, what can the second player take, and what does the first player get afterwards?"
+   ],
+   "showed": "Both scores matter, so work with the difference.",
+   "verify": "import functools\ndef lead(x):\n    x = tuple(x)\n    @functools.lru_cache(None)\n    def d(l, r):\n        if l > r: return 0\n        return max(x[l] - d(l + 1, r), x[r] - d(l, r - 1))\n    return d(0, len(x) - 1)\ndef first(x):\n    x = tuple(x)\n    @functools.lru_cache(None)\n    def f(l, r, a, b, turn):\n        if l > r: return a - b\n        o1 = f(l + 1, r, a + x[l] * (turn == 0), b + x[l] * (turn == 1), 1 - turn)\n        o2 = f(l, r - 1, a + x[r] * (turn == 0), b + x[r] * (turn == 1), 1 - turn)\n        return max(o1, o2) if turn == 0 else min(o1, o2)\n    return f(0, len(x) - 1, 0, 0, 0)\nresult = first((6, 2, 8, 1))"
+  },
+  {
+   "id": "greedy",
+   "kind": "number",
+   "prompt": "The row is 3, 90, 2, 5. Same game. What is the first player's score minus the second player's score with best play?",
+   "answer": 90,
+   "nudges": [
+    "What happens if the first player takes the 5? What do they hand over?"
+   ],
+   "showed": "Taking the larger end is not always best.",
+   "verify": "import functools\ndef lead(x):\n    x = tuple(x)\n    @functools.lru_cache(None)\n    def d(l, r):\n        if l > r: return 0\n        return max(x[l] - d(l + 1, r), x[r] - d(l, r - 1))\n    return d(0, len(x) - 1)\ndef first(x):\n    x = tuple(x)\n    @functools.lru_cache(None)\n    def f(l, r, a, b, turn):\n        if l > r: return a - b\n        o1 = f(l + 1, r, a + x[l] * (turn == 0), b + x[l] * (turn == 1), 1 - turn)\n        o2 = f(l, r - 1, a + x[r] * (turn == 0), b + x[r] * (turn == 1), 1 - turn)\n        return max(o1, o2) if turn == 0 else min(o1, o2)\n    return f(0, len(x) - 1, 0, 0, 0)\nresult = first((3, 90, 2, 5))"
+  },
+  {
+   "id": "history",
+   "kind": "choice",
+   "prompt": "The row is 6, 2, 8, 1, 4. In one game the first player takes 6 and the second takes 4. In another the first takes 4 and the second takes 6. Either way the stretch 2, 8, 1 remains with the first player to move. For the best play from there, the two games are:",
+   "options": [
+    "The same: the stretch left and who moves decide it",
+    "Different: the scores so far change the best move",
+    "Different: the order of the earlier moves matters"
+   ],
+   "answer": 0,
+   "verify": "result = 0",
+   "nudges": [
+    "From 2, 8, 1 write the first player's two options. Do they depend on the scores so far?"
+   ],
+   "showed": "The scores so far are in the past: only the stretch left and who moves matter."
+  },
+  {
+   "id": "table",
+   "kind": "list",
+   "prompt": "Row 6, 2, 8, 1. For a stretch of it, take the best possible value of (score of the player to move) minus (score of the other player), counting only the numbers in that stretch, when both play as well as possible. Give that value for these stretches in order: 6, 2 / 2, 8 / 8, 1 / 6, 2, 8 / 2, 8, 1.",
+   "answer": [
+    4,
+    6,
+    7,
+    4,
+    -5
+   ],
+   "ordered": true,
+   "nudges": [
+    "For 6, 2: the mover takes 6 or takes 2. What does the other player then take, and what is the difference?",
+    "For 6, 2, 8: if the mover takes 6, what is left and who moves on it?"
+   ],
+   "showed": "4, 6, 7, 4 and -5. A move gains its number, and the other player then leads on what is left.",
+   "verify": "import functools\nx = (6, 2, 8, 1)\n@functools.lru_cache(None)\ndef d(l, r): return 0 if l > r else max(x[l] - d(l + 1, r), x[r] - d(l, r - 1))\nresult = [d(0, 1), d(1, 2), d(2, 3), d(0, 2), d(1, 3)]"
+  },
+  {
+   "id": "three",
+   "kind": "number",
+   "prompt": "Row 5, 1, 9. Same game. What is the first player's score minus the second player's score?",
+   "answer": 5,
+   "nudges": [
+    "What are the first player's two moves, and what does the second player do after each?"
+   ],
+   "showed": "Work out the shorter stretches first.",
+   "verify": "import functools\ndef lead(x):\n    x = tuple(x)\n    @functools.lru_cache(None)\n    def d(l, r):\n        if l > r: return 0\n        return max(x[l] - d(l + 1, r), x[r] - d(l, r - 1))\n    return d(0, len(x) - 1)\ndef first(x):\n    x = tuple(x)\n    @functools.lru_cache(None)\n    def f(l, r, a, b, turn):\n        if l > r: return a - b\n        o1 = f(l + 1, r, a + x[l] * (turn == 0), b + x[l] * (turn == 1), 1 - turn)\n        o2 = f(l, r - 1, a + x[r] * (turn == 0), b + x[r] * (turn == 1), 1 - turn)\n        return max(o1, o2) if turn == 0 else min(o1, o2)\n    return f(0, len(x) - 1, 0, 0, 0)\nresult = first((5, 1, 9))"
+  },
+  {
+   "id": "stretch",
+   "kind": "number",
+   "prompt": "A row has 3000 numbers. A table has one entry for every stretch (a run of neighbouring numbers, from position $l$ to position $r$ with $l \\le r$). How many entries?",
+   "answer": 4501500,
+   "nudges": [
+    "How many stretches have length 1? Length 2? Length 3000?"
+   ],
+   "showed": "4501500 entries, each from two earlier ones.",
+   "verify": "result = sum(3000 - L + 1 for L in range(1, 3001))"
+  },
+  {
+   "id": "mem",
+   "kind": "number",
+   "prompt": "Each table entry holds a number up to $3 \\cdot 10^{12}$ in size, stored in 8 bytes. How many megabytes (a million bytes each, rounded down) does the table of 4501500 entries take?",
+   "answer": 36,
+   "nudges": [
+    "How many bytes in all?"
+   ],
+   "showed": "36 megabytes: fine.",
+   "verify": "result = 4501500 * 8 // 10 ** 6"
+  },
+  {
+   "id": "h-neg",
+   "kind": "number",
+   "prompt": "The row is 4, -3, 7, -5, 2, 9. Same game: each player takes the first or last number of what is left and adds it to their score; both want their own score high. What is the first player's score minus the second player's score?",
+   "answer": 22,
+   "nudges": [
+    "Try 4, -3, 7 first. What are the first player's options and what follows?"
+   ],
+   "showed": "Negative numbers need no special case.",
+   "verify": "import functools\ndef lead(x):\n    x = tuple(x)\n    @functools.lru_cache(None)\n    def d(l, r):\n        if l > r: return 0\n        return max(x[l] - d(l + 1, r), x[r] - d(l, r - 1))\n    return d(0, len(x) - 1)\ndef first(x):\n    x = tuple(x)\n    @functools.lru_cache(None)\n    def f(l, r, a, b, turn):\n        if l > r: return a - b\n        o1 = f(l + 1, r, a + x[l] * (turn == 0), b + x[l] * (turn == 1), 1 - turn)\n        o2 = f(l, r - 1, a + x[r] * (turn == 0), b + x[r] * (turn == 1), 1 - turn)\n        return max(o1, o2) if turn == 0 else min(o1, o2)\n    return f(0, len(x) - 1, 0, 0, 0)\nresult = first((4, -3, 7, -5, 2, 9))",
+   "tier": "hard"
+  },
+  {
+   "id": "h-perm",
+   "kind": "number",
+   "prompt": "Take the numbers 1, 2, 3, 4 placed in a row in any of their 24 orders. Same game. Over all 24 orders, what is the smallest possible value of (first player's score minus second player's score)?",
+   "answer": 0,
+   "nudges": [
+    "For the two-number row 1, 2 and the row 2, 1, what is the difference in each?"
+   ],
+   "showed": "A program running the same table 24 times answers it.",
+   "verify": "import functools\ndef lead(x):\n    x = tuple(x)\n    @functools.lru_cache(None)\n    def d(l, r):\n        if l > r: return 0\n        return max(x[l] - d(l + 1, r), x[r] - d(l, r - 1))\n    return d(0, len(x) - 1)\ndef first(x):\n    x = tuple(x)\n    @functools.lru_cache(None)\n    def f(l, r, a, b, turn):\n        if l > r: return a - b\n        o1 = f(l + 1, r, a + x[l] * (turn == 0), b + x[l] * (turn == 1), 1 - turn)\n        o2 = f(l, r - 1, a + x[r] * (turn == 0), b + x[r] * (turn == 1), 1 - turn)\n        return max(o1, o2) if turn == 0 else min(o1, o2)\n    return f(0, len(x) - 1, 0, 0, 0)\nimport itertools\nresult = min(first(p) for p in itertools.permutations((1, 2, 3, 4)))",
+   "tier": "hard"
+  },
+  {
+   "id": "h-cold",
+   "kind": "number",
+   "prompt": "A row of nine numbers is given: 8, -1, 5, 4, -7, 6, 3, -2, 9. Two players alternate. On each turn the player takes the first or the last number of the row and adds it to their own score. Both want their own score as high as possible. What is the first player's score minus the second player's score at the end?",
+   "answer": -9,
+   "nudges": [
+    "Try the stretch 8, -1, 5 first: what are the mover's two options and what follows?",
+    "What are the best differences for stretches of length 1, then 2, then 3?"
+   ],
+   "showed": "Fill the table by increasing length.",
+   "verify": "import functools\ndef lead(x):\n    x = tuple(x)\n    @functools.lru_cache(None)\n    def d(l, r):\n        if l > r: return 0\n        return max(x[l] - d(l + 1, r), x[r] - d(l, r - 1))\n    return d(0, len(x) - 1)\ndef first(x):\n    x = tuple(x)\n    @functools.lru_cache(None)\n    def f(l, r, a, b, turn):\n        if l > r: return a - b\n        o1 = f(l + 1, r, a + x[l] * (turn == 0), b + x[l] * (turn == 1), 1 - turn)\n        o2 = f(l, r - 1, a + x[r] * (turn == 0), b + x[r] * (turn == 1), 1 - turn)\n        return max(o1, o2) if turn == 0 else min(o1, o2)\n    return f(0, len(x) - 1, 0, 0, 0)\nresult = first((8, -1, 5, 4, -7, 6, 3, -2, 9))",
+   "tier": "hard"
+  }
+ ],
+ "reveal": {
+  "name": "Mover's lead on every stretch",
+  "statement": "For every stretch of the row, store the best score difference (mover minus opponent) from that stretch on. Taking an end number gives that number minus the best difference on what remains.",
+  "remark": "Differences can reach billions times thousands, so use 64-bit integers."
+ },
+ "cold": "h-cold"
+}

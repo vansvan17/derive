@@ -1,0 +1,153 @@
+{
+ "idea": "atdp-n",
+ "opening": "Slimes in a row, merging two neighbours at a time, and the cheapest way to make one.",
+ "steps": [
+  {
+   "id": "open",
+   "kind": "number",
+   "prompt": "Slimes of sizes 2, 5 and 3 stand in a row. One operation merges two neighbouring slimes into one slime whose size is the sum; it costs that sum. Repeat until one slime is left. What is the smallest possible total cost?",
+   "answer": 17,
+   "nudges": [
+    "There are two choices for the first merge. What does each one cost in total?"
+   ],
+   "showed": "Seventeen.",
+   "verify": "import functools\ndef best(t):\n    @functools.lru_cache(None)\n    def f(t):\n        if len(t) == 1: return 0\n        return min(t[i] + t[i + 1] + f(t[:i] + (t[i] + t[i + 1],) + t[i + 2:]) for i in range(len(t) - 1))\n    return f(tuple(t))\nresult = best((2, 5, 3))"
+  },
+  {
+   "id": "trap",
+   "kind": "number",
+   "prompt": "Slimes of sizes 2, 2, 1, 2 in a row. Same rules. What is the smallest possible total cost?",
+   "answer": 14,
+   "nudges": [
+    "What happens if you always merge the cheapest neighbouring pair first, compared with merging the two 2s on the left first?"
+   ],
+   "showed": "Fourteen; merging the cheapest pair first costs 15.",
+   "verify": "import functools\ndef best(t):\n    @functools.lru_cache(None)\n    def f(t):\n        if len(t) == 1: return 0\n        return min(t[i] + t[i + 1] + f(t[:i] + (t[i] + t[i + 1],) + t[i + 2:]) for i in range(len(t) - 1))\n    return f(tuple(t))\nresult = best((2, 2, 1, 2))"
+  },
+  {
+   "id": "orders",
+   "kind": "number",
+   "prompt": "With 9 slimes, how many different sequences of merges are there? A sequence is the list of which neighbouring pair is merged at each step (two sequences are different if at some step a different pair is chosen).",
+   "answer": 40320,
+   "nudges": [
+    "With 3 slimes, count the sequences. With 4 slimes, how many first choices are there and how many sequences follow each?"
+   ],
+   "showed": "40320: hopeless for 400 slimes.",
+   "verify": "import functools\n@functools.lru_cache(None)\ndef seq(n): return 1 if n == 1 else (n - 1) * seq(n - 1)\ndef count(t):\n    if len(t) == 1: return 1\n    return sum(count(t[:i] + (t[i] + t[i + 1],) + t[i + 2:]) for i in range(len(t) - 1))\nassert count((1,) * 7) == seq(7)\nresult = count((1,) * 9)"
+  },
+  {
+   "id": "pairs",
+   "kind": "list",
+   "prompt": "Slimes 2, 5, 3, 4 in a row. For each block of two neighbouring slimes (2 and 5, then 5 and 3, then 3 and 4), what is the smallest cost of merging just that block into one slime?",
+   "answer": [
+    7,
+    8,
+    7
+   ],
+   "ordered": true,
+   "nudges": [
+    "How many merges does a block of two need?"
+   ],
+   "showed": "7, 8 and 7.",
+   "verify": "import functools\ndef best(t):\n    @functools.lru_cache(None)\n    def f(t):\n        if len(t) == 1: return 0\n        return min(t[i] + t[i + 1] + f(t[:i] + (t[i] + t[i + 1],) + t[i + 2:]) for i in range(len(t) - 1))\n    return f(tuple(t))\ns = (2, 5, 3, 4)\nresult = [best(s[i:i + 2]) for i in range(3)]"
+  },
+  {
+   "id": "triples",
+   "kind": "list",
+   "prompt": "Same row 2, 5, 3, 4. For each block of three neighbouring slimes (2, 5, 3, then 5, 3, 4), the smallest cost of merging just that block into one slime.",
+   "answer": [
+    17,
+    19
+   ],
+   "ordered": true,
+   "nudges": [
+    "For the block 2, 5, 3, which two parts can the last merge join? What did each part cost, and what does the last merge cost?"
+   ],
+   "showed": "17 and 19.",
+   "verify": "import functools\ndef best(t):\n    @functools.lru_cache(None)\n    def f(t):\n        if len(t) == 1: return 0\n        return min(t[i] + t[i + 1] + f(t[:i] + (t[i] + t[i + 1],) + t[i + 2:]) for i in range(len(t) - 1))\n    return f(tuple(t))\ns = (2, 5, 3, 4)\nresult = [best(s[i:i + 3]) for i in range(2)]"
+  },
+  {
+   "id": "whole",
+   "kind": "number",
+   "prompt": "Same row 2, 5, 3, 4. Using the costs for blocks of two and three slimes, what is the smallest total cost of merging all four?",
+   "answer": 28,
+   "nudges": [
+    "The last merge joins two parts. List the ways to split the row into a left part and a right part. What does each way cost?"
+   ],
+   "showed": "Every plan ends with one merge of two parts that are blocks of neighbours.",
+   "verify": "import functools\ndef best(t):\n    @functools.lru_cache(None)\n    def f(t):\n        if len(t) == 1: return 0\n        return min(t[i] + t[i + 1] + f(t[:i] + (t[i] + t[i + 1],) + t[i + 2:]) for i in range(len(t) - 1))\n    return f(tuple(t))\nresult = best((2, 5, 3, 4))"
+  },
+  {
+   "id": "state",
+   "kind": "choice",
+   "prompt": "What must be known for each stretch of neighbouring slimes so that the cost of merging bigger stretches can be found?",
+   "options": [
+    "The smallest cost of merging that stretch into one slime",
+    "The sizes of the slimes in the stretch, in order, after merging",
+    "The order in which its merges are done",
+    "The largest cost of merging that stretch"
+   ],
+   "answer": 0,
+   "verify": "result = 0",
+   "nudges": [
+    "Does the cheapest way of merging a stretch care what happens outside it?"
+   ],
+   "showed": "A stretch can be priced on its own."
+  },
+  {
+   "id": "big",
+   "kind": "number",
+   "prompt": "There are 400 slimes. For every block of $L$ neighbouring slimes ($2 \\le L \\le 400$) and every way to cut the block into a left part and a right part (both non-empty), one check is made. How many checks are there in all?",
+   "answer": 10666600,
+   "nudges": [
+    "How many blocks of length $L$ are there, and how many cuts does each have?"
+   ],
+   "showed": "About 10.7 million: fine.",
+   "verify": "result = sum((400 - L + 1) * (L - 1) for L in range(2, 401))"
+  },
+  {
+   "id": "h-six",
+   "kind": "number",
+   "prompt": "Slimes of sizes 7, 3, 8, 2, 9, 4 stand in a row. Merge neighbours at a cost equal to the new size until one slime is left. What is the smallest possible total cost?",
+   "answer": 86,
+   "nudges": [
+    "Which stretches of length 2 are cheapest? Does merging them first lead to the best total?"
+   ],
+   "showed": "Eighty-six.",
+   "verify": "import functools\ndef best(t):\n    @functools.lru_cache(None)\n    def f(t):\n        if len(t) == 1: return 0\n        return min(t[i] + t[i + 1] + f(t[:i] + (t[i] + t[i + 1],) + t[i + 2:]) for i in range(len(t) - 1))\n    return f(tuple(t))\nresult = best((7, 3, 8, 2, 9, 4))",
+   "tier": "hard"
+  },
+  {
+   "id": "h-ones",
+   "kind": "number",
+   "prompt": "Sixteen slimes of size 1 stand in a row. Same rules. What is the smallest possible total cost?",
+   "answer": 64,
+   "nudges": [
+    "Compute it for 2, 4 and 8 slimes of size 1. What happens?",
+    "How does a left part of 8 compare with a left part of 15?"
+   ],
+   "showed": "Equal parts are best: 64.",
+   "verify": "import functools\ndef best(t):\n    @functools.lru_cache(None)\n    def f(t):\n        if len(t) == 1: return 0\n        return min(t[i] + t[i + 1] + f(t[:i] + (t[i] + t[i + 1],) + t[i + 2:]) for i in range(len(t) - 1))\n    return f(tuple(t))\nresult = best((1,) * 16)",
+   "tier": "hard"
+  },
+  {
+   "id": "h-cold",
+   "kind": "number",
+   "prompt": "Nine slimes of sizes 3, 8, 1, 9, 4, 6, 2, 7, 5 stand in a row. One operation merges two neighbouring slimes into one whose size is the sum, at a cost equal to that sum. Repeat until one slime is left. What is the smallest possible total cost?",
+   "answer": 143,
+   "nudges": [
+    "What are the costs of all blocks of two neighbours, and then of three?",
+    "For a block of four, how many ways are there to cut it?"
+   ],
+   "showed": "Fill blocks from short to long.",
+   "verify": "import functools\ndef best(t):\n    @functools.lru_cache(None)\n    def f(t):\n        if len(t) == 1: return 0\n        return min(t[i] + t[i + 1] + f(t[:i] + (t[i] + t[i + 1],) + t[i + 2:]) for i in range(len(t) - 1))\n    return f(tuple(t))\nresult = best((3, 8, 1, 9, 4, 6, 2, 7, 5))",
+   "tier": "hard"
+  }
+ ],
+ "reveal": {
+  "name": "Cheapest merge of every block",
+  "statement": "For every block of neighbouring slimes, the cheapest cost is the minimum over all cuts into a left and a right part of (cost of left + cost of right) plus the total size of the block. Fill blocks in order of length.",
+  "remark": "Use prefix sums for block sizes, and 64-bit integers: costs reach trillions."
+ },
+ "cold": "h-cold"
+}

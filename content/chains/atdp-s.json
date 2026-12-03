@@ -1,0 +1,129 @@
+{
+ "idea": "atdp-s",
+ "opening": "Counting whole numbers up to a huge limit whose digit sum is a multiple of a given number.",
+ "steps": [
+  {
+   "id": "open",
+   "kind": "number",
+   "prompt": "How many whole numbers from 1 to 40 have a digit sum that is a multiple of 4? (The digit sum of 29 is 2 + 9 = 11.)",
+   "answer": 10,
+   "verify": "result = sum(1 for n in range(1, 41) if sum(map(int, str(n))) % 4 == 0)",
+   "nudges": [
+    "Which numbers from 1 to 9 qualify? From 10 to 19? From 20 to 29?"
+   ],
+   "showed": "Ten of them. Easy to list, impossible when the limit has 10000 digits."
+  },
+  {
+   "id": "last",
+   "kind": "list",
+   "ordered": true,
+   "prompt": "Count the whole numbers from 1 to 257 by writing each as three digits (007 for 7). Take the first two digits as already written: 24, then 25, then 26. For each, how many last digits (0 to 9) give a number that is still at most 257? Give the three counts in that order.",
+   "answer": [
+    10,
+    8,
+    0
+   ],
+   "verify": "result = [sum(1 for d in range(10) if int(p + str(d)) <= 257) for p in ('24', '25', '26')]",
+   "nudges": [
+    "With 24 written, is 249 at most 257? What about with 26, is 260?",
+    "With 25 written, which last digits work?"
+   ],
+   "showed": "The first two digits decide how many last digits are allowed: ten, eight, none."
+  },
+  {
+   "id": "free",
+   "kind": "list",
+   "ordered": true,
+   "prompt": "Two free digits, from 00 to 99. For each remainder $r$ = 0, 1, 2, 3, count how many of these 100 digit pairs have a digit sum that leaves remainder $r$ when divided by 4. Give the four counts for $r$ = 0, 1, 2, 3.",
+   "answer": [
+    25,
+    26,
+    25,
+    24
+   ],
+   "verify": "res = [0] * 4\nfor n in range(100):\n    res[(n // 10 + n % 10) % 4] += 1\nresult = res",
+   "nudges": [
+    "How many digits 0 to 9 leave remainder 0, 1, 2, 3 when divided by 4?",
+    "For the pair, which pairs of digit remainders add to a multiple of 4?"
+   ],
+   "showed": "The counts are not all equal, so the remainders are not evenly spread."
+  },
+  {
+   "id": "state",
+   "kind": "choice",
+   "prompt": "A number is written from left to right, digit by digit, and is not allowed to exceed the limit $K$. After some digits are written, what is the least you need to remember in order to count the ways to finish the number so that its whole digit sum is a multiple of $D$?",
+   "options": [
+    "The digit sum so far leaves which remainder when divided by $D$, and whether the digits so far are still exactly the first digits of $K$",
+    "Exactly which digits have been written",
+    "Only the remainder of the digit sum so far when divided by $D$",
+    "Only how many digits are written so far, and the digit sum so far"
+   ],
+   "answer": 0,
+   "nudges": [
+    "In your three cases with prefixes 24, 25, 26, what made the counts differ?",
+    "In your table of two free digits, did the counts depend on which digits came before, or only on the remainder you still need?"
+   ],
+   "showed": "Whether the prefix still equals the start of $K$ changes how many digits may follow; the remainder says what is still needed."
+  },
+  {
+   "id": "zero",
+   "kind": "choice",
+   "prompt": "A table counts every whole number from 0 to $K$ (written with leading zeros) whose digit sum is a multiple of $D$. The task asks for 1 to $K$. Compared with the table's count, the task's answer is:",
+   "options": [
+    "One smaller, whatever $D$ is",
+    "The same, whatever $D$ is",
+    "One larger, whatever $D$ is",
+    "One smaller for some $D$ and the same for others"
+   ],
+   "answer": 0,
+   "nudges": [
+    "What is the digit sum of 0? Is it a multiple of every $D$?"
+   ],
+   "showed": "Zero always has digit sum 0, so it is always counted by the table and must be removed.",
+   "verify": "K = 40\nok = all(sum(1 for n in range(0, K + 1) if sum(map(int, str(n))) % D == 0) == 1 + sum(1 for n in range(1, K + 1) if sum(map(int, str(n))) % D == 0) for D in range(1, 11))\nresult = 0 if ok else 1"
+  },
+  {
+   "id": "cost",
+   "kind": "number",
+   "prompt": "$K$ has 10000 digits and $D = 100$. A table has one entry for each digit position, each remainder (0 to 99) and each answer to whether the digits so far still equal the start of $K$ (yes or no). Computing an entry tries the 10 possible next digits. How many tries in all?",
+   "answer": 20000000,
+   "verify": "result = 10000 * 100 * 2 * 10",
+   "nudges": [
+    "How many entries are there in total?"
+   ],
+   "showed": "Twenty million tries: fine. Trying every number up to $K$ is impossible."
+  },
+  {
+   "id": "h-zeros",
+   "kind": "number",
+   "prompt": "How many whole numbers from 1 to 3070 have a digit sum that is a multiple of 7?",
+   "answer": 431,
+   "verify": "result = sum(1 for n in range(1, 3071) if sum(map(int, str(n))) % 7 == 0)",
+   "nudges": [
+    "Take the digits of 3070 one at a time. After writing 3, 0, which digits may follow, if the number must stay at most 3070?",
+    "When the limit has a 0 digit, can a number that is still equal to the start of the limit put anything bigger than 0 there?"
+   ],
+   "showed": "A 0 in the limit leaves no choice below it, so the number must stay equal to the start of the limit.",
+   "tier": "hard"
+  },
+  {
+   "id": "h-big",
+   "kind": "number",
+   "prompt": "How many whole numbers from 1 to 4718203 have a digit sum that is a multiple of 11?",
+   "answer": 428926,
+   "verify": "K = 4718203\nd = [0] * (K + 1)\nfor n in range(1, K + 1): d[n] = d[n // 10] + n % 10\nresult = sum(1 for n in range(1, K + 1) if d[n] % 11 == 0)",
+   "nudges": [
+    "Write the limit's digits: 4, 7, 1, 8, 2, 0, 3. After the first digit is chosen smaller than 4, what can the other digits be?",
+    "How many different remainders of the digit sum modulo 11 do you need to track?"
+   ],
+   "showed": "A short loop over the digits of the limit gives it at once; counting 4.7 million numbers one by one is the slow way.",
+   "tier": "hard"
+  }
+ ],
+ "reveal": {
+  "name": "Digit by digit against the bound",
+  "statement": "Build the number digit by digit and remember the remainder of the digit sum and whether the digits so far still equal the start of the limit. While equal, the next digit can be at most the limit's digit; once smaller, any digit is allowed.",
+  "remark": "The table counts 0 as well, so subtract one at the end, and read the limit as a string, because it is too long for any integer type."
+ },
+ "cold": "h-big"
+}

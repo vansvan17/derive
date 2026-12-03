@@ -924,9 +924,10 @@ class App(unittest.TestCase):
         self.assertEqual(self.post('/practice/codeforces', {'code': code, 'on': True})[0], 200)
         self.assertTrue(next(q for q in self.get('/tool/mono-stack')['cf'] if q['code'] == code)['done'])
         self.assertEqual(self.post('/practice/codeforces', {'code': 'nothing', 'on': True})[0], 404)
-        ladder = self.get('/task/im1-archery-table')                                  # the middle step: the plan as comments
-        self.assertTrue(ladder['has_outline'])
-        got = self.post('/task/outline', {'id': 'im1-archery-table'})[1]['outline']
+        planned = next(t for t, c in self.service.content.references.items() if sum(1 for line in c.splitlines() if '//' in line) >= 4
+                       and self.service.content.tasks[t].get('track', 'core') == 'core')
+        self.assertTrue(self.get('/task/' + planned)['has_outline'])                  # the middle step: the plan as comments
+        got = self.post('/task/outline', {'id': planned})[1]['outline']
         self.assertTrue(got.startswith('#include') and 'int main() {' in got and got.count('//') >= 2)
         self.assertNotIn('sort(', got)                                               # comments only: no line of the solution's code
 

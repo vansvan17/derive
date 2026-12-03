@@ -122,13 +122,13 @@ export async function renderChain(ctx, idea) {
     const more = step.nudges.length < step.nudges_total;
     if (step.kind === 'code') return `<li class="step is-current step-code" data-current><div class="step-num" aria-hidden="true">${index + 1}</div><div class="step-body">${ctx.star('step', idea + '/' + step.id)}${step.hard ? '<p class="eyebrow">Hard part · write it</p>' : '<p class="eyebrow">Write it</p>'}<div class="step-prompt">${markdown(step.prompt)}</div>
       ${step.nudges.length ? `<ol class="nudges">${step.nudges.map(n => `<li>${inline(n)}</li>`).join('')}</ol>` : ''}
-      <div class="step-actions">${more ? `<button class="btn btn-ghost" type="button" data-nudge>Ask a smaller question (${step.nudges.length + 1} of ${step.nudges_total})</button>` : ''}<button class="btn btn-ghost" type="button" data-tutor>Ask a tutor</button></div>
+      <div class="step-actions">${more ? `<button class="btn btn-ghost" type="button" data-nudge>Make this smaller (${step.nudges.length + 1} of ${step.nudges_total})</button>` : ''}<button class="btn btn-ghost" type="button" data-tutor>Ask a tutor</button></div>
       <div data-code-step></div></div></li>`;
     return `<li class="step is-current" data-current><div class="step-num" aria-hidden="true">${index + 1}</div><div class="step-body">${ctx.star('step', idea + '/' + step.id)}${step.leap ? '<p class="eyebrow">Try this first, or start with the warm-up</p>' : step.hard ? '<p class="eyebrow">Hard part</p>' : ''}<div class="step-prompt">${markdown(step.prompt)}</div>${step.leap ? '<p class="muted small">This is the main question of the chain, asked before anything else. If you get it, the warm-up questions are skipped. If you would rather build up to it, press <strong>Start with the warm-up</strong>: the easier questions come first and this one returns later. Nothing is lost either way.</p>' : ''}
       <form data-answer novalidate>${input(step)}
         ${feedback ? `<p class="step-feedback ${feedback.kind}" role="alert">${e(feedback.text)}</p>` : ''}
         ${step.nudges.length ? `<ol class="nudges">${step.nudges.map(n => `<li>${inline(n)}</li>`).join('')}</ol>` : ''}
-        <div class="step-actions">${step.kind === 'proof' ? '<button class="btn btn-primary" type="button" data-read>Show the argument and go on</button>' : '<button class="btn btn-primary" type="submit">Check</button>'}${more ? `<button class="btn btn-ghost" type="button" data-nudge>Ask a smaller question (${step.nudges.length + 1} of ${step.nudges_total})</button>` : ''}<button class="btn btn-ghost" type="button" data-tutor>Ask a tutor</button>${step.leap ? '<button class="btn btn-secondary" type="button" data-aside>Start with the warm-up</button>' : ''}</div>
+        <div class="step-actions">${step.kind === 'proof' ? '<button class="btn btn-primary" type="button" data-read>Show the argument and go on</button>' : '<button class="btn btn-primary" type="submit">Check</button>'}${more ? `<button class="btn btn-ghost" type="button" data-nudge>Make this smaller (${step.nudges.length + 1} of ${step.nudges_total})</button>` : ''}<button class="btn btn-ghost" type="button" data-tutor>Ask a tutor</button>${step.leap ? '<button class="btn btn-secondary" type="button" data-aside>Start with the warm-up</button>' : ''}</div>
       </form>${scratch()}${codePadShell()}</div></li>`;
   }
 
@@ -195,7 +195,7 @@ export async function renderChain(ctx, idea) {
     try {
       const result = await post('/chain/answer', {idea, step: step.id, answer: step.kind === 'choice' ? Number(value) : value});
       if (result.correct) { feedback = null; await refresh(true); return; }
-      feedback = result.unreadable ? {kind: 'unreadable', text: result.message} : {kind: 'wrong', text: 'Not that. ' + (result.message || 'Look again, or ask a smaller question.')};
+      feedback = result.unreadable ? {kind: 'unreadable', text: result.message} : {kind: 'wrong', text: 'Not that. ' + (result.message || 'Look again, or make it smaller.')};
     } catch (error) { feedback = {kind: 'unreadable', text: error.message}; }
     keep(form, value);
   }

@@ -181,6 +181,28 @@ def climb(service, store, idea):
             'warm': len(warm), 'warm_done': sum(1 for s in warm if s['id'] in done)}
 
 
+def outline(code):
+    """A reference program reduced to its plan: the header lines, an empty main, and every comment in order.
+    It is the step between reading the code and writing it alone: the structure is given, the code is hers."""
+    head, before, inside, seen_main = [], [], [], False
+    for raw in code.splitlines():
+        line = raw.strip()
+        if line.startswith(('#include', 'using namespace')):
+            head.append(line)
+            continue
+        if line.startswith('int main'):
+            seen_main = True
+            continue
+        note = line[line.index('//'):] if '//' in line else ''
+        if note and len(note) > 3:
+            (inside if seen_main else before).append(note)
+    out = [*head, '']
+    if before:
+        out += ['// Helpers the reference defines above main, in order:', *before, '']
+    out += ['int main() {', *('    ' + n for n in inside), '', '    return 0;', '}', '']
+    return '\n'.join(out)
+
+
 def atlas_list(service, store):
     content, derived = service.content, service.derived(store)
     groups = []

@@ -625,6 +625,16 @@ class Service:
             plan = store.get('daily_code'); plan['tasks'] = [t for t in plan['tasks'] if t != task_id]; store.set('daily_code', plan)
         return {'reference': code}
 
+    def task_outline(self, store, data):
+        """Study mode, the middle step: the plan of the reference program as comments, for her to fill in."""
+        task_id = data.get('id')
+        code = study.reference(self.content, task_id) if task_id in self.content.tasks else None
+        if not code or self.content.tasks[task_id].get('track', 'core') in ('predictions', 'ladder', 'twist', 'transfer'):
+            raise ApiError('There is no outline for this task.', 404)
+        if study.rewrite_open(store, task_id) or task_id in study.code_due(store):
+            raise ApiError('This one is due to be written from memory, so the outline stays away for now.', 409)
+        return {'outline': study.outline(code)}
+
     def atlas_open(self, store, data):
         if data.get('id') not in self.content.atlas:
             raise ApiError('No such card.', 404)
@@ -743,7 +753,8 @@ class Service:
         # Code first is for techniques and implementation. Think problems and mocks keep their code until solved.
         offered = bool(code) and (shown['solved'] or task.get('track', 'core') not in ('predictions', 'ladder', 'twist', 'transfer'))
         # While the rewrite is due the code stays away, or it would not be a rewrite. Asking for it again restarts the two days.
-        return {**shown, 'has_reference': offered, 'reference': code if offered and (seen or shown['solved']) and not due else None, 'reference_seen': seen, 'reference_due': due, 'statement': task['statement'], 'samples': task['samples'], 'seconds': task.get('seconds', 1.0),
+        plan_lines = sum(1 for line in (code or '').splitlines() if '//' in line)
+        return {**shown, 'has_outline': offered and plan_lines >= 4 and not due, 'has_reference': offered, 'reference': code if offered and (seen or shown['solved']) and not due else None, 'reference_seen': seen, 'reference_due': due, 'statement': task['statement'], 'samples': task['samples'], 'seconds': task.get('seconds', 1.0),
                 'hints': task['hints'][:opened], 'hints_total': len(task['hints']), 'basis': self.task_basis(store, task_id), 'behind': self.task_behind(store, task),
                 'found': self.task_found(task, shown['solved'], opened)}
 
@@ -1407,7 +1418,7 @@ class Service:
             raise ApiError('Send a JSON object.')
         routes = {'/chain/answer': self.answer, '/chain/skip': self.skip_easy, '/chain/aside': self.set_aside, '/nudge': self.nudge, '/chain/proof': self.submit_proof, '/chain/proof/read': self.read_proof, '/proof/verdict': self.manual_verdict,
                   '/problem/commit': self.commit, '/problem/editorial': self.editorial, '/problem/check': self.check_submissions,
-                  '/problem/report': self.report, '/problem/giveup': self.give_up, '/problem/study': self.study_problem, '/task/reference': self.task_reference, '/atlas/open': self.atlas_open, '/atlas/rate': self.atlas_rate, '/problem/cause': self.cause, '/problem/move': self.move,
+                  '/problem/report': self.report, '/problem/giveup': self.give_up, '/problem/study': self.study_problem, '/task/reference': self.task_reference, '/task/outline': self.task_outline, '/atlas/open': self.atlas_open, '/atlas/rate': self.atlas_rate, '/problem/cause': self.cause, '/problem/move': self.move,
                   '/code': self.save_code, '/run': self.queue_run,
                   '/tutor/prompt': self.tutor_prompt, '/tutor/ask': self.tutor_ask, '/puzzle/answer': self.puzzle_answer, '/task/judge': self.task_judge, '/task/hint': self.task_hint,
                   '/problem/open': self.open_from_chain, '/break/try': self.break_try, '/break/nudge': self.break_nudge}

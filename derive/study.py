@@ -172,7 +172,8 @@ def struggles(service, store, days=7):
         if r['idea'] not in content.atlas or r['idea'] not in content.ideas:
             continue
         known = r['idea'] in derived or card_state(store, r['idea']) != 'new'
-        name = content.ideas[r['idea']]['name'] if known else 'a chain you are working on'
+        area = next((a['title'] for a in content.areas if a['id'] == content.ideas[r['idea']].get('area')), '')
+        name = content.ideas[r['idea']]['name'] if known else (f'A chain in {area}' if area else 'A chain you are working on')
         if card_state(store, r['idea']) != 'new':
             tomorrow = _in(1)
             store.run("UPDATE studied SET due=? WHERE kind='card' AND ref=? AND due>?", (tomorrow, r['idea'], tomorrow))

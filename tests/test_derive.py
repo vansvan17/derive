@@ -963,6 +963,27 @@ class App(unittest.TestCase):
             after = training.status(self.service, store, datetime(2026, 12, 2, 9, 0))
             self.assertEqual([i['idea'] for i in after['items'] if i['kind'] == 'idea'], [i['idea'] for i in first['items'] if i['kind'] == 'idea'])
 
+    def test_support_for_unfamiliar_code_and_abrupt_steps(self):
+        # a step can carry what to keep in view and a worked example, and the chain page receives both
+        sum_min = next(s for s in self.service.content.chains['min-reach']['steps'] if s['id'] == 'sum-min')
+        with self.service.store() as store:
+            shown = self.service.public_step(store, 'min-reach', sum_min, None)
+        self.assertTrue(shown['keep'] and shown['example'])
+        # the smoothing steps exist and come before the hard ones they lead into
+        for cid, new, hard in (('gcd-chain', 'update', 'h-two'), ('matching-bounds', 'triple-small', 'h-triple'), ('pat-build', 'ten', 'h-scale')):
+            ids = [s['id'] for s in self.service.content.chains[cid]['steps']]
+            self.assertLess(ids.index(new), ids.index(hard), cid)
+        # a Toolbox page can show a traced run; tasks can offer a gaps version
+        page = self.get('/tool/subset-bitmask-loop')
+        self.assertEqual(len(page['trace']['rows']), 8)
+        self.assertTrue(self.get('/tool/ordered-set-multiset')['trace'])
+        for task in ('bag-closest-fill', 'shelf-of-stubs', 'stretch-minimums', 'cx-gcd-chain'):
+            self.assertTrue(self.get('/task/' + task)['has_gaps'], task)
+            gaps = self.post('/task/gaps', {'id': task})[1]['gaps']
+            self.assertIn('GAP 1', gaps)
+            self.assertIn('int main', gaps)
+        self.assertEqual(self.post('/task/gaps', {'id': 'equal-pairs'})[0], 404)
+
     def test_she_can_write_edit_and_delete_revision_cards_of_her_own(self):
         self.assertEqual(self.post('/revise/own', {'act': 'add', 'title': '', 'front': ''})[0], 400)
         page = self.post('/revise/own', {'act': 'add', 'title': 'Before I submit', 'front': '- overflow?\n- n = 1?', 'back': 'Run the sample.'})[1]

@@ -112,16 +112,37 @@
    "showed": "A proper divisor is at most half."
   },
   {
+   "id": "update",
+   "kind": "list",
+   "ordered": true,
+   "prompt": "Array 12, 18, 8, 6, 9. For each right end, keep a short list of pairs (gcd, how many left ends give that gcd), from the farthest left end to the nearest.\n\nWorked once: the stretches ending at the 8 are [12, 18, 8], [18, 8] and [8], with gcds 2, 2 and 8. The list is (2, 2), (8, 1). When the 6 arrives, take the gcd of each listed value with 6 and add the 6 itself: (2, 2), (2, 1), (6, 1). Equal gcds side by side are merged: (2, 3), (6, 1).\n\nNow the 9 arrives. Write its list as numbers in order: gcd, count, gcd, count, and so on.",
+   "answer": [
+    1,
+    3,
+    3,
+    1,
+    9,
+    1
+   ],
+   "verify": "from math import gcd\ncur = []\nfor x in [12, 18, 8, 6, 9]:\n    cur = [(gcd(g, x), c) for g, c in cur] + [(x, 1)]\n    merged = []\n    for g, c in cur:\n        if merged and merged[-1][0] == g:\n            merged[-1] = (g, merged[-1][1] + c)\n        else:\n            merged.append((g, c))\n    cur = merged\nresult = [v for pair in cur for v in pair]",
+   "nudges": [
+    "Start from (2, 3), (6, 1). What are gcd(2, 9) and gcd(6, 9), and what do the pairs become once (9, 1) is added and equal neighbours are merged?"
+   ],
+   "showed": "(1, 3), (3, 1), (9, 1). One pass over a short list per new element: the list never holds more than about 30 pairs, because each different gcd is at most half the one before."
+  },
+  {
    "id": "h-two",
    "kind": "number",
    "prompt": "A stretch is a run of neighbouring entries of an array (length 1 or more). The array is $a_i = i(i+1)$ for $i = 1$ to 200. How many stretches have gcd exactly 2?",
    "answer": 19703,
    "verify": "import math\na = [i * (i + 1) for i in range(1, 201)]\ntotal = 0\nfor r in range(200):\n    g = 0\n    for l in range(r, -1, -1):\n        g = math.gcd(g, a[l])\n        if g == 2: total += 1\n        if g < 2: break\nresult = total",
    "nudges": [
+    "For $i = 1$ to $4$ the array is 2, 6, 12, 20. Write the list for each right end, as in the last question. Which pairs have gcd exactly 2, and how many left ends do they hold?",
     "Run a short program for $i = 1$ to $10$ and print, for each right end, the gcds of the stretches ending there. How many different values appear per right end?"
    ],
    "showed": "Keep, for the current right end, the short list of (gcd value, number of left ends giving it). Moving the right end takes the gcd of every entry with the new element and merges equal neighbours.",
-   "tier": "hard"
+   "tier": "hard",
+   "keep": "When a new number $x$ arrives: replace every pair $(g, c)$ by $(\\gcd(g, x), c)$, add $(x, 1)$, then merge neighbouring pairs with the same gcd. The count of a pair is how many left ends give that gcd."
   },
   {
    "id": "h-distinct",

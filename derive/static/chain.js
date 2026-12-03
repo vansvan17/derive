@@ -118,13 +118,28 @@ export async function renderChain(ctx, idea) {
       editor.setLanguage(language); editor.setValue(files.main);
     });
   }
+  // What stays in view beside the question: the last thing she found, and anything the step says to keep in mind,
+  // so nothing has to be remembered from several questions back. A worked tiny example opens on request.
+  const examplesOpen = new Set();
+  function support(step, index) {
+    const before = chain.steps[index - 1];
+    const found = before && before.done && before.showed ? `<p class="step-before"><span class="muted small">Just before, you found:</span> ${inline(before.showed)}</p>` : '';
+    const keep = step.keep ? `<div class="step-keep"><p class="eyebrow">Keep in view</p>${markdown(step.keep)}</div>` : '';
+    return found + keep;
+  }
+  function workedExample(step) {
+    if (!step.example) return '';
+    return examplesOpen.has(step.id)
+      ? `<div class="step-example"><p class="eyebrow">A small worked example</p>${markdown(step.example)}<p class="muted small">Now back to the question above.</p></div>`
+      : `<p><button class="btn btn-ghost btn-sm" type="button" data-example>Show me a small worked example first</button></p>`;
+  }
   function currentStep(step, index) {
     const more = step.nudges.length < step.nudges_total;
-    if (step.kind === 'code') return `<li class="step is-current step-code" data-current><div class="step-num" aria-hidden="true">${index + 1}</div><div class="step-body">${ctx.star('step', idea + '/' + step.id)}${step.hard ? '<p class="eyebrow">Hard part · write it</p>' : '<p class="eyebrow">Write it</p>'}<div class="step-prompt">${markdown(step.prompt)}</div>
+    if (step.kind === 'code') return `<li class="step is-current step-code" data-current><div class="step-num" aria-hidden="true">${index + 1}</div><div class="step-body">${ctx.star('step', idea + '/' + step.id)}${step.hard ? '<p class="eyebrow">Hard part · write it</p>' : '<p class="eyebrow">Write it</p>'}${support(step, index)}<div class="step-prompt">${markdown(step.prompt)}</div>
       ${step.nudges.length ? `<ol class="nudges">${step.nudges.map(n => `<li>${inline(n)}</li>`).join('')}</ol>` : ''}
       <div class="step-actions">${more ? `<button class="btn btn-ghost" type="button" data-nudge>Make this smaller (${step.nudges.length + 1} of ${step.nudges_total})</button>` : ''}<button class="btn btn-ghost" type="button" data-tutor>Ask a tutor</button></div>
       <div data-code-step></div></div></li>`;
-    return `<li class="step is-current" data-current><div class="step-num" aria-hidden="true">${index + 1}</div><div class="step-body">${ctx.star('step', idea + '/' + step.id)}${step.leap ? '<p class="eyebrow">Try this first, or start with the warm-up</p>' : step.hard ? '<p class="eyebrow">Hard part</p>' : ''}<div class="step-prompt">${markdown(step.prompt)}</div>${step.leap ? '<p class="muted small">This is the main question of the chain, asked before anything else. If you get it, the warm-up questions are skipped. If you would rather build up to it, press <strong>Start with the warm-up</strong>: the easier questions come first and this one returns later. Nothing is lost either way.</p>' : ''}
+    return `<li class="step is-current" data-current><div class="step-num" aria-hidden="true">${index + 1}</div><div class="step-body">${ctx.star('step', idea + '/' + step.id)}${step.leap ? '<p class="eyebrow">Try this first, or start with the warm-up</p>' : step.hard ? '<p class="eyebrow">Hard part</p>' : ''}${support(step, index)}<div class="step-prompt">${markdown(step.prompt)}</div>${workedExample(step)}${step.leap ? '<p class="muted small">This is the main question of the chain, asked before anything else. If you get it, the warm-up questions are skipped. If you would rather build up to it, press <strong>Start with the warm-up</strong>: the easier questions come first and this one returns later. Nothing is lost either way.</p>' : ''}
       <form data-answer novalidate>${input(step)}
         ${feedback ? `<p class="step-feedback ${feedback.kind}" role="alert">${e(feedback.text)}</p>` : ''}
         ${step.nudges.length ? `<ol class="nudges">${step.nudges.map(n => `<li>${inline(n)}</li>`).join('')}</ol>` : ''}
@@ -138,8 +153,11 @@ export async function renderChain(ctx, idea) {
     const reveal = chain.complete ? `<section class="surface reveal" data-reveal><p class="eyebrow">You have just derived</p><h2>${e(chain.reveal.name)}</h2><div class="reveal-statement">${markdown(chain.reveal.statement)}</div>${chain.reveal.remark ? `<p class="muted">${inline(chain.reveal.remark)}</p>` : ''}<div class="step-actions">${chain.pattern ? '<a class="btn btn-primary" href="#/think">Now use it on a problem</a>' : '<a class="btn btn-primary" href="#/derive">Next chain</a>'}${chain.reveal.problems ? `<a class="btn btn-secondary" href="#/solve">Use it on a real problem</a>` : ''}<a class="btn btn-ghost" href="#/">See it on the map</a></div>${chain.practice.length ? `<h3>Practise it</h3><p class="muted small">Standard tasks from the CSES problem set that lean on this idea (some also need a little standard implementation). Tick them off as you get them accepted there.</p><ul class="plain-list practice">${chain.practice.map(t => `<li><label class="choice"><input type="checkbox" data-practice="${e(t.url)}" ${t.done ? 'checked' : ''}><span><a href="${e(t.url)}" target="_blank" rel="noopener noreferrer">${e(t.title)}</a> <span class="muted small">· CSES</span></span></label></li>`).join('')}</ul>` : ''}${problemsAfter(chain, e)}<p class="muted small">Want it explained properly now that you have derived it? <button class="link-btn" type="button" data-teach>Have a tutor teach it in full</button></p></section>` : '';
     root.innerHTML = `<div class="reading"><header class="chain-head"><p class="eyebrow">${chain.pattern ? '<a href="#/think">Think it up</a> · a way of thinking' : e(chain.area)} · ${chain.complete ? 'derived' : `step ${Math.min(done + 1, chain.total)} of ${chain.total}`}</p><h1>${chain.cses ? e(chain.cses.title) : chain.complete ? e(chain.reveal.name) : 'A chain of questions'}</h1>${chain.cses ? `<p class="muted"><a href="#/cses">CSES dynamic programming</a> · read the statement first: <a href="${e(chain.cses.url)}" target="_blank" rel="noopener noreferrer">${e(chain.cses.title)} on CSES</a></p>` : ''}${chain.marks.length ? `<p>${marks(chain.marks, e)}</p>` : ''}<p class="chain-opening">${inline(chain.opening)}</p>
       ${chain.can_skip && !chain.steps.some(x => x.leap && !x.done) ? `<p class="muted small">Finding this too easy? ${chain.has_hard ? `The last ${chain.hard_total} questions of this chain are the hard ones, with no pointers.` : 'You can skip the opening questions and go straight to the part that counts.'} <button class="link-btn" type="button" data-skip>Skip the warm-up</button></p>` : ''}<div class="dots" role="img" aria-label="${done} of ${chain.total} steps done">${Array.from({length: chain.total}, (_, i) => `<span class="${i < done ? 'is-done' : i === done ? 'is-here' : ''}"></span>`).join('')}</div></header>
+      ${done && !chain.complete ? `<p class="step-resume"><span>You are on question ${Math.min(done + 1, chain.total)} of ${chain.total}.</span> <button class="btn btn-secondary btn-sm" type="button" data-goto>Go to it</button></p>` : ''}
       <ol class="steps">${chain.steps.map((s, i) => s.done ? doneStep(s, i) : currentStep(s, i)).join('')}</ol>${reveal}</div>`;
     const step = chain.steps.find(s => !s.done);
+    root.querySelector('[data-goto]')?.addEventListener('click', () => { const at = root.querySelector('[data-current]'); at?.scrollIntoView({behavior: 'smooth', block: 'start'}); at?.querySelector('input[type=text], textarea')?.focus({preventScroll: true}); });
+    root.querySelector('[data-example]')?.addEventListener('click', () => { examplesOpen.add(step.id); paint(); root.querySelector('.step-example')?.scrollIntoView({behavior: 'smooth', block: 'nearest'}); });
     const codeHost = root.querySelector('[data-code-step]');
     if (codeHost && step?.kind === 'code') {
       // The step is finished by the judge: mount the task here and move on when it is accepted.

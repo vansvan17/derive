@@ -1917,7 +1917,7 @@
    "Equal values can appear several times and you must remove just one copy",
    "A statement says 'closest', 'predecessor', 'successor' or 'the next free number above'"
   ],
-  "idea": "**The question.** Stubs with prices $3, 5, 5, 9$ are on a shelf. A customer with budget $6$ buys the dearest stub that costs at most $6$. Which one? Then more stubs arrive and more customers come. After every sale you need the answer for the next customer.\n\n**Why the obvious way is too slow.** A plain list is fine for finding the answer once. But it is hard to keep it up to date:\n\n- Scanning the whole list for every customer costs $O(n)$ each, so $O(n^2)$ for $n = 2 \\cdot 10^5$ events. That is about $4 \\cdot 10^{10}$ steps.\n- A sorted array finds the stub quickly with binary search, but inserting or erasing in the middle shifts everything after it. That is $O(n)$ again.\n\n**The technique.** Keep the values in `set` (no equal values) or `multiset` (equal values allowed). Both are sorted trees. Every operation takes $O(\\log n)$.\n\n1. `s.insert(v)` adds a value.\n2. `s.lower_bound(x)` gives an iterator to the first value that is at least $x$. `s.upper_bound(x)` gives the first value that is strictly greater than $x$. Both return `s.end()` when there is none.\n3. The largest value at most $x$ is the one just before `upper_bound(x)`. Check that the iterator is not `s.begin()` before you step back with `--it`.\n4. The smallest value at least $x$ is `*lower_bound(x)`, if it is not `s.end()`.\n5. To remove exactly one copy, erase by iterator: `s.erase(it)`. Erasing by value, `s.erase(v)`, removes every copy in a multiset.\n6. The closest value to $x$ is one of two candidates: `lower_bound(x)` and the element before it.\n\n**Tiny example.** Shelf $\\{3, 5, 5, 9\\}$.\n\n- Budget $6$: `upper_bound(6)` points at $9$. One step back is $5$. Sell it, erase that iterator. Shelf $\\{3, 5, 9\\}$.\n- Budget $2$: `upper_bound(2)` points at $3$, which is `begin()`. No stepping back is possible, so the answer is none.\n- Closest to $7$: `lower_bound(7)` points at $9$ and the element before it is $5$. Distances are $2$ and $2$, a tie. Take the smaller one, $5$.\n\n**Cost.** $O(\\log n)$ per operation, $O(n \\log n)$ in total. Memory is a few dozen bytes per element.",
+  "idea": "**The question.** Stubs with prices $3, 5, 5, 9$ are on a shelf. A customer with budget $6$ buys the dearest stub that costs at most $6$. Which one? Then more stubs arrive and more customers come. After every sale you need the answer for the next customer.\n\n**Why the obvious way is too slow.** A plain list is fine for finding the answer once. But it is hard to keep it up to date:\n\n- Scanning the whole list for every customer costs $O(n)$ each, so $O(n^2)$ for $n = 2 \\cdot 10^5$ events. That is about $4 \\cdot 10^{10}$ steps.\n- A sorted array finds the stub quickly with binary search, but inserting or erasing in the middle shifts everything after it. That is $O(n)$ again.\n\n**The technique.** Keep the values in `set` (no equal values) or `multiset` (equal values allowed). Both are sorted trees. Every operation takes $O(\\log n)$.\n\n1. `s.insert(v)` adds a value.\n2. `s.lower_bound(x)` gives an iterator to the first value that is at least $x$. `s.upper_bound(x)` gives the first value that is strictly greater than $x$. Both return `s.end()` when there is none.\n3. The largest value at most $x$ is the one just before `upper_bound(x)`. Check that the iterator is not `s.begin()` before you step back with `--it`.\n4. The smallest value at least $x$ is `*lower_bound(x)`, if it is not `s.end()`.\n5. To remove exactly one copy, erase by iterator: `s.erase(it)`. Erasing by value, `s.erase(v)`, removes every copy in a multiset.\n6. The closest value to $x$ is one of two candidates: `lower_bound(x)` and the element before it.\n\n**Tiny example.** Shelf $\\{3, 5, 5, 9\\}$.\n\n- Budget $6$: `upper_bound(6)` points at $9$. One step back is $5$. Sell it, erase that iterator. Shelf $\\{3, 5, 9\\}$.\n- Budget $2$: `upper_bound(2)` points at $3$, which is `begin()`. No stepping back is possible, so the answer is none.\n- Closest to $7$: `lower_bound(7)` points at $9$ and the element before it is $5$. Distances are $2$ and $2$, a tie. Take the smaller one, $5$.\n\n**Cost.** $O(\\log n)$ per operation, $O(n \\log n)$ in total. Memory is a few dozen bytes per element.\n\n**Next.** The task below uses all of this. After it, the task \"First free parking spot\" under Code uses the same calls in a new setting: a `set` of free spots, `lower_bound`, and `erase` by iterator.",
   "traps": [
    "`s.erase(value)` on a multiset deletes all copies of that value. To remove one copy, erase the iterator you found.",
    "`--it` when `it == s.begin()` is undefined behaviour. Test for `begin()` first. The same holds for dereferencing `s.end()`.",
@@ -1931,7 +1931,68 @@
   "reference": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);   // fast input and output\n    cin.tie(nullptr);\n\n    int q;\n    cin >> q;\n\n    multiset<long long> shelf;     // all stub prices, sorted, equal prices allowed\n\n    while (q--) {\n        int type;\n        long long x;\n        cin >> type >> x;\n\n        if (type == 1) {\n            // a new stub goes on the shelf\n            shelf.insert(x);\n        } else if (type == 2) {\n            // the first price strictly above the budget; the one before it is the best affordable\n            auto it = shelf.upper_bound(x);\n            if (it == shelf.begin()) {\n                cout << -1 << \"\\n\";          // nothing costs at most x\n            } else {\n                --it;\n                cout << *it << \"\\n\";\n                shelf.erase(it);             // erasing by iterator removes only this one copy\n            }\n        } else {\n            if (shelf.empty()) {\n                cout << -1 << \"\\n\";\n                continue;\n            }\n            // up: first price at least x (may not exist); down: the price just before it\n            auto up = shelf.lower_bound(x);\n            long long best = -1;\n            if (up != shelf.end()) {\n                best = *up;\n            }\n            if (up != shelf.begin()) {\n                long long down = *prev(up);\n                // on a tie the smaller price wins, so use <= for the lower one\n                if (best == -1 || x - down <= best - x) {\n                    best = down;\n                }\n            }\n            cout << best << \"\\n\";\n        }\n    }\n    return 0;\n}\n",
   "group": "basics",
   "level": "core",
-  "priority": 0
+  "priority": 0,
+  "trace": {
+   "intro": "The shelf starts as the multiset $\\{3, 5, 5, 9\\}$. Each row is one line of code and what it does.",
+   "head": [
+    "line of code",
+    "shelf after",
+    "what you get"
+   ],
+   "rows": [
+    [
+     "`auto it = shelf.upper_bound(6);`",
+     "3, 5, 5, 9",
+     "`it` points at 9: the first value strictly above 6"
+    ],
+    [
+     "`it != shelf.begin()`",
+     "3, 5, 5, 9",
+     "true: something stands before 9"
+    ],
+    [
+     "`--it;`",
+     "3, 5, 5, 9",
+     "`it` now points at the second 5: the last value at most 6"
+    ],
+    [
+     "`*it`",
+     "3, 5, 5, 9",
+     "5: the star reads the value an iterator points at"
+    ],
+    [
+     "`shelf.erase(it);`",
+     "3, 5, 9",
+     "one 5 is gone: erasing by iterator removes that one copy"
+    ],
+    [
+     "`auto up = shelf.lower_bound(7);`",
+     "3, 5, 9",
+     "`up` points at 9: the first value at least 7"
+    ],
+    [
+     "`*prev(up)`",
+     "3, 5, 9",
+     "5: `prev(up)` is the element just before `up`"
+    ],
+    [
+     "`shelf.upper_bound(2) == shelf.begin()`",
+     "3, 5, 9",
+     "true: nothing is at most 2, so there is nothing to step back to"
+    ],
+    [
+     "`shelf.lower_bound(10) == shelf.end()`",
+     "3, 5, 9",
+     "true: nothing is at least 10; never read `*end()`"
+    ],
+    [
+     "`shelf.erase(5);`",
+     "3, 9",
+     "by value: in a multiset this removes every 5, which is rarely what you want"
+    ]
+   ],
+   "after": "An iterator is a pointer into the sorted set. `lower_bound` and `upper_bound` return one; `*it` reads it; `--it` and `prev(it)` step left; `erase(it)` removes exactly what it points at. Compare with `begin()` before stepping left, and with `end()` before reading."
+  }
  },
  {
   "id": "heap-event-ids",
@@ -8284,5 +8345,110 @@
   "task": "lamp-rows-and-rings",
   "reference": "#include <bits/stdc++.h>\nusing namespace std;\n\nconst long long MOD = 1000000007LL;\n\n// 2^e modulo MOD by repeated squaring; e can be as large as 10^18\nlong long powerOfTwo(long long e) {\n    long long result = 1, base = 2;\n    while (e > 0) {\n        if (e & 1) result = result * base % MOD;\n        base = base * base % MOD;\n        e >>= 1;\n    }\n    return result;\n}\n\nint main() {\n    int q;\n    scanf(\"%d\", &q);\n    while (q--) {\n        char shape;\n        long long n, k;\n        scanf(\" %c %lld %lld\", &shape, &n, &k);\n        long long independent;                      // how many moves are independent of one another\n        if (shape == 'L') {\n            independent = n - k + 1;                // a row: every one of the n-k+1 windows is independent\n        } else {\n            long long g = __gcd(n, k);\n            // a ring: n windows, but some combinations of them cancel out\n            independent = ((k / g) % 2 == 1) ? n - g + 1 : n - g;\n        }\n        printf(\"%lld\\n\", powerOfTwo(independent));  // each independent move doubles the number of patterns\n    }\n}\n",
   "priority": 2
+ },
+ {
+  "id": "subset-bitmask-loop",
+  "title": "Every subset with a bitmask: 1 << n and mask >> i & 1",
+  "marks": [
+   "standard",
+   "common"
+  ],
+  "needs": [],
+  "group": "basics",
+  "level": "core",
+  "priority": 0,
+  "when": [
+   "At most about 20 items, and you must choose some of them",
+   "\"Split into two groups\" or \"choose a set\" with a small $n$",
+   "You would try every choice by hand on a small example"
+  ],
+  "idea": "**The question.** Parcels weigh 4, 1 and 3. Which choice of parcels has the largest total that is at most 5?\n\n**Why it is not obvious.** Taking the heaviest first takes 4, then cannot add 3, then adds 1: total 5. That happens to be right here, but with weights 5, 4, 4 and a limit of 8 it gives 5 while 4 + 4 = 8 is better. With up to about 20 items, the safe way is to try every choice.\n\n**The idea: a number is a choice.** Write a number from 0 to $2^n - 1$ in binary with $n$ digits. Digit (bit) $i$ says whether item $i$ is chosen. With 3 items:\n\n- 0 = `000`: nothing\n- 5 = `101`: items 0 and 2\n- 7 = `111`: everything\n\nSo one loop over the numbers $0, 1, \\dots, 2^n - 1$ visits every choice exactly once.\n\n**The three pieces of code you need.**\n\n1. `1 << n` is $2^n$: a 1 moved $n$ places to the left. For $n = 3$ it is `1000` in binary, which is 8. The loop is `for (int mask = 0; mask < (1 << n); mask++)`.\n2. `mask >> i & 1` is bit $i$ of `mask`: shift it down to the last place, then keep only that place. For `mask` = 5 = `101`: bit 0 is 1, bit 1 is 0, bit 2 is 1.\n3. Inside the loop, go over $i = 0, \\dots, n - 1$ and add `w[i]` when bit $i$ is 1.\n\n**Cost.** $2^n \\cdot n$ steps: about $2 \\cdot 10^7$ for $n = 20$, which is fine. For $n = 30$ it is $3 \\cdot 10^{10}$: too slow, and a different idea is needed (the page \"Meet in the middle\").\n\n**Same loop, other questions.** Split items into two groups with the closest totals (group A = the chosen bits, group B = the rest). Count choices that avoid forbidden pairs: the task \"Going through every subset\" under Code.",
+  "trace": {
+   "intro": "Weights 4, 1, 3 (items 0, 1, 2), limit $T = 5$. One row per value of `mask`.",
+   "head": [
+    "`mask`",
+    "in binary (bit 2 1 0)",
+    "chosen items",
+    "`sum`",
+    "fits? `best` after"
+   ],
+   "rows": [
+    [
+     "0",
+     "000",
+     "none",
+     "0",
+     "yes, 0"
+    ],
+    [
+     "1",
+     "001",
+     "item 0",
+     "4",
+     "yes, 4"
+    ],
+    [
+     "2",
+     "010",
+     "item 1",
+     "1",
+     "yes, 4"
+    ],
+    [
+     "3",
+     "011",
+     "items 0, 1",
+     "5",
+     "yes, 5"
+    ],
+    [
+     "4",
+     "100",
+     "item 2",
+     "3",
+     "yes, 5"
+    ],
+    [
+     "5",
+     "101",
+     "items 0, 2",
+     "7",
+     "no, 5"
+    ],
+    [
+     "6",
+     "110",
+     "items 1, 2",
+     "4",
+     "yes, 5"
+    ],
+    [
+     "7",
+     "111",
+     "all",
+     "8",
+     "no, 5"
+    ]
+   ],
+   "after": "Read row 5 slowly: 5 is `101`, so `5 >> 0 & 1` = 1 (item 0 in), `5 >> 1 & 1` = 0 (item 1 out), `5 >> 2 & 1` = 1 (item 2 in). The loop stops after `mask` = 7, because `1 << 3` = 8."
+  },
+  "traps": [
+   "`1 << n` for $n \\ge 31$ overflows an `int`: use `1LL << n`, and only when $2^n$ steps are affordable.",
+   "Writing `mask >> i & 1` as `mask & i`: that tests the wrong bits. Bit $i$ is `mask >> i & 1`, or `(mask & (1 << i)) != 0`.",
+   "Forgetting the empty choice (`mask` = 0) or the full one (`mask` = $2^n - 1$): the loop runs from 0 while `mask < (1 << n)`.",
+   "Sums of up to 20 values near $10^9$ need `long long`.",
+   "Item numbers in the input often start at 1, bits start at 0."
+  ],
+  "example": "// every subset of n items (n at most about 20)\nfor (int mask = 0; mask < (1 << n); mask++) {   // 1 << n is 2^n\n    long long sum = 0;\n    for (int i = 0; i < n; i++)\n        if (mask >> i & 1)                      // bit i is 1: item i is chosen\n            sum += w[i];\n    // use sum (and mask) here\n}\n",
+  "practice": [
+   {
+    "site": "CSES",
+    "title": "Apple Division",
+    "url": "https://cses.fi/problemset/task/1623",
+    "checked": "2026-12-03"
+   }
+  ],
+  "task": "bag-closest-fill",
+  "reference": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    int n;\n    long long target;\n    cin >> n >> target;\n    vector<long long> w(n);\n    for (auto &x : w) cin >> x;\n\n    long long best = 0;                       // the empty set always fits, with total 0\n\n    // A subset is a number from 0 to 2^n - 1: bit i of mask says whether item i is chosen.\n    for (int mask = 0; mask < (1 << n); mask++) {\n        long long sum = 0;                    // long long: 20 weights of 10^9 pass 2^31\n        for (int i = 0; i < n; i++) {\n            if (mask >> i & 1) {              // bit i is 1: item i is in this subset\n                sum += w[i];\n            }\n        }\n        if (sum <= target) {\n            best = max(best, sum);            // the largest total that still fits\n        }\n    }\n    cout << best << \"\\n\";\n    return 0;\n}\n"
  }
 ]

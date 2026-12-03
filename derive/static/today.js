@@ -34,9 +34,29 @@ export async function renderToday(ctx) {
       <span class="row-when">from ${e(u.added)}${u.done ? ' · solved ' + e(u.done) : ''} · <button class="btn btn-ghost btn-sm" type="button" data-up-done="${u.id}" data-on="${u.done ? '' : '1'}">${u.done ? 'Not solved after all' : 'I solved it'}</button> <button class="btn btn-ghost btn-sm" type="button" data-up-remove="${u.id}">Remove</button></span></span></li>`;
     const open = page.upsolve.filter(u => !u.done), closed = page.upsolve.filter(u => u.done);
     const day = d => `<li><span class="muted small">${e(d.date)}</span> ${d.contest ? '<span class="badge badge-success">contest</span>' : d.done >= d.total ? '<span class="badge badge-success">all done</span>' : `<span class="badge">${d.done} of ${d.total}</span>`}</li>`;
+    // One clear next action: the first thing on the day that is not done, said in a sentence with one button.
+    const next = (() => {
+      const ideaLeft = page.items.find(t => t.kind === 'idea' && !t.done);
+      if (ideaLeft) {
+        const name = ideaLeft.mode === 'derive' && !ideaLeft.derived && !ideaLeft.read ? 'today\'s ' + ideaLeft.label.toLowerCase() : ideaLeft.title;
+        const c = ideaLeft.climb;
+        if (ideaLeft.mode === 'derive' && c && !ideaLeft.derived && !ideaLeft.read && c.warm_done < c.warm)
+          return {text: c.warm_done ? `Carry on with ${name}: question ${c.warm_done + 1} of its ${c.warm} warm-up questions.` : `Start ${name}: the first of its ${c.warm} warm-up questions.`, href: '#/chain/' + c.id, label: c.warm_done ? 'Carry on' : 'Start'};
+        if (!ideaLeft.read && !ideaLeft.derived) return {text: `Read the card for ${name}.`, href: ideaLeft.href, label: 'Read it'};
+        const open = ideaLeft.problems.find(q => q.state === 'open');
+        if (open) return {text: `Carry on with ${open.title} (rated ${open.rating}), the Codeforces problem for ${ideaLeft.title}.`, href: '#/problem/' + open.id, label: 'Carry on'};
+        if (ideaLeft.problems.length) return {text: `Pick one Codeforces problem for ${ideaLeft.title}: the easiest is ${ideaLeft.problems[0].title} (rated ${ideaLeft.problems[0].rating}).`, scroll: true, label: 'Show me'};
+        const task = ideaLeft.tasks.find(q => !q.solved);
+        if (task) return {text: `Write the task ${task.title} for ${ideaLeft.title}.`, href: task.href, label: 'Open it'};
+      }
+      const code = page.daily_code.tasks.find(t => !t.done);
+      if (code) return {text: `Write ${code.title} again from memory.`, href: code.href, label: 'Open it'};
+      return null;
+    })();
     root.innerHTML = `<header class="page-head"><div><p class="eyebrow">${e(page.date)}${countdown ? ' · ' + e(countdown) : ''}</p><h1>Today</h1>
       <p class="muted">Three ideas a day: an easy one, one from the band behind the fifth and sixth problem of a regional, and one that is hard to spot. In the last week one cold problem joins them. Sunday is a full mock.</p></div>
       <div>${page.plan.length ? '<button class="btn btn-primary" type="button" data-sit-today>Start a sitting on this</button>' : ''}</div></header>
+      ${next && !page.contest ? `<section class="surface today-next"><p class="eyebrow">Next</p><p>${e(next.text)}</p><p>${next.href ? `<a class="btn btn-primary" href="${e(next.href)}">${e(next.label)}</a>` : `<button class="btn btn-primary" type="button" data-next-scroll>${e(next.label)}</button>`}</p></section>` : ''}
       <section class="surface ${left ? 'notice' : ''}"><p><strong>${page.done} of ${page.total} done.</strong> ${e(page.say)}</p>
         <p class="muted small">${page.streak ? `${page.streak} full day${page.streak === 1 ? '' : 's'} in a row.` : 'No full day yet. Today can be the first.'}</p></section>
       ${page.mock_day && !page.contest ? `<section class="surface notice"><p><strong>Sunday is mock day.</strong> Sit a full five-hour set with your team, no help: a set under Predictions here, or a past regional (last year's is CodeChef contest ICPCAMRRP25, the year before is ICPCAMROS24). Then press "Today is a contest day" below and put what you missed on the upsolve list. The mock replaces the ideas for today.</p></section>` : ''}
@@ -71,6 +91,7 @@ export async function renderToday(ctx) {
     root.querySelector('[data-up-add]').addEventListener('submit', event => { event.preventDefault(); const f = new FormData(event.target); send('/training/upsolve', {act: 'add', title: f.get('title'), url: f.get('url')}); });
     root.querySelectorAll('[data-up-done]').forEach(b => b.addEventListener('click', () => send('/training/upsolve', {act: 'done', id: Number(b.dataset.upDone), on: !!b.dataset.on})));
     root.querySelectorAll('[data-up-remove]').forEach(b => b.addEventListener('click', () => send('/training/upsolve', {act: 'remove', id: Number(b.dataset.upRemove)})));
+    root.querySelector('[data-next-scroll]')?.addEventListener('click', () => root.querySelector('.today-idea:not(.is-done)')?.scrollIntoView({behavior: 'smooth', block: 'start'}));
     root.querySelectorAll('[data-open-problem]').forEach(b => b.addEventListener('click', async () => {
       try { const opened = await post('/problem/open', {id: b.dataset.openProblem, idea: b.dataset.idea}); ctx.navigate('#/problem/' + opened.id); } catch (error) { toast(error.message, 'error'); }
     }));

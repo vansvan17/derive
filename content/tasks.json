@@ -1490,7 +1490,8 @@
    "There are about $2 \\cdot 10^{10}$ stretches. Turn the sum round: instead of asking each stretch for its smallest number, ask each number in how many stretches it is the smallest.",
    "If all numbers were different: the number at position $i$ is the smallest of a stretch exactly when the stretch does not reach the nearest smaller number on the left (position $L$) or on the right (position $R$). That is $(i - L) \\cdot (R - i)$ stretches. With equal numbers, stop at smaller-or-equal on one side and at strictly smaller on the other, so that every stretch is counted for exactly one position.",
    "Find the nearest smaller-or-equal position to the left of every position in one left-to-right sweep: keep a list of earlier positions, remove from its end every position that can no longer be anyone's answer, and read the end. Do the same from the right with strictly smaller. Then add $a_i \\cdot (i - L) \\cdot (R - i)$. The total needs 64 bits."
-  ]
+  ],
+  "gaps": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    int n;\n    cin >> n;\n    vector<long long> a(n);\n    for (auto& x : a) cin >> x;\n    // For each position i, count the stretches where a[i] is \"the\" minimum:\n    // the stretch may extend left over numbers >= a[i] and right over numbers\n    // > a[i]. The tie rule (one side strict, one side not) makes sure a stretch\n    // with several equal minimums is counted for exactly one of them (the rightmost).\n    // left[i]  = how many starting places there are (i itself and the larger numbers before it)\n    // right[i] = how many ending places there are\n    vector<long long> left(n), right(n);\n    vector<int> stack;                      // positions with increasing values\n    for (int i = 0; i < n; i++) {\n        // pop while the previous is >= a[i]; then the one left is strictly smaller\n        while (/* GAP 1: the stack is not empty and its top is at least a[i] */) stack.pop_back();\n        left[i] = /* GAP 2: i minus the position of the nearest smaller on the left (-1 if the stack is empty) */;\n        stack.push_back(i);\n    }\n    stack.clear();\n    for (int i = n - 1; i >= 0; i--) {\n        // pop while the next is > a[i]; then the one left is smaller or equal\n        while (/* GAP 3: the same, but pop only while the top is strictly larger than a[i] */) stack.pop_back();\n        right[i] = /* GAP 4: the position of the nearest smaller-or-equal on the right (n if none), minus i */;\n        stack.push_back(i);\n    }\n    long long total = 0;\n    // GAP 5: add a[i] * left[i] * right[i] for every i\n    cout << total << \"\\n\";\n    return 0;\n}\n"
  },
  {
   "id": "widest-poster",
@@ -8616,7 +8617,8 @@
     "5\n6 10 15 7 14\n",
     "73"
    ]
-  ]
+  ],
+  "gaps": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    int n;\n    scanf(\"%d\", &n);\n    const long long MOD = 1000000007;\n\n    // For the stretches ending at the current jar, group them by their gcd. Going left, the gcd\n    // can only drop to a divisor, so there are at most about log2(1e9) = 30 distinct values.\n    // Each entry is (gcd value, how many stretches ending here have it), ordered from the\n    // longest stretch (smallest gcd) to the shortest.\n    vector<pair<long long, long long>> groups;\n    long long total = 0;\n    for (int i = 0; i < n; i++) {\n        long long x;\n        scanf(\"%lld\", &x);\n\n        // Extend every stretch ending at the previous jar by the new jar: new gcd = gcd(old, x).\n        vector<pair<long long, long long>> next_groups;\n        for (auto& g : groups) {\n            long long h = /* GAP 1: the gcd of this group's value and the new number x */;\n            if (/* GAP 2: the last group added has the same gcd h */) {\n                next_groups.back().second += g.second;  // same gcd as the previous group: merge counts\n            } else {\n                next_groups.push_back({h, g.second});\n            }\n        }\n        // The new one-jar stretch has gcd x.\n        // GAP 3: add the one-jar stretch: gcd x, count 1 (merge it if the last group already has gcd x)\n        groups = next_groups;\n\n        // Add the gcds of all stretches ending here: sum of value * count, taken mod 1e9+7.\n        // Each factor is reduced first so the product fits in 64 bits.\n        for (auto& g : groups) {\n            // GAP 4: add value * count to total, modulo MOD (reduce both factors first so the product fits)\n        }\n    }\n    printf(\"%lld\\n\", total);\n}\n"
  },
  {
   "id": "cx-gcd-subtraction",
@@ -9964,7 +9966,8 @@
     "4\n3 5\n1 8\n3 1\n2 8\n",
     "-1\n8\n8"
    ]
-  ]
+  ],
+  "gaps": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);   // fast input and output\n    cin.tie(nullptr);\n\n    int q;\n    cin >> q;\n\n    multiset<long long> shelf;     // all stub prices, sorted, equal prices allowed\n\n    while (q--) {\n        int type;\n        long long x;\n        cin >> type >> x;\n\n        if (type == 1) {\n            // a new stub goes on the shelf\n            shelf.insert(x);\n        } else if (type == 2) {\n            // the first price strictly above the budget; the one before it is the best affordable\n            auto it = /* GAP 1: the first price strictly above the budget x */;\n            if (/* GAP 2: is there nothing before it? */) {\n                cout << -1 << \"\\n\";          // nothing costs at most x\n            } else {\n                /* GAP 3: step the iterator back to the best affordable price */\n                cout << *it << \"\\n\";\n                /* GAP 4: remove exactly this one stub (by iterator, not by value) */\n            }\n        } else {\n            if (shelf.empty()) {\n                cout << -1 << \"\\n\";\n                continue;\n            }\n            // up: first price at least x (may not exist); down: the price just before it\n            auto up = /* GAP 5: the first price at least x */;\n            long long best = -1;\n            if (up != shelf.end()) {\n                best = *up;\n            }\n            if (up != shelf.begin()) {\n                long long down = /* GAP 6: the price just before up */;\n                // on a tie the smaller price wins, so use <= for the lower one\n                if (best == -1 || x - down <= best - x) {\n                    best = down;\n                }\n            }\n            cout << best << \"\\n\";\n        }\n    }\n    return 0;\n}\n"
  },
  {
   "id": "guest-house-rooms",
@@ -16848,6 +16851,57 @@
    [
     "2\nC 4 4\nL 1 1\n",
     "2\n2"
+   ]
+  ]
+ },
+ {
+  "id": "bag-closest-fill",
+  "title": "Fill the bag as full as possible",
+  "track": "toolbox",
+  "seconds": 1.0,
+  "needs": [
+   "masks"
+  ],
+  "statement": "There are $n$ parcels; parcel $i$ weighs $w_i$. Choose some of them (possibly none) so that their total weight is **at most** $T$ and as large as possible. Print that total.\n\n**Input.** The first line contains $n$ and $T$ ($1 \\le n \\le 20$, $0 \\le T \\le 2 \\cdot 10^{10}$). The second line contains $w_1, \\dots, w_n$ ($1 \\le w_i \\le 10^9$).\n\n**Output.** One number: the largest total weight at most $T$.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\ndef gen(rng, size):\n    n = rng.randint(1, 6) if size == 'small' else rng.randint(15, 20)\n    top = 9 if size == 'small' else 10 ** 9\n    w = [rng.randint(1, top) for _ in range(n)]\n    kind = rng.randint(0, 3)\n    if kind == 0: t = rng.randint(0, sum(w))\n    elif kind == 1: t = sum(w)                       # everything fits\n    elif kind == 2: t = rng.randint(0, min(w))       # almost nothing fits\n    else: t = sum(w) // 2 + rng.randint(-3, 3)\n    return f\"{n} {max(0, t)}\\n{' '.join(map(str, w))}\\n\"\ndef solve(text):\n    v = ints(text); n, t, w = v[0], v[1], v[2:2 + v[0]]\n    sums = {0}\n    for x in w:\n        sums |= {s + x for s in sums}\n    return str(max(s for s in sums if s <= t))\ndef brute(text):\n    from itertools import combinations\n    v = ints(text); n, t, w = v[0], v[1], v[2:2 + v[0]]\n    best = 0\n    for k in range(n + 1):\n        for c in combinations(w, k):\n            if sum(c) <= t: best = max(best, sum(c))\n    return str(best)\n",
+  "gaps": "#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    int n;\n    long long target;\n    cin >> n >> target;\n    vector<long long> w(n);\n    for (auto &x : w) cin >> x;\n\n    long long best = 0;                       // the empty set always fits, with total 0\n\n    // A subset is a number from 0 to 2^n - 1: bit i of mask says whether item i is chosen.\n    for (int mask = 0; mask < /* GAP 1: how many subsets are there? (write it with a shift) */; mask++) {\n        long long sum = 0;\n        for (int i = 0; i < n; i++) {\n            if (/* GAP 2: is item i in this subset? (look at bit i of mask) */) {\n                sum += w[i];\n            }\n        }\n        // GAP 3: if this subset fits (sum at most target), keep the larger of best and sum\n    }\n    cout << best << \"\\n\";\n    return 0;\n}\n",
+  "hints": [
+   "With $n \\le 20$ there are at most $2^{20} \\approx 10^6$ ways to choose. Can you simply try them all? Read the page \"Every subset with a bitmask\" for how to loop over them.",
+   "Taking the heaviest parcels first can fail: with weights 5, 4, 4 and $T = 8$ it takes 5 and stops at 5. What is the true answer?",
+   "The sum can pass $2^{31}$: twenty weights of $10^9$. Which type holds it?"
+  ],
+  "samples": [
+   [
+    "3 5\n4 1 3\n",
+    "5"
+   ],
+   [
+    "3 8\n5 4 4\n",
+    "8"
+   ]
+  ]
+ },
+ {
+  "id": "parking-first-free",
+  "title": "First free parking spot",
+  "track": "core",
+  "seconds": 1.0,
+  "needs": [],
+  "statement": "A car park has spots numbered $1$ to $n$, all free at the start. Then $q$ events happen, in order:\n\n- `1 p`: a car arrives and parks in the free spot with the **smallest number that is at least $p$**. Print that number. If every spot from $p$ to $n$ is taken, print $-1$ and the car leaves.\n- `2 s`: the car parked in spot $s$ leaves; spot $s$ is free again. It is guaranteed that a car is parked there.\n\n**Input.** The first line contains $n$ and $q$ ($1 \\le n, q \\le 2 \\cdot 10^5$). Each of the next $q$ lines is one event as above ($1 \\le p, s \\le n$).\n\n**Output.** One line for each event of the first kind.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\nclass _Free:\n    # free spots 1..n in a Fenwick tree of counts: the first free spot at least p is found by walking down the tree\n    def __init__(self, n):\n        self.n, self.t = n, [0] * (n + 1)\n        for i in range(1, n + 1):\n            self.t[i] += 1\n            j = i + (i & -i)\n            if j <= n: self.t[j] += self.t[i]\n        self.log = 1 << n.bit_length()\n    def add(self, i, d):\n        while i <= self.n:\n            self.t[i] += d; i += i & -i\n    def before(self, i):\n        s = 0\n        while i > 0:\n            s += self.t[i]; i -= i & -i\n        return s\n    def first_at_least(self, p):\n        k = self.before(p - 1) + 1          # the k-th free spot overall is the first one at or after p\n        pos, step = 0, self.log\n        while step:\n            if pos + step <= self.n and self.t[pos + step] < k:\n                pos += step; k -= self.t[pos]\n            step >>= 1\n        return pos + 1 if pos + 1 <= self.n else -1\ndef gen(rng, size):\n    n = rng.randint(1, 6) if size == 'small' else rng.choice([200000, 1000])\n    q = rng.randint(1, 10) if size == 'small' else 200000\n    free, taken, out = _Free(n), [], []\n    crowd = size != 'small' and rng.random() < 0.6     # mostly arrivals at spot 1: a slow scan walks far every time\n    for _ in range(q):\n        if taken and rng.random() < (0.1 if crowd else 0.4):\n            k = rng.randrange(len(taken)); taken[k], taken[-1] = taken[-1], taken[k]\n            s = taken.pop(); free.add(s, 1); out.append(f\"2 {s}\")\n        else:\n            p = 1 if crowd and rng.random() < 0.95 else rng.randint(1, n)\n            out.append(f\"1 {p}\")\n            s = free.first_at_least(p)\n            if s != -1:\n                free.add(s, -1); taken.append(s)\n    return f\"{n} {len(out)}\\n\" + '\\n'.join(out) + '\\n'\ndef solve(text):\n    v = ints(text); n, q = v[0], v[1]\n    free, out = _Free(n), []\n    for k in range(q):\n        t, x = v[2 + 2 * k], v[3 + 2 * k]\n        if t == 1:\n            s = free.first_at_least(x)\n            out.append(str(s))\n            if s != -1: free.add(s, -1)\n        else:\n            free.add(x, 1)\n    return '\\n'.join(out)\ndef brute(text):\n    v = ints(text); n, q = v[0], v[1]; taken = set(); out = []\n    for k in range(q):\n        t, x = v[2 + 2 * k], v[3 + 2 * k]\n        if t == 1:\n            s = x\n            while s <= n and s in taken: s += 1\n            if s > n: out.append('-1')\n            else: taken.add(s); out.append(str(s))\n        else:\n            taken.discard(x)\n    return '\\n'.join(out)\n",
+  "hints": [
+   "This uses the same tools as the Toolbox page \"Ordered set and multiset\". Which container keeps the free spots sorted, and which call finds the first one that is at least $p$?",
+   "`lower_bound(p)` gives the first value **at least** $p$; `upper_bound(p)` gives the first value **greater than** $p$. Which one do you need when spot $p$ itself may be free?",
+   "Once you have the iterator `it`, `*it` is the spot and `erase(it)` takes it. Check `it == s.end()` first: that means no free spot is left from $p$ on."
+  ],
+  "samples": [
+   [
+    "5 6\n1 2\n1 2\n1 5\n1 5\n2 3\n1 1\n",
+    "2\n3\n5\n-1\n1"
+   ],
+   [
+    "1 3\n1 1\n1 1\n2 1\n",
+    "1\n-1"
    ]
   ]
  }

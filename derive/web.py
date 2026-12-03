@@ -224,7 +224,9 @@ class Service:
     def public_step(self, store, idea, step, done):
         level = self.nudges_open(store, 'chain', idea, step['id'])
         out = {'id': step['id'], 'kind': step['kind'], 'prompt': step['prompt'], 'done': bool(done), 'hard': step.get('tier') == 'hard', 'leap': bool(step.get('leap')),
-               'nudges': step.get('nudges', [])[:level], 'nudges_total': len(step.get('nudges', []))}
+               'nudges': step.get('nudges', [])[:level], 'nudges_total': len(step.get('nudges', [])),
+               # support that is not help: what to keep in view while answering, and a worked tiny example on request
+               'keep': step.get('keep'), 'example': step.get('example')}
         if step['kind'] == 'choice':
             out['options'] = step['options']
         if step['kind'] in ('formula', 'counterexample'):
@@ -625,6 +627,15 @@ class Service:
             plan = store.get('daily_code'); plan['tasks'] = [t for t in plan['tasks'] if t != task_id]; store.set('daily_code', plan)
         return {'reference': code}
 
+    def task_gaps(self, store, data):
+        """Study mode, the step after reading the code: a working program with its key lines left out, to fill in."""
+        task = self.content.tasks.get(data.get('id'))
+        if not task or not task.get('gaps'):
+            raise ApiError('This task has no gaps version.', 404)
+        if study.rewrite_open(store, task['id']) or task['id'] in study.code_due(store):
+            raise ApiError('This one is due to be written from memory, so the gaps version stays away for now.', 409)
+        return {'gaps': task['gaps']}
+
     def task_outline(self, store, data):
         """Study mode, the middle step: the plan of the reference program as comments, for her to fill in."""
         task_id = data.get('id')
@@ -754,7 +765,7 @@ class Service:
         offered = bool(code) and (shown['solved'] or task.get('track', 'core') not in ('predictions', 'ladder', 'twist', 'transfer'))
         # While the rewrite is due the code stays away, or it would not be a rewrite. Asking for it again restarts the two days.
         plan_lines = sum(1 for line in (code or '').splitlines() if '//' in line)
-        return {**shown, 'has_outline': offered and plan_lines >= 4 and not due, 'has_reference': offered, 'reference': code if offered and (seen or shown['solved']) and not due else None, 'reference_seen': seen, 'reference_due': due, 'statement': task['statement'], 'samples': task['samples'], 'seconds': task.get('seconds', 1.0),
+        return {**shown, 'has_gaps': bool(task.get('gaps')) and not due, 'has_outline': offered and plan_lines >= 4 and not due, 'has_reference': offered, 'reference': code if offered and (seen or shown['solved']) and not due else None, 'reference_seen': seen, 'reference_due': due, 'statement': task['statement'], 'samples': task['samples'], 'seconds': task.get('seconds', 1.0),
                 'hints': task['hints'][:opened], 'hints_total': len(task['hints']), 'basis': self.task_basis(store, task_id), 'behind': self.task_behind(store, task),
                 'found': self.task_found(task, shown['solved'], opened)}
 
@@ -856,6 +867,7 @@ class Service:
             raise ApiError('No such page.', 404)
         written = bool(store.one('SELECT 1 FROM tasks_done WHERE task=?', (tool['task'],)))
         out = {k: tool[k] for k in ('id', 'title', 'when', 'idea', 'traps', 'task')}
+        out['trace'] = tool.get('trace')                          # a tiny run of the code, line by line
         out['example'] = tool.get('example')                      # the core lines in C++, shown with the idea
         out['practice'] = tool.get('practice', [])                # standard tasks elsewhere (links only) that use this page
         out['written'] = written
@@ -1418,7 +1430,7 @@ class Service:
             raise ApiError('Send a JSON object.')
         routes = {'/chain/answer': self.answer, '/chain/skip': self.skip_easy, '/chain/aside': self.set_aside, '/nudge': self.nudge, '/chain/proof': self.submit_proof, '/chain/proof/read': self.read_proof, '/proof/verdict': self.manual_verdict,
                   '/problem/commit': self.commit, '/problem/editorial': self.editorial, '/problem/check': self.check_submissions,
-                  '/problem/report': self.report, '/problem/giveup': self.give_up, '/problem/study': self.study_problem, '/task/reference': self.task_reference, '/task/outline': self.task_outline, '/atlas/open': self.atlas_open, '/atlas/rate': self.atlas_rate, '/problem/cause': self.cause, '/problem/move': self.move,
+                  '/problem/report': self.report, '/problem/giveup': self.give_up, '/problem/study': self.study_problem, '/task/reference': self.task_reference, '/task/outline': self.task_outline, '/task/gaps': self.task_gaps, '/atlas/open': self.atlas_open, '/atlas/rate': self.atlas_rate, '/problem/cause': self.cause, '/problem/move': self.move,
                   '/code': self.save_code, '/run': self.queue_run,
                   '/tutor/prompt': self.tutor_prompt, '/tutor/ask': self.tutor_ask, '/puzzle/answer': self.puzzle_answer, '/task/judge': self.task_judge, '/task/hint': self.task_hint,
                   '/problem/open': self.open_from_chain, '/break/try': self.break_try, '/break/nudge': self.break_nudge}

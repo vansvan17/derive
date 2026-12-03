@@ -103,7 +103,9 @@ def daily_code(service, store, day):
         tool_tasks = {t['task'] for t in content.tools.values()}
         due = [r['task'] for r in store.all('SELECT task FROM rewrites WHERE due<=? ORDER BY due, task', (now(),)) if r['task'] in content.tasks]
         rank = {t['task']: t.get('priority', 2) for t in content.tools.values()}
-        due = sorted(due, key=lambda t: (0, rank[t]) if t in tool_tasks else (1, 0))[:DAILY_CODE]      # named techniques first, the ones that matter most at the regional leading
+        trouble = {r['task']: r['n'] for r in store.all("SELECT task, COUNT(*) AS n FROM task_tries WHERE verdict NOT LIKE 'AC%' GROUP BY task")}
+        # the ones that took the most failed tries come back first; then named techniques, the regional's most useful leading
+        due = sorted(due, key=lambda t: (-trouble.get(t, 0), (0, rank[t]) if t in tool_tasks else (1, 0)))[:DAILY_CODE]
         for task in due:                                     # her accepted version is kept; the editor starts empty so it is written, not re-judged
             for row in store.all("SELECT language, code FROM code WHERE owner=? AND file='main'", (task,)):
                 kept = store.one('SELECT code FROM accepted_code WHERE task=? AND language=?', (task, row['language']))
@@ -147,6 +149,50 @@ def tick_codeforces(service, store, code, on):
     done = [c for c in (store.get('cf_practice_done') or []) if c != code]
     store.set('cf_practice_done', done + ([code] if on else []))
     return True
+
+
+def struggles(service, store, days=7):
+    """Where she struggled this week, each turned into a next step with more support. Not counted anywhere.
+    - a task tried three times or more without an accept: offer the gaps version or the outline;
+    - a chain with eight or more wrong answers: bring its card back for recall tomorrow (or offer it, once she knows the idea);
+    - a problem whose miss she put down to the code: send the idea's accepted tasks back into Daily code now."""
+    content = service.content
+    since = (datetime.now(timezone.utc) - timedelta(days=days)).isoformat()
+    out = []
+    accepted = {r['task'] for r in store.all('SELECT task FROM tasks_done')}
+    for r in store.all("SELECT task, COUNT(*) AS n FROM task_tries WHERE at>=? GROUP BY task HAVING SUM(verdict LIKE 'AC%')=0 AND COUNT(*)>=3 ORDER BY n DESC", (since,)):
+        task = content.tasks.get(r['task'])
+        if not task or r['task'] in accepted or task.get('track', 'core') in NO_REWRITE:
+            continue
+        way = 'fill in the gaps' if task.get('gaps') else 'start from an outline' if reference(content, r['task']) else 'read the hints one at a time'
+        out.append({'kind': 'task', 'title': task['title'], 'href': tool_href(content, r['task']),
+                    'text': f"{r['n']} tries without an accept. Try it with more help: {way}, then write it again."})
+    derived = service.derived(store)
+    for r in store.all('SELECT idea, SUM(correct=0) AS wrong FROM step_attempts WHERE at>=? GROUP BY idea HAVING wrong>=8 ORDER BY wrong DESC', (since,)):
+        if r['idea'] not in content.atlas or r['idea'] not in content.ideas:
+            continue
+        known = r['idea'] in derived or card_state(store, r['idea']) != 'new'
+        name = content.ideas[r['idea']]['name'] if known else 'a chain you are working on'
+        if card_state(store, r['idea']) != 'new':
+            tomorrow = _in(1)
+            store.run("UPDATE studied SET due=? WHERE kind='card' AND ref=? AND due>?", (tomorrow, r['idea'], tomorrow))
+            text = f"{r['wrong']} wrong answers in its chain this week. Its card comes back for recall tomorrow."
+        elif r['idea'] in derived:
+            text = f"{r['wrong']} wrong answers in its chain this week. Read its card once, to fix it in place."
+        else:
+            text = f"{r['wrong']} wrong answers this week. If the next question stalls, press Make this smaller or Show me a small worked example."
+        out.append({'kind': 'idea', 'title': name, 'href': ('#/atlas/' if known else '#/chain/') + r['idea'], 'text': text})
+    for r in store.all("SELECT problem FROM attempts WHERE cause='implementation' AND COALESCE(solved_at, gave_up_at, opened_at)>=?", (since,)):
+        problem = content.problems.get(r['problem'])
+        if not problem:
+            continue
+        back = [t['id'] for i in problem['ideas'] for t in content.tasks.values() if i in (t.get('needs') or []) and t['id'] in accepted]
+        for t in back:
+            store.run('UPDATE rewrites SET due=? WHERE task=? AND due>?', (now(), t, now()))
+        if back:
+            out.append({'kind': 'code', 'title': problem['title'], 'href': '#/problem/' + problem['id'],
+                        'text': f"You put this miss down to the code. {len(back)} task{'s' if len(back) > 1 else ''} on its idea join Daily code."})
+    return out[:4]
 
 
 def comeback(service, store):

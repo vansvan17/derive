@@ -1001,6 +1001,21 @@ class App(unittest.TestCase):
         with self.service.store() as store:
             self.assertEqual(store.one('SELECT topic_known FROM attempts WHERE problem=?', (problem,))['topic_known'], idea)
 
+    def test_where_she_struggled_becomes_the_next_step_with_more_support(self):
+        from derive import study
+        with self.service.store() as store:
+            for k in range(4):
+                store.run("INSERT INTO task_tries(at, task, verdict) VALUES(?, 'bag-closest-fill', 'WA')", (study.now(),))
+            idea = 'pat-build'
+            for k in range(9):
+                store.run('INSERT INTO step_attempts(at, idea, step, answer, correct) VALUES(?,?,?,?,0)', (study.now(), idea, 'view', 'x'))
+            got = study.struggles(self.service, store)
+        task = next(x for x in got if x['kind'] == 'task')
+        self.assertIn('fill in the gaps', task['text'])
+        chain = next(x for x in got if x['kind'] == 'idea')
+        self.assertNotIn(self.service.content.ideas['pat-build']['name'], chain['title'])     # not named before she knows it
+        self.assertIn('struggles', self.get('/training'))
+
     def test_she_can_write_edit_and_delete_revision_cards_of_her_own(self):
         self.assertEqual(self.post('/revise/own', {'act': 'add', 'title': '', 'front': ''})[0], 400)
         page = self.post('/revise/own', {'act': 'add', 'title': 'Before I submit', 'front': '- overflow?\n- n = 1?', 'back': 'Run the sample.'})[1]

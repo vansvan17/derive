@@ -9,6 +9,8 @@ Every test uses a temporary learner folder and a tiny hand-made problem set;
 judge replies are recorded ones, so nothing here touches the internet.
 """
 import http.client
+import os
+from unittest import mock
 import json
 from pathlib import Path
 import shutil
@@ -983,6 +985,38 @@ class App(unittest.TestCase):
             self.assertIn('GAP 1', gaps)
             self.assertIn('int main', gaps)
         self.assertEqual(self.post('/task/gaps', {'id': 'equal-pairs'})[0], 404)
+
+    def test_a_task_is_sent_to_cph_as_competitive_companion_sends_it(self):
+        # A stand-in for CPH: a local listener that keeps the one message it is sent.
+        from http.server import BaseHTTPRequestHandler, HTTPServer
+        got = []
+        class Catch(BaseHTTPRequestHandler):
+            def do_POST(self):
+                got.append(json.loads(self.rfile.read(int(self.headers['Content-Length']))))
+                self.send_response(200); self.end_headers()
+            def log_message(self, *args):
+                pass
+        cph = HTTPServer(('127.0.0.1', 0), Catch)
+        threading.Thread(target=cph.handle_request, daemon=True).start()
+        task = next(t for t in self.service.content.tasks.values() if not t.get('interactive'))
+        with mock.patch.dict(os.environ, {'DERIVE_CPH_PORT': str(cph.server_address[1])}):
+            status, reply = self.post('/task/cph', {'id': task['id'], 'page': f'http://127.0.0.1:8770/#/task/{task["id"]}'})
+        cph.server_close()
+        self.assertEqual(status, 200)
+        self.assertEqual(reply['tests'], len(task['samples']))
+        sent = got[0]
+        self.assertEqual(sent['name'], task['title'])
+        self.assertEqual(sent['tests'], [{'input': i, 'output': o} for i, o in task['samples']])
+        self.assertEqual(sent['timeLimit'], int(task.get('seconds', 1.0) * 1000))
+        self.assertEqual((sent['input'], sent['output'], sent['batch']['size']), ({'type': 'stdin'}, {'type': 'stdout'}, 1))
+        self.assertTrue(sent['url'].endswith('#/task/' + task['id']))
+        # an interactive task is refused, and nobody listening gives a plain message
+        talking = next(t for t in self.service.content.tasks.values() if t.get('interactive'))
+        self.assertEqual(self.post('/task/cph', {'id': talking['id']})[0], 400)
+        with mock.patch.dict(os.environ, {'DERIVE_CPH_PORT': str(cph.server_address[1])}):
+            status, reply = self.post('/task/cph', {'id': task['id']})
+        self.assertEqual(status, 503)
+        self.assertIn('VS Code', reply['error'])
 
     def test_the_cold_line_counts_only_cold_solves_and_a_topic_seen_later_ends_cold(self):
         from derive import training

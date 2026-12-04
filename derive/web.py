@@ -19,6 +19,8 @@ import sys
 import tempfile
 import threading
 from urllib.parse import parse_qs, unquote, urlparse
+import urllib.error
+import urllib.request
 import uuid
 import webbrowser
 
@@ -640,6 +642,35 @@ class Service:
         if study.rewrite_open(store, task['id']) or task['id'] in study.code_due(store):
             raise ApiError('This one is due to be written from memory, so the gaps version stays away for now.', 409)
         return {'gaps': task['gaps']}
+
+    def task_cph(self, data):
+        """Send a task to Competitive Programming Helper (the VS Code extension), the same way the Competitive Companion
+        browser extension does: one JSON message to CPH's local port, holding the name, the time limit and the examples
+        as test cases. CPH then makes a source file and fills in its test cases. The hidden tests stay in derive."""
+        task = self.content.tasks.get(data.get('id')) if isinstance(data.get('id'), str) else None
+        if not task:
+            raise ApiError('No such task.', 404)
+        # An interactive task has no fixed output to compare with, so CPH cannot test it.
+        if task.get('interactive'):
+            raise ApiError('This task is interactive, so CPH cannot test it. Use the trial run here instead.', 400)
+        # The link back to the task page, built from the page she sent it from (only a local address is accepted).
+        page = data.get('page') if isinstance(data.get('page'), str) else ''
+        url = page if re.fullmatch(r'http://(127\.0\.0\.1|localhost):\d+/#/[\w/.%-]*', page) else f'http://127.0.0.1/#/task/{task["id"]}'
+        message = {'name': task['title'], 'group': 'derive', 'url': url, 'interactive': False,
+                   'memoryLimit': 256, 'timeLimit': int(task.get('seconds', 1.0) * 1000),
+                   'tests': [{'input': i, 'output': o} for i, o in task['samples']],
+                   'testType': 'single', 'input': {'type': 'stdin'}, 'output': {'type': 'stdout'},
+                   'languages': {'java': {'mainClass': 'Main', 'taskClass': re.sub(r'\W', '', task['title'].title()) or 'Task'}},
+                   'batch': {'id': str(uuid.uuid4()), 'size': 1}}
+        # CPH listens on 27121 unless its settings say otherwise; DERIVE_CPH_PORT changes it (the tests use it too).
+        port = int(os.environ.get('DERIVE_CPH_PORT', '27121'))
+        request = urllib.request.Request(f'http://127.0.0.1:{port}/', data=json.dumps(message).encode(), headers={'Content-Type': 'application/json'}, method='POST')
+        try:
+            with urllib.request.urlopen(request, timeout=3) as reply:
+                reply.read()
+        except (OSError, urllib.error.URLError):
+            raise ApiError('CPH did not answer. Open VS Code with the Competitive Programming Helper extension, then press again.', 503)
+        return {'sent': True, 'tests': len(message['tests'])}
 
     def task_outline(self, store, data):
         """Study mode, the middle step: the plan of the reference program as comments, for her to fill in."""
@@ -1439,6 +1470,9 @@ class Service:
                   '/code': self.save_code, '/run': self.queue_run,
                   '/tutor/prompt': self.tutor_prompt, '/tutor/ask': self.tutor_ask, '/puzzle/answer': self.puzzle_answer, '/task/judge': self.task_judge, '/task/hint': self.task_hint,
                   '/problem/open': self.open_from_chain, '/break/try': self.break_try, '/break/nudge': self.break_nudge}
+        # Sending to CPH needs no learner record, so it waits on no lock.
+        if path == '/task/cph':
+            return self.task_cph(data)
         with self.lock, self.store() as store:
             if path.startswith('/session/') and path[9:] in ('plan', 'start', 'say', 'check', 'seen', 'break', 'back', 'keep', 'next', 'end', 'think'):
                 return self.sitting(store, data, path[9:])

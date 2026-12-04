@@ -20,12 +20,12 @@ KEY = 'sprint'
 # The blocks, in order. Chain titles come from each chain's own opening line, so no hidden idea is named.
 # The three problems are untagged real problems, mixed on purpose: not every one needs an invariant.
 PLAN = [
-    {'kind': 'chain', 'id': 'parity-invariant', 'minutes': 25, 'note': 'You are on its last step: a short program. Finishing it also opens two chains below.'},
+    {'kind': 'chain', 'id': 'parity-invariant', 'minutes': 45, 'note': 'You are on its last step: a hard problem to code, the hardest part of this chain. Finishing it also opens two chains below.'},
     {'kind': 'chain', 'id': 'xor-cancels', 'minutes': 45, 'note': 'Doing something twice, overlapping moves, and what is left at the end.'},
-    {'kind': 'chain', 'id': 'pat-diff', 'minutes': 35, 'note': 'An operation that looks messy until the row is written another way.'},
+    {'kind': 'chain', 'id': 'pat-diff', 'minutes': 30, 'note': 'An operation that looks messy until the row is written another way.'},
     {'kind': 'chain', 'id': 'position-parity', 'minutes': 30, 'note': 'Moves that look free but keep things apart.'},
     {'kind': 'chain', 'id': 'necessary-sufficient', 'minutes': 45, 'note': 'A condition you find, then prove it is enough, then build the moves.'},
-    {'kind': 'break', 'id': 'break', 'minutes': 15, 'note': 'Away from the screen. Water, walk, no phone.'},
+    {'kind': 'break', 'id': 'break', 'minutes': 10, 'note': 'Away from the screen. Water, walk, no phone.'},
     {'kind': 'problem', 'id': 'cf-2182D', 'minutes': 30, 'note': ''},
     {'kind': 'problem', 'id': 'cf-2129B', 'minutes': 30, 'note': ''},
     {'kind': 'problem', 'id': 'cf-2241F', 'minutes': 30, 'note': ''},

@@ -72,7 +72,7 @@ export async function renderTool(ctx, id) {
   const intro = `<section class="surface tool-intro"><h2>Reach for it when you see</h2><ul>${tool.when.map(w => `<li>${inline(w)}</li>`).join('')}</ul>
       <h2>The idea</h2>${markdown(tool.idea)}
       ${tool.trace ? `<h2>A tiny run, line by line</h2>${markdown(tool.trace.intro || '')}<div class="table-scroll"><table class="trace-table"><thead><tr>${tool.trace.head.map(h => `<th>${inline(h)}</th>`).join('')}</tr></thead><tbody>${tool.trace.rows.map(r => `<tr>${r.map(c => `<td>${inline(String(c))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>${tool.trace.after ? markdown(tool.trace.after) : ''}` : ''}
-      ${tool.example ? `<h2>In code</h2><p class="muted small">The core lines in C++. Reading input and printing the answer are left out.</p><pre class="tool-code">${e(tool.example)}</pre>` : ''}
+      ${tool.example ? `<h2>In code</h2><p class="muted small">${/^\s*(import |def )/m.test(tool.example) ? 'A whole Python program, with the C++ partner of each line in the comments.' : 'The core lines in C++. Reading input and printing the answer are left out.'}</p><pre class="tool-code">${e(tool.example)}</pre>` : ''}
       <h2>Traps</h2><ul>${tool.traps.map(w => `<li>${inline(w)}</li>`).join('')}</ul></section>
     <h2 class="tool-write">Now write it</h2>`;
   root.querySelector('[data-intro]').innerHTML = intro;

@@ -79,6 +79,9 @@ class Content:
         self.cf_practice = json.loads(path.read_text()) if path.exists() else []
         path = self.root / 'content/references.json'
         self.references = json.loads(path.read_text()) if path.exists() else {}
+        # How long each task's own Python solution takes on its hidden tests (tools/python_fit.py): decides whether it opens in Python.
+        path = self.root / 'content/python_fit.json'
+        self.python_fit = json.loads(path.read_text()) if path.exists() else {}
         path = self.root / 'content/tools.json'
         self.tools = {t['id']: t for t in json.loads(path.read_text())} if path.exists() else {}
         # Real problems read and tagged but below the working level: never handed out under Solve, used by the recognition drill.

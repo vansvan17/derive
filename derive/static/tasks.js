@@ -91,7 +91,8 @@ export async function mountTask(ctx, host, id, {onAccepted = null, heading = tru
   const {api, post, waitFor, escape: e, markdown, inline, toast} = ctx;
   const root = ctx.root, alive = () => ctx.root === root && host.isConnected;
   let task = await api('/task/' + encodeURIComponent(id));
-  let language = ctx.boot.settings.language || 'cpp';
+  // The server picks the language: the one she last wrote this task in, else Python where it fits the time limit (see Settings).
+  let language = task.opens_in || ctx.boot.settings.language || 'cpp';
   let files = (await api(`/code/${encodeURIComponent(id)}?language=${language}`)).files;
   if (!alive()) return;
   let busy = false, saveTimer = null;

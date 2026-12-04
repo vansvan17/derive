@@ -103,6 +103,8 @@ class Store:
             self.db.execute("ALTER TABLE attempts ADD COLUMN lesson TEXT NOT NULL DEFAULT ''")
         if 'studied_at' not in {r[1] for r in self.db.execute('PRAGMA table_info(attempts)')}:    # she read what cracks the problem before solving it
             self.db.execute('ALTER TABLE attempts ADD COLUMN studied_at TEXT')
+        if 'language' not in {r[1] for r in self.db.execute('PRAGMA table_info(task_tries)')}:    # the language a task was judged in
+            self.db.execute('ALTER TABLE task_tries ADD COLUMN language TEXT')
         self.db.commit()
 
     def close(self):

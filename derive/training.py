@@ -262,6 +262,10 @@ def status(service, store, at=None):
         cursor -= timedelta(days=1)
     contest = day in (store.get(CONTESTS) or [])
     done, total = sum(1 for r in rows if r['done']), len(rows)
+    # The convert-to-C++ extra appears only when every row and every Daily code task is really done (a contest day's
+    # 'counts as full' does not count here). It is kept apart from done, total and the streak.
+    daily = study.daily_code(service, store, day)
+    convert = study.convert_rep(service, store, day, all(r['done'] for r in rows) and all(t['done'] for t in daily['tasks']))
     if contest:                                              # the contest is the day's work; the list below it is optional
         done, total = 1, 1
         for r in rows:
@@ -281,7 +285,7 @@ def status(service, store, at=None):
         say = 'Nothing done yet today. Start with the first idea: read its card, then do one of its problems.'
     else:
         say = f'{done} of {len(rows)} done. Keep going down the list.'
-    return {'date': day, 'items': rows, 'done': done, 'total': total, 'streak': streak, 'say': say, 'mock_day': Date.fromisoformat(day).weekday() == 6, 'comeback': study.comeback(service, store), 'struggles': study.struggles(service, store), 'daily_code': study.daily_code(service, store, day), 'contest': contest, 'contest_yesterday': (Date.fromisoformat(day) - timedelta(days=1)).isoformat() in (store.get(CONTESTS) or []), 'upsolve': store.get(UPSOLVE) or [],
+    return {'date': day, 'items': rows, 'done': done, 'total': total, 'streak': streak, 'say': say, 'mock_day': Date.fromisoformat(day).weekday() == 6, 'comeback': study.comeback(service, store), 'struggles': study.struggles(service, store), 'daily_code': daily, 'convert': convert, 'contest': contest, 'contest_yesterday': (Date.fromisoformat(day) - timedelta(days=1)).isoformat() in (store.get(CONTESTS) or []), 'upsolve': store.get(UPSOLVE) or [],
             'regional_date': target if left is not None else '', 'days_left': left,
             'plan': [{'kind': i['kind'], 'id': i['id']} for i in plan['items'] if i['kind'] not in ('solve', 'idea') and not _done(service, store, i, day)],
             'past': log[:14]}

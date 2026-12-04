@@ -986,6 +986,59 @@ class App(unittest.TestCase):
             self.assertIn('int main', gaps)
         self.assertEqual(self.post('/task/gaps', {'id': 'equal-pairs'})[0], 404)
 
+    def test_a_task_opens_in_python_where_it_fits_and_a_saved_draft_keeps_its_language(self):
+        from derive import study
+        content = self.service.content
+        content.python_fit = {'equal-pairs': 0.1, 'quiet-stretches': 0.5}        # a fit and a misfit, set here so the test does not hang on the measurement
+        self.assertEqual(self.get('/task/equal-pairs')['opens_in'], 'python')
+        self.assertEqual(self.get('/task/quiet-stretches')['opens_in'], 'cpp')
+        # a C++ draft already written for a task that fits: it opens in C++, so the draft is never hidden
+        self.post('/code', {'id': 'equal-pairs', 'language': 'cpp', 'file': 'main', 'code': 'int main() { return 0; }'})
+        self.assertEqual(self.get('/task/equal-pairs')['opens_in'], 'cpp')
+        # with the setting on "always the language above", the fit is ignored
+        self.post('/settings', {'task_language': 'setting', 'language': 'python'})
+        self.assertEqual(self.get('/task/quiet-stretches')['opens_in'], 'python')
+        # the Toolbox page for contest Python exists, with its judged task
+        page = self.get('/tool/python-contest-kit')
+        self.assertIn('sys.stdin.buffer.read', page['example'])
+
+    def test_the_convert_rep_waits_for_a_finished_day_and_is_never_counted(self):
+        from derive import study, training
+        task = 'equal-pairs'
+        with self.service.store() as store:
+            # accepted in Python yesterday
+            store.run("INSERT INTO task_tries(at, task, verdict, language) VALUES('2026-12-01T10:00:00+00:00', ?, 'AC', 'python')", (task,))
+            store.run("INSERT INTO tasks_done VALUES(?, '2026-12-01T10:00:00+00:00', 1)", (task,))
+            store.run("UPDATE rewrites SET due='2099-01-01T00:00:00+00:00'")          # its rewrite is not due
+        # a new learner's day is not done, so Today shows no convert rep; totals and streak are as before
+        page = self.get('/training')
+        self.assertIsNone(page['convert'])
+        before = (page['done'], page['total'], page['streak'])
+        with self.service.store() as store:
+            day = training.today()
+            self.assertIsNone(study.convert_rep(self.service, store, day, False))
+            # a task in today's Daily code or due for a rewrite is never the convert rep
+            self.assertIn(task, store.get('daily_code')['tasks'])
+            self.assertIsNone(study.convert_rep(self.service, store, day, True))
+            store.set('convert', {})
+            store.set('daily_code', {'date': day, 'tasks': [], 'since': study.now()})
+            store.run("UPDATE rewrites SET due='2099-01-01T00:00:00+00:00'")
+            got = study.convert_rep(self.service, store, day, True)
+            self.assertEqual((got['id'], got['done']), (task, False))
+            self.assertNotIn(task, (store.get('daily_code') or {}).get('tasks', []))
+            self.assertEqual(study.opens_in(self.service, store, task), 'cpp')         # it opens in C++
+            # a C++ accept today finishes it, and it is still today's pick afterwards
+            store.run("INSERT INTO task_tries(at, task, verdict, language) VALUES(?, ?, 'AC', 'cpp')", (study.now(), task))
+            self.assertTrue(study.convert_rep(self.service, store, day, True)['done'])
+        # once picked it shows on Today, and Today's totals and streak do not include it
+        page = self.get('/training')
+        self.assertEqual((page['convert']['id'], page['convert']['done']), (task, True))
+        self.assertEqual((page['done'], page['total'], page['streak']), before)
+        with self.service.store() as store:
+            # another day it does not come back: it has a C++ accept now
+            store.set('convert', {})
+            self.assertIsNone(study.convert_rep(self.service, store, day, True))
+
     def test_a_task_is_sent_to_cph_as_competitive_companion_sends_it(self):
         # A stand-in for CPH: a local listener that keeps the one message it is sent.
         from http.server import BaseHTTPRequestHandler, HTTPServer

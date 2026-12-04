@@ -93,12 +93,14 @@ class Service:
     # ---------- settings ----------
     def settings(self, store):
         saved = store.get('settings', {})
-        return {'language': 'cpp', 'cf_handle': '', 'atcoder_handle': '', 'grader': 'off', 'tutor': 'off', 'theme': 'light', 'font_size': 14, **saved}
+        return {'language': 'cpp', 'task_language': 'fits', 'cf_handle': '', 'atcoder_handle': '', 'grader': 'off', 'tutor': 'off', 'theme': 'light', 'font_size': 14, **saved}
 
     def save_settings(self, store, data):
         current = self.settings(store)
         for key, value in data.items():
             if key == 'language' and value in ('cpp', 'python'):
+                current[key] = value
+            elif key == 'task_language' and value in ('fits', 'setting'):     # tasks open in Python where it fits, or always in the language above
                 current[key] = value
             elif key in ('cf_handle', 'atcoder_handle') and isinstance(value, str) and (value == '' or sync.HANDLE.fullmatch(value)):
                 current[key] = value
@@ -801,7 +803,7 @@ class Service:
         offered = bool(code) and (shown['solved'] or task.get('track', 'core') not in ('predictions', 'ladder', 'twist', 'transfer'))
         # While the rewrite is due the code stays away, or it would not be a rewrite. Asking for it again restarts the two days.
         plan_lines = sum(1 for line in (code or '').splitlines() if '//' in line)
-        return {**shown, 'has_gaps': bool(task.get('gaps')) and not due, 'has_outline': offered and plan_lines >= 4 and not due, 'has_reference': offered, 'reference': code if offered and (seen or shown['solved']) and not due else None, 'reference_seen': seen, 'reference_due': due, 'statement': task['statement'], 'samples': task['samples'], 'seconds': task.get('seconds', 1.0),
+        return {**shown, 'opens_in': study.opens_in(self, store, task_id), 'python_fits': study.python_fits(self.content, task_id), 'has_gaps': bool(task.get('gaps')) and not due, 'has_outline': offered and plan_lines >= 4 and not due, 'has_reference': offered, 'reference': code if offered and (seen or shown['solved']) and not due else None, 'reference_seen': seen, 'reference_due': due, 'statement': task['statement'], 'samples': task['samples'], 'seconds': task.get('seconds', 1.0),
                 'hints': task['hints'][:opened], 'hints_total': len(task['hints']), 'basis': self.task_basis(store, task_id), 'behind': self.task_behind(store, task),
                 'found': self.task_found(task, shown['solved'], opened)}
 
@@ -853,7 +855,7 @@ class Service:
     def work_judge(self, store, payload):
         task = self.content.tasks[payload['task']]
         result = tasks.judge(task, payload['language'], payload['main'])
-        store.run('INSERT INTO task_tries(at,task,verdict) VALUES(?,?,?)', (now(), task['id'], result['verdict']))
+        store.run('INSERT INTO task_tries(at,task,verdict,language) VALUES(?,?,?,?)', (now(), task['id'], result['verdict'], payload['language']))
         if result['verdict'] == 'AC':
             tries = store.one('SELECT COUNT(*) FROM task_tries WHERE task=?', (task['id'],))[0]
             store.run('INSERT OR IGNORE INTO tasks_done VALUES(?,?,?)', (task['id'], now(), tries))

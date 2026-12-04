@@ -71,6 +71,7 @@ def code_due(store):
 
 
 REWRITE_GAPS = (1, 3, 7, 14, 30)                            # days until an accepted task is to be written again, by how often it has been
+PYTHON_MARGIN = 3                                           # a task opens in Python when its Python solution needs at most a third of the limit
 DAILY_CODE = 3                                              # how many come back on one day
 NO_REWRITE = ('predictions', 'ladder', 'twist', 'transfer')  # think problems and mocks: the idea was the point, not the typing
 
@@ -127,6 +128,69 @@ def daily_code(service, store, day):
                      'next': REWRITE_GAPS[min((stage['stage'] if stage else 0) + (0 if done else 1), len(REWRITE_GAPS) - 1)]})
     waiting = store.one('SELECT COUNT(*) FROM rewrites WHERE due<=?', (now(),))[0]
     return {'tasks': rows, 'waiting': max(0, waiting - sum(1 for r in rows if not r['done']))}
+
+
+def python_fits(content, task_id):
+    """True when the task's own Python solution ran within a third of the task's C++ time limit on this computer
+    (tools/python_fit.py). The margin allows for a contest judge two to three times slower than this Mac that gives
+    Python no extra time. Heavy techniques (lazy segment trees, sqrt decomposition, treaps, ...) fall outside it."""
+    took = content.python_fit.get(task_id)
+    task = content.tasks.get(task_id)
+    return bool(task) and took is not None and not task.get('interactive') and took <= task.get('seconds', 1.0) / PYTHON_MARGIN
+
+
+def opens_in(service, store, task_id):
+    """The language a task's editor opens in.
+    1. Today's convert-to-C++ rep: C++, so her accepted Python stays in its own slot to read from.
+    2. Code she already wrote for this task: the language she last typed in, so no draft ever looks lost.
+    3. Her setting "Python where it fits": Python when the task's Python solution fits the time limit, otherwise C++.
+    4. Otherwise the language chosen in Settings."""
+    settings = service.settings(store)
+    pick = store.get('convert') or {}
+    if pick.get('task') == task_id and not pick.get('done'):
+        return 'cpp'
+    templates = {lang: (service.root / 'templates' / name).read_text() for lang, name in (('cpp', 'main.cpp'), ('python', 'main.py'))}
+    for row in store.all("SELECT language, code FROM code WHERE owner=? AND file='main' ORDER BY updated DESC", (task_id,)):
+        if row['code'].strip() and row['code'] != templates.get(row['language']):
+            return row['language']
+    if settings.get('task_language', 'fits') == 'fits':
+        return 'python' if python_fits(service.content, task_id) else 'cpp'
+    return settings.get('language', 'cpp')
+
+
+def convert_rep(service, store, day, day_done):
+    """An extra, only once everything on Today is done: one task she got accepted in Python on an earlier day, to write
+    again in C++. It is never counted: not in Today's totals, not in the streak, not in the rewrite schedule.
+    Left out are tasks whose rewrite or read-code return is due, so a C++ accept here cannot stand in for one of those."""
+    pick = store.get('convert') or {}
+    if pick.get('date') == day and pick.get('task') in service.content.tasks:
+        done = bool(store.one("SELECT 1 FROM task_tries WHERE task=? AND language='cpp' AND verdict LIKE 'AC%' AND at>=?", (pick['task'], pick['since'])))
+        if done and not pick.get('done'):
+            pick['done'] = True; store.set('convert', pick)
+        return _convert_row(service, pick['task'], done)
+    if not day_done:
+        return None
+    today_start = _day_start(day)
+    in_python = [r['task'] for r in store.all("SELECT task, MIN(at) AS first FROM task_tries WHERE language='python' AND verdict LIKE 'AC%' GROUP BY task ORDER BY first")
+                 if r['first'] < today_start]
+    in_cpp = {r['task'] for r in store.all("SELECT DISTINCT task FROM task_tries WHERE language='cpp' AND verdict LIKE 'AC%'")}
+    plan = store.get('daily_code') or {}
+    due = {r['task'] for r in store.all('SELECT task FROM rewrites WHERE due<=?', (now(),))} | set(code_due(store)) | set(plan.get('tasks', []))
+    left = [t for t in in_python if t in service.content.tasks and t not in in_cpp and t not in due]
+    if not left:
+        return None
+    pick = {'date': day, 'task': left[0], 'since': now(), 'done': False}    # the oldest Python accept first
+    store.set('convert', pick)
+    return _convert_row(service, left[0], False)
+
+
+def _day_start(day):
+    """Local midnight at the start of a day (a date string), in UTC like the stored times, for comparing."""
+    return datetime.fromisoformat(day).astimezone(timezone.utc).isoformat(timespec='seconds')
+
+
+def _convert_row(service, task, done):
+    return {'id': task, 'title': service.content.tasks[task]['title'], 'href': tool_href(service.content, task), 'done': done}
 
 
 def rewrite_open(store, task):

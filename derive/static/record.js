@@ -65,6 +65,7 @@ export async function renderSettings(ctx) {
       <label class="choice"><input type="radio" name="tutor" value="off" ${s.tutor === 'off' ? 'checked' : ''}><span><strong>Copy for ChatGPT.</strong> The prompt goes on your clipboard and you paste it into ChatGPT.</span></label>
       <label class="choice"><input type="radio" name="tutor" value="codex" ${s.tutor === 'codex' ? 'checked' : ''} ${ctx.boot.tutor_available ? '' : 'disabled'}><span><strong>Ask Codex here.</strong> The app runs the Codex command on this Mac (read-only, in an empty folder) and shows its reply. It uses whichever ChatGPT account Codex is signed into, and its usage limit.${ctx.boot.tutor_available ? '' : ' (The codex command was not found on this computer.)'}</span></label></section>
     <section class="surface"><h2>Editor</h2><div class="form-grid"><label class="field">Language<select name="language"><option value="cpp" ${s.language === 'cpp' ? 'selected' : ''}>C++20</option><option value="python" ${s.language === 'python' ? 'selected' : ''}>Python</option></select></label>
+      <label class="field">Tasks open in<select name="task_language"><option value="fits" ${s.task_language !== 'setting' ? 'selected' : ''}>Python where it fits the time limit, else C++</option><option value="setting" ${s.task_language === 'setting' ? 'selected' : ''}>Always the language above</option></select></label>
       <label class="field">Font size<select name="font_size">${[12, 13, 14, 15, 16, 18, 20].map(n => `<option ${s.font_size === n ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
       <label class="field">Theme<select name="theme">${['light', 'dark', 'system'].map(t => `<option value="${t}" ${s.theme === t ? 'selected' : ''}>${t[0].toUpperCase() + t.slice(1)}</option>`).join('')}</select></label></div></section>
     <div class="step-actions"><button class="btn btn-primary" type="submit">Save</button></div></form>
@@ -78,7 +79,7 @@ export async function renderSettings(ctx) {
     event.preventDefault();
     const f = new FormData(event.target);
     try {
-      const saved = await post('/settings', {cf_handle: f.get('cf_handle').trim(), atcoder_handle: f.get('atcoder_handle').trim(), grader: f.get('grader') || 'off', tutor: f.get('tutor') || 'off', language: f.get('language'), font_size: Number(f.get('font_size')), theme: f.get('theme')});
+      const saved = await post('/settings', {cf_handle: f.get('cf_handle').trim(), atcoder_handle: f.get('atcoder_handle').trim(), grader: f.get('grader') || 'off', tutor: f.get('tutor') || 'off', task_language: f.get('task_language') || 'fits', language: f.get('language'), font_size: Number(f.get('font_size')), theme: f.get('theme')});
       applyTheme(saved.settings.theme);
       await ctx.sync();
       toast('Saved.', 'success');

@@ -25,7 +25,7 @@ import uuid
 import webbrowser
 
 from datetime import datetime, timezone
-from . import breaks, contest, evidence, grader, recognise, session, stars, study, sync, tasks, training, tutor
+from . import breaks, contest, sprint, evidence, grader, recognise, session, stars, study, sync, tasks, training, tutor
 from .checks import CheckError, check
 from .content import Content
 from .runner import Executable, JudgeError, same_output
@@ -1441,6 +1441,8 @@ class Service:
                 return self.tool_list(store)
             if path == '/notebook':
                 return self.notebook(store)
+            if path == '/sprint':
+                return sprint.view(self, store)
             if path == '/recognise':
                 return recognise.overview(self.content, store, self.derived(store))
             if path == '/breaks':
@@ -1503,6 +1505,11 @@ class Service:
                     self.no_contest(store)                   # what cracks a problem is help
                 getattr(recognise, path[11:])(self.content, store, data, ApiError)
                 return recognise.overview(self.content, store, self.derived(store))
+            if path in ('/sprint/start', '/sprint/break'):        # the five-hour session: start it, or tick the break
+                (sprint.start if path == '/sprint/start' else sprint.tick_break)(store)
+                return sprint.view(self, store)
+            if path == '/sprint/open':
+                return sprint.open_problem(self, store, data.get('id'), ApiError)
             if path == '/settings':
                 return {'settings': self.save_settings(store, data)}
             if path == '/practice/codeforces':

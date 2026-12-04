@@ -16,6 +16,7 @@ import {renderToday, todayBanner} from './today.js';
 import {renderBreaks, renderBreak} from './breaks.js';
 import {renderNotebook} from './notebook.js';
 import {renderRecognise} from './recognise.js';
+import {renderSprint} from './sprint.js';
 import {renderRevise} from './revise.js';
 import {renderSession, sittingStart, sittingPoke, sittingRepaint, sittingAdopt} from './session.js';
 
@@ -151,7 +152,7 @@ export function dialog({title, body = '', html = '', confirm = 'Continue', cance
 export const MOD = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl+';
 /* The sidebar, in groups. Each entry: route, icon, label. */
 const NAV = [
-  ['', [['today', 'flag', 'Today'], ['', 'map', 'The map'], ['session', 'person', 'Sit with a tutor']]],
+  ['', [['today', 'flag', 'Today'], ['sprint', 'clock', 'Five-hour session'], ['', 'map', 'The map'], ['session', 'person', 'Sit with a tutor']]],
   ['Learn', [['derive', 'chain', 'Derive'], ['tools', 'box', 'Toolbox'], ['cses', 'layers', 'DP sets'], ['advanced', 'peak', 'Advanced'], ['atlas', 'layers', 'Idea atlas']]],
   ['Practise', [['solve', 'target', 'Solve'], ['code', 'code', 'Code'], ['puzzles', 'question', 'Puzzles'], ['think', 'bulb', 'Think it up'], ['break', 'bolt', 'Break it'], ['recognise', 'eye', 'Recognise']]],
   ['Contest', [['contest', 'clock', 'Contest'], ['predictions', 'compass', 'Predictions']]],
@@ -296,6 +297,7 @@ async function route() {
     else if (name === 'tools') await renderTools(ctx);
     else if (name === 'notebook') await renderNotebook(ctx);
     else if (name === 'recognise') await renderRecognise(ctx);
+    else if (name === 'sprint') await renderSprint(ctx);
     else if (name === 'cses') await renderCses(ctx);
     else if (name === 'advanced') await renderAdvanced(ctx);
     else if (name === 'atlas') await renderAtlas(ctx, rest[0] || '');

@@ -1039,6 +1039,38 @@ class App(unittest.TestCase):
             store.set('convert', {})
             self.assertIsNone(study.convert_rep(self.service, store, day, True))
 
+    def test_the_five_hour_session_ticks_its_blocks_in_order(self):
+        from derive import sprint
+        content = self.service.content
+        real = json.loads((REPO / 'content/problems.json').read_text())
+        real = {p['id']: p for p in (real if isinstance(real, list) else real.values())}
+        for block in sprint.PLAN:                              # every block names real content
+            if block['kind'] == 'chain':
+                self.assertIn(block['id'], content.chains)
+            if block['kind'] == 'problem':
+                self.assertIn(block['id'], real)
+                content.problems[block['id']] = real[block['id']]   # this test's course has stand-in problems: add the session's three
+        page = self.get('/sprint')
+        self.assertEqual((page['started'], page['done'], page['total']), (None, 0, len(sprint.PLAN)))
+        self.assertTrue(page['items'][0]['current'] and not page['items'][1]['current'])
+        self.assertNotIn(content.ideas.get('parity-invariant', {}).get('name', '@@'), json.dumps(page))   # no hidden idea is named
+        page = self.post('/sprint/start', {})[1]
+        self.assertTrue(page['started'])
+        # a problem of the session opens cold, like Solve hands it out; one outside it is refused
+        self.assertEqual(self.post('/sprint/open', {'id': 'cf-2182D'})[1]['href'], '#/problem/cf-2182D')
+        with self.service.store() as store:
+            row = store.one('SELECT topic_known, cold FROM attempts WHERE problem=?', ('cf-2182D',))
+            self.assertIsNone(row['topic_known'])
+        self.assertEqual(self.post('/sprint/open', {'id': 'cf-2070D'})[0], 404)
+        # the break is ticked by hand; a given-up problem is finished
+        page = self.post('/sprint/break', {})[1]
+        self.assertTrue(next(i for i in page['items'] if i['kind'] == 'break')['done'])
+        with self.service.store() as store:
+            store.run("UPDATE attempts SET gave_up_at=? WHERE problem='cf-2182D'", (sprint.now(),))
+        page = self.get('/sprint')
+        self.assertTrue(next(i for i in page['items'] if i['id'] == 'cf-2182D')['done'])
+        self.assertFalse(page['finished'])
+
     def test_a_task_is_sent_to_cph_as_competitive_companion_sends_it(self):
         # A stand-in for CPH: a local listener that keeps the one message it is sent.
         from http.server import BaseHTTPRequestHandler, HTTPServer

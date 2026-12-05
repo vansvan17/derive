@@ -207,6 +207,13 @@ export async function renderProblem(ctx, id) {
       <p class="muted small">Now close this in your head and write the solution yourself. Submit it on the site and check below as usual.</p></section>`;
   }
   function paintAll() { paintCommit(); paintHelp(); paintFinish(); paintStudy(); paintAfter(); }
+  // the help panel is redrawn once a minute until the 20-minute offer of the question list can show, then left alone
+  const offerTimer = setInterval(() => {
+    if (!alive()) return clearInterval(offerTimer);
+    if (p.finished || p.committed || p.questions_open || p.nudges.length || p.editorial_opened) return clearInterval(offerTimer);
+    if (p.opened_at && (Date.now() - Date.parse(p.opened_at)) / 60000 >= 20) { clearInterval(offerTimer); paintHelp(); }
+  }, 60000);
+  ctx.onCleanup(() => clearInterval(offerTimer));
 
   /* ----- notes and code, saved as typed ----- */
   $('[data-notes]').addEventListener('input', event => { clearTimeout(noteTimer); noteTimer = setTimeout(() => post('/problem/notes', {id, notes: event.target.value}).catch(() => {}), 800); });

@@ -12,8 +12,8 @@ Four kinds of item, all in content/discover.json, none named by its technique:
                the claim and the truth on it.
 
 How much help she needed is taken from what the server saw, never only from her own ticks:
-- alone:    right with no hint opened (the observations were saved before the question appeared);
-- prompted: right after one or more hints (how many is kept);
+- alone:    right first time, with no hint opened and no wrong try (the observations were saved before the question appeared);
+- prompted: right after a hint or a wrong try (how many of each is kept);
 - shown:    she asked to see it.
 Every one of those finishes the item, so a session built from them can always be finished. Nothing here changes how chains,
 problems or the rating band are counted.
@@ -57,7 +57,7 @@ def _level(row):
     if row['shown_at']:
         return 'shown'
     if row['solved_at']:
-        return 'alone' if not row['hints'] else 'prompted'
+        return 'alone' if not row['hints'] and not row['wrong'] else 'prompted'
     return None
 
 
@@ -76,7 +76,7 @@ def totals(content, store, since=None):
     rows = store.all('SELECT * FROM discover WHERE (solved_at IS NOT NULL OR shown_at IS NOT NULL)' + (' AND saved_at>=?' if since else ''), (since,) if since else ())
     levels = [_level(r) for r in rows if r['item'] in content.discover]
     return {'alone': levels.count('alone'), 'prompted': levels.count('prompted'), 'shown': levels.count('shown'),
-            'hints': sum(r['hints'] for r in rows if r['item'] in content.discover)}
+            'hints': sum(r['hints'] for r in rows if r['item'] in content.discover), 'wrong': sum(r['wrong'] for r in rows if r['item'] in content.discover)}
 
 
 def view(content, store, item_id, error):
@@ -124,6 +124,10 @@ def _open(content, store, data, error):
     if not item:
         raise error('No such item.', 404)
     row = _row(store, item['id'])
+    if (not row or not row['saved_at']) and item['kind'] == 'counter':
+        # a counter item has no notice step: its record starts the first time she acts on it
+        store.run('INSERT OR REPLACE INTO discover(item, observations, saved_at, hints, wrong) VALUES(?,?,?,0,0)', (item['id'], '', now()))
+        row = _row(store, item['id'])
     if not row or not row['saved_at']:
         raise error('Write what you notice first.', 409)
     return item, row

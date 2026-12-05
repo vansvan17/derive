@@ -20,7 +20,7 @@ KEY = 'sprint'
 # The blocks, in order (plan 2, 5 Dec 2026: rebuilt around discovery, after the first plan showed the gap).
 # Drill blocks take the Discover items of one kind in id order; a block is done after `need` items, or earlier after
 # three in a row found alone (no repeating what she can already do). Problems: untagged, never opened before.
-PLAN_VERSION = 2
+PLAN_VERSION = 3                       # 3: the same blocks as 2, with its own clock (2 had carried the first plan's start time)
 PLAN = [
     {'kind': 'chain', 'id': 'parity-invariant', 'minutes': 45, 'note': 'Its last step is a hard problem to code. Finishing it opens two more chains.'},
     {'kind': 'discover', 'id': 'observe', 'need': 6, 'minutes': 60, 'title': 'Notice things',
@@ -51,9 +51,11 @@ def view(service, store):
     from . import discover as _d
     rows_by_item = {r['item']: {'item': r['item'], 'level': _d._level(r), 'at': r['solved_at'] or r['shown_at'] or ''} for r in store.all('SELECT * FROM discover')}
     discover_levels = {k: v['level'] for k, v in rows_by_item.items()}
-    if state.get('plan') != PLAN_VERSION and started:                # a session begun on the first plan carries on in this one
-        state['plan'] = PLAN_VERSION
+    if state.get('plan') != PLAN_VERSION and started:
+        # a session begun on the first plan: this plan starts its own clock when she presses Start (what is done stays done)
+        state = {'plan': PLAN_VERSION}
         store.set(KEY, state)
+        started = None
     items, previous_done = [], True
     plan = [b for b in PLAN if (b['kind'] != 'chain' or b['id'] in service.content.chains) and (b['kind'] != 'problem' or b['id'] in service.content.problems)]
     for block in plan:                                   # content that no longer exists is left out quietly
@@ -87,7 +89,7 @@ def view(service, store):
         previous_done = previous_done and item['done']
         items.append(item)
     done = sum(1 for i in items if i['done'])
-    out = {'started': started, 'items': items, 'done': done, 'total': len(items), 'minutes_planned': sum(b['minutes'] for b in PLAN),
+    out = {'started': started, 'items': items, 'done': done, 'total': len(items), 'minutes_planned': sum(i['minutes'] for i in items if not i['done']),
            'minutes_so_far': _minutes_since(started), 'finished': done == len(items)}
     if out['finished'] and started:
         out['summary'] = _summary(service, store, started)
@@ -98,6 +100,7 @@ def start(store):
     state = store.get(KEY) or {}
     if not state.get('started'):
         state['started'] = now()
+        state['plan'] = PLAN_VERSION
         store.set(KEY, state)
 
 

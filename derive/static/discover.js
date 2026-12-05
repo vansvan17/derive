@@ -2,7 +2,7 @@
    An item goes: read the situation, write what you notice (saved before anything else shows), answer one checked question
    (a lens item first picks a view from a fixed menu), with hints one at a time. Then its own list of observations shows
    which ones help and which are dead ends, and she ticks the ones she had. */
-const LEVEL = {alone: 'found alone', prompted: 'after a hint', shown: 'shown'};
+const LEVEL = {alone: 'found alone', prompted: 'after a hint or a retry', shown: 'shown'};
 
 export async function renderDiscoverList(ctx) {
   const {api, escape: e} = ctx;
@@ -12,7 +12,7 @@ export async function renderDiscoverList(ctx) {
   const t = page.totals;
   root.innerHTML = `<header class="page-head"><div><p class="eyebrow">Before the trick</p><h1>Discover</h1>
     <p class="muted">Short drills for the moment you do not know what to try. Write what you notice before anything else; then one question, with hints if you need them. What counts is how little help you needed.</p></div></header>
-    <section class="surface"><dl class="evidence"><div><dt>Found alone</dt><dd>${t.alone}</dd></div><div><dt>After a hint</dt><dd>${t.prompted}</dd></div><div><dt>Shown</dt><dd>${t.shown}</dd></div></dl></section>
+    <section class="surface"><dl class="evidence"><div><dt>Found alone</dt><dd>${t.alone}</dd></div><div><dt>After a hint or a retry</dt><dd>${t.prompted}</dd></div><div><dt>Shown</dt><dd>${t.shown}</dd></div></dl></section>
     ${page.kinds.filter(k => k.items.length).map(k => `<section class="surface"><h2>${e(k.label)}</h2><ul class="rows">${k.items.map(i => `<li class="row"><span class="row-mark${i.level ? ' is-done' : ''}"></span><span class="row-main"><a class="row-title" href="#/discover/${e(i.id)}">${e(i.title)}</a><span class="row-when">${i.level ? e(LEVEL[i.level]) + (i.hints ? ` · ${i.hints} hint${i.hints === 1 ? '' : 's'}` : '') : i.started ? 'started' : ''}</span></span></li>`).join('')}</ul></section>`).join('')}`;
 }
 
@@ -22,7 +22,8 @@ export async function renderDiscover(ctx, id, after = null) {
   let item = await api('/discover/' + encodeURIComponent(id));
   if (!alive()) return;
   // a choice question's options in a fixed shuffled order for this item, so option 0 is not always first
-  const order = item.question.options ? item.question.options.map((_, k) => k).sort((a, b) => ((a * 7 + id.length) % 5) - ((b * 7 + id.length) % 5) || a - b) : null;
+  const seed = [...id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 9973, 7);
+  const order = item.question.options ? item.question.options.map((_, k) => k).sort((a, b) => ((a * 37 + seed) % 11) - ((b * 37 + seed) % 11) || a - b) : null;
 
   function paint() {
     const q = item.question;
@@ -35,7 +36,8 @@ export async function renderDiscover(ctx, id, after = null) {
     const lens = item.kind !== 'lens' || stage === 'notice' ? '' : `<section class="surface"><h2>Which view makes it simple?</h2>
       <p class="muted small">The same menu on every item of this kind. Sometimes the answer is the last line.</p>
       <ul class="plain-list discover-lenses">${item.lenses.map((l, k) => `<li><label class="choice"><input type="radio" name="lens" value="${k}" ${item.lens_ok && (item.finished ? item.lens_answer === k : item.lens_tries.at(-1) === k) ? 'checked' : ''} ${item.lens_ok || item.finished ? 'disabled' : ''}><span>${e(l)}${item.lens_tries.includes(k) && !(item.lens_ok && item.lens_tries.at(-1) === k) ? ' <span class="muted small">(tried)</span>' : ''}</span></label></li>`).join('')}</ul>
-      ${item.lens_ok || item.finished ? '<p class="muted small">Right view.</p>' : '<p><button class="btn btn-secondary btn-sm" type="button" data-lens>Check this view</button></p>'}</section>`;
+      ${item.lens_ok || item.finished ? '<p class="muted small">Right view.</p>' : `<p class="step-actions"><button class="btn btn-secondary btn-sm" type="button" data-lens>Check this view</button>${item.hints.length < item.hints_total ? '<button class="btn btn-ghost btn-sm" type="button" data-hint>Make this smaller</button>' : ''}<button class="btn btn-ghost btn-sm" type="button" data-show>Show me</button></p>
+        ${item.hints.length ? `<ol class="discover-hints">${item.hints.map(h => `<li>${inline(h)}</li>`).join('')}</ol>` : ''}`}</section>`;
     const asking = stage === 'notice' || (item.kind === 'lens' && !item.lens_ok && !item.finished) ? '' : `<section class="surface"><h2>The question</h2><div class="prose">${markdown(q.prompt)}</div>
       ${q.kind === 'choice' ? `<ul class="plain-list">${order.map(k => `<li><label class="choice"><input type="radio" name="pick" value="${k}" ${item.finished ? 'disabled' : ''}><span>${inline(q.options[k])}</span></label></li>`).join('')}</ul>`
         : `<label class="field">${q.kind === 'counterexample' ? `Your input (${e(q.format)})` : q.kind === 'list' ? 'Your answer (numbers separated by spaces)' : 'Your answer'}<input type="text" data-answer autocomplete="off" spellcheck="false" ${item.finished ? 'disabled' : ''}></label>`}

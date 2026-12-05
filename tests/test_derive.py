@@ -1098,15 +1098,17 @@ class App(unittest.TestCase):
         right = ' '.join(map(str, q['answer'])) if q['kind'] == 'list' else str(q['answer'])
         self.assertEqual(self.post('/discover/answer', {'id': obs['id'], 'answer': right})[1]['level'], 'alone')
         # shown, and a counterexample checked by running the claim
+        # a counter item has no notice step: it is answered straight away, as the page does it
         counter = next(i for i in items.values() if i['kind'] == 'counter')
-        self.post('/discover/observe', {'id': counter['id'], 'text': ''})
         self.assertFalse(self.post('/discover/answer', {'id': counter['id'], 'answer': counter['question']['fine']})[1]['result']['right'])
         self.assertEqual(self.post('/discover/answer', {'id': counter['id'], 'answer': 'x' * 1000})[0], 400)
-        self.assertEqual(self.post('/discover/answer', {'id': counter['id'], 'answer': counter['question']['witness']})[1]['level'], 'alone')
+        self.assertEqual(self.post('/discover/answer', {'id': counter['id'], 'answer': counter['question']['witness']})[1]['level'], 'prompted')   # a wrong try came first
+        other = [i for i in items.values() if i['kind'] == 'counter'][1]
+        self.assertEqual(self.post('/discover/answer', {'id': other['id'], 'answer': other['question']['witness']})[1]['level'], 'alone')
         persp = next(i for i in items.values() if i['kind'] == 'perspective')
         self.post('/discover/observe', {'id': persp['id'], 'text': 'x'})
         self.assertEqual(self.post('/discover/show', {'id': persp['id']})[1]['level'], 'shown')
-        self.assertEqual(self.get('/discover')['totals'], {'alone': 2, 'prompted': 1, 'shown': 1, 'hints': 1})
+        self.assertEqual(self.get('/discover')['totals'], {'alone': 2, 'prompted': 2, 'shown': 1, 'hints': 1, 'wrong': 2})
 
     def test_the_question_list_is_recorded_as_a_help_level_and_keeps_a_solve_cold(self):
         problem = self.post('/problem/next', {})[1]['id']
@@ -1114,8 +1116,14 @@ class App(unittest.TestCase):
         self.assertEqual((page['help_level'], len(page['questions']) >= 8), ('none', True))
         self.post('/problem/questions', {'id': problem})
         self.assertEqual(self.get('/problem/' + problem)['help_level'], 'question list')
-        self.post('/nudge', {'scope': 'problem', 'id': problem})
-        self.assertIn(self.get('/problem/' + problem)['help_level'], ('nudge 1', 'question list'))   # a problem with no nudges stays at the list
+        # opening the question list is not help: an accept afterwards is still cold
+        with self.service.store() as store:
+            store.set('settings', {'cf_handle': 'someone'})
+        info = self.service.content.problems[problem]
+        if info['site'] == 'Codeforces':
+            self.accept(info['contest'], info['index'])
+            self.assertTrue(self.post('/problem/check', {'id': problem})[1]['cold'])
+            self.assertEqual(self.get('/problem/' + problem)['help_level'], 'question list')
 
     def test_a_task_is_sent_to_cph_as_competitive_companion_sends_it(self):
         # A stand-in for CPH: a local listener that keeps the one message it is sent.

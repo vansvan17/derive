@@ -25,7 +25,7 @@ import uuid
 import webbrowser
 
 from datetime import datetime, timezone
-from . import breaks, contest, sprint, evidence, grader, recognise, session, stars, study, sync, tasks, training, tutor
+from . import breaks, contest, discover, sprint, evidence, grader, recognise, session, stars, study, sync, tasks, training, tutor
 from .checks import CheckError, check
 from .content import Content
 from .runner import Executable, JudgeError, same_output
@@ -284,12 +284,14 @@ class Service:
     def chain_problems(self, store, idea, ticked):
         """Real problems that use a derived idea: the easier ones Solve never hands out, and the ones in the Solve set."""
         rows = evidence.attempts(store)
+        # A problem more than 200 above her working level waits: from the end of a chain it would be opened with nothing in between.
+        top = evidence.band(self.content, store)['band'] + 200
         def state(p):
             row = rows.get(p['id'])
             return 'new' if not row else 'solved' if row['solved_at'] else 'gave up' if row['gave_up_at'] else 'open'
         return {'easier': [{'title': p['title'], 'site': p['site'], 'url': p['url'], 'rating': p['rating'], 'done': p['url'] in ticked}
                            for p in sorted(self.content.parked.values(), key=lambda p: p['rating']) if idea in p['ideas']],
-                'set': [{'id': p['id'], 'title': p['title'], 'site': p['site'], 'rating': p['rating'], 'state': state(p), 'others': len(p['ideas']) - 1}
+                'set': [{'id': p['id'], 'title': p['title'], 'site': p['site'], 'rating': p['rating'], 'state': state(p), 'others': len(p['ideas']) - 1, 'later': state(p) == 'new' and p['rating'] > top}
                         for p in sorted(self.content.problems_for(idea), key=lambda p: p['rating'])]}
 
     def open_from_chain(self, store, data):
@@ -509,6 +511,31 @@ class Service:
             raise ApiError('Open this problem first.', 409)
         return problem, row
 
+    # The question list: the same general questions on every problem, for when nothing comes. It names no technique and
+    # is not about this problem, so opening it is not help: a solve stays cold. It is recorded only as a help level.
+    QUESTIONS = [
+        'What exactly does one move (or one choice) change, and what does it leave alone?',
+        'What never changes, whatever you do? What only grows, or only shrinks?',
+        'What happens if you do the same thing twice? Can a move be undone? Does the order matter?',
+        'Try the smallest cases by hand: n = 1, 2, 3. What do the answers have in common?',
+        'Count the other way round: per element instead of per operation, or per operation instead of per element.',
+        'Would it be simpler written another way: gaps between neighbours, running totals, bits, odd and even places, the sorted values?',
+        'Work backwards from the end, or count the opposite (what is not chosen) and subtract.',
+        'Is the first (or leftmost) decision forced? If so, make it and look at what is left.',
+        'What is the slow brute force? What does it work out again and again?',
+        'You have a rule that seems right. Can you break it with a tiny example?',
+    ]
+
+    def help_level(self, store, row):
+        """How much help a problem took, most help first: the editorial (or reading what cracks it), the last nudge opened,
+        the general question list, or none. Kept beside cold, never instead of it."""
+        if row['editorial_at'] or row['studied_at']:
+            return 'editorial'
+        level = self.nudges_open(store, 'problem', row['problem'], '-')
+        if level:
+            return f'nudge {level}'
+        return 'question list' if row['prompts_at'] else 'none'
+
     def problem(self, store, problem_id):
         problem = self.content.problems.get(problem_id)
         if not problem:
@@ -527,6 +554,7 @@ class Service:
             'editorial_opened': bool(row['editorial_at']), 'solved': bool(row['solved_at']), 'gave_up': bool(row['gave_up_at']),
             'cold': bool(row['cold']), 'verdict_source': row['verdict_source'], 'cause': row['cause'], 'notes': row['notes'], 'move': row['move'], 'move_made': row['move_made'], 'lesson': row['lesson'],
             'returned_for': bool(row['returned_for']), 'finished': finished, 'topic_known': bool(row['topic_known']),
+            'opened_at': row['opened_at'], 'questions': self.QUESTIONS, 'questions_open': bool(row['prompts_at']), 'help_level': self.help_level(store, row),
         })
         studied = bool(row['studied_at'])
         out['studied'] = studied
@@ -1441,6 +1469,10 @@ class Service:
                 return self.tool_list(store)
             if path == '/notebook':
                 return self.notebook(store)
+            if path == '/discover':
+                return discover.overview(self.content, store)
+            if path.startswith('/discover/'):
+                return discover.view(self.content, store, path[10:], ApiError)
             if path == '/sprint':
                 return sprint.view(self, store)
             if path == '/recognise':
@@ -1482,6 +1514,10 @@ class Service:
                 return self.sitting(store, data, path[9:])
             if path == '/problem/next':
                 return self.open_next(store)
+            if path == '/problem/questions':                  # she opened the general question list: recorded, not counted as help
+                problem, _ = self.attempt(store, data.get('id'))
+                store.run('UPDATE attempts SET prompts_at=COALESCE(prompts_at, ?) WHERE problem=?', (now(), problem['id']))
+                return {'questions_open': True}
             if path == '/problem/notes':
                 problem, _ = self.attempt(store, data.get('id'))
                 store.run('UPDATE attempts SET notes=? WHERE problem=?', (text(data.get('notes', ''), 'Notes', 100000), problem['id']))
@@ -1505,6 +1541,10 @@ class Service:
                     self.no_contest(store)                   # what cracks a problem is help
                 getattr(recognise, path[11:])(self.content, store, data, ApiError)
                 return recognise.overview(self.content, store, self.derived(store))
+            if path in ('/discover/observe', '/discover/hint', '/discover/lens', '/discover/answer', '/discover/show', '/discover/had'):
+                # one Discover item: save what she noticed, open a hint, pick a view, answer, ask to see it, tick what she had
+                got = getattr(discover, path[10:])(self.content, store, data, ApiError)
+                return {**discover.view(self.content, store, data.get('id'), ApiError), 'result': got}
             if path in ('/sprint/start', '/sprint/break'):        # the five-hour session: start it, or tick the break
                 (sprint.start if path == '/sprint/start' else sprint.tick_break)(store)
                 return sprint.view(self, store)

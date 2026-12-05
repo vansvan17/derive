@@ -208,6 +208,11 @@ def main():
     faults += break_module.faults(course)
     from derive import recognise as recognise_module
     faults += recognise_module.faults(course)
+    # Discover drills: every answer recomputed by brute force, every counterexample run (tools/check_discover.py)
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from check_discover import check_item
+    for item in course.discover.values():
+        check_item(item, faults)
     if args.links:
         faults += verify_links(course)
     if args.references:
@@ -218,7 +223,7 @@ def main():
                 faults.append(f'tool {tool["id"]}: its reference program is not accepted by its own task ({result["verdict"]}: {result["detail"][:80]})')
     for fault in faults:
         print('FAULT', fault)
-    print(f'{len(course.ideas)} ideas, {len(course.links)} links, {len(course.chains)} chains, {steps} steps, {len(course.problems)} problems, {len(course.puzzles["puzzles"])} puzzles, {len(course.tasks)} tasks, {len(course.breaks)} to break: '
+    print(f'{len(course.ideas)} ideas, {len(course.links)} links, {len(course.chains)} chains, {steps} steps, {len(course.problems)} problems, {len(course.puzzles["puzzles"])} puzzles, {len(course.tasks)} tasks, {len(course.breaks)} to break, {len(course.discover)} Discover items: '
           + ('all checks passed' if not faults else f'{len(faults)} fault(s)'))
     return 1 if faults else 0
 

@@ -73,6 +73,9 @@ CREATE TABLE IF NOT EXISTS breaks_done(item TEXT PRIMARY KEY, at TEXT NOT NULL, 
 -- the source the judge accepted, per task and language (the editor's saved code can be changed afterwards; this cannot)
 CREATE TABLE IF NOT EXISTS accepted_code(task TEXT NOT NULL, language TEXT NOT NULL, code TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY(task, language));
 -- recognise: what she said cracks a statement, how long she took, and how she rated herself against the stored observations
+-- Discover drills: what she noticed (saved before the question shows), hints opened, wrong tries, and how it ended
+CREATE TABLE IF NOT EXISTS discover(item TEXT PRIMARY KEY, observations TEXT NOT NULL DEFAULT '', saved_at TEXT, hints INTEGER NOT NULL DEFAULT 0,
+  wrong INTEGER NOT NULL DEFAULT 0, lens_tries TEXT, lens_ok INTEGER NOT NULL DEFAULT 0, solved_at TEXT, shown_at TEXT, had TEXT);
 CREATE TABLE IF NOT EXISTS recognitions(id INTEGER PRIMARY KEY, at TEXT NOT NULL, problem TEXT NOT NULL, guess TEXT NOT NULL, seconds INTEGER NOT NULL,
   rating TEXT, rated_at TEXT);
 CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT NOT NULL);
@@ -103,6 +106,8 @@ class Store:
             self.db.execute("ALTER TABLE attempts ADD COLUMN lesson TEXT NOT NULL DEFAULT ''")
         if 'studied_at' not in {r[1] for r in self.db.execute('PRAGMA table_info(attempts)')}:    # she read what cracks the problem before solving it
             self.db.execute('ALTER TABLE attempts ADD COLUMN studied_at TEXT')
+        if 'prompts_at' not in {r[1] for r in self.db.execute('PRAGMA table_info(attempts)')}:    # she opened the general question list
+            self.db.execute('ALTER TABLE attempts ADD COLUMN prompts_at TEXT')
         if 'language' not in {r[1] for r in self.db.execute('PRAGMA table_info(task_tries)')}:    # the language a task was judged in
             self.db.execute('ALTER TABLE task_tries ADD COLUMN language TEXT')
         self.db.commit()

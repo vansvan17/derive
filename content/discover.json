@@ -1,0 +1,1341 @@
+[
+ {
+  "id": "d-01",
+  "kind": "observe",
+  "title": "Chips that spread out",
+  "setup": "Chips sit on the points of a number line; several chips may share a point. One **move**: pick a point that holds at least two chips, take two of them, and put one on the point to its left and one on the point to its right.\n\nExample: chips at $0, 0, 0$. One move gives $-1, 0, 1$. No point holds two chips now, so no move is possible.",
+  "observations": [
+   {
+    "text": "The number of chips never changes.",
+    "useful": false,
+    "why": "True, but it holds for almost any move of this kind, so it says nothing about this one."
+   },
+   {
+    "text": "The sum of the positions never changes: one chip goes down by 1, one goes up by 1.",
+    "useful": true,
+    "why": "It pins down where the chips can end up, but on its own it does not count moves."
+   },
+   {
+    "text": "The sum of the squares of the positions goes up by exactly 2 with every move.",
+    "useful": true,
+    "key": true,
+    "why": "From $x, x$ to $x-1, x+1$: $(x-1)^2 + (x+1)^2 = 2x^2 + 2$. So the number of moves is (final sum of squares minus first sum of squares) divided by 2, whatever order you play in."
+   },
+   {
+    "text": "A move can never be undone.",
+    "useful": true,
+    "why": "Something only grows, so the process cannot go round in a circle; that is a first sign that a growing quantity exists."
+   },
+   {
+    "text": "It matters which point I pick first.",
+    "useful": false,
+    "why": "Try two different orders on four chips at 0: the end is the same. The order changes the path, not the result."
+   },
+   {
+    "text": "The leftmost chip only ever moves left.",
+    "useful": false,
+    "why": "True, and a fine observation, but it does not lead to the count."
+   }
+  ],
+  "question": {
+   "prompt": "Start with **four** chips, all at point $0$. Play until no point holds two chips. How many moves are made? (Every order of moves gives the same number.)",
+   "kind": "number",
+   "answer": 5,
+   "verify": "from collections import Counter\ndef ends(state, moves, out):\n    c = Counter(state)\n    pts = [x for x in c if c[x] >= 2]\n    if not pts:\n        out.add(moves); return\n    for x in pts:\n        s = list(state); s.remove(x); s.remove(x); s += [x - 1, x + 1]\n        ends(tuple(sorted(s)), moves + 1, out)\nout = set()\nends((0, 0, 0, 0), 0, out)\nassert len(out) == 1\nresult = out.pop()"
+  },
+  "hints": [
+   "Play it by hand to the end. Then play it again in a different order. What is the same at the end?",
+   "Write down the positions after each move. Which number, computed from all the positions, changes by the same amount every move?",
+   "From $x, x$ to $x - 1, x + 1$: what happens to $x^2 + x^2$?"
+  ],
+  "showed": "Five moves. Each move turns $x, x$ into $x - 1, x + 1$, which adds exactly $(x-1)^2 + (x+1)^2 - 2x^2 = 2$ to the sum of the squares of the positions. The game ends with the chips at $-2, -1, 1, 2$ (the sum of positions stays $0$), whose squares add to $10$. From $0$ to $10$ in steps of $2$ is $5$ moves, in any order. Ask of any move that only goes one way: which number changes by the same amount every time?"
+ },
+ {
+  "id": "d-02",
+  "kind": "lens",
+  "title": "Replace a middle number",
+  "setup": "An array $a_1, \\dots, a_n$. One **move**: pick a position $i$ with $1 < i < n$ and replace $a_i$ by $a_{i-1} + a_{i+1} - a_i$. Moves may be repeated in any order.\n\nExample: $1, 5, 6, 10$. A move at $i = 2$ gives $1, 1 + 6 - 5, 6, 10 = 1, 2, 6, 10$.",
+  "lens": 0,
+  "observations": [
+   {
+    "text": "The first and last numbers never change.",
+    "useful": true,
+    "why": "True and needed: it fixes where the rebuilt array starts and ends."
+   },
+   {
+    "text": "The sum of the array can change.",
+    "useful": false,
+    "why": "True, but a quantity that changes freely tells you nothing."
+   },
+   {
+    "text": "Doing the same move twice gives the array back.",
+    "useful": true,
+    "why": "The move undoes itself, so it is a swap of something. The question is what."
+   },
+   {
+    "text": "Look at the gaps $a_{i} - a_{i-1}$ and $a_{i+1} - a_{i}$: the move swaps them and changes no other gap.",
+    "useful": true,
+    "key": true,
+    "why": "In gaps the move is a swap of two neighbours. Any order of the gaps can be reached, so the reachable arrays are the arrangements of the gaps."
+   },
+   {
+    "text": "The largest value can grow without limit.",
+    "useful": false,
+    "why": "It cannot: the values are partial sums of a fixed set of gaps, so they stay bounded."
+   }
+  ],
+  "question": {
+   "prompt": "Start from $1, 5, 6, 10$. How many **different arrays** can be reached, counting the start itself?",
+   "kind": "number",
+   "answer": 3,
+   "verify": "seen = {(1, 5, 6, 10)}\nstack = [(1, 5, 6, 10)]\nwhile stack:\n    a = stack.pop()\n    for i in range(1, len(a) - 1):\n        b = list(a); b[i] = a[i - 1] + a[i + 1] - a[i]; b = tuple(b)\n        if b not in seen:\n            seen.add(b); stack.append(b)\nresult = len(seen)"
+  },
+  "hints": [
+   "Do one move, then the same move again. What does that tell you about the move?",
+   "If the move undoes itself, it might be swapping two things. Which two numbers, computed from the array, trade places?",
+   "Write the gaps between neighbours before and after one move. What happened to them?"
+  ],
+  "showed": "The gaps of $1, 5, 6, 10$ are $4, 1, 4$. A move at $i$ swaps gaps $i - 1$ and $i$, and nothing else. So the reachable arrays are exactly the orders of the gaps $4, 1, 4$: there are $3$ ($4,1,4$; $1,4,4$; $4,4,1$), giving $1,5,6,10$; $1,2,6,10$; $1,5,9,10$. When a move looks like arithmetic on three neighbours, write the gaps and see if it becomes a swap."
+ },
+ {
+  "id": "d-03",
+  "kind": "perspective",
+  "title": "Adding up every stretch",
+  "setup": "A **stretch** of an array is a run of neighbouring positions $l, l + 1, \\dots, r$. For the array $3, 1, 4$ the stretches are $[3], [1], [4], [3, 1], [1, 4], [3, 1, 4]$, and their sums add up to $3 + 1 + 4 + 4 + 5 + 8 = 25$.",
+  "observations": [
+   {
+    "text": "An array of length $n$ has $n(n + 1) / 2$ stretches.",
+    "useful": false,
+    "why": "True, and it shows that listing them one by one is slow, but it does not give the total."
+   },
+   {
+    "text": "Count, for each position, how many stretches contain it.",
+    "useful": true,
+    "key": true,
+    "why": "Position $i$ is in $i \\cdot (n - i + 1)$ stretches (choose the left end among the first $i$ places, the right end among the last $n - i + 1$). Each number adds itself that many times."
+   },
+   {
+    "text": "Longer stretches have bigger sums.",
+    "useful": false,
+    "why": "True for positive numbers, but it does not count anything."
+   },
+   {
+    "text": "The middle positions are inside more stretches than the ends.",
+    "useful": true,
+    "why": "A step towards the count per position: it asks how many, which is the right question."
+   },
+   {
+    "text": "The answer depends on the order of the numbers.",
+    "useful": true,
+    "why": "Yes: a number in the middle counts more often than one at an end, so moving it changes the total."
+   }
+  ],
+  "question": {
+   "prompt": "For the array $2, 7, 1, 8, 2, 8$, what is the total of the sums of all its stretches?",
+   "kind": "number",
+   "answer": 258,
+   "verify": "a = [2, 7, 1, 8, 2, 8]\nresult = sum(sum(a[l:r + 1]) for l in range(len(a)) for r in range(l, len(a)))"
+  },
+  "hints": [
+   "Listing all 21 stretches works but is slow. Instead of going stretch by stretch, could you go number by number?",
+   "Take the 7 in second place. In how many stretches does it appear?",
+   "A stretch containing position $i$ chooses its left end among positions $1..i$ and its right end among $i..n$. How many choices is that?"
+  ],
+  "showed": "Position $i$ of $n = 6$ is in $i(7 - i)$ stretches: $6, 10, 12, 12, 10, 6$. So the total is $2 \\cdot 6 + 7 \\cdot 10 + 1 \\cdot 12 + 8 \\cdot 12 + 2 \\cdot 10 + 8 \\cdot 6 = 258$. When a total runs over many groups, ask how many groups each single element is in."
+ },
+ {
+  "id": "d-04",
+  "kind": "counter",
+  "title": "Paying with the fewest coins",
+  "setup": "Coins come in values $1$, $3$ and $4$, as many of each as you like. **The claim:** to pay an amount with as few coins as possible, keep taking the largest coin that still fits.\n\nFor $8$ the claim takes $4 + 4$, two coins, which is right.",
+  "question": {
+   "prompt": "Find an amount where the claim does **not** give the fewest coins.",
+   "kind": "counterexample",
+   "format": "one whole number, the amount, from 1 to 1000",
+   "code": "def parse(text):\n    parts = text.split()\n    if len(parts) != 1 or not parts[0].isdigit():\n        raise ValueError('Type one whole number, the amount.')\n    n = int(parts[0])\n    if not 1 <= n <= 1000:\n        raise ValueError('Keep the amount between 1 and 1000.')\n    return n\ndef claim(n):\n    c = 0\n    for v in (4, 3, 1):\n        c += n // v; n %= v\n    return c\ndef truth(n):\n    best = [0] + [10 ** 9] * n\n    for x in range(1, n + 1):\n        best[x] = 1 + min(best[x - v] for v in (1, 3, 4) if v <= x)\n    return best[n]",
+   "witness": "6",
+   "fine": "8"
+  },
+  "hints": [
+   "Try every amount from 1 up to 10 by hand, with the claim and with your best. Where do they first disagree?",
+   "For 6, what does the claim take first, and what is left?",
+   "Could two coins of the same middle value beat the largest coin plus small ones?"
+  ],
+  "showed": "For $6$ the claim takes $4 + 1 + 1$, three coins, but $3 + 3$ is two. The largest coin first leaves a remainder that only small coins can pay. To test a greedy claim, try small inputs one by one and compare with the best you can find by hand; the first disagreement is usually small."
+ },
+ {
+  "id": "d-16",
+  "kind": "observe",
+  "title": "Doors and levers",
+  "setup": "A corridor has six doors, numbered $1$ to $6$, all closed at the start. There are five levers. Pulling a lever flips each of its doors (closed becomes open, open becomes closed). Levers may be pulled any number of times, in any order.\n\nExample: three doors, two levers: lever P flips doors $1, 2$ and lever Q flips doors $2, 3$. Pull P, then Q: door $1$ is open, door $2$ was flipped twice so it is closed, door $3$ is open.",
+  "observations": [
+   {
+    "text": "Pulling a lever twice puts every door back as it was, so in a best plan a lever is pulled $0$ times or $1$ time.",
+    "useful": true,
+    "key": true,
+    "why": "A pair of pulls cancels. So a plan is just a set of levers, and the order cannot matter."
+   },
+   {
+    "text": "The number of open doors can be read off from how many levers were pulled.",
+    "useful": false,
+    "why": "Levers share doors, so a door may be flipped twice and end closed. The two counts do not match."
+   },
+   {
+    "text": "The order of the pulls changes what the doors look like at the end.",
+    "useful": false,
+    "why": "Every pull just adds a flip to each of its doors, so only the number of flips on each door counts, and that does not depend on order."
+   },
+   {
+    "text": "The number of open doors changes by an odd amount at every pull.",
+    "useful": false,
+    "why": "A lever with three doors changes the open count by $1$ or $3$, but a lever with two doors changes it by $0$ or $2$. So it is only true for some levers."
+   },
+   {
+    "text": "A door ends open exactly when an odd number of the pulled levers touch it.",
+    "useful": true,
+    "why": "A good step: it tells you how to check a plan door by door. It still leaves many plans to check."
+   },
+   {
+    "text": "Pull the levers that fix the most doors first.",
+    "useful": false,
+    "why": "A later lever can flip a door you just fixed. Without checking whole plans, this is a guess."
+   }
+  ],
+  "question": {
+   "prompt": "Lever A flips doors $1, 2, 3$. Lever B flips $2, 3, 4$. Lever C flips $3, 5, 6$. Lever D flips $1, 4, 6$. Lever E flips $2, 5$. All doors start closed. You want exactly doors $2, 5, 6$ open and the others closed. What is the fewest number of pulls?",
+   "kind": "number",
+   "answer": 4,
+   "verify": "from collections import deque\nlev = [{0, 1, 2}, {1, 2, 3}, {2, 4, 5}, {0, 3, 5}, {1, 4}]\nms = [sum(1 << i for i in b) for b in lev]\ntarget = sum(1 << i for i in (1, 4, 5))\nd = {0: 0}\nq = deque([0])\nwhile q:\n    a = q.popleft()\n    for m in ms:\n        b = a ^ m\n        if b not in d:\n            d[b] = d[a] + 1\n            q.append(b)\nresult = d[target]"
+  },
+  "hints": [
+   "What happens if you pull the same lever twice in a row?",
+   "If every lever is pulled once or not at all, how many different plans are there, and does the order matter?",
+   "How can you tell, door by door, whether a plan leaves a door open?"
+  ],
+  "showed": "Four pulls. Pulling a lever twice cancels, so a plan is only a choice of levers: $2^5 = 32$ plans, and order does not matter. Take A, B, D, E. Door $1$ is flipped by A and D: closed. Door $2$ by A, B, E: open. Door $3$ by A, B: closed. Door $4$ by B, D: closed. Door $5$ by E: open. Door $6$ by D: open. That is exactly doors $2, 5, 6$, and no other set of levers gives it, so four is the fewest. When moves overlap and each one undoes itself, ask which moves are used an odd number of times."
+ },
+ {
+  "id": "d-17",
+  "kind": "observe",
+  "title": "Nightly switches",
+  "setup": "A hall has $n$ lamps, all off. Each night the caretaker picks **exactly $k$ different** lamps and presses the switch of each one; a pressed lamp changes (off becomes on, on becomes off). This goes on for $m$ nights. A lamp may be picked on many nights, but never twice on the same night. After the last night, count the lamps that are on and make that as large as possible.\n\nExample: $n = 3$ lamps, $k = 2$, $m = 2$ nights. Night 1: lamps 1 and 2. Night 2: lamps 2 and 3. Lamp 1 and lamp 3 are on, lamp 2 is off. Two lamps on.",
+  "observations": [
+   {
+    "text": "Think about what happens night by night, choosing which $k$ lamps are best each time.",
+    "useful": false,
+    "why": "The best choice on one night depends on all the other nights. Following one night at a time gets tangled."
+   },
+   {
+    "text": "The total number of presses is fixed: $k \\cdot m$.",
+    "useful": true,
+    "why": "True and needed later: the presses are shared out among the lamps."
+   },
+   {
+    "text": "A lamp is on at the end exactly when it was pressed an odd number of times.",
+    "useful": true,
+    "why": "This turns the picture into counts: one number per lamp."
+   },
+   {
+    "text": "How many times can one lamp be pressed over all the nights? At most once per night, so at most $m$ times.",
+    "useful": true,
+    "key": true,
+    "why": "This bounds each lamp's count between $0$ and $m$. Together with the fixed total $k \\cdot m$, the problem becomes: choose a count for each lamp, each at most $m$, adding up to $k \\cdot m$, with as many odd counts as possible."
+   },
+   {
+    "text": "Press all $n$ lamps equally often, so they are fair.",
+    "useful": false,
+    "why": "Equal counts are often all even or all odd without being the best. The target is the most odd counts, not fairness."
+   },
+   {
+    "text": "Each night flips $k$ lamps, so the number of lamps that are on is always even when $k$ is even.",
+    "useful": true,
+    "why": "It is true: a night changes the lit count by $k - 2 \\cdot$ (lit lamps among the picked), which has the parity of $k$. It rules out an odd answer here, but it does not show that the largest even number can be reached."
+   }
+  ],
+  "question": {
+   "prompt": "There are $7$ lamps, each night exactly $4$ different lamps are pressed, for $5$ nights. What is the largest number of lamps that can be on at the end?",
+   "kind": "number",
+   "answer": 6,
+   "verify": "from itertools import combinations\nn, k, m = 7, 4, 5\nstates = {0}\nfor _ in range(m):\n    states = {a ^ sum(1 << i for i in c) for a in states for c in combinations(range(n), k)}\nresult = max(bin(a).count('1') for a in states)"
+  },
+  "hints": [
+   "Take one lamp. How many times can it be pressed in total over the nights?",
+   "When is a lamp on at the end, in terms of how many times it was pressed?",
+   "How many presses are there in all, and what does that say about how many lamps can have an odd count?"
+  ],
+  "showed": "Six. There are $5 \\cdot 4 = 20$ presses in all, and one lamp is pressed at most $5$ times, once per night. A lamp is on when its count is odd. Seven odd counts would add to an odd number, but the total is $20$, even, so at most $6$ lamps are on. Six is possible: for example counts $5, 5, 5, 1, 1, 1$ and $2$, which add to $20$ (and a search over every way of choosing lamps agrees). Ask how many times a single element can be touched, then share the total out."
+ },
+ {
+  "id": "d-12",
+  "kind": "observe",
+  "title": "A flock of chameleons",
+  "setup": "A flock of chameleons is red, green or blue. Whenever two chameleons of **different** colours meet, both change to the **third** colour. Meetings can happen in any order, as long as two different colours are present.\n\nExample: $1$ red, $1$ green, $0$ blue. They meet, and both turn blue: now $0$ red, $0$ green, $2$ blue. Nothing can happen any more.",
+  "observations": [
+   {
+    "text": "The total number of chameleons never changes.",
+    "useful": false,
+    "why": "True, but it is true for any rule that only recolours. It says nothing about which colours can survive."
+   },
+   {
+    "text": "The colour that is most common at the start must win in the end.",
+    "useful": false,
+    "why": "Not so: the colour with the most chameleons can even be the one that dies out, as the question below shows."
+   },
+   {
+    "text": "Each meeting changes the three counts by $-1, -1, +2$, so every count changes by $-1$ modulo 3.",
+    "useful": true,
+    "why": "Each of the three counts shifts by the same amount modulo $3$, since $+2 \\equiv -1$. That is the step before the key."
+   },
+   {
+    "text": "The difference between any two colour counts never changes modulo 3.",
+    "useful": true,
+    "key": true,
+    "why": "All three counts shift by the same amount mod $3$, so the gaps between them mod $3$ are frozen. For example, red minus green is the same mod $3$ for ever."
+   },
+   {
+    "text": "Once a colour dies out it cannot come back.",
+    "useful": false,
+    "why": "False: a meeting of the other two colours makes it grow by 2 again."
+   },
+   {
+    "text": "At the end, the flock is one colour, so two of the counts are $0$.",
+    "useful": true,
+    "why": "True and useful with the key: two zeros differ by $0$, so their difference must already be a multiple of 3 at the start."
+   }
+  ],
+  "question": {
+   "prompt": "The flock starts with $4$ red, $7$ green and $2$ blue chameleons. Which statement is right?",
+   "kind": "choice",
+   "options": [
+    "The whole flock can only end up blue",
+    "The whole flock can only end up red",
+    "The whole flock can only end up green",
+    "The whole flock can end up in any one of the three colours",
+    "The whole flock can never end up one colour"
+   ],
+   "answer": 0,
+   "verify": "def reach(s):\n    seen = {s}\n    st = [s]\n    while st:\n        a = st.pop()\n        for i in range(3):\n            for j in range(i + 1, 3):\n                if a[i] > 0 and a[j] > 0:\n                    k = 3 - i - j\n                    b = list(a)\n                    b[i] -= 1\n                    b[j] -= 1\n                    b[k] += 2\n                    b = tuple(b)\n                    if b not in seen:\n                        seen.add(b)\n                        st.append(b)\n    return seen\nr = reach((4, 7, 2))\nends = sorted({c for a in r if sorted(a)[:2] == [0, 0] for c in range(3) if a[c] > 0})\nopts = ['The whole flock can only end up blue', 'The whole flock can only end up red', 'The whole flock can only end up green', 'The whole flock can end up in any one of the three colours', 'The whole flock can never end up one colour']\nif not ends:\n    result = 4\nelif len(ends) == 3:\n    result = 3\nelse:\n    result = opts.index('The whole flock can only end up ' + ['red', 'green', 'blue'][ends[0]])"
+  },
+  "hints": [
+   "What happens to each of the three counts at one meeting? Do the same thing to all of them?",
+   "Write red, green and blue counts after a few meetings. Is there a number you can compute from two counts that stays put when you look at it modulo 3?",
+   "If the whole flock ends as one colour, what are the other two counts, and what is their difference?"
+  ],
+  "showed": "Only blue. At the start red minus green is $4 - 7 = -3$, a multiple of $3$, while green minus blue is $5$ and red minus blue is $2$, not multiples of $3$. Each meeting shifts all three counts by the same amount modulo $3$, so those gaps never change modulo $3$. If the flock ended all red or all green, the other two counts would be $0$ and $0$ with gap $0$, but the gap green minus blue (or red minus blue) is not a multiple of $3$. All blue needs red and green both $0$, whose gap is $0$, and $-3$ agrees with that modulo $3$. Checking every reachable state agrees. When a move shifts all counts the same way, look at the gaps between them in a small modulus."
+ },
+ {
+  "id": "d-14",
+  "kind": "observe",
+  "title": "Frogs on a ledge",
+  "setup": "A ledge has $n$ spots in a row. Each spot holds a frog (F) or is empty (E). One move: a frog that has an empty spot **directly to its right** hops into it. The frogs only ever hop right. Moves go on until no frog can hop. Count the number of moves made.\n\nExample: FFE. The second frog hops: FEF. Then the first frog hops: EFF. Two moves, and no more are possible.",
+  "observations": [
+   {
+    "text": "The number of frogs never changes.",
+    "useful": false,
+    "why": "True, but it holds for all frog games, so it cannot give the count."
+   },
+   {
+    "text": "The order of hops changes the number of moves.",
+    "useful": false,
+    "why": "Try two orders on a short ledge: the number of moves is the same."
+   },
+   {
+    "text": "A frog never moves left, so the leftmost frog only ever goes right.",
+    "useful": true,
+    "why": "A frog only moves one way, so the game cannot go on for ever, but we need the exact count."
+   },
+   {
+    "text": "Count pairs of a frog with an empty spot **somewhere to its right**. A hop removes exactly one such pair and makes no new one.",
+    "useful": true,
+    "key": true,
+    "why": "A hop swaps F and E that are neighbours, so that pair is destroyed and every other pair stays the same. So the pair count shrinks by exactly $1$ each move, whatever the order."
+   },
+   {
+    "text": "The game is stuck when all frogs are on the right and all empty spots on the left, which has no such pairs.",
+    "useful": true,
+    "why": "This is the stopping position, and it fits the key: no pairs left, no move left."
+   },
+   {
+    "text": "The number of moves depends on the gaps between the frogs only.",
+    "useful": false,
+    "why": "It depends on how many empty spots lie to the right of each frog, which includes far-away ones."
+   }
+  ],
+  "question": {
+   "prompt": "The ledge is FEFFEEFE. How many moves are made until no frog can hop?",
+   "kind": "number",
+   "answer": 11,
+   "verify": "from functools import lru_cache\n@lru_cache(None)\ndef counts(s):\n    out = set()\n    moved = False\n    for i in range(len(s) - 1):\n        if s[i] == 'F' and s[i + 1] == 'E':\n            moved = True\n            t = s[:i] + 'EF' + s[i + 2:]\n            out |= {c + 1 for c in counts(t)}\n    return out if moved else {0}\nr = counts('FEFFEEFE')\nassert len(r) == 1\nresult = r.pop()"
+  },
+  "hints": [
+   "Play the ledge FEF to the end by hand, then in the other order if there is one. What do you see about the number of moves?",
+   "Which number, computed from the whole ledge, drops by the same amount with every hop?",
+   "What does one hop do to the pairs made of a frog and an empty spot to its right?"
+  ],
+  "showed": "Eleven moves. In FEFFEEFE the frogs have $4, 3, 3, 1$ empty spots to their right (frogs at spots 1, 3, 4, 7), so there are $4 + 3 + 3 + 1 = 11$ frog-and-empty pairs. Each hop removes exactly one pair and makes none, so the game lasts exactly $11$ moves, in any order. When something can only go one way, count a number that drops by exactly one each time."
+ },
+ {
+  "id": "d-10",
+  "kind": "observe",
+  "title": "Boat across the river",
+  "setup": "People stand on a river bank. A boat holds **at most two** people, and the total weight in the boat must be at most the **limit**. Every trip across carries one or two people. Find the fewest trips that bring everybody over (ignore the trips back).\n\nExample: limit $100$, weights $40, 50, 60, 90$. Trips: $\\{40, 60\\}$, $\\{50\\}$, $\\{90\\}$ is three trips, but $\\{40, 50\\}$, $\\{60\\}$, $\\{90\\}$ is also three. Nobody pairs with $90$ (the lightest, $40$, already makes $130$), so three is the fewest.",
+  "observations": [
+   {
+    "text": "Sort the people by weight.",
+    "useful": true,
+    "why": "Cheap and harmless: any plan about heaviest and lightest needs it."
+   },
+   {
+    "text": "There must be a clever quantity that tells the number of trips.",
+    "useful": false,
+    "why": "Nothing in this story changes in a steady way. Hunting for such a quantity costs time, and there is none to find."
+   },
+   {
+    "text": "Every trip carries at most 2 people, so at least $\\lceil n/2 \\rceil$ trips are needed.",
+    "useful": true,
+    "why": "True, but with 7 people it only says 4, and the real answer can be bigger."
+   },
+   {
+    "text": "The heaviest person is the hardest to place: either they ride with the lightest person, or they ride alone.",
+    "useful": true,
+    "why": "If even the lightest person does not fit with them, nobody does. If the lightest fits, pairing them wastes nothing that a lighter partner could use better."
+   },
+   {
+    "text": "Just do the obvious thing: the heaviest person rides with the lightest if the two fit, otherwise alone. Repeat. No hidden structure is needed.",
+    "useful": true,
+    "key": true,
+    "why": "This plain rule is already optimal, and the count of trips is whatever it gives. A few lines of code or a minute by hand finishes it."
+   },
+   {
+    "text": "The order of the trips changes the number of trips.",
+    "useful": false,
+    "why": "Trips are just a grouping of people. The order they cross in does not change how many groups there are."
+   },
+   {
+    "text": "Two people with equal weight need a special rule.",
+    "useful": false,
+    "why": "They do not. The same rule works whether weights repeat or not."
+   }
+  ],
+  "question": {
+   "prompt": "The limit is $100$. The weights are $30, 45, 50, 55, 60, 70, 80$. What is the fewest number of trips?",
+   "kind": "number",
+   "answer": 5,
+   "verify": "w = (30, 45, 50, 55, 60, 70, 80)\nL = 100\nbest = [99]\ndef go(rem, t):\n    if t >= best[0]:\n        return\n    if not rem:\n        best[0] = t\n        return\n    a, r = rem[0], rem[1:]\n    go(r, t + 1)\n    for i, b in enumerate(r):\n        if a + b <= L:\n            go(r[:i] + r[i + 1:], t + 1)\ngo(w, 0)\nresult = best[0]"
+  },
+  "hints": [
+   "Before looking for a trick, what is the very first trip you would try? Is there a person whose partner is easy to choose?",
+   "Take the heaviest person. Which partners could they possibly have, and is there a best one?",
+   "If the heaviest person and the lightest person do not fit together, who can the heaviest ride with?"
+  ],
+  "showed": "Five trips. Heaviest $80$: with the lightest $30$ it is $110$, too much, so $80$ goes alone. Then $70$ with $30$ makes $100$, fits. Then $60$ with $45$ makes $105$, no, so $60$ alone. Then $55$ with $45$ makes $100$, fits. Last $50$ alone. That is $80$; $70+30$; $60$; $55+45$; $50$, five trips, and a search over every grouping also gives five. Not every problem hides a trick: when the obvious rule is easy to check on a small case, run it first, and look for a hidden structure only if it fails."
+ },
+ {
+  "id": "d-13",
+  "kind": "observe",
+  "title": "Repainting a fence",
+  "setup": "A fence has $n$ boards in a row, each red (R) or blue (B). A **stroke** of the roller is applied to a run of neighbouring boards, from any board $l$ to any board $r$, and swaps every colour in that run (red becomes blue, blue becomes red). Find the fewest strokes that make the whole fence **one colour**, either colour.\n\nExample: RRBBR. Stroke on boards 3 to 4: RRRRR. One stroke.",
+  "observations": [
+   {
+    "text": "Count how many boards are red and how many are blue.",
+    "useful": false,
+    "why": "A stroke can change those counts by many at once, so they stay unsteady and give no number of strokes."
+   },
+   {
+    "text": "Group the boards into runs of the same colour. The number of runs is what the strokes work on.",
+    "useful": true,
+    "why": "Right instinct: a stroke on a whole run just changes its colour, which merges it with its neighbours. It still does not say when you can stop."
+   },
+   {
+    "text": "Look at the places where two neighbouring boards have different colours. Call them borders. A stroke from $l$ to $r$ changes at most two borders: the one just left of $l$ and the one just right of $r$.",
+    "useful": true,
+    "key": true,
+    "why": "Boards inside the stroke change together, so the borders between them stay. Only the two edges of the stroke can create or remove a border."
+   },
+   {
+    "text": "A fence is one colour exactly when it has zero borders. With $b$ borders at the start, one stroke removes at most 2, so at least $\\lceil b/2 \\rceil$ strokes are needed.",
+    "useful": true,
+    "why": "This follows from the previous one and gives the lower bound. The number can also be reached by always stroking from one border to the next, so the bound is exact."
+   },
+   {
+    "text": "Always stroke the longest run first.",
+    "useful": false,
+    "why": "The length of a run does not matter, only where its two edges are."
+   },
+   {
+    "text": "The first stroke should be on the left end.",
+    "useful": false,
+    "why": "A stroke that touches only the left end removes at most one border, but a stroke between two borders can remove two."
+   }
+  ],
+  "question": {
+   "prompt": "The fence is RBRRBRBB, written as $01001011$ with R = 0 and B = 1. What is the fewest number of strokes to make it one colour?",
+   "kind": "number",
+   "answer": 3,
+   "verify": "from collections import deque\ns = '01001011'\nn = len(s)\nx = int(s, 2)\nfull = (1 << n) - 1\nmoves = [((1 << (r - l)) - 1) << l for l in range(n) for r in range(l + 1, n + 1)]\nd = {x: 0}\nq = deque([x])\nresult = None\nwhile q:\n    a = q.popleft()\n    if a in (0, full):\n        result = d[a]\n        break\n    for m in moves:\n        b = a ^ m\n        if b not in d:\n            d[b] = d[a] + 1\n            q.append(b)"
+  },
+  "hints": [
+   "What stays the same for boards in the middle of a stroke, and what changes only at its two ends?",
+   "Write down the pairs of neighbouring boards with different colours. What happens to that list after one stroke?",
+   "If one stroke can remove at most two of those pairs, how many strokes do you need for the number you have?"
+  ],
+  "showed": "Three strokes. The fence $01001011$ has borders between boards 1-2, 2-3, 4-5, 5-6 and 6-7: $5$ borders. One stroke changes at most $2$ of them (at its two ends), and a one-colour fence has $0$, so we need at least $\\lceil 5/2 \\rceil = 3$ strokes. Three can be done: stroke boards 3 to 4 removes two borders ($01111011$), then stroke boards 2 to 5 removes two more ($00000011$), and the last border is removed by a stroke on boards 7 to 8. Count the places where neighbours differ when a move works on a run: the move only touches the ends."
+ },
+ {
+  "id": "d-11",
+  "kind": "observe",
+  "title": "Stamping a tile strip",
+  "setup": "A strip of $n$ tiles, each black ($1$) or white ($0$). A **stamp** is three tiles wide. One move: place the stamp on any three neighbouring tiles and flip all three colours. The goal is a strip of all white tiles. Count the fewest stamps; the strip may also be impossible, but in this question it is not.\n\nExample: strip $01110$. One stamp on tiles $2, 3, 4$ turns it into $00000$. One stamp.",
+  "observations": [
+   {
+    "text": "The number of black tiles changes by an odd amount at every stamp.",
+    "useful": false,
+    "why": "True (3 tiles flip: the black count changes by $\\pm 1$ or $\\pm 3$), but it only says the stamps needed are odd or even in number, not how many."
+   },
+   {
+    "text": "Stamping the same place twice does nothing, so no spot is used more than once.",
+    "useful": true,
+    "why": "A good step: it cuts the choices. On its own it still leaves $2^{n-2}$ sets of places."
+   },
+   {
+    "text": "The order of the stamps does not matter, only where they are.",
+    "useful": true,
+    "why": "Flips just add up on each tile, so the order is free. Still, which set of places?"
+   },
+   {
+    "text": "The first tile can only be fixed by the stamp that starts on tile 1.",
+    "useful": true,
+    "key": true,
+    "why": "Only that stamp touches tile 1. Whether it is stamped is already decided by its colour: black means yes, white means no. Then look at tile 2, which only the stamp on tiles 1-3 and the stamp on tiles 2-4 touch, and the first is already decided."
+   },
+   {
+    "text": "Start from the middle of the strip, since it has most choices.",
+    "useful": false,
+    "why": "The middle has the most overlap, so it has the most possibilities to untangle. The two ends are where a tile has only one stamp able to reach it."
+   },
+   {
+    "text": "Try every set of stamp places.",
+    "useful": false,
+    "why": "Correct but slow ($2^{n-2}$ sets, hard to do by hand) and it teaches nothing about why the answer is what it is."
+   }
+  ],
+  "question": {
+   "prompt": "The strip is $10011001$ (eight tiles). What is the fewest number of stamps that makes it all white?",
+   "kind": "number",
+   "answer": 4,
+   "verify": "from collections import deque\nn, w = 8, 3\nx = int('10011001', 2)\nmoves = [((1 << w) - 1) << i for i in range(n - w + 1)]\nd = {x: 0}\nq = deque([x])\nresult = None\nwhile q:\n    a = q.popleft()\n    if a == 0:\n        result = d[a]\n        break\n    for m in moves:\n        b = a ^ m\n        if b not in d:\n            d[b] = d[a] + 1\n            q.append(b)"
+  },
+  "hints": [
+   "Pick one tile. How many different stamps can reach it?",
+   "Look at the leftmost tile. Which stamps touch it, and what colour is it now?",
+   "Once the leftmost tile is settled, which tile is the new leftmost one that is still wrong, and how many stamps can still reach it?"
+  ],
+  "showed": "Four stamps. Tile 1 is black and only the stamp on tiles 1-3 reaches it, so that stamp is forced: $10011001 \\to 01111001$. Now tile 2 is black and only the stamp on tiles 2-4 is left to fix it: $\\to 00001001$. Tile 5 is black: stamp on 5-7 gives $00000111$. Tile 6 is black: stamp on 6-8 gives $00000000$. Every step was forced, so four is the only way and so the fewest. When the first position can be fixed in only one way, fix it, then look at the next one."
+ },
+ {
+  "id": "d-15",
+  "kind": "observe",
+  "title": "Two jugs",
+  "setup": "You have two jugs with no marks, with capacities $A$ and $B$ litres, and a tap. Both start empty. A **move** is one of: fill a jug to the top from the tap; empty a jug onto the ground; pour one jug into the other until the first is empty or the second is full. A **state** is the pair (litres in jug A, litres in jug B).\n\nExample: jugs $4$ and $3$. Fill the big one: $(4, 0)$. Pour into the small one: $(1, 3)$.",
+  "observations": [
+   {
+    "text": "Total water is conserved.",
+    "useful": false,
+    "why": "False: filling and emptying add and remove water."
+   },
+   {
+    "text": "There must be a formula, perhaps with the greatest common divisor of the capacities, that counts the reachable states.",
+    "useful": false,
+    "why": "The gcd tells you which single amounts can be measured, not how many pairs exist. Looking for a formula here costs far more than the problem."
+   },
+   {
+    "text": "The amount in a jug is always a whole number between $0$ and its capacity.",
+    "useful": true,
+    "why": "This is the useful fact: it bounds the possible states by $(A+1)(B+1)$, which for small jugs is a short list."
+   },
+   {
+    "text": "After any move, at least one of the jugs is full or empty.",
+    "useful": true,
+    "why": "True: a pour stops only when one jug is empty or the other is full. It cuts the list of possible pairs, but it does not tell which are reachable."
+   },
+   {
+    "text": "The states are few, so list them: start at $(0,0)$, write down every state one move away, and keep going until nothing new appears.",
+    "useful": true,
+    "key": true,
+    "why": "With capacities $5$ and $3$ there are at most $24$ pairs. Going through them one by one is fast and certain, and no clever idea is needed."
+   },
+   {
+    "text": "A state can be reached in only one way.",
+    "useful": false,
+    "why": "Several different move sequences reach the same state. What matters is only which states appear."
+   }
+  ],
+  "question": {
+   "prompt": "The jugs hold $5$ and $3$ litres. Starting from $(0, 0)$, how many **different states** can you reach, counting the start?",
+   "kind": "number",
+   "answer": 16,
+   "verify": "A, B = 5, 3\nseen = {(0, 0)}\nst = [(0, 0)]\nwhile st:\n    a, b = st.pop()\n    nxt = [(A, b), (a, B), (0, b), (a, 0)]\n    t = min(a, B - b)\n    nxt.append((a - t, b + t))\n    t = min(b, A - a)\n    nxt.append((a + t, b - t))\n    for x in nxt:\n        if x not in seen:\n            seen.add(x)\n            st.append(x)\nresult = len(seen)"
+  },
+  "hints": [
+   "How many different pairs (litres in A, litres in B) are even possible at all?",
+   "Is that list short enough to simply walk through, one move at a time, from $(0,0)$?",
+   "If you write each new state you find and the moves out of it, when does the list stop growing?"
+  ],
+  "showed": "Sixteen. Jug A holds $0$ to $5$ and jug B holds $0$ to $3$, so there are at most $6 \\cdot 4 = 24$ pairs. Walking out from $(0,0)$ and listing every state one move away, then those of those, finds $16$ of them and then stops. No clever idea is needed because the whole space is tiny. When the number of cases is small, list them all before looking for structure."
+ },
+ {
+  "id": "d-20",
+  "kind": "lens",
+  "title": "Two bags of stones",
+  "setup": "Two bags each hold some stones. Every stone has a weight. One **move**: take one stone from the left bag and one **strictly lighter** stone from the right bag, and swap them. You keep making moves, in any order you like, until no move is possible.\n\nExample: left bag $9, 2$ and right bag $4, 7$. Swap $9$ with $4$: left $4, 2$, right $9, 7$. Now no right stone is lighter than a left stone, so you stop. The left bag weighs $6$.",
+  "lens": 4,
+  "observations": [
+   {
+    "text": "Every move makes the left bag strictly lighter.",
+    "useful": true,
+    "why": "True, and it tells you the process must stop. It does not say where."
+   },
+   {
+    "text": "The order of the moves decides the final left bag.",
+    "useful": false,
+    "why": "A belief that is false here, and it is the one that makes the problem look hard. Check it on the small example before you trust it."
+   },
+   {
+    "text": "A move uses one stone from each bag, so both bags keep their number of stones.",
+    "useful": true,
+    "why": "True: the left bag always has 4 stones. It tells you the size of the final left bag."
+   },
+   {
+    "text": "Write all 8 stones as one sorted list. A move only changes which bag holds a stone, never the list. When you are stuck, every left stone is at most every right stone, so the left bag is the 4 smallest.",
+    "useful": true,
+    "why": "The set of weights never changes, so the stuck position can be read from the sorted list.",
+    "key": true
+   },
+   {
+    "text": "The heaviest stone, $9$, will end in the right bag, so work out where $9$ goes first and then the rest.",
+    "useful": false,
+    "why": "True, but following stones one at a time repeats the same reasoning eight times. The sorted list gives all of it at once."
+   },
+   {
+    "text": "Try every sequence of moves with a tree and see which totals appear.",
+    "useful": false,
+    "why": "It would work, but there are many sequences and you would still not know why they all agree."
+   }
+  ],
+  "question": {
+   "prompt": "Left bag $9, 4, 7, 6$ and right bag $5, 8, 2, 3$. When no move is possible, how much does the left bag weigh?",
+   "kind": "number",
+   "answer": 14,
+   "verify": "L0 = (9, 4, 7, 6)\nR0 = (5, 8, 2, 3)\nseen = set()\nends = set()\nstack = [(tuple(sorted(L0)), tuple(sorted(R0)))]\nwhile stack:\n    st = stack.pop()\n    if st in seen:\n        continue\n    seen.add(st)\n    L, R = st\n    moved = False\n    for i, x in enumerate(L):\n        for j, y in enumerate(R):\n            if y < x:\n                moved = True\n                nl = list(L); nr = list(R)\n                nl[i] = y; nr[j] = x\n                stack.append((tuple(sorted(nl)), tuple(sorted(nr))))\n    if not moved:\n        ends.add(sum(L))\nassert len(ends) == 1\nresult = ends.pop()"
+  },
+  "hints": [
+   "If you try the moves in two different orders on a small case, do you end up in different places?",
+   "Put all the stones in one list, sorted. Which parts of that list change when you make a move?",
+   "When no move is left, how must the left stones compare with the right stones, and which 4 of the 8 does that make the left bag?"
+  ],
+  "showed": "All eight stones sorted: $2, 3, 4, 5, 6, 7, 8, 9$. A move only changes which bag holds two of them. When no move is possible, no right stone is lighter than a left stone, so every left stone is at most every right stone. That makes the left bag the four lightest: $2 + 3 + 4 + 5 = 14$. The order of moves never mattered. When things get swapped around but nothing is created or destroyed, look at the whole collection of values as one sorted list."
+ },
+ {
+  "id": "d-22",
+  "kind": "lens",
+  "title": "Coats on the fence",
+  "setup": "A fence has boards in a row. Board $i$ needs exactly $t_i$ coats of paint, and they start with none. One **pass** takes the brush along a run of neighbouring boards (one board or more) and gives every board in that run one coat. No board may get more coats than it needs.\n\nExample: needs $2, 3, 1$. Pass 1 over all three boards, pass 2 over boards 1 and 2, pass 3 over board 2 only: coats $2, 3, 1$ after $3$ passes.\n\nThe question asks for the **smallest number of passes**.",
+  "lens": 0,
+  "observations": [
+   {
+    "text": "The tallest need sets a minimum: you need at least that many passes.",
+    "useful": true,
+    "why": "True, but it is only a lower bound. In the question it is too small."
+   },
+   {
+    "text": "The order of the passes matters, so plan which pass comes first.",
+    "useful": false,
+    "why": "False: each pass adds a coat and nothing else, so any order gives the same boards."
+   },
+   {
+    "text": "The total coats needed divided by the longest run gives the number of passes.",
+    "useful": false,
+    "why": "That is only a lower bound and almost never exact."
+   },
+   {
+    "text": "Peel layers: paint every board that still needs a coat in one pass, then repeat. For a hilly fence this takes many separate runs.",
+    "useful": true,
+    "why": "It does work, but counting the runs layer after layer is long and it hides why the answer is what it is."
+   },
+   {
+    "text": "Write how the need changes from one board to the next, with a $0$ before the first board. A pass over boards $l$ to $r$ raises that change by $1$ before board $l$ and lowers it by $1$ after board $r$, so one pass can fix at most one rise.",
+    "useful": true,
+    "why": "Each pass touches only two of these changes. So the answer is the total of the rises, and it can always be reached.",
+    "key": true
+   }
+  ],
+  "question": {
+   "prompt": "The needs are $3, 1, 4, 1, 5, 2, 2, 6$. What is the smallest number of passes?",
+   "kind": "number",
+   "answer": 14,
+   "verify": "from collections import deque\nt = (3, 1, 4, 1, 5, 2, 2, 6)\nn = len(t)\nstart = (0,) * n\ndist = {start: 0}\nq = deque([start])\nwhile q:\n    s = q.popleft()\n    if s == t:\n        break\n    for l in range(n):\n        for r in range(l, n):\n            if all(s[i] < t[i] for i in range(l, r + 1)):\n                b = list(s)\n                for i in range(l, r + 1):\n                    b[i] += 1\n                b = tuple(b)\n                if b not in dist:\n                    dist[b] = dist[s] + 1\n                    q.append(b)\nresult = dist[t]"
+  },
+  "hints": [
+   "How many boards does one pass really change, if you only look at where the amount changes between neighbours?",
+   "Try the needs $2, 3, 1$ and write the step from each board to the next, starting from $0$. What does each pass do to those steps?",
+   "How many of those steps can a single pass push up?"
+  ],
+  "showed": "The needs with a $0$ in front: $0, 3, 1, 4, 1, 5, 2, 2, 6$. The steps are $+3, -2, +3, -3, +4, -3, 0, +4$. A pass over boards $l$ to $r$ adds $1$ to the step into $l$ and takes $1$ from the step after $r$, so it creates at most one unit of rise. The rises add to $3 + 3 + 4 + 4 = 14$, so you need at least $14$ passes, and painting layer by layer reaches it. When an operation changes a whole stretch by the same amount, write the steps between neighbours: only the two ends of the stretch change."
+ },
+ {
+  "id": "d-23",
+  "kind": "lens",
+  "title": "Circle of eleven",
+  "setup": "People stand in a circle, numbered $1$ to $n$ in order. Counting starts at person $1$, who counts as one. Every $k$-th person counted leaves the circle, and the count starts again from the next person still in the circle. This goes on until one person is left.\n\nExample: $n = 5$ and $k = 2$. Person $2$ leaves, then counting restarts at $3$: $3, 4$, so $4$ leaves. Restart at $5$: $5, 1$, so $1$ leaves. Restart at $3$: $3, 5$, so $5$ leaves. Person $3$ stays.\n\nThe question asks **which person stays**.",
+  "lens": 8,
+  "observations": [
+   {
+    "text": "When every second person leaves, the survivor follows a pattern with powers of two.",
+    "useful": false,
+    "why": "That pattern holds for $k = 2$ only. Here $k = 4$, so it tells you nothing."
+   },
+   {
+    "text": "The circle only has $11$ people, so there are only $10$ removals, each a short count.",
+    "useful": true,
+    "why": "Small enough that doing it by hand is faster than inventing a method.",
+    "key": true
+   },
+   {
+    "text": "There is a recurrence: the survivor among $m$ people can be found from the survivor among $m - 1$ people.",
+    "useful": true,
+    "why": "It is true and fast for big circles, but for $11$ people setting it up costs more than the removals do."
+   },
+   {
+    "text": "The first person to leave is number $4$ and the last one standing must be far from it.",
+    "useful": false,
+    "why": "A guess with no reason behind it: distance on a circle changes after every removal."
+   },
+   {
+    "text": "Cross people off a list and keep a pointer, wrapping round the end.",
+    "useful": true,
+    "why": "This is the direct way. Keep the list shorter each time and count only people still there."
+   }
+  ],
+  "question": {
+   "prompt": "$n = 11$ and $k = 4$. Which person stays?",
+   "kind": "number",
+   "answer": 9,
+   "verify": "n, k = 11, 4\np = list(range(1, n + 1))\ni = 0\nwhile len(p) > 1:\n    i = (i + k - 1) % len(p)\n    p.pop(i)\nresult = p[0]"
+  },
+  "hints": [
+   "How many people leave in total, and how hard is each single step?",
+   "Try writing the circle as a list and do the first removal. Where does counting restart?",
+   "Do you need a formula here, or is the list short enough to just go through it?"
+  ],
+  "showed": "Start with $1, \\dots, 11$. Counting $1,2,3,4$ removes $4$. Restart at $5$: $5,6,7,8$ removes $8$. Then $9,10,11,1$ removes $1$. Then $2,3,5,6$ removes $6$. Then $7,9,10,11$ removes $11$. Then $2,3,5,7$ removes $7$. Then $9,10,2,3$ removes $3$. Then $5,9,10,2$ removes $2$. Then $5,9,10,5$ removes $5$. Then $9,10,9,10$ removes $10$. Person $9$ stays. Not every question hides a trick. When the numbers are this small, check the direct way before you look for a clever one."
+ },
+ {
+  "id": "d-25",
+  "kind": "lens",
+  "title": "Board of numbers",
+  "setup": "Some whole numbers are written on a board. One **move**: pick two of them, $x$ and $y$, erase both, and write two new numbers: $x$ AND $y$, and $x$ OR $y$ (bit by bit, in binary). You may make any number of moves.\n\nExample: $6$ and $3$. In binary $110$ and $011$. AND gives $010 = 2$, OR gives $111 = 7$. The board now shows $2$ and $7$ in place of $6$ and $3$.\n\nThe question asks for the **largest possible sum of the squares** of the numbers on the board.",
+  "lens": 2,
+  "observations": [
+   {
+    "text": "The sum of the numbers never changes, because $x + y$ equals (x AND y) plus (x OR y).",
+    "useful": false,
+    "why": "True and a nice fact, but the sum of the squares is not fixed by the sum. It tells you nothing about which board is best."
+   },
+   {
+    "text": "The order of the moves decides what you can reach.",
+    "useful": false,
+    "why": "A false belief: the totals per bit decide what you can reach, not the order."
+   },
+   {
+    "text": "Doing a move twice on the same pair changes nothing the second time.",
+    "useful": true,
+    "why": "True: the pair is now (AND, OR), and the AND of those two is the same AND and their OR is the same OR. So each pair only helps once, and you must think about which pairs to use."
+   },
+   {
+    "text": "Look at one bit at a time. In every move, for each bit, the number of the two numbers that have it set is the same before and after. The move only pushes that bit toward one of the two.",
+    "useful": true,
+    "why": "Each bit's count over the whole board never changes, and a move can move the set bits around. So you may build a board from the bit counts.",
+    "key": true
+   },
+   {
+    "text": "Make the biggest number as big as possible, then do the same with the rest.",
+    "useful": false,
+    "why": "A reasonable goal but with no method: you do not yet know what limits how big a number can get."
+   }
+  ],
+  "question": {
+   "prompt": "The board shows $5, 3, 12, 8$. What is the largest possible sum of the squares of the numbers, after any number of moves?",
+   "kind": "number",
+   "answer": 394,
+   "verify": "start = tuple(sorted((5, 3, 12, 8)))\nseen = {start}\nstack = [start]\nwhile stack:\n    s = stack.pop()\n    for i in range(len(s)):\n        for j in range(i + 1, len(s)):\n            b = list(s)\n            b[i], b[j] = s[i] & s[j], s[i] | s[j]\n            b = tuple(sorted(b))\n            if b not in seen:\n                seen.add(b)\n                stack.append(b)\nresult = max(sum(v * v for v in s) for s in seen)"
+  },
+  "hints": [
+   "What stays the same when you do a move: the numbers, their sum, or something smaller?",
+   "Write $6$ and $3$ in binary and, for each column of bits, count the ones before and after the move. What do you see?",
+   "If you know how many ones each bit column has, how would you share them out among the four numbers to make the squares as big as possible?"
+  ],
+  "showed": "In binary: $5 = 0101$, $3 = 0011$, $12 = 1100$, $8 = 1000$. Count ones per column from the right: column 0 has $2$, column 1 has $1$, column 2 has $2$, column 3 has $2$. A move keeps each column's count. So the board can be rebuilt with these counts. The best way is to put as many ones as possible into the same numbers: the first number gets every column with at least one: $1111 = 15$. The second gets columns with at least two: $1101 = 13$. The others are $0$. So $15^2 + 13^2 = 225 + 169 = 394$. When an operation works on the bits of numbers, take one bit column at a time."
+ },
+ {
+  "id": "d-26",
+  "kind": "lens",
+  "title": "Dictionary order, few swaps",
+  "setup": "A row of distinct numbers. One **move**: swap two neighbouring numbers. You may make at most $m$ moves (fewer is fine). You want the row that comes **first in dictionary order**: compare the first numbers, and if they are equal the second numbers, and so on.\n\nExample: row $7, 4, 5, 2$ and $m = 1$. Swapping the first two gives $4, 7, 5, 2$. No other single move starts with a smaller number, so that row is the best.\n\nThe question asks for **the best row, in order, written as a list**.",
+  "lens": 8,
+  "observations": [
+   {
+    "text": "Count the pairs that are out of order. The number of moves needed to sort the row is that count.",
+    "useful": false,
+    "why": "True, but it only tells you that you cannot sort this row with $m = 4$. It does not say which row is best."
+   },
+   {
+    "text": "The dictionary order only looks at the first number if the first numbers differ. So first make the first number as small as it can be.",
+    "useful": true,
+    "why": "This is what makes the problem easy: the first position matters most, then the second."
+   },
+   {
+    "text": "The smallest number in the row can always be moved to the front.",
+    "useful": false,
+    "why": "False: it takes as many moves as the number of places it must travel. With $m = 4$ a number $5$ places away stays put."
+   },
+   {
+    "text": "Take the first position and bring the smallest number you can reach with the moves you have to the front. Then do the same with the moves you have left at the next position, and so on.",
+    "useful": true,
+    "why": "A plain greedy, and correct because an earlier position always outweighs everything after it. The row is short, so you can check it by hand.",
+    "key": true
+   },
+   {
+    "text": "Moves that spend all $m$ swaps in one place are better, because they change the row more.",
+    "useful": false,
+    "why": "Using more swaps is never required, and spending them on a far number can leave the front worse."
+   }
+  ],
+  "question": {
+   "prompt": "The row is $5, 3, 4, 1, 2, 6$ and $m = 4$. What is the best row?",
+   "kind": "list",
+   "ordered": true,
+   "answer": [
+    1,
+    3,
+    5,
+    4,
+    2,
+    6
+   ],
+   "verify": "from itertools import product\nstart = (5, 3, 4, 1, 2, 6)\nm = 4\nseen = {start}\nfront = {start}\nfor _ in range(m):\n    nxt = set()\n    for s in front:\n        for i in range(len(s) - 1):\n            b = list(s)\n            b[i], b[i + 1] = b[i + 1], b[i]\n            b = tuple(b)\n            if b not in seen:\n                seen.add(b)\n                nxt.add(b)\n    front = nxt\nresult = list(min(seen))"
+  },
+  "hints": [
+   "Which position matters most when comparing two rows in dictionary order?",
+   "With $4$ moves, which numbers can reach the front? How many moves does each one cost?",
+   "After you have fixed the first position, how many moves are left, and what is the same question for the second position?"
+  ],
+  "showed": "The number $1$ is $3$ places from the front, so it costs $3$ moves and gives $1, 5, 3, 4, 2, 6$. Every number closer to the front is bigger than $1$, so $1$ is the best first number. One move is left. The second position can take the number next to it: $5$ and $3$ swap, giving $1, 3, 5, 4, 2, 6$. A swap further along cannot make the second number smaller than $3$. Nothing clever is needed: when the front matters most, fix it first with what you have."
+ },
+ {
+  "id": "d-27",
+  "kind": "lens",
+  "title": "Rounds of switches",
+  "setup": "Lamps are numbered $1$ to $n$ in a row, all off. There are $n$ rounds. In round $k$ you walk along the row and press the switch of lamp $k$, then lamp $2k$, then lamp $3k$, and so on up to $n$. Each press flips that lamp (off to on, on to off).\n\nExample: $n = 6$. Round 1 flips all six lamps. Round 2 flips lamps $2, 4, 6$. Round 3 flips $3, 6$. Rounds 4, 5, 6 flip $4$, $5$, $6$. At the end lamps $1$ and $4$ are on and the others are off.\n\nThe question asks for **how many lamps are on at the end**.",
+  "lens": 5,
+  "observations": [
+   {
+    "text": "Round $k$ presses about $n / k$ switches, so there are about $n \\ln n$ presses in all.",
+    "useful": true,
+    "why": "True, but it counts the presses and does not tell you which lamps end up on."
+   },
+   {
+    "text": "The last round presses only lamp $n$, so lamp $n$ is decided at the end.",
+    "useful": false,
+    "why": "Every lamp depends on all its earlier presses too, so the last round alone decides nothing."
+   },
+   {
+    "text": "Lamps with a small number are pressed in few rounds, so they are more likely to be on.",
+    "useful": false,
+    "why": "A guess that is wrong: lamp $4$ is on in the example, lamp $2$ is not."
+   },
+   {
+    "text": "Round by round, record the whole row after every round and look for a pattern.",
+    "useful": true,
+    "why": "It can show a pattern (the on lamps are $1, 4, \\dots$), but you are tracking 60 lamps over 60 rounds."
+   },
+   {
+    "text": "Look at one lamp $j$ and count how many rounds press it. Round $k$ presses lamp $j$ exactly when $k$ divides $j$. The lamp ends on when that count is odd.",
+    "useful": true,
+    "why": "Instead of following the rounds, follow one lamp. Its presses are counted by its divisors, which come in pairs unless a number pairs with itself.",
+    "key": true
+   }
+  ],
+  "question": {
+   "prompt": "$n = 60$. How many lamps are on at the end?",
+   "kind": "number",
+   "answer": 7,
+   "verify": "n = 60\nlamp = [0] * (n + 1)\nfor k in range(1, n + 1):\n    for j in range(k, n + 1, k):\n        lamp[j] ^= 1\nresult = sum(lamp)"
+  },
+  "hints": [
+   "Instead of following the rounds one after another, what could you follow?",
+   "Pick lamp $12$. In which rounds is it pressed, and is it on or off at the end?",
+   "Which numbers have an odd number of divisors, and why are they special?"
+  ],
+  "showed": "Lamp $j$ is pressed once for each divisor of $j$. Divisors pair up ($12$: $1$ with $12$, $2$ with $6$, $3$ with $4$), so the count is even, and the lamp is off. A count is odd only when some divisor pairs with itself, that is when $j$ is a square. For $n = 60$ the squares are $1, 4, 9, 16, 25, 36, 49$: $7$ lamps. When the same thing happens to many things in turn, count how often one thing is touched."
+ },
+ {
+  "id": "d-28",
+  "kind": "lens",
+  "title": "Boxes of coins",
+  "setup": "Boxes stand in a row, each holding some coins. One **move**: take one coin from a box and put it in the box right next to it (to the left or to the right). You want every box to hold the same number of coins. The total is always a multiple of the number of boxes.\n\nExample: boxes $5, 1, 0$. Each box should end with $2$. One way: $5,1,0 \\to 4,2,0 \\to 3,3,0 \\to 3,2,1 \\to 2,3,1 \\to 2,2,2$. That is $5$ moves.\n\nThe question asks for the **smallest number of moves**.",
+  "lens": 1,
+  "observations": [
+   {
+    "text": "The total number of coins never changes, so every box should end with the total divided by the number of boxes.",
+    "useful": true,
+    "why": "True and needed: it says what the target is."
+   },
+   {
+    "text": "Always move a coin from the fullest box to the emptiest.",
+    "useful": false,
+    "why": "A coin has to travel through every box between them, and each step is a move, so a long trip may use more moves than a few short ones."
+   },
+   {
+    "text": "Each coin should walk the shortest way to a box that needs one, so match surplus coins to missing coins.",
+    "useful": false,
+    "why": "It is the natural idea, but you have to decide which coin goes where, and the matching is hard to see."
+   },
+   {
+    "text": "Count the coins in the first box, in the first two boxes, in the first three, and so on. A move between boxes $i$ and $i + 1$ changes only one of these totals, by exactly $1$.",
+    "useful": true,
+    "why": "The running totals are what a move changes, one at a time. Compare each with what it should be at the end.",
+    "key": true
+   },
+   {
+    "text": "The answer is the sum of how far each box is from the target.",
+    "useful": false,
+    "why": "That counts the surplus twice (once as extra, once as missing) and ignores that coins must cross boxes."
+   }
+  ],
+  "question": {
+   "prompt": "The boxes hold $7, 0, 3, 8, 0, 0$. What is the smallest number of moves?",
+   "kind": "number",
+   "answer": 15,
+   "verify": "from collections import deque\nstart = (7, 0, 3, 8, 0, 0)\ngoal = (3,) * 6\ndist = {start: 0}\nq = deque([start])\nwhile q:\n    s = q.popleft()\n    if s == goal:\n        break\n    for i in range(5):\n        for a, b in ((i, i + 1), (i + 1, i)):\n            if s[a] > 0:\n                t = list(s)\n                t[a] -= 1\n                t[b] += 1\n                t = tuple(t)\n                if t not in dist:\n                    dist[t] = dist[s] + 1\n                    q.append(t)\nresult = dist[goal]"
+  },
+  "hints": [
+   "What does one move change in the row, and how much of the row does it leave alone?",
+   "In the example $5, 1, 0$, count the coins in the first box, then in the first two boxes. How far is each count from what it should be?",
+   "Each move can fix how much of one of those counts?"
+  ],
+  "showed": "The total is $18$, so each box should end with $3$. Coins in the first $1, 2, 3, 4, 5$ boxes now: $7, 7, 10, 18, 18$. They should be $3, 6, 9, 12, 15$. The gaps are $4, 1, 1, 6, 3$, and these add to $15$. A move across one border changes only that border's count by $1$, so $15$ moves are needed, and moving coins towards where they are missing reaches $15$. When a move shifts something between neighbours, track the running totals from the left."
+ },
+ {
+  "id": "d-29",
+  "kind": "lens",
+  "title": "Cards in threes",
+  "setup": "Cards lie in a row. One **move**: pick three cards that are next to each other and turn that block round, so its order is reversed. You may make as many moves as you like.\n\nExample: cards $A, B, C, D$. Reversing the first three gives $C, B, A, D$. Reversing the last three of that gives $C, D, A, B$.\n\nCards with the same number look the same. The question asks for the **number of different rows** you can make.",
+  "lens": 3,
+  "observations": [
+   {
+    "text": "Reversing a block of three leaves the middle card where it is.",
+    "useful": true,
+    "why": "True: only the two outer cards trade places. That is the real move."
+   },
+   {
+    "text": "Doing the same move twice gives back the row you started with.",
+    "useful": false,
+    "why": "True, but it only says each move can be undone. It does not tell you what the moves can build."
+   },
+   {
+    "text": "Any row of the same cards can be reached.",
+    "useful": false,
+    "why": "False: the card in place 1 can only reach places 3 and 5 and so on, never place 2."
+   },
+   {
+    "text": "A move swaps cards two places apart. Cards at odd places only ever trade among odd places, and even-place cards among even places. Both groups can be arranged freely.",
+    "useful": true,
+    "why": "Two separate groups of positions, each fully shuffled by the moves and not mixing.",
+    "key": true
+   },
+   {
+    "text": "Count the rows by trying moves in a tree.",
+    "useful": false,
+    "why": "It works for tiny rows, but the tree repeats rows many times."
+   }
+  ],
+  "question": {
+   "prompt": "The cards are $1, 2, 2, 1, 3, 2$. How many different rows can you reach, counting the start?",
+   "kind": "number",
+   "answer": 18,
+   "verify": "start = (1, 2, 2, 1, 3, 2)\nseen = {start}\nstack = [start]\nwhile stack:\n    s = stack.pop()\n    for i in range(len(s) - 2):\n        b = list(s)\n        b[i], b[i + 2] = b[i + 2], b[i]\n        b = tuple(b)\n        if b not in seen:\n            seen.add(b)\n            stack.append(b)\nresult = len(seen)"
+  },
+  "hints": [
+   "What does reversing three cards do to the middle one, and to the outer two?",
+   "After a move, which places could the card that was in place 1 reach in one move? In two moves?",
+   "If places split into two groups that never mix, how do you count rows for each group?"
+  ],
+  "showed": "Places $1, 3, 5$ hold $1, 2, 3$. Places $2, 4, 6$ hold $2, 1, 2$. A move swaps two cards two places apart, so each group is arranged on its own. The odd group has $3! = 6$ orders. The even group has two $2$s and a $1$: $3$ orders. The two groups are chosen independently, so $6 \\cdot 3 = 18$ rows. When a move jumps a fixed distance, split the places into the groups it connects."
+ },
+ {
+  "id": "d-30",
+  "kind": "perspective",
+  "title": "Prize money for the stronger player",
+  "setup": "Some players each have a strength number. Every two players play exactly one match. The prize for a match equals the strength of the **stronger** of the two. All strengths are different.\n\nExample: strengths $4, 9, 6$. The matches are $4$ vs $9$ (prize $9$), $4$ vs $6$ (prize $6$) and $9$ vs $6$ (prize $9$). The total prize is $9 + 6 + 9 = 24$.",
+  "observations": [
+   {
+    "text": "Eight players play $8 \\cdot 7 / 2 = 28$ matches.",
+    "useful": false,
+    "why": "True, and it shows that going match by match is long, but it does not give the total."
+   },
+   {
+    "text": "Each match pays about the average strength, so the total is about $28 \\cdot 5.5 = 154$.",
+    "useful": false,
+    "why": "The prize is the larger number of the two, not a typical one, so this guess is too low. The real total is $196$."
+   },
+   {
+    "text": "The order the players are listed in does not matter.",
+    "useful": true,
+    "why": "True, so you may sort the strengths first. Sorting is allowed and costs nothing."
+   },
+   {
+    "text": "The weakest player is never the stronger one in any match. The strongest player is the stronger one in every match they play.",
+    "useful": true,
+    "why": "Two end cases that show the pattern: a player's prize count depends on how many players are weaker than they are."
+   },
+   {
+    "text": "Take one player and ask: in how many of their matches are they the stronger one? It is exactly as many as there are weaker players. In sorted order the player in place $r$ (counting from $0$ for the weakest) counts their strength $r$ times.",
+    "useful": true,
+    "why": "Every match has one stronger player, so counting each player's wins counts every prize once. The total is each strength times its place number, added up.",
+    "key": true
+   },
+   {
+    "text": "Only the top few players matter, because the big prizes come from them.",
+    "useful": false,
+    "why": "False: a middle player is the stronger one in several matches, and those prizes add up."
+   }
+  ],
+  "question": {
+   "prompt": "Eight players have strengths $5, 2, 9, 4, 7, 3, 8, 6$. What is the total prize over all $28$ matches?",
+   "kind": "number",
+   "answer": 196,
+   "verify": "import itertools\ns = [5, 2, 9, 4, 7, 3, 8, 6]\nresult = sum(max(a, b) for a, b in itertools.combinations(s, 2))"
+  },
+  "hints": [
+   "Instead of going match by match, what could you ask about one single player?",
+   "Take the player with strength $7$. In how many of their matches do they give the prize?",
+   "If you sort the players, how does a player's place in the order tell you how many weaker players they have?"
+  ],
+  "showed": "Sorted, the strengths are $2, 3, 4, 5, 6, 7, 8, 9$, and the player in place $r = 0, 1, \\dots, 7$ is the stronger one in $r$ matches. So the total is $2 \\cdot 0 + 3 \\cdot 1 + 4 \\cdot 2 + 5 \\cdot 3 + 6 \\cdot 4 + 7 \\cdot 5 + 8 \\cdot 6 + 9 \\cdot 7 = 196$. When a total runs over pairs, ask how many pairs each single element decides."
+ },
+ {
+  "id": "d-31",
+  "kind": "perspective",
+  "title": "Stickers on the desks",
+  "setup": "There are $n$ desks in a row, numbered $1$ to $n$. A teacher walks along the row in **rounds** $r = 1, 2, \\dots, n$. In round $r$ the teacher puts one sticker on desk $r$, desk $2r$, desk $3r$, and so on, as long as the number is at most $n$. Stickers pile up. We count the total number of stickers put down.\n\nExample: $n = 6$. Round 1 gives stickers to 6 desks, round 2 to desks $2, 4, 6$ (3 stickers), round 3 to desks $3, 6$ (2), and rounds 4, 5, 6 give 1 each. The total is $6 + 3 + 2 + 1 + 1 + 1 = 14$.",
+  "observations": [
+   {
+    "text": "Every desk gets at least one sticker, in round 1.",
+    "useful": false,
+    "why": "True, so the total is at least $n$, but it says nothing about the rest."
+   },
+   {
+    "text": "Desk $12$ gets stickers in rounds $1, 2, 3, 4, 6, 12$. A desk with many divisors gets many stickers.",
+    "useful": false,
+    "why": "True, and it is a way to the answer, but you would have to count the divisors of $100$ different desk numbers. That is the slow road."
+   },
+   {
+    "text": "The order of the rounds does not matter.",
+    "useful": true,
+    "why": "True: the stickers just add up, so you may take the rounds in any order you like."
+   },
+   {
+    "text": "Rounds $51$ to $100$ each put exactly one sticker on one desk (desk $r$ itself).",
+    "useful": true,
+    "why": "A first look at single rounds, and a hint that rounds are simpler than desks: round $r$ with $2r > n$ touches only desk $r$."
+   },
+   {
+    "text": "Round $r$ puts a sticker on every multiple of $r$ up to $n$, so it makes exactly $\\lfloor n / r \\rfloor$ stickers. Add that over the rounds.",
+    "useful": true,
+    "why": "Each sticker belongs to exactly one round, so adding up the rounds counts every sticker once, and each round is one division.",
+    "key": true
+   },
+   {
+    "text": "The total is about $n^2 / 2$, because about half the desks get a sticker in each round.",
+    "useful": false,
+    "why": "False: round $r$ touches only about $n / r$ desks, so later rounds touch very few. For $n = 100$ the total is $482$, far below $5000$."
+   }
+  ],
+  "question": {
+   "prompt": "There are $n = 100$ desks. How many stickers are put down in total over all $100$ rounds?",
+   "kind": "number",
+   "answer": 482,
+   "verify": "n = 100\ncount = 0\nfor r in range(1, n + 1):\n    for d in range(1, n + 1):\n        if d % r == 0:\n            count += 1\nresult = count"
+  },
+  "hints": [
+   "Instead of looking desk by desk, what could you ask about one single round?",
+   "In round $7$ with $100$ desks, which desks get a sticker, and how many is that?",
+   "How many multiples of $r$ are there between $1$ and $n$?"
+  ],
+  "showed": "Round $r$ gives $\\lfloor 100 / r \\rfloor$ stickers: $100, 50, 33, 25, 20, 16, 14, \\dots$, and $1$ for each of rounds $51$ to $100$. These add up to $482$. When a total counts pairs of things, check both directions: asking about one round was far easier than asking about one desk."
+ },
+ {
+  "id": "d-32",
+  "kind": "perspective",
+  "title": "Coins at the temple gates",
+  "setup": "A pilgrim walks through a line of villages. In each village they give **half** of their coins to the temple and then buy a lamp for **1** coin. He always arrives with an even number of coins. We know how many coins they have after the last village, and we want to know how many they began with.\n\nExample: arriving at the first village with $22$ coins, they leave it with $22 / 2 - 1 = 10$. The second village leaves them $10 / 2 - 1 = 4$.",
+  "observations": [
+   {
+    "text": "They have fewer coins after every village.",
+    "useful": false,
+    "why": "True, but it only says that the start is bigger than $3$, not by how much."
+   },
+   {
+    "text": "They must arrive at every village with an even number of coins.",
+    "useful": true,
+    "why": "True and it limits the candidates, but there are still many even numbers to try."
+   },
+   {
+    "text": "Pick a start, play the five villages forward, and see if you end with $3$.",
+    "useful": false,
+    "why": "It works, but you would try many starts before you hit it. With no way to improve a guess it is slow."
+   },
+   {
+    "text": "They end with $3$ coins. Undo the last village: before it they had to have $(3 + 1) \\cdot 2 = 8$. Then undo the one before, and so on.",
+    "useful": true,
+    "why": "Each village can be undone in exactly one way, and the end is known exactly while the start is not. Five undo steps give the start.",
+    "key": true
+   },
+   {
+    "text": "The start is about $3 \\cdot 2^5 = 96$, since they halve five times.",
+    "useful": false,
+    "why": "False: the lamp costs a coin each time, and a coin lost late costs more coins at the start. The real start is $158$."
+   },
+   {
+    "text": "Two different starting amounts could both leave them with $3$ coins.",
+    "useful": false,
+    "why": "False: each village can be undone in only one way, so only one start fits."
+   }
+  ],
+  "question": {
+   "prompt": "The pilgrim passes through **five** villages and leaves the last one with $3$ coins. How many coins did they start with?",
+   "kind": "number",
+   "answer": 158,
+   "verify": "found = []\nfor start in range(1, 2000):\n    x = start\n    ok = True\n    for _ in range(5):\n        if x % 2:\n            ok = False\n            break\n        x = x // 2 - 1\n    if ok and x == 3:\n        found.append(start)\nassert len(found) == 1\nresult = found[0]"
+  },
+  "hints": [
+   "Which do you know exactly, the start or the end?",
+   "If they leave a village with $3$ coins, how many did they arrive with?",
+   "Can you repeat that step for each village in turn?"
+  ],
+  "showed": "Leaving the last village with $3$ means arriving with $(3 + 1) \\cdot 2 = 8$. Before that $(8 + 1) \\cdot 2 = 18$, then $38$, then $78$, then $158$. Check forward: $158 \\to 78 \\to 38 \\to 18 \\to 8 \\to 3$. When the end of a story is known and the start is not, ask whether each step can be undone."
+ },
+ {
+  "id": "d-33",
+  "kind": "perspective",
+  "title": "Guests and rooms",
+  "setup": "A hotel has $m$ rooms. Some guests arrive and each is given one room. The guests are different people, and any room may get several guests. An assignment is **crowded** if at least two guests share a room.\n\nExample: $2$ guests, $3$ rooms. The $9$ assignments are $(1,1), (1,2), (1,3), (2,1), (2,2), (2,3), (3,1), (3,2), (3,3)$, where the first number is the room of guest A and the second the room of guest B. The crowded ones are $(1,1), (2,2), (3,3)$, so $3$ are crowded.",
+  "observations": [
+   {
+    "text": "There are $8^5 = 32768$ assignments in all.",
+    "useful": true,
+    "why": "True and needed: every plan has to count against the whole set."
+   },
+   {
+    "text": "Crowded assignments split into cases: exactly one pair shares, two pairs share, three guests in one room, and so on. Count each case.",
+    "useful": false,
+    "why": "This is correct but long: many cases, and each needs its own careful count. It is easy to miss one."
+   },
+   {
+    "text": "The rooms are all alike, so it does not matter which rooms are used.",
+    "useful": false,
+    "why": "True, but alone it gives no count."
+   },
+   {
+    "text": "The more guests, the more likely a crowded assignment.",
+    "useful": false,
+    "why": "True, but it is a feeling, not a number."
+   },
+   {
+    "text": "Count the assignments where **nobody** shares: the first guest has $8$ rooms, the next $7$, then $6, 5, 4$. Take that away from the total.",
+    "useful": true,
+    "why": "One simple product describes the opposite kind, and every assignment is crowded or not crowded, so total minus that is the answer.",
+    "key": true
+   },
+   {
+    "text": "About half of all assignments are crowded.",
+    "useful": false,
+    "why": "False: with $5$ guests and $8$ rooms most are crowded, about four out of five."
+   }
+  ],
+  "question": {
+   "prompt": "$5$ guests, $8$ rooms. How many assignments are crowded?",
+   "kind": "number",
+   "answer": 26048,
+   "verify": "import itertools\ncount = 0\nfor a in itertools.product(range(8), repeat=5):\n    if len(set(a)) < 5:\n        count += 1\nresult = count"
+  },
+  "hints": [
+   "Is there a kind of assignment that is easier to count than the kind the question asks for?",
+   "In the example with $2$ guests and $3$ rooms, how many assignments are **not** crowded, and how did you count them?",
+   "With $5$ guests and $8$ rooms, if the first four guests are each alone, how many rooms are left for the fifth?"
+  ],
+  "showed": "Assignments where all $5$ guests are alone: $8 \\cdot 7 \\cdot 6 \\cdot 5 \\cdot 4 = 6720$. All assignments: $8^5 = 32768$. So the crowded ones are $32768 - 6720 = 26048$. When the condition says \"at least one\" and the opposite is simple, count the opposite and take it away."
+ },
+ {
+  "id": "d-35",
+  "kind": "perspective",
+  "title": "Marbles in a bag",
+  "setup": "A bag holds red and blue marbles. Repeat: draw two marbles at random.\n\n- If both have the **same** colour, throw both away and drop one new **blue** marble into the bag.\n- If they have **different** colours, throw away the blue one and put the red one back.\n\nStop when one marble is left.\n\nExample: a bag with $1$ red and $2$ blue marbles. If you draw two blue ones, the bag becomes red, blue; the next draw is red and blue, leaving one red marble. If you draw red and blue first, the bag becomes red, blue, and the end is the same: one red marble.",
+  "observations": [
+   {
+    "text": "Every draw takes one marble out of the bag, so the game always ends.",
+    "useful": false,
+    "why": "True, but it only tells you the game stops, not which colour is left."
+   },
+   {
+    "text": "To know the end, follow which exact marbles are drawn, in every possible order.",
+    "useful": false,
+    "why": "With $11$ marbles there are far too many orders to follow by hand. This is the road to give up on."
+   },
+   {
+    "text": "A bag with only blue marbles ends with a blue marble.",
+    "useful": true,
+    "why": "A tiny case that works at once. It shows that some starting bags are easy, and asks which ones."
+   },
+   {
+    "text": "The number of blue marbles can go up, stay, or go down.",
+    "useful": false,
+    "why": "True, and it shows that blue is hard to follow. It is the red marbles you should ask about."
+   },
+   {
+    "text": "Only the **number** of red marbles matters. It changes by $0$ (red and blue, or two blues) or by $-2$ (two reds). So it is odd at the end if it was odd at the start, and the last marble is red exactly when it started odd.",
+    "useful": true,
+    "why": "The colours of single marbles do not matter, only one count, and that count changes in a simple way. One marble left means $1$ red or $0$ red, which settles it.",
+    "key": true
+   },
+   {
+    "text": "The first draw decides the colour of the last marble.",
+    "useful": false,
+    "why": "False: try the example from the setup in both orders. The end is the same."
+   },
+   {
+    "text": "There are more blue marbles than red at the start, so blue wins.",
+    "useful": false,
+    "why": "False: the number of red marbles being odd is what matters, not who has more."
+   }
+  ],
+  "question": {
+   "prompt": "The bag starts with $5$ red and $6$ blue marbles. Which marble is left at the end?",
+   "kind": "choice",
+   "options": [
+    "Red, whatever the order of draws",
+    "Blue, whatever the order of draws",
+    "It depends on which marbles get drawn",
+    "Red if the first draw is red, otherwise blue"
+   ],
+   "answer": 0,
+   "verify": "from functools import lru_cache\n@lru_cache(None)\ndef ends(r, b):\n    if r + b == 1:\n        return frozenset(['red' if r else 'blue'])\n    out = set()\n    if r >= 2:\n        out |= ends(r - 2, b + 1)\n    if b >= 2:\n        out |= ends(r, b - 1)\n    if r >= 1 and b >= 1:\n        out |= ends(r, b - 1)\n    return frozenset(out)\nfinal = ends(5, 6)\nresult = 0 if final == {'red'} else 1 if final == {'blue'} else 2"
+  },
+  "hints": [
+   "Do you need to know which marbles are which, or would a count of something be enough?",
+   "Make each of the three kinds of draw once. How does the number of red marbles change each time?",
+   "One marble is left at the end. What does that say about the number of red marbles, if you know how it changes?"
+  ],
+  "showed": "The red count starts at $5$ and each draw changes it by $0$ or $-2$, so it stays odd: it is $5, 3$ or $1$. With one marble left, the red count is $1$ (never $0$), so the last marble is red. When you cannot track every configuration, look for a single count whose change is simple."
+ },
+ {
+  "id": "d-40",
+  "kind": "counter",
+  "title": "Shutting the jar lids",
+  "setup": "A shelf holds a row of jars, each with its lid open (1) or closed (0). One **move**: pick any $3$ neighbouring jars and flip all three lids (open becomes closed, closed becomes open). We want all lids closed in as few moves as possible.\n\n**The claim:** each move, take the window of $3$ whose flip leaves the **fewest** lids open (the leftmost if two are equal), and stop when no window lowers the number of open lids. This always ends with everything closed, in the fewest moves, whenever that can be done at all.\n\nFor $011100$ the claim flips jars $2$ to $4$ and everything is closed in one move, which is right.",
+  "question": {
+   "prompt": "Find a row where the claim does **not** give the right answer (it gets stuck, or uses too many moves, while a better way exists).",
+   "kind": "counterexample",
+   "format": "one word of 0s and 1s with no spaces, from 3 to 8 characters, for example 011100",
+   "code": "def parse(text):\n    s = text.strip()\n    if not 3 <= len(s) <= 8 or any(ch not in '01' for ch in s):\n        raise ValueError('Type only 0s and 1s, with no spaces, between 3 and 8 characters.')\n    return s\ndef claim(s):\n    s = list(map(int, s)); n = len(s); moves = 0\n    while sum(s):\n        best = None\n        for i in range(n - 2):\n            t = s[:]\n            for j in range(i, i + 3):\n                t[j] ^= 1\n            if best is None or sum(t) < best[0]:\n                best = (sum(t), t)\n        if best[0] >= sum(s):\n            return -1\n        s = best[1]; moves += 1\n    return moves\ndef truth(s):\n    from collections import deque\n    s = tuple(map(int, s)); n = len(s)\n    seen = {s: 0}; q = deque([s])\n    while q:\n        a = q.popleft()\n        if sum(a) == 0:\n            return seen[a]\n        for i in range(n - 2):\n            t = list(a)\n            for j in range(i, i + 3):\n                t[j] ^= 1\n            t = tuple(t)\n            if t not in seen:\n                seen[t] = seen[a] + 1; q.append(t)\n    return -1",
+   "witness": "1001",
+   "fine": "011100"
+  },
+  "hints": [
+   "Try every row of length $4$ by hand. For each, can you close all lids by some sequence of moves?",
+   "For $1001$, what does each of the two windows do to the number of open lids?",
+   "If every move makes things worse at first, can a better plan still exist?"
+  ],
+  "showed": "For $1001$ the claim looks at both windows: flipping jars $1$ to $3$ gives $0111$ and flipping jars $2$ to $4$ gives $1110$. Both have $3$ open lids, more than the $2$ we have, so the claim stops with lids still open. But flipping both windows closes everything in $2$ moves, because jars $2$ and $3$ are flipped twice. A move that makes things worse now can be part of the best plan; to test a greedy claim, try every tiny input and look for the first one where it is stuck."
+ },
+ {
+  "id": "d-41",
+  "kind": "counter",
+  "title": "Joining planks",
+  "setup": "A row of planks has lengths given in order. One **move** joins two **neighbouring** planks into one plank whose length is the sum. You must make moves until exactly $g$ planks are left, and you want the **longest plank to be as short as possible**.\n\n**The claim:** each move, join the neighbouring pair with the **smallest** total length (the leftmost pair if two are equal). Repeat until $g$ planks are left.\n\nFor $g = 2$ and planks $5, 1, 4, 6$ the claim joins $1 + 4$, then $5 + 5$, leaving $10, 6$: longest $10$, which is the best possible.",
+  "question": {
+   "prompt": "Find a $g$ and a row of planks where the claim ends with a longest plank that is **longer** than the best possible.",
+   "kind": "counterexample",
+   "format": "one line of whole numbers separated by single spaces: first $g$, then the plank lengths. Between 2 and 8 planks, each length from 1 to 100, and $g$ from 1 to the number of planks. Example: 2 5 1 4 6",
+   "code": "def parse(text):\n    parts = text.split()\n    if not 3 <= len(parts) <= 9 or any(not p.isdigit() for p in parts):\n        raise ValueError('Type whole numbers separated by spaces: g first, then 2 to 8 plank lengths.')\n    nums = [int(p) for p in parts]\n    g, a = nums[0], nums[1:]\n    if any(not 1 <= v <= 100 for v in a):\n        raise ValueError('Each plank length must be between 1 and 100.')\n    if not 1 <= g <= len(a):\n        raise ValueError('g must be at least 1 and at most the number of planks.')\n    return (g, tuple(a))\ndef claim(x):\n    g, a = x\n    a = list(a)\n    while len(a) > g:\n        i = min(range(len(a) - 1), key=lambda i: (a[i] + a[i + 1], i))\n        a[i:i + 2] = [a[i] + a[i + 1]]\n    return max(a)\ndef truth(x):\n    import itertools\n    g, a = x\n    n = len(a); best = 10 ** 9\n    for cuts in itertools.combinations(range(1, n), g - 1):\n        b = (0,) + cuts + (n,)\n        best = min(best, max(sum(a[b[k]:b[k + 1]]) for k in range(g)))\n    return best",
+   "witness": "2 2 1 1 2",
+   "fine": "2 5 1 4 6"
+  },
+  "hints": [
+   "Try $g = 2$ with four planks and small lengths. Which neighbouring pairs can you join, and what is the longest plank after each choice?",
+   "For $2, 1, 1, 2$, what does the claim join first, and what is forced after that?",
+   "The final planks are groups of neighbours. Does joining the smallest pair first keep the groups balanced?"
+  ],
+  "showed": "For $g = 2$ and planks $2, 1, 1, 2$ the claim joins the two $1$s first, giving $2, 2, 2$, and then must join two of them: $4, 2$ with longest $4$. But splitting in the middle, $2 + 1$ and $1 + 2$, gives $3, 3$ with longest $3$. Joining the smallest pair looks cheap now, but it builds a lump that later joins must carry. When a local choice looks cheapest, ask what the final groups look like."
+ },
+ {
+  "id": "d-42",
+  "kind": "counter",
+  "title": "Books on the shelves",
+  "setup": "Some shelves hold a number of books each. One **day**: pick two **different** shelves that each hold at least one book, and take one book away from each. We want every shelf empty after some number of days.\n\n**The claim:** this can be done exactly when the total number of books is **even**.\n\nFor shelves holding $2, 2$ the total is $4$ and two days empty both, so the claim is right.",
+  "question": {
+   "prompt": "Find shelves where the total is even but they **cannot** all be emptied.",
+   "kind": "counterexample",
+   "format": "2 to 5 whole numbers from 1 to 8, separated by single spaces, one number per shelf, for example 2 2",
+   "code": "def parse(text):\n    parts = text.split()\n    if not 2 <= len(parts) <= 5 or any(not p.isdigit() for p in parts):\n        raise ValueError('Type 2 to 5 whole numbers separated by spaces.')\n    a = [int(p) for p in parts]\n    if any(not 1 <= v <= 8 for v in a):\n        raise ValueError('Each shelf holds between 1 and 8 books.')\n    return tuple(sorted(a))\ndef claim(a):\n    return sum(a) % 2 == 0\ndef truth(a):\n    import itertools\n    from functools import lru_cache\n    @lru_cache(None)\n    def can(t):\n        if sum(t) == 0:\n            return True\n        for i, j in itertools.combinations(range(len(t)), 2):\n            if t[i] > 0 and t[j] > 0:\n                u = list(t); u[i] -= 1; u[j] -= 1\n                if can(tuple(sorted(u))):\n                    return True\n        return False\n    return can(tuple(sorted(a)))",
+   "witness": "5 1",
+   "fine": "2 2"
+  },
+  "hints": [
+   "Try two shelves with an even total, like $5$ and $1$. What can you do on day one, and on day two?",
+   "With shelves $5, 1$, how many days can you go on, and why do you run out?",
+   "What does a shelf with a lot of books need from the other shelves?"
+  ],
+  "showed": "With shelves $5, 1$ the total is $6$, which is even. But every day takes a book from two **different** shelves, and the shelf of $1$ can only give one book, so after day one the other shelf still has $4$ books and nothing to pair with. An even total is necessary but not enough: one shelf can be too big for the rest. When you find a condition that must hold, ask if it is also enough by trying the most lopsided tiny input."
+ },
+ {
+  "id": "d-43",
+  "kind": "counter",
+  "title": "Waiting in the bakery",
+  "setup": "A baker has several orders. Order $i$ takes $t_i$ minutes to bake, and its customer is unhappy at a rate of $w_i$ per minute of waiting, from time $0$ until the order is finished. The baker does the orders one after another, in any order they like. The total unhappiness is the sum over orders of $w_i$ times the finishing time of order $i$.\n\n**The claim:** to make the total as small as possible, bake the **shortest** order first, then the next shortest, and so on.\n\nExample: orders $2$ minutes with weight $3$ and $4$ minutes with weight $1$. Shortest first: finishing times $2$ and $6$, total $3 \\cdot 2 + 1 \\cdot 6 = 12$. The other way gives $1 \\cdot 4 + 3 \\cdot 6 = 22$. The claim is right here.",
+  "question": {
+   "prompt": "Find orders where baking the shortest first does **not** give the smallest total unhappiness.",
+   "kind": "counterexample",
+   "format": "2 to 6 orders written as time:weight, separated by single spaces, with time and weight each from 1 to 20. Example: 2:3 4:1",
+   "code": "def parse(text):\n    parts = text.split()\n    if not 2 <= len(parts) <= 6:\n        raise ValueError('Type 2 to 6 orders, each written as time:weight, separated by spaces.')\n    jobs = []\n    for p in parts:\n        pieces = p.split(':')\n        if len(pieces) != 2 or not all(x.isdigit() for x in pieces):\n            raise ValueError('Write each order as time:weight, for example 2:3.')\n        t, w = int(pieces[0]), int(pieces[1])\n        if not (1 <= t <= 20 and 1 <= w <= 20):\n            raise ValueError('Time and weight must each be between 1 and 20.')\n        jobs.append((t, w))\n    return tuple(jobs)\ndef total(order):\n    clock = 0; s = 0\n    for t, w in order:\n        clock += t; s += w * clock\n    return s\ndef claim(jobs):\n    return total(sorted(jobs, key=lambda j: j[0]))\ndef truth(jobs):\n    import itertools\n    return min(total(p) for p in itertools.permutations(jobs))",
+   "witness": "5:10 1:1",
+   "fine": "2:3 4:1"
+  },
+  "hints": [
+   "Try two orders where the longer one has a much larger weight. What are the two totals?",
+   "For $5$ minutes with weight $10$ and $1$ minute with weight $1$, what is the total in each order?",
+   "When you swap two neighbouring orders, which two numbers decide whether the swap helps?"
+  ],
+  "showed": "For $5{:}10$ and $1{:}1$, shortest first finishes at $1$ and $6$: total $1 \\cdot 1 + 10 \\cdot 6 = 61$. Baking the long one first finishes at $5$ and $6$: total $10 \\cdot 5 + 1 \\cdot 6 = 56$, which is smaller. Sorting by time alone ignores how unhappy each customer is. A sorting rule is only right when it comes from comparing two neighbours; try a tiny pair where the two quantities pull in opposite directions."
+ },
+ {
+  "id": "d-44",
+  "kind": "counter",
+  "title": "Ways to split a number",
+  "setup": "Write a whole number $n$ as a sum of positive whole numbers, where the order does **not** matter ($3 + 1$ and $1 + 3$ are the same way). Let $W(n)$ be the number of ways. The primes in order are $2, 3, 5, 7, 11, 13, 17, \\dots$\n\n**The claim:** $W(n)$ is always the $(n - 1)$-th prime.\n\nFor $n = 4$ the ways are $4$; $3 + 1$; $2 + 2$; $2 + 1 + 1$; $1 + 1 + 1 + 1$. That is $5$ ways, and $5$ is the $3$rd prime, so the claim is right.",
+  "question": {
+   "prompt": "Find an $n$ where $W(n)$ is **not** the $(n - 1)$-th prime.",
+   "kind": "counterexample",
+   "format": "one whole number n, from 2 to 20",
+   "code": "def parse(text):\n    parts = text.split()\n    if len(parts) != 1 or not parts[0].isdigit():\n        raise ValueError('Type one whole number n.')\n    n = int(parts[0])\n    if not 2 <= n <= 20:\n        raise ValueError('Keep n between 2 and 20.')\n    return n\ndef claim(n):\n    primes = []\n    k = 2\n    while len(primes) < n - 1:\n        if all(k % p for p in primes):\n            primes.append(k)\n        k += 1\n    return primes[n - 2]\ndef truth(n):\n    def count(rest, biggest):\n        if rest == 0:\n            return 1\n        return sum(count(rest - k, k) for k in range(1, min(rest, biggest) + 1))\n    return count(n, n)",
+   "witness": "7",
+   "fine": "5"
+  },
+  "hints": [
+   "Have you tried more than the first few values of $n$? What do you get for $n = 2, 3, 4, 5, 6$?",
+   "For $n = 7$, list the ways by the largest part: $7$, then $6 + 1$, then those with largest part $5$, and so on. How many in total?",
+   "What is the $6$th prime, and does it equal your count for $n = 7$?"
+  ],
+  "showed": "The counts for $n = 2, 3, 4, 5, 6, 7$ are $2, 3, 5, 7, 11, 15$. The $(n - 1)$-th primes are $2, 3, 5, 7, 11, 13$. They agree up to $n = 6$ and split at $n = 7$, where there are $15$ ways but the $6$th prime is $13$. A pattern that fits the first five cases may still be an accident; always push one or two cases past where you stopped."
+ }
+]

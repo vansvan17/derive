@@ -104,14 +104,23 @@ export async function renderProblem(ctx, id) {
     if (p.finished) { host.hidden = true; return; }
     host.hidden = false;
     const more = p.nudges.length < p.nudges_total;
-    host.innerHTML = `<h2>Help</h2><p class="muted small">Any help means this cannot count as a cold solve, and the idea will come back later inside a different problem.</p>
+    // after 20 minutes with no approach written and no help at all, offer the question list (it is not help)
+    const minutes = p.opened_at ? (Date.now() - Date.parse(p.opened_at)) / 60000 : 0;
+    const offer = minutes >= 20 && !p.committed && !p.questions_open && !p.nudges.length && !p.editorial_opened;
+    host.innerHTML = `${offer ? '<p class="step-resume"><span>Twenty minutes in and nothing written yet. Open the question list below and go through it with a small case.</span></p>' : ''}
+      <details class="optional" data-questions ${p.questions_open ? 'open' : ''}><summary><strong>Stuck? The question list</strong> <span class="muted small">· the same questions for every problem, so it is not help</span></summary>
+        <ol class="nudges">${p.questions.map(q => `<li>${e(q)}</li>`).join('')}</ol></details>
+      <h2>Help</h2><p class="muted small">A smaller question means this cannot count as a cold solve, and the idea will come back later inside a different problem. Needing only the first one is real progress: how much help you needed is recorded too.</p>
       ${p.nudges.length ? `<ol class="nudges">${p.nudges.map(n => `<li>${inline(n)}</li>`).join('')}</ol>` : ''}
       <div class="step-actions">${more ? `<button class="btn btn-secondary btn-sm" type="button" data-nudge>Ask a smaller question (${p.nudges.length + 1} of ${p.nudges_total})</button>` : p.nudges_total ? '<span class="muted small">No more questions for this one.</span>' : ''}
       ${p.editorial_opened ? (p.editorial ? `<a class="btn btn-secondary btn-sm" href="${e(p.editorial)}" target="_blank" rel="noopener noreferrer">${icon('external')}Editorial</a>` : '<span class="muted small">Editorial marked as opened; find it on the problem page.</span>') : '<button class="btn btn-ghost btn-sm" type="button" data-editorial>I am going to read the editorial</button>'}
       <button class="btn btn-ghost btn-sm" type="button" data-tutor>Talk it through with a tutor</button></div>`;
+    host.querySelector('[data-questions]')?.addEventListener('toggle', async event => {
+      if (event.target.open && !p.questions_open) { try { await post('/problem/questions', {id}); p.questions_open = true; } catch { /* only a record */ } }
+    });
     host.querySelector('[data-tutor]')?.addEventListener('click', () => askTutor(ctx, {scope: 'problem', id}, {unfinished: true, warn: 'After this the problem can no longer count as a cold solve.'}));
     host.querySelector('[data-nudge]')?.addEventListener('click', async () => {
-      if (!p.nudges.length && !p.editorial_opened && !await dialog({title: 'Ask a smaller question?', body: 'After this the problem can no longer count as a cold solve.', confirm: 'Ask'})) return;
+      if (!p.nudges.length && !p.editorial_opened && !await dialog({title: 'Ask a smaller question?', body: 'After this the problem can no longer count as a cold solve. That is fine: solving it after one smaller question is real progress, and it is recorded as such.', confirm: 'Ask'})) return;
       try { const r = await post('/nudge', {scope: 'problem', id}); p.nudges = r.nudges; paintHelp(); } catch (error) { toast(error.message, 'error'); }
     });
     host.querySelector('[data-editorial]')?.addEventListener('click', async () => {
@@ -164,7 +173,10 @@ export async function renderProblem(ctx, id) {
     if (!p.finished) { host.innerHTML = ''; return; }
     const status = p.solved ? (p.cold ? '<span class="badge badge-success">Solved cold</span>' : `<span class="badge badge-primary">Solved${p.verdict_source === 'self' ? ' (your report)' : ' with help or history'}</span>`) : '<span class="badge">Given up</span>';
     const causes = [...CAUSES, ...(p.cold ? [['none', 'Nothing was in the way: I saw it']] : [])];
+    // how much help it took, kept beside cold: none, the question list, a numbered smaller question, or the editorial
+    const helpWords = {'none': 'no help at all', 'question list': 'only the general question list', 'editorial': 'the editorial or the cracking idea'};
     host.innerHTML = `<section class="surface reveal"><p class="eyebrow">What cracked it</p><h2>${status}</h2>
+      <p class="muted small">Help needed: ${e(helpWords[p.help_level] || p.help_level.replace('nudge', 'smaller question'))}.</p>
       <ol class="observations">${p.observations.map(o => `<li>${inline(o)}</li>`).join('')}</ol>
       <h3>It rests on</h3><ul class="plain-list">${p.ideas.map(i => `<li>${i.derived ? `<strong>${e(i.name)}</strong>` : i.has_chain ? `an idea you have not derived yet · <a href="#/chain/${e(i.id)}">derive it</a>` : 'an idea whose chain is not written yet'}</li>`).join('')}</ul>
       ${p.editorial ? `<p><a href="${e(p.editorial)}" target="_blank" rel="noopener noreferrer">Editorial</a></p>` : ''}

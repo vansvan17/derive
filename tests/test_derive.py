@@ -1071,6 +1071,52 @@ class App(unittest.TestCase):
         self.assertTrue(next(i for i in page['items'] if i['id'] == 'cf-2182D')['done'])
         self.assertFalse(page['finished'])
 
+    def test_discover_items_save_observations_first_and_record_how_much_help(self):
+        from derive import discover
+        items = self.service.content.discover
+        lens = next(i for i in items.values() if i['kind'] == 'lens')
+        page = self.get('/discover/' + lens['id'])
+        self.assertNotIn('answer', page['question'])                   # nothing that gives it away before the end
+        self.assertNotIn('observations', page)
+        self.assertEqual(len(page['lenses']), len(discover.LENSES))
+        # the question waits until something noticed is saved
+        self.assertEqual(self.post('/discover/answer', {'id': lens['id'], 'answer': '1'})[0], 409)
+        self.assertEqual(self.post('/discover/observe', {'id': lens['id'], 'text': '  '})[0], 400)
+        self.post('/discover/observe', {'id': lens['id'], 'text': 'the ends never move'})
+        self.assertEqual(self.post('/discover/answer', {'id': lens['id'], 'answer': '1'})[0], 409)   # a lens item picks its view first
+        wrong = (lens['lens'] + 1) % len(discover.LENSES)
+        self.assertFalse(self.post('/discover/lens', {'id': lens['id'], 'choice': wrong})[1]['result']['right'])
+        self.assertTrue(self.post('/discover/lens', {'id': lens['id'], 'choice': lens['lens']})[1]['result']['right'])
+        self.post('/discover/hint', {'id': lens['id']})
+        got = self.post('/discover/answer', {'id': lens['id'], 'answer': str(lens['question']['answer'])})[1]
+        self.assertEqual((got['result']['right'], got['level'], got['finished']), (True, 'prompted', True))
+        self.assertTrue(got['observations'] and got['showed'])
+        # found alone: no hint before the right answer
+        obs = next(i for i in items.values() if i['kind'] == 'observe')
+        self.post('/discover/observe', {'id': obs['id'], 'text': 'something'})
+        q = obs['question']
+        right = ' '.join(map(str, q['answer'])) if q['kind'] == 'list' else str(q['answer'])
+        self.assertEqual(self.post('/discover/answer', {'id': obs['id'], 'answer': right})[1]['level'], 'alone')
+        # shown, and a counterexample checked by running the claim
+        counter = next(i for i in items.values() if i['kind'] == 'counter')
+        self.post('/discover/observe', {'id': counter['id'], 'text': ''})
+        self.assertFalse(self.post('/discover/answer', {'id': counter['id'], 'answer': counter['question']['fine']})[1]['result']['right'])
+        self.assertEqual(self.post('/discover/answer', {'id': counter['id'], 'answer': 'x' * 1000})[0], 400)
+        self.assertEqual(self.post('/discover/answer', {'id': counter['id'], 'answer': counter['question']['witness']})[1]['level'], 'alone')
+        persp = next(i for i in items.values() if i['kind'] == 'perspective')
+        self.post('/discover/observe', {'id': persp['id'], 'text': 'x'})
+        self.assertEqual(self.post('/discover/show', {'id': persp['id']})[1]['level'], 'shown')
+        self.assertEqual(self.get('/discover')['totals'], {'alone': 2, 'prompted': 1, 'shown': 1, 'hints': 1})
+
+    def test_the_question_list_is_recorded_as_a_help_level_and_keeps_a_solve_cold(self):
+        problem = self.post('/problem/next', {})[1]['id']
+        page = self.get('/problem/' + problem)
+        self.assertEqual((page['help_level'], len(page['questions']) >= 8), ('none', True))
+        self.post('/problem/questions', {'id': problem})
+        self.assertEqual(self.get('/problem/' + problem)['help_level'], 'question list')
+        self.post('/nudge', {'scope': 'problem', 'id': problem})
+        self.assertIn(self.get('/problem/' + problem)['help_level'], ('nudge 1', 'question list'))   # a problem with no nudges stays at the list
+
     def test_a_task_is_sent_to_cph_as_competitive_companion_sends_it(self):
         # A stand-in for CPH: a local listener that keeps the one message it is sent.
         from http.server import BaseHTTPRequestHandler, HTTPServer

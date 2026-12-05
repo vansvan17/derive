@@ -34,6 +34,14 @@ PROBLEMS = [
 ]
 
 
+class Lab(unittest.TestCase):
+    def test_the_lab_mathematics_checks_out(self):
+        # every rewrite on every move, the search against numbers Python already brute-forced, and every grid claim
+        import subprocess
+        got = subprocess.run(['node', str(REPO / 'tests/lab_check.mjs')], capture_output=True, text=True, timeout=300)
+        self.assertEqual(got.returncode, 0, got.stdout + got.stderr)
+
+
 class Checks(unittest.TestCase):
     def test_numbers_fractions_and_residues(self):
         self.assertTrue(checks.check({'kind': 'number', 'answer': 3}, ' 3 ')[0])

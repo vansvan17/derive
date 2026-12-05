@@ -17,28 +17,32 @@ from .store import now
 
 KEY = 'sprint'
 
-# The blocks, in order (plan 2, 5 Dec 2026: rebuilt around discovery, after the first plan showed the gap).
-# Drill blocks take the Discover items of one kind in id order; a block is done after `need` items, or earlier after
-# three in a row found alone (no repeating what she can already do). Problems: untagged, never opened before.
-PLAN_VERSION = 3                       # 3: the same blocks as 2, with its own clock (2 had carried the first plan's start time)
+# The blocks, in order (plan 4, 5 Dec 2026): the lab first, as exposure, then one mixed set of untagged problems.
+# A lab block is done when she says so; nothing in it is a question. The problems are never-opened real problems within
+# 200 of her level; the page does not say which lab, if any, each one connects to, and one connects to none.
+PLAN_VERSION = 4
 PLAN = [
-    {'kind': 'chain', 'id': 'parity-invariant', 'minutes': 45, 'note': 'Its last step is a hard problem to code. Finishing it opens two more chains.'},
-    {'kind': 'discover', 'id': 'observe', 'need': 6, 'minutes': 60, 'title': 'Notice things',
-     'note': 'A situation, no hint that a trick exists. Write everything you notice first, useless things too. Then one question. Afterwards you see which observations led somewhere.'},
-    {'kind': 'discover', 'id': 'lens', 'need': 7, 'minutes': 60, 'title': 'Find the view',
-     'note': 'An operation, then the same menu of ways to look at it every time. Sometimes the answer is: nothing special, do it directly.'},
-    {'kind': 'discover', 'id': 'perspective', 'need': 5, 'minutes': 45, 'title': 'Switch the count',
-     'note': 'Counts that are hard one way and easy another: per element or per operation, forwards or backwards, the thing or its opposite.'},
-    {'kind': 'discover', 'id': 'counter', 'need': 4, 'minutes': 30, 'title': 'Break the claim',
-     'note': 'A rule that sounds right. Find a tiny input where it fails: try small inputs one by one and compare with the best you can find.'},
+    {'kind': 'chain', 'id': 'parity-invariant', 'minutes': 45, 'note': 'Its last step is a hard problem to code.'},
+    {'kind': 'lab', 'id': 'gaps', 'href': '#/lab/bench/middle-replace', 'minutes': 40, 'title': 'Workbench: one move, many forms',
+     'note': 'Make moves and watch which form changes simply. Then switch to the same-parity version in the menu, and rewrite the rule step by step at the bottom.'},
+    {'kind': 'lab', 'id': 'orders', 'href': '#/lab/bench/rotate-three', 'minutes': 35, 'title': 'Workbench: which orders can you reach?',
+     'note': 'Rotate three, swap neighbours, swap two apart, reverse three. Look at everything reachable, type quantities, and see when a value marks out exactly what is reachable.'},
+    {'kind': 'lab', 'id': 'one-way', 'href': '#/lab/bench/chips', 'minutes': 35, 'title': 'Workbench: things that only go one way, and no standard trick',
+     'note': 'Chips, subtracting, adding a neighbour, sum and difference, AND and OR. Type your own quantities and search them.'},
+    {'kind': 'lab', 'id': 'flips', 'href': '#/lab/bench/flip-three', 'minutes': 30, 'title': 'Workbench: flips and the fewest moves',
+     'note': 'A fixed window or any run. Type a guess at the fewest moves and see whether it is a lower bound everywhere, and where it is exact.'},
+    {'kind': 'lab', 'id': 'identities', 'href': '#/lab/identities', 'minutes': 40, 'title': 'Identities',
+     'note': 'Nine ways of rewriting a sum. Change the array and watch both sides and their terms.'},
+    {'kind': 'lab', 'id': 'grid', 'href': '#/lab/grid', 'minutes': 25, 'title': 'Contribution grid',
+     'note': 'Read the same grid by rows and by columns: coins, handshakes, lamps, shifts.'},
     {'kind': 'break', 'id': 'break', 'minutes': 10, 'note': 'Away from the screen. Water, walk, no phone.'},
-    {'kind': 'problem', 'id': 'cf-2182D', 'minutes': 25, 'note': ''},
-    {'kind': 'problem', 'id': 'cf-2129B', 'minutes': 20, 'note': ''},
-    {'kind': 'problem', 'id': 'cf-2065E', 'minutes': 30, 'note': '', 'cold': True},
-    {'kind': 'problem', 'id': 'cf-2205D', 'minutes': 30, 'note': '', 'cold': True},
+    {'kind': 'problem', 'id': 'cf-2129B', 'minutes': 25, 'note': ''},
+    {'kind': 'problem', 'id': 'cf-2101B', 'minutes': 25, 'note': ''},
+    {'kind': 'problem', 'id': 'cf-2182D', 'minutes': 20, 'note': ''},
+    {'kind': 'problem', 'id': 'cf-2121F', 'minutes': 25, 'note': ''},
 ]
-PROBLEM_NOTE = ('Untagged. Write your approach first. Stuck for a while: open the question list (it is not help). Still stuck: one smaller '
-                'question at a time. Solved or given up, it is finished; pick the cause honestly, that is the lesson.')
+PROBLEM_NOTE = ('Untagged, mixed: some use something from the lab, one does not, and nothing says which. Solved or given up, '
+                'it is finished.')
 COLD_NOTE = ('Untagged, and this time as in a contest: write your approach, use the question list if you must, and take a smaller question '
              'only if you are truly stuck. How much help you needed is the measure.')
 
@@ -75,6 +79,8 @@ def view(service, store):
             nxt = next((i for i, l in zip(ids, levels) if not l), None)
             item.update(title=block['title'], href=f'#/discover/{nxt}/s' if nxt else '#/discover', done=len(finished) >= min(block['need'], len(ids)) or streak,
                         progress=f"{len(finished)} of {min(block['need'], len(ids))}" + (' · three in a row alone, so you may move on' if streak and len(finished) < block['need'] else ''))
+        elif block['kind'] == 'lab':
+            item.update(title=block['title'], href=block['href'], done=block['id'] in (state.get('labs') or []))
         elif block['kind'] == 'break':
             item.update(title='Break', done=bool(state.get('break_done')))
         elif block['kind'] == 'problem':
@@ -110,6 +116,15 @@ def tick_break(store):
     store.set(KEY, state)
 
 
+def tick_lab(store, lab, error):
+    """She says she is done with a lab block. No check: a lab ends when she says so."""
+    if not any(b['kind'] == 'lab' and b['id'] == lab for b in PLAN):
+        raise error('That is not a block of this session.', 404)
+    state = store.get(KEY) or {}
+    state['labs'] = sorted(set(state.get('labs') or []) | {lab})
+    store.set(KEY, state)
+
+
 def open_problem(service, store, problem_id, error):
     """Open one of the session's problems the way Solve hands one out: cold, with no topic known."""
     if not any(b['kind'] == 'problem' and b['id'] == problem_id for b in PLAN):
@@ -126,14 +141,7 @@ def _minutes_since(started):
 
 
 def _summary(service, store, started):
-    """What the session added up to, in plain counts. Nothing here is scored. The main measure is help needed:
-    the drills done in the first half against the second half (found alone, after a hint, shown), and the problems' help levels."""
-    from . import discover as _d
-    rows = sorted((r for r in store.all('SELECT * FROM discover WHERE saved_at>=?', (started,)) if _d._level(r)), key=lambda r: r['solved_at'] or r['shown_at'])
-    half = (len(rows) + 1) // 2
-    def count(part):
-        levels = [_d._level(r) for r in part]
-        return {'alone': levels.count('alone'), 'prompted': levels.count('prompted'), 'shown': levels.count('shown'), 'hints': sum(r['hints'] for r in part)}
+    """What the session added up to, in plain words: the time, and each problem with how much help it took."""
     problems = []
     for b in PLAN:
         if b['kind'] != 'problem':
@@ -141,4 +149,4 @@ def _summary(service, store, started):
         row = store.one('SELECT * FROM attempts WHERE problem=?', (b['id'],))
         if row:
             problems.append({'title': service.content.problems[b['id']]['title'], 'solved': bool(row['solved_at']), 'help': service.help_level(store, row), 'cause': row['cause']})
-    return {'minutes': _minutes_since(started), 'drills': len(rows), 'first': count(rows[:half]), 'second': count(rows[half:]), 'problems': problems}
+    return {'minutes': _minutes_since(started), 'labs': sum(1 for b in PLAN if b['kind'] == 'lab'), 'problems': problems}

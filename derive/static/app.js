@@ -18,7 +18,7 @@ import {renderNotebook} from './notebook.js';
 import {renderRecognise} from './recognise.js';
 import {renderSprint} from './sprint.js';
 import {renderDiscover, renderDiscoverList} from './discover.js';
-import {renderLabList, renderBench, renderGrid} from './lab/lab.js';
+import {renderLabList, renderBench, renderGrid, renderIdentities} from './lab/lab.js';
 import {renderRevise} from './revise.js';
 import {renderSession, sittingStart, sittingPoke, sittingRepaint, sittingAdopt} from './session.js';
 
@@ -300,7 +300,7 @@ async function route() {
     else if (name === 'notebook') await renderNotebook(ctx);
     else if (name === 'recognise') await renderRecognise(ctx);
     else if (name === 'sprint') await renderSprint(ctx);
-    else if (name === 'lab') await (rest[0] === 'bench' ? renderBench(ctx, rest[1]) : rest[0] === 'grid' ? renderGrid(ctx, rest[1]) : renderLabList(ctx));
+    else if (name === 'lab') await (rest[0] === 'bench' ? renderBench(ctx, rest[1]) : rest[0] === 'grid' ? renderGrid(ctx, rest[1]) : rest[0] === 'identities' ? renderIdentities(ctx, rest[1]) : renderLabList(ctx));
     else if (name === 'discover') await (rest[0] ? renderDiscover(ctx, rest[0], rest[1] === 's' ? '#/sprint' : null) : renderDiscoverList(ctx));
     else if (name === 'cses') await renderCses(ctx);
     else if (name === 'advanced') await renderAdvanced(ctx);

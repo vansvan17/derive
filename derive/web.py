@@ -1548,6 +1548,9 @@ class Service:
             if path in ('/sprint/start', '/sprint/break'):        # the five-hour session: start it, or tick the break
                 (sprint.start if path == '/sprint/start' else sprint.tick_break)(store)
                 return sprint.view(self, store)
+            if path == '/sprint/lab':                         # she is done with a lab block
+                sprint.tick_lab(store, data.get('id'), ApiError)
+                return sprint.view(self, store)
             if path == '/sprint/open':
                 return sprint.open_problem(self, store, data.get('id'), ApiError)
             if path == '/settings':

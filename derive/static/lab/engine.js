@@ -157,20 +157,28 @@ export const OPERATIONS = {
     moves: a => range(2, a.length - 1).filter(i => a[i - 1] >= 2).map(i => ({at: i, label: `at ${i}`, b: set(a, [[i - 1, a[i - 2] + 1], [i, a[i - 1] - 2], [i + 1, a[i] + 1]]), touched: [i - 1, i, i + 1]})),
   },
   'swap-two-apart': {
-    name: 'Swap two places apart', rule: 'Pick $i \\le n - 2$: swap $a_i$ and $a_{i+2}$.',
+    name: 'Swap two places apart', universe: 'perms', rule: 'Pick $i \\le n - 2$: swap $a_i$ and $a_{i+2}$.',
     moves: a => range(1, a.length - 2).map(i => ({at: i, label: `${i} and ${i + 2}`, b: set(a, [[i, a[i + 1]], [i + 2, a[i - 1]]]), touched: [i, i + 2]})),
   },
   'reverse-three': {
-    name: 'Reverse a block of three', rule: 'Pick $i \\le n - 2$: reverse $a_i, a_{i+1}, a_{i+2}$.',
+    name: 'Reverse a block of three', universe: 'perms', rule: 'Pick $i \\le n - 2$: reverse $a_i, a_{i+1}, a_{i+2}$.',
     moves: a => range(1, a.length - 2).map(i => ({at: i, label: `${i} to ${i + 2}`, b: set(a, [[i, a[i + 1]], [i + 1, a[i]], [i + 2, a[i - 1]]]), touched: [i, i + 1, i + 2]})),
   },
   'flip-three': {
-    name: 'Flip three in a row', rule: 'The array holds 0s and 1s. Pick $i \\le n - 2$: flip $a_i, a_{i+1}, a_{i+2}$ (0 and 1 swap).',
+    name: 'Flip three in a row', universe: 'bits', target: a => a.every(x => x === 0), targetName: 'all zeros', rule: 'The array holds 0s and 1s. Pick $i \\le n - 2$: flip $a_i, a_{i+1}, a_{i+2}$ (0 and 1 swap).',
     moves: a => range(1, a.length - 2).map(i => ({at: i, label: `${i} to ${i + 2}`, b: set(a, [[i, 1 - a[i - 1]], [i + 1, 1 - a[i]], [i + 2, 1 - a[i + 1]]]), touched: [i, i + 1, i + 2]})),
   },
   'flip-any-run': {
-    name: 'Flip any run', rule: 'The array holds 0s and 1s. Pick $l \\le r$: flip every $a_j$ with $l \\le j \\le r$.',
+    name: 'Flip any run', universe: 'bits', target: a => a.every(x => x === 0), targetName: 'all zeros', rule: 'The array holds 0s and 1s. Pick $l \\le r$: flip every $a_j$ with $l \\le j \\le r$.',
     moves: a => range(1, a.length).flatMap(l => range(l, a.length).map(r => ({at: l * 100 + r, label: `${l} to ${r}`, b: a.map((x, j) => j + 1 >= l && j + 1 <= r ? 1 - x : x), touched: range(l, r)}))),
+  },
+  'swap-adjacent': {
+    name: 'Swap neighbours', rule: 'Pick $i < n$: swap $a_i$ and $a_{i+1}$.', universe: 'perms',
+    moves: a => range(1, a.length - 1).map(i => ({at: i, label: `${i} and ${i + 1}`, b: set(a, [[i, a[i]], [i + 1, a[i - 1]]]), touched: [i, i + 1]})),
+  },
+  'rotate-three': {
+    name: 'Rotate three in a row', rule: 'Pick $i \\le n - 2$: $(a_i, a_{i+1}, a_{i+2}) \\to (a_{i+1}, a_{i+2}, a_i)$.', universe: 'perms',
+    moves: a => range(1, a.length - 2).map(i => ({at: i, label: `${i} to ${i + 2}`, b: set(a, [[i, a[i]], [i + 1, a[i + 1]], [i + 2, a[i - 1]]]), touched: [i, i + 1, i + 2]})),
   },
   'and-or': {
     name: 'AND and OR of a pair', rule: 'Pick $i < j$: $(a_i, a_j) \\to (a_i \\mathbin{\\&} a_j,\\ a_i \\mathbin{|} a_j)$, bit by bit.',
@@ -242,3 +250,76 @@ export function verdict(op, start, f, cap = 3000) {
   const kind = !up && !down ? 'kept' : up && down ? 'changes' : up ? 'rises' : 'falls';
   return {kind, states: states.length, cut, up, down};
 }
+
+// ---------- the whole space ----------
+/* Every array "of the same kind" as the start: all orders of its values, or all 0/1 arrays of its length. Null if the
+   operation has no such space or it is too big. */
+export function universe(op, start, cap = 5040) {
+  const kind = OPERATIONS[op].universe;
+  if (kind === 'bits') return start.length <= 12 ? range(0, 2 ** start.length - 1).map(m => start.map((_, k) => (m >> (start.length - 1 - k)) & 1)) : null;
+  if (kind !== 'perms') return null;
+  const out = [], seen = new Set(), sorted = start.slice().sort((x, y) => x - y);
+  const walk = (left, row) => {
+    if (out.length > cap) return;
+    if (!left.length) { out.push(row); return; }
+    const tried = new Set();
+    left.forEach((v, k) => { if (tried.has(v)) return; tried.add(v); walk([...left.slice(0, k), ...left.slice(k + 1)], [...row, v]); });
+  };
+  walk(sorted, []);
+  return out.length > cap ? null : out.filter(r => !seen.has(key(r)) && seen.add(key(r)));
+}
+
+/* Facts about everything reachable from a start: how many arrays, whether every move can be undone by a move, which
+   positions ever interact (groups), and the fewest moves to the target from each reachable array. */
+export function survey(op, start, cap = 3000) {
+  const {states, edges, cut} = explore(op, start, cap);
+  const has = new Set(edges.map(([a, m]) => key(a) + '>' + key(m.b)));
+  const reversible = edges.every(([a, m]) => has.has(key(m.b) + '>' + key(a)));
+  // positions that some move touches together belong to one group
+  const n = start.length, parent = range(0, n);
+  const find = x => parent[x] === x ? x : (parent[x] = find(parent[x]));
+  for (const [, m] of edges) for (const t of m.touched.slice(1)) parent[find(t - 1)] = find(m.touched[0] - 1);
+  const groups = Object.values(range(0, n - 1).reduce((g, k) => ((g[find(k)] ||= []).push(k + 1), g), {}));
+  let distance = null;
+  const target = OPERATIONS[op].target;
+  if (target) {
+    // fewest moves to the target: search backwards from every target state over the reversed moves
+    distance = new Map();
+    const back = new Map();
+    for (const [a, m] of edges) { const k = key(m.b); if (!back.has(k)) back.set(k, []); back.get(k).push(a); }
+    const queue = states.filter(target);
+    for (const t of queue) distance.set(key(t), 0);
+    while (queue.length) {
+      const b = queue.shift();
+      for (const a of back.get(key(b)) || []) if (!distance.has(key(a))) { distance.set(key(a), distance.get(key(b)) + 1); queue.push(a); }
+    }
+  }
+  return {states, cut, reversible, groups, distance};
+}
+
+/* Arrangements of the values a group of positions holds, counted with repeats removed: the product over groups is how
+   many arrays there would be if each group could be arranged freely and on its own. */
+export function arrangements(values) {
+  const f = k => (k <= 1 ? 1 : k * f(k - 1));
+  const counts = values.reduce((c, v) => c.set(v, (c.get(v) || 0) + 1), new Map());
+  return [...counts.values()].reduce((x, c) => x / f(c), f(values.length));
+}
+
+export function keyOf(a) { return key(a); }
+
+/* The terms an identity side adds up: every combination of its loop variables, with each term's label and value. */
+export function terms(spec, a, cap = 60) {
+  const out = [], env0 = {a, n: a.length, s: a.slice().sort((x, y) => x - y)};
+  const value = parse(spec.value), loops = spec.loops.map(([v, lo, hi]) => [v, parse(lo), parse(hi)]);
+  const walk = (k, env) => {
+    if (out.length >= cap) return;
+    if (k === loops.length) { out.push({label: spec.label(env), value: evaluate(value, env)}); return; }
+    const [v, lo, hi] = loops[k];
+    for (let x = evaluate(lo, env); x <= evaluate(hi, env) && out.length < cap; x++) walk(k + 1, {...env, [v]: x});
+  };
+  walk(0, env0);
+  return out;
+}
+
+/* The value of one side of an identity on an array (s is the array sorted). */
+export function side(expr, a) { return evaluate(parse(expr), {a, n: a.length, s: a.slice().sort((x, y) => x - y)}); }

@@ -2,8 +2,8 @@
 // - every rewrite of every operation holds for every move on many random arrays;
 // - the search reproduces numbers already checked by brute force in Python (content/discover.json);
 // - every claim the contribution grids state, on small grids where every case can be tried.
-import {OPERATIONS, REPRESENTATIONS, explore, verdict, quantity, parse, evaluate, changedCells} from '../derive/static/lab/engine.js';
-import {REWRITES, PRESETS, BENCH, GRIDS} from '../derive/static/lab/content.js';
+import {OPERATIONS, REPRESENTATIONS, explore, verdict, quantity, parse, evaluate, changedCells, survey, universe, arrangements, terms, side} from '../derive/static/lab/engine.js';
+import {REWRITES, PRESETS, BENCH, GRIDS, IDENTITIES} from '../derive/static/lab/content.js';
 
 const faults = [];
 const fail = text => faults.push(text);
@@ -63,12 +63,38 @@ if (v('and-or', [5, 3, 12, 8], 'sum(i,1,n,a[i])') !== 'kept') fail('and-or: tota
 if (v('and-or', [5, 3, 12, 8], 'sum(i,1,n,a[i]^2)') !== 'rises') fail('and-or: sum of squares should only rise');
 if (Math.max(...explore('and-or', [5, 3, 12, 8]).states.map(quantity('sum(i,1,n,a[i]^2)'))) !== 394) fail('and-or: best sum of squares should be 394 (discover d-25)');
 if (v('flip-any-run', [0, 1, 0, 0, 1, 0, 1, 1], 'count(i,1,n-1,a[i] != a[i+1])') !== 'changes') fail('flip-any-run: borders should change');
+// the whole-space facts, against numbers brute-forced in Python (discover d-11, d-13, d-29)
+{
+  const two = survey('swap-two-apart', [1, 2, 2, 1, 3, 2]);
+  if (JSON.stringify(two.groups) !== '[[1,3,5],[2,4,6]]' || !two.reversible) fail('swap-two-apart: groups should be odd and even places, and every move undoable');
+  if (arrangements([1, 2, 3]) * arrangements([2, 1, 2]) !== 18) fail('arrangements: 6 times 3 should be 18');
+  const rot = survey('rotate-three', [1, 2, 3, 4, 5]);
+  if (rot.states.length !== 60 || universe('rotate-three', [1, 2, 3, 4, 5]).length !== 120 || rot.reversible) fail('rotate-three: half of the 120 orders, and not undoable by one move');
+  const inv = quantity('sum(i,1,n,count(j,i+1,n,a[i] > a[j])) % 2');
+  if (rot.states.some(s => inv(s) !== 0)) fail('rotate-three: every reachable order should have an even number of pairs out of order');
+  if (survey('flip-three', [1, 0, 0, 1, 1, 0, 0, 1]).distance.get('1,0,0,1,1,0,0,1') !== 4) fail('flip-three: 10011001 should need 4 moves');
+  if (survey('flip-any-run', [0, 1, 0, 0, 1, 0, 1, 1]).distance.get('0,1,0,0,1,0,1,1') !== 3) fail('flip-any-run: 01001011 should need 3 moves');
+  if (survey('swap-adjacent', [3, 1, 2, 4]).states.length !== 24) fail('swap-adjacent should reach every order');
+}
 // every preset parses and runs, every bench operation exists and its start is a real state
 for (const [, text] of PRESETS) { try { quantity(text)([1, 2, 3]); } catch (e) { fail(`preset ${text}: ${e.message}`); } }
 for (const group of BENCH) for (const [op, start] of group.ops) { if (!OPERATIONS[op]) fail(`bench: unknown operation ${op}`); else explore(op, start, 50); }
 for (const rep of Object.keys(REPRESENTATIONS)) changedCells([1, 2, 3], [1, 5, 3], rep);
 // the parser refuses what it should
 for (const bad of ['a[1', 'foo(1)', 'sum(1,2,3)', '2 +', 'a b']) { try { parse(bad); fail(`parser accepted ${bad}`); } catch { /* right */ } }
+
+// 2b. identities: every way of writing it gives the same number on random arrays; listed terms add up to their side
+for (const id of IDENTITIES) {
+  for (let round = 0; round < 200; round++) {
+    const n = rand(3, 7), a = Array.from({length: n}, () => id.digits ? rand(0, 9) : rand(-5, 9));
+    const values = id.sides.map(sd => side(sd.expr, a));
+    if (values.some(v => Math.abs(v - values[0]) > 1e-9)) { fail(`identity ${id.id}: sides differ on [${a}]: ${values}`); break; }
+    for (const sd of id.sides) if (sd.terms && sd.terms.sums !== false) {
+      const t = terms(sd.terms, a, 100000), total = t.reduce((x, y) => x + y.value, 0);
+      if (Math.abs(total - side(sd.expr, a)) > 1e-9) { fail(`identity ${id.id}: the terms of ${sd.tex} add to ${total}, not ${side(sd.expr, a)}`); round = 1e9; break; }
+    }
+  }
+}
 
 // 3. grid claims, on grids small enough to try every case
 function rowsWith(nCols, k) { // every 0/1 row of length nCols with exactly k ones (k null: any nonzero row)
@@ -105,4 +131,4 @@ function oddColumns(nRows, nCols, k) { // the set of possible numbers of odd col
 }
 
 if (faults.length) { console.log(faults.join('\n')); process.exit(1); }
-console.log(`lab ok: ${Object.values(REWRITES).reduce((s, r) => s + Object.keys(r.forms).length, 0)} rewrites, ${Object.keys(OPERATIONS).length} operations, ${GRIDS.length} grids`);
+console.log(`lab ok: ${IDENTITIES.length} identities, ${Object.values(REWRITES).reduce((s, r) => s + Object.keys(r.forms).length, 0)} rewrites, ${Object.keys(OPERATIONS).length} operations, ${GRIDS.length} grids`);

@@ -1078,6 +1078,10 @@ class App(unittest.TestCase):
         page = self.get('/sprint')
         self.assertTrue(next(i for i in page['items'] if i['id'] == 'cf-2182D')['done'])
         self.assertFalse(page['finished'])
+        # a lab block ends when she says so; a block that is not in the session is refused
+        page = self.post('/sprint/lab', {'id': 'gaps'})[1]
+        self.assertTrue(next(i for i in page['items'] if i['id'] == 'gaps')['done'])
+        self.assertEqual(self.post('/sprint/lab', {'id': 'nope'})[0], 404)
 
     def test_discover_items_save_observations_first_and_record_how_much_help(self):
         from derive import discover

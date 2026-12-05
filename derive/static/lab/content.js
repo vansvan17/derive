@@ -96,6 +96,7 @@ export const PRESETS = [
 export const BENCH = [
   {title: 'Look alike, behave differently', ops: [['middle-replace', [1, 5, 6, 10]], ['middle-replace-parity', [100, 108, 114, 118, 120, 5, 7]]]},
   {title: 'Look different, behave alike', ops: [['swap-two-apart', [1, 2, 2, 1, 3, 2]], ['reverse-three', [1, 2, 2, 1, 3, 2]]]},
+  {title: 'Which orders can you reach?', ops: [['swap-adjacent', [3, 1, 4, 2, 5]], ['rotate-three', [3, 1, 4, 2, 5]]]},
   {title: 'Flips: a fixed window, or any run', ops: [['flip-three', [1, 0, 0, 1, 1, 0, 0, 1]], ['flip-any-run', [0, 1, 0, 0, 1, 0, 1, 1]]]},
   {title: 'Things that only go one way', ops: [['chips', [0, 0, 4, 0, 0]], ['subtract-smaller', [12, 18, 30]], ['add-right', [1, 2, 3, 4]]]},
   {title: 'No standard trick', ops: [['sum-diff', [1, 2, 0, 1]], ['and-or', [5, 3, 12, 8]]]},
@@ -119,4 +120,56 @@ export const GRIDS = [
   {id: 'shifts', title: 'Shifts at a café', rows: 'day', cols: 'worker', nRows: 5, nCols: 7, rowSum: 4, free: true,
    intro: 'Seven workers. Each of five days needs exactly four of them. A worker is paid a bonus after an odd number of shifts.',
    reads: 'It is the coin grid with new names: 20 shifts, at most 5 per worker, and at most 6 workers can have an odd count. Recognising the grid is the whole step.'},
+];
+
+/* Identities: one quantity written in two or three ways. Each way is an expression (checked equal to the others on random
+   arrays in tests/lab_check.mjs) and may list its terms, so the page can show what is being added up. In expressions,
+   s is the array sorted from small to large and P(k) is not available: running totals are written as sums. */
+export const IDENTITIES = [
+  {id: 'pairs-square', title: 'Products of pairs, as a square', move: 'Rearranging', start: [3, 1, 4, 1, 5],
+   sides: [
+    {tex: '\\sum_{i<j} a_i a_j', expr: 'sum(i,1,n,sum(j,i+1,n,a[i]*a[j]))', reads: 'Pair by pair: $n(n-1)/2$ products. Slow, and it hides any structure.',
+     terms: {loops: [['i', '1', 'n'], ['j', 'i+1', 'n']], label: v => `a${v.i}·a${v.j}`, value: 'a[i]*a[j]'}},
+    {tex: '\\frac{(\\sum_i a_i)^2 - \\sum_i a_i^2}{2}', expr: '(sum(i,1,n,a[i])^2 - sum(i,1,n,a[i]^2)) / 2', reads: 'Squaring the total makes every product twice plus every square once. Two totals, one line: and it shows the pair sum changes only when the total or the sum of squares does.'}]},
+  {id: 'stretches', title: 'All stretch sums, element by element', move: 'Double counting', start: [2, 7, 1, 8],
+   sides: [
+    {tex: '\\sum_{l \\le r} \; \\sum_{k=l}^{r} a_k', expr: 'sum(l,1,n,sum(r,l,n,sum(k,l,r,a[k])))', reads: 'Stretch by stretch.',
+     terms: {loops: [['l', '1', 'n'], ['r', 'l', 'n']], label: v => `[${v.l}..${v.r}]`, value: 'sum(k,l,r,a[k])'}},
+    {tex: '\\sum_k a_k \\cdot k \\cdot (n - k + 1)', expr: 'sum(k,1,n,a[k]*k*(n-k+1))', reads: 'Element by element: $a_k$ is in $k(n-k+1)$ stretches (left end among the first $k$ places, right end among the last $n-k+1$).',
+     terms: {loops: [['k', '1', 'n']], label: v => `a${v.k}·${v.k}·(n−${v.k}+1)`, value: 'a[k]*k*(n-k+1)'}}]},
+  {id: 'telescope', title: 'Gaps that cancel', move: 'Telescoping', start: [4, 9, 2, 7, 5],
+   sides: [
+    {tex: '\\sum_{i=1}^{n-1} (a_{i+1} - a_i)', expr: 'sum(i,1,n-1,a[i+1]-a[i])', reads: 'Every middle value appears once with $+$ and once with $-$.',
+     terms: {loops: [['i', '1', 'n-1']], label: v => `a${v.i + 1}−a${v.i}`, value: 'a[i+1]-a[i]'}},
+    {tex: 'a_n - a_1', expr: 'a[n] - a[1]', reads: 'Only the two ends survive. Any sum of "next minus this" collapses to "last minus first".'}]},
+  {id: 'zero-stretches', title: 'Stretches adding to zero, as equal running totals', move: 'Substitution', start: [1, -1, 2, -2, 0, 1, -1],
+   sides: [
+    {tex: '\\#\\{(l, r) : a_l + \\dots + a_r = 0\\}', expr: 'sum(l,1,n,count(r,l,n,sum(k,l,r,a[k]) == 0))', reads: 'Stretch by stretch: check every one.',
+     terms: {loops: [['l', '1', 'n'], ['r', 'l', 'n']], label: v => `[${v.l}..${v.r}]`, value: 'sum(k,l,r,a[k]) == 0'}},
+    {tex: '\\#\\{x < y : P_x = P_y\\}',  expr: 'sum(x,0,n,count(y,x+1,n,sum(k,1,x,a[k]) == sum(k,1,y,a[k])))', reads: 'With running totals $P_x = a_1 + \\dots + a_x$ and $P_0 = 0$, write $P_r - P_{l-1}$ for the stretch sum: "sum is zero" becomes "two running totals are equal". Counting equal pairs needs only how often each total occurs.',
+     terms: {loops: [['x', '0', 'n']], label: v => `P${v.x}`, value: 'sum(k,1,x,a[k])', sums: false}}]},
+  {id: 'unequal-pairs', title: 'Pairs that differ', move: 'The complement', start: [2, 3, 2, 2, 5, 3],
+   sides: [
+    {tex: '\\#\\{i<j : a_i \\ne a_j\\}', expr: 'sum(i,1,n,count(j,i+1,n,a[i] != a[j]))', reads: '"Differ" is the messy side: a pair can differ in many ways.'},
+    {tex: '\\binom{n}{2} - \\#\\{i<j : a_i = a_j\\}', expr: 'n*(n-1)/2 - sum(i,1,n,count(j,i+1,n,a[i] == a[j]))', reads: 'All pairs minus the equal ones. Equal pairs come from how often each value occurs: $c$ copies give $c(c-1)/2$.'}]},
+  {id: 'abs-sorted', title: 'Distances between all pairs, after sorting', move: 'Symmetry and order', start: [7, 1, 4, 10, 2],
+   sides: [
+    {tex: '\\sum_{i<j} |a_i - a_j|', expr: 'sum(i,1,n,sum(j,i+1,n,abs(a[i]-a[j])))', reads: 'The order of the array does not change this sum (it is symmetric), so you may sort first.',
+     terms: {loops: [['i', '1', 'n'], ['j', 'i+1', 'n']], label: v => `|a${v.i}−a${v.j}|`, value: 'abs(a[i]-a[j])'}},
+    {tex: '\\sum_k s_k\\,(2k - n - 1),\\quad s \\text{ sorted}', expr: 'sum(k,1,n,s[k]*(2*k-n-1))', reads: 'Sorted, the absolute value goes away: $s_k$ is the larger of the pair $k - 1$ times and the smaller $n - k$ times.',
+     terms: {loops: [['k', '1', 'n']], label: v => `s${v.k}·(${2 * v.k}−n−1)`, value: 's[k]*(2*k-n-1)'}}]},
+  {id: 'strict-to-weak', title: 'Strictly rising, as never falling', move: 'Change of variables', start: [1, 3, 4, 4, 6, 9],
+   sides: [
+    {tex: '\\#\\{i : a_i < a_{i+1}\\}', expr: 'count(i,1,n-1,a[i] < a[i+1])', reads: 'Steps where the array strictly rises.'},
+    {tex: '\\#\\{i : x_i \\le x_{i+1}\\},\\quad x_i = a_i - i', expr: 'count(i,1,n-1,a[i]-i <= a[i+1]-(i+1))', reads: 'Subtracting the position turns "rises by at least 1" into "does not fall". Problems about strictly increasing arrays become problems about non-decreasing ones.',
+     terms: {loops: [['i', '1', 'n']], label: v => `x${v.i}`, value: 'a[i]-i', sums: false}}]},
+  {id: 'digits-mod9', title: 'A number and its digits, mod 9', move: 'Modular reasoning', start: [4, 7, 2, 9, 3], digits: true,
+   sides: [
+    {tex: '\\overline{a_1 a_2 \\dots a_n} \\bmod 9', expr: 'sum(i,1,n,a[i]*10^(n-i)) % 9', reads: 'The number written by the digits.'},
+    {tex: '(a_1 + a_2 + \\dots + a_n) \\bmod 9', expr: 'sum(i,1,n,a[i]) % 9', reads: '$10 \\equiv 1 \\pmod 9$, so every power of 10 is 1 mod 9: the place of a digit stops mattering.'}]},
+  {id: 'pairing', title: 'Adding 1 to n by pairing the ends', move: 'Symmetry', start: [0, 0, 0, 0, 0, 0, 0], size: true,
+   sides: [
+    {tex: '\\sum_{i=1}^{n} i', expr: 'sum(i,1,n,i)', reads: 'One by one.', terms: {loops: [['i', '1', 'n']], label: v => `${v.i}`, value: 'i'}},
+    {tex: '\\frac{1}{2}\\sum_{i=1}^{n} \\big(i + (n + 1 - i)\\big) = \\frac{n(n+1)}{2}', expr: 'sum(i,1,n,i+(n+1-i)) / 2', reads: 'Write the sum forwards and backwards and add: every pair makes $n + 1$. The same move turns many sums over $i$ and $n + 1 - i$ into one line.',
+     terms: {loops: [['i', '1', 'n']], label: v => `${v.i}+(n+1−${v.i})`, value: 'i+(n+1-i)', sums: false, note: 'before halving'}}]},
 ];

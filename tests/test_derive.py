@@ -1153,6 +1153,23 @@ class App(unittest.TestCase):
         self.assertEqual([x['idea'] for x in after['pairs']], ['contribution'])
         self.assertEqual([p['id'] for p in after['pairs'][0]['own']], ['cses-3'])      # her other finished problem, not this one
 
+    def test_a_learning_day_and_an_implementing_day_change_what_today_puts_first(self):
+        page = self.get('/training')
+        self.assertEqual((page['mode'], page['learn'], page['grunt']), (None, [], []))
+        with self.service.store() as store:                                 # with an attempt on record, as in real use
+            store.run("INSERT INTO attempts(problem, opened_at, gave_up_at) VALUES('cses-3', '2026-12-01T00:00:00+00:00', '2026-12-01T01:00:00+00:00')")
+        page = self.post('/training/mode', {'mode': 'learn'})[1]
+        self.assertEqual(page['mode'], 'learn')
+        self.assertTrue(page['learn'])
+        scores = [t['score'] for t in page['learn']]
+        self.assertEqual(scores, sorted(scores, reverse=True))               # most to learn first
+        self.assertTrue(all(t['why'] for t in page['learn']))
+        names = {self.service.content.ideas[t['id']]['name'] for t in page['learn'] if t['href'].startswith('#/chain/')}
+        self.assertFalse(names & {t['title'] for t in page['learn']})       # a chain's idea is not named before it is derived
+        page = self.post('/training/mode', {'mode': 'implement'})[1]
+        self.assertTrue(page['grunt'] and page['learn'] == [])
+        self.assertIsNone(self.post('/training/mode', {'mode': None})[1]['mode'])
+
     def test_a_task_is_sent_to_cph_as_competitive_companion_sends_it(self):
         # A stand-in for CPH: a local listener that keeps the one message it is sent.
         from http.server import BaseHTTPRequestHandler, HTTPServer

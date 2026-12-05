@@ -1586,6 +1586,10 @@ class Service:
                     return training.upsolve(self, store, data)
                 except ValueError as error:
                     raise ApiError(str(error), 400)
+            if path == '/training/mode':                      # a learning day or an implementing day, for today only
+                from . import daymode
+                daymode.put(store, training.today(), data.get('mode'))
+                return training.status(self, store)
             if path == '/training/date':
                 try:
                     return training.set_date(self, store, data.get('date'))

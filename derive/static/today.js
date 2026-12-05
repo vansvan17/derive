@@ -36,6 +36,8 @@ export async function renderToday(ctx) {
     const day = d => `<li><span class="muted small">${e(d.date)}</span> ${d.contest ? '<span class="badge badge-success">contest</span>' : d.done >= d.total ? '<span class="badge badge-success">all done</span>' : `<span class="badge">${d.done} of ${d.total}</span>`}</li>`;
     // One clear next action: the first thing on the day that is not done, said in a sentence with one button.
     const next = (() => {
+      if (page.mode === 'implement' && page.grunt.length) return {text: `${page.grunt[0].title}: ${page.grunt[0].why}.`, href: page.grunt[0].href, label: 'Open it'};
+      if (page.mode === 'learn' && page.learn.length) return {text: `${page.learn[0].title}: ${page.learn[0].why.join(', ')}.`, href: page.learn[0].href, label: 'Open it'};
       const ideaLeft = page.items.find(t => t.kind === 'idea' && !t.done);
       if (ideaLeft) {
         const name = ideaLeft.mode === 'derive' && !ideaLeft.derived && !ideaLeft.read ? 'today\'s ' + ideaLeft.label.toLowerCase() : ideaLeft.title;
@@ -56,6 +58,12 @@ export async function renderToday(ctx) {
     root.innerHTML = `<header class="page-head"><div><p class="eyebrow">${e(page.date)}${countdown ? ' · ' + e(countdown) : ''}</p><h1>Today</h1>
       <p class="muted">Three ideas a day: an easy one, one from the band behind the fifth and sixth problem of a regional, and one that is hard to spot. In the last week one cold problem joins them. Sunday is a full mock.</p></div>
       <div>${page.plan.length ? '<button class="btn btn-primary" type="button" data-sit-today>Start a sitting on this</button>' : ''}</div></header>
+      <section class="surface today-mode"><p><strong>What kind of day is it?</strong></p><p class="step-actions">
+        <button class="btn ${page.mode === 'learn' ? 'btn-primary' : 'btn-secondary'} btn-sm" type="button" data-mode="learn">A learning day</button>
+        <button class="btn ${page.mode === 'implement' ? 'btn-primary' : 'btn-secondary'} btn-sm" type="button" data-mode="implement">An implementing day</button>
+        ${page.mode ? '<button class="btn btn-ghost btn-sm" type="button" data-mode="">Neither</button>' : ''}</p>
+        ${page.mode === 'learn' ? `<p class="muted small">The topics with the most to learn from, most first. The list below still counts as today's work.</p><ol class="rows tool-rows">${page.learn.map(t => `<li class="row"><span class="row-main"><a class="row-title" href="${e(t.href)}">${e(t.title)}</a><span class="row-when">${e(t.why.join(' · '))}${t.progress ? ' · ' + e(t.progress) : ''}</span></span></li>`).join('')}</ol>` : ''}
+        ${page.mode === 'implement' ? `<p class="muted small">Grunt work: writing code you already understand. The list below still counts as today's work.</p><ol class="rows tool-rows">${page.grunt.map(t => `<li class="row"><span class="row-main"><a class="row-title" href="${e(t.href)}">${e(t.title)}</a><span class="row-when">${e(t.why)}</span></span></li>`).join('')}</ol>` : ''}</section>
       ${next && !page.contest ? `<section class="surface today-next"><p class="eyebrow">Next</p><p>${e(next.text)}</p><p>${next.href ? `<a class="btn btn-primary" href="${e(next.href)}">${e(next.label)}</a>` : `<button class="btn btn-primary" type="button" data-next-scroll>${e(next.label)}</button>`}</p></section>` : ''}
       <section class="surface ${left ? 'notice' : ''}"><p><strong>${page.done} of ${page.total} done.</strong> ${e(page.say)}</p>
         <p class="muted small">${page.streak ? `${page.streak} full day${page.streak === 1 ? '' : 's'} in a row.` : 'No full day yet. Today can be the first.'}</p></section>
@@ -86,6 +94,9 @@ export async function renderToday(ctx) {
         ${closed.length ? `<details><summary class="muted small">${closed.length} solved</summary><ul class="rows tool-rows">${closed.slice().reverse().map(up).join('')}</ul></details>` : ''}</section>
       <section class="surface"><h2>The regional</h2><form data-date class="step-actions"><label class="muted small">Date of the regional <input type="date" name="date" value="${e(page.regional_date)}"></label><button class="btn btn-secondary btn-sm">Save</button></form>
         ${page.past.length ? `<h2 style="margin-top:1rem">Earlier days</h2><ul class="plain-list">${page.past.map(day).join('')}</ul>` : ''}</section>`;
+    root.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', async () => {
+      try { draw(await post('/training/mode', {mode: b.dataset.mode || null})); } catch (error) { toast(error.message, 'error'); }
+    }));
     root.querySelector('[data-date]').addEventListener('submit', async event => {
       event.preventDefault();
       try { draw(await post('/training/date', {date: new FormData(event.target).get('date')})); toast('Saved.'); } catch (error) { toast(error.message, 'error'); }

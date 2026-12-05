@@ -85,6 +85,72 @@
    "showed": "The brute force is written anyway to test the final solution. Writing it first means it also finds the solution."
   },
   {
+   "id": "b-objects",
+   "kind": "list",
+   "ordered": true,
+   "prompt": "A brute force can count things too, not only decide who wins a game. Take the rows of the numbers $1$ to $n$ in which **no number stands in its own place**. For $n = 3$ there are 2: 231 and 312.\n\nLet a program try every row and count them for $n = 1, 2, \\dots, 6$. Write the six counts in order.",
+   "answer": [
+    0,
+    1,
+    2,
+    9,
+    44,
+    265
+   ],
+   "verify": "from itertools import permutations\nresult = [sum(all(p[i] != i for i in range(n)) for p in permutations(range(n))) for n in range(1, 7)]",
+   "nudges": [
+    "In Python, itertools.permutations(range(n)) gives every row. How would you test one row for a number in its own place?"
+   ],
+   "showed": "0, 1, 2, 9, 44, 265. Trying every row is $n!$ work, fine up to about $n = 10$. Past that you need a rule, and the table is where you look for one."
+  },
+  {
+   "id": "b-before",
+   "kind": "number",
+   "prompt": "Strings of 0s and 1s of length $n$ with **no three 1s in a row**. A brute force gives the counts for $n = 1$ to $8$: $2, 4, 7, 13, 24, 44, 81, 149$.\n\nLook at how each count is made from the counts just before it. Use that rule, not the brute force, to get the count for $n = 30$.",
+   "answer": 98950096,
+   "verify": "from itertools import product\nf = {1: 2, 2: 4, 3: 7}\nfor n in range(4, 31):\n    f[n] = f[n - 1] + f[n - 2] + f[n - 3]\nassert all(f[n] == sum('111' not in ''.join(map(str, s)) for s in product([0, 1], repeat=n)) for n in range(4, 13))\nresult = f[30]",
+   "nudges": [
+    "Is 13 the sum of two of the counts before it? Of three?",
+    "If $f(n) = f(n-1) + f(n-2) + f(n-3)$, does it hold for every count you were given?"
+   ],
+   "showed": "Each count is the sum of the three before it, and the rule holds for all eight. Running it to $n = 30$ gives 98950096, far beyond what trying all $2^{30}$ strings could do. Brute force finds the rule on small sizes; the rule reaches the size asked."
+  },
+  {
+   "id": "b-grid",
+   "kind": "number",
+   "prompt": "Two piles with $a$ and $b$ stones. A move takes 1 stone from one pile, or 1 stone from each pile. A player who cannot move loses, so $(0, 0)$ is losing.\n\nWith two inputs the table is a grid: print L or W for every $a$ and $b$ from 0 to 9, ten rows of ten. How many of the 100 positions are losing?",
+   "answer": 25,
+   "verify": "from functools import lru_cache\n@lru_cache(None)\ndef lose(a, b):\n    return not any(x >= 0 and y >= 0 and lose(x, y) for x, y in [(a - 1, b), (a, b - 1), (a - 1, b - 1)])\nresult = sum(lose(a, b) for a in range(10) for b in range(10))",
+   "nudges": [
+    "Fill the first row by hand: $(0, 0)$ is L. Is $(0, 1)$? $(0, 2)$? Then let the program fill the rest. Where do the L's stand?"
+   ],
+   "showed": "25. The L's stand exactly where both $a$ and $b$ are even, a pattern you see at once in a grid and would hardly see in a list of 100 lines."
+  },
+  {
+   "id": "b-binary",
+   "kind": "number",
+   "prompt": "Start from a number $n$. One step removes the **lowest 1** in its binary form (12 = 1100 becomes 8 = 1000). Count the steps until it reaches 0. For $n = 1, \\dots, 16$ the counts are $1, 1, 2, 1, 2, 2, 3, 1, 2, 2, 3, 2, 3, 3, 4, 1$.\n\nWhen a table's values look scattered, print $n$ in binary beside them. Then: how many $n$ from 1 to 1023 take exactly 3 steps?",
+   "answer": 120,
+   "verify": "result = sum(1 for n in range(1, 1024) if bin(n).count('1') == 3)",
+   "nudges": [
+    "Which $n$ up to 16 take 1 step? What do they look like in binary?",
+    "Numbers below 1024 have at most 10 binary digits. How many ways are there to choose which three of them are 1?"
+   ],
+   "showed": "The steps are the number of 1s in binary, so you count 10-digit binary strings with exactly three 1s: $\\binom{10}{3} = 120$. A value that jumps around in decimal is often simple in binary."
+  },
+  {
+   "id": "b-period",
+   "kind": "number",
+   "prompt": "A counter starts at 2. Each second its value $x$ becomes $(x^2 + 3) \\bmod 13$. Print the first 9 values.\n\nThe start may not come back: watch for the first value that repeats. What is the value after $10^9$ seconds? (After 0 seconds it is 2.)",
+   "answer": 4,
+   "verify": "seen, vals, x = {}, [], 2\nwhile x not in seen:\n    seen[x] = len(vals); vals.append(x); x = (x * x + 3) % 13\nlead, loop = seen[x], len(vals) - seen[x]\nt = 10 ** 9\nresult = vals[t] if t < len(vals) else vals[lead + (t - lead) % loop]",
+   "nudges": [
+    "The values go 2, 7, 0, 3, ... Which value is the first to come round again, and after how many seconds?",
+    "Two values come before the loop and the loop has length 5. Where in the loop are you after $10^9$ seconds?"
+   ],
+   "showed": "2, 7, then the loop 0, 3, 12, 4, 6 of length 5. $10^9 - 2$ leaves 3 when divided by 5, so you are 3 places into the loop: 4. A table can have a lead-in before it repeats; take it off first."
+  },
+  {
    "id": "h-near",
    "kind": "number",
    "prompt": "A row holds the numbers 1 to $n$ in some order. Call the row **tidy** if every number stands at most one place away from where it would stand in sorted order. For $n = 3$ the tidy rows are 123, 132, 213. How many tidy rows are there for $n = 40$?",

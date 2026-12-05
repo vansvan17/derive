@@ -352,4 +352,5 @@ def atlas_card(service, store, idea_id, review=False):
                 'problems': [{'id': p['id'], 'title': p['title'], 'rating': p['rating'], 'state': state(p)} for p in real],
                 'worked': [{'title': p['title'], 'rating': p['rating'], 'url': p['url'], 'observations': p['observations']} for p in worked],
                 'tasks': [{'id': t['id'], 'title': t['title'], 'href': tool_href(content, t['id'])} for t in tasks]})
+    out['pairs'] = service.pairs_for(store, [idea_id])           # two cases side by side, when the card has them
     return out

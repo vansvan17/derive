@@ -1,5 +1,6 @@
 import {sideButton, wireSplit} from './split.js';
 import {askTutor} from './tutor.js';
+import {pairBlock} from './pairs.js';
 /* A real problem from a real judge, with no topic given.
    Order of events: (an optional first approach), work, (help), the judge's verdict, then what cracked it. */
 
@@ -187,7 +188,7 @@ export async function renderProblem(ctx, id) {
       <h3>Did you make that move yourself, before any help?</h3>
       <form data-made class="choices choices-row">${[[1, 'Yes, I tried it'], [0, 'No, I did not try it']].map(([k, label]) => `<label class="choice"><input type="radio" name="made" value="${k}" ${p.move_made === k ? 'checked' : ''}><span>${label}</span></label>`).join('')}</form>
       <label class="field">In one sentence: what should you try next time that leads here?<input type="text" data-lesson maxlength="600" value="${e(p.lesson || '')}" placeholder="e.g. When every operation keeps the sum, check the sum of the target first."></label>
-      <div class="step-actions"><a class="btn btn-primary" href="#/solve">Next problem</a><button class="btn btn-secondary" type="button" data-teach>Have a tutor teach the solution</button><a class="btn btn-ghost" href="#/mastery">What you can do</a></div></section>`;
+      <div class="step-actions"><a class="btn btn-primary" href="#/solve">Next problem</a><button class="btn btn-secondary" type="button" data-teach>Have a tutor teach the solution</button><a class="btn btn-ghost" href="#/mastery">What you can do</a></div></section>${pairBlock(p.pairs, {escape: e, markdown: ctx.markdown})}`;
     host.querySelector('[data-teach]').addEventListener('click', () => askTutor(ctx, {scope: 'problem', id}));
     const record = async body => { try { const lesson = host.querySelector('[data-lesson]').value; p = await post('/problem/move', {id, ...body}); p.lesson = body.lesson ?? lesson; } catch (error) { toast(error.message, 'error'); } };
     host.querySelector('[data-move]').addEventListener('change', event => record({move: event.target.value}));

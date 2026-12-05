@@ -1,5 +1,6 @@
 /* Study mode: the idea atlas. One card per idea, read openly: when to think of it, the idea, a tiny worked example,
    the trap. A card that was read comes back a few days later with only its front shown, to be recalled from memory. */
+import {pairBlock} from './pairs.js';
 
 const STATE = {new: '', studied: '<span class="badge badge-success">read</span>', due: '<span class="badge badge-warning">recall due</span>'};
 
@@ -33,7 +34,9 @@ function blocks(c, {e, inline, markdown}, only = 'all') {
     <section class="atlas-block atlas-example">${label(3, 'A small example')}${markdown(c.example)}</section>`;
   const tail = `<section class="atlas-block atlas-trap">${label(5, 'The usual mistake')}<p>${inline(c.trap)}</p></section>
     ${c.code ? `<section class="atlas-block atlas-code">${label(6, 'In code')}<pre>${e(c.code)}</pre></section>` : ''}`;
-  return only === 'back' ? back + tail : front + back + uses + tail;
+  // two cases side by side come before the idea itself: compare first, the principle after
+  const pairs = pairBlock(c.pairs, {escape: e, markdown});
+  return only === 'back' ? pairs + back + tail : front + pairs + back + uses + tail;
 }
 
 async function card(ctx, id) {

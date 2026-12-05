@@ -569,6 +569,19 @@ class Service:
             out['observations'] = problem['observations']
             out['ideas'] = [{'id': i, 'derived': i in derived, 'name': self.content.ideas[i]['name'] if i in derived else None,
                              'has_chain': i in self.content.chains} for i in problem['ideas']]
+            out['pairs'] = self.pairs_for(store, problem['ideas'], problem_id)
+        return out
+
+    def pairs_for(self, store, ideas, exclude=None):
+        """For each idea that has a side-by-side pair on its atlas card: the pair, and her own finished problems that rest on
+        the same idea (only finished ones, so nothing unsolved is given away)."""
+        finished = {r['problem'] for r in store.all('SELECT problem FROM attempts WHERE solved_at IS NOT NULL OR gave_up_at IS NOT NULL')}
+        out = []
+        for i in ideas:
+            pair = (self.content.atlas.get(i) or {}).get('pair')
+            if pair:
+                own = [{'id': p['id'], 'title': p['title']} for p in self.content.problems.values() if i in p['ideas'] and p['id'] in finished and p['id'] != exclude]
+                out.append({'idea': i, 'pair': pair, 'own': own[:5]})
         return out
 
     def open_next(self, store):

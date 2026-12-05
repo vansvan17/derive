@@ -1137,6 +1137,22 @@ class App(unittest.TestCase):
             self.assertTrue(self.post('/problem/check', {'id': problem})[1]['cold'])
             self.assertEqual(self.get('/problem/' + problem)['help_level'], 'question list')
 
+    def test_two_cases_side_by_side_show_on_the_card_and_after_a_finished_problem_only(self):
+        card = self.get('/atlas/contribution')
+        pair = card['pairs'][0]['pair']
+        self.assertTrue(pair['a']['body'] and pair['b']['body'] and pair['shared'])
+        with self.service.store() as store:
+            # cses-3 rests on contribution and is finished; cf-2-b also rests on it and is only opened
+            store.run("INSERT INTO attempts(problem, opened_at, gave_up_at) VALUES('cses-3', '2026-12-01T00:00:00+00:00', '2026-12-01T01:00:00+00:00')")
+            store.run("INSERT INTO attempts(problem, opened_at) VALUES('cf-2-b', '2026-12-01T00:00:00+00:00')")
+        self.assertNotIn('pairs', self.get('/problem/cf-2-b'))                  # nothing before it is finished
+        self.assertEqual([p['id'] for p in self.get('/atlas/contribution')['pairs'][0]['own']], ['cses-3'])
+        with self.service.store() as store:
+            store.run("UPDATE attempts SET gave_up_at='2026-12-02T00:00:00+00:00' WHERE problem='cf-2-b'")
+        after = self.get('/problem/cf-2-b')
+        self.assertEqual([x['idea'] for x in after['pairs']], ['contribution'])
+        self.assertEqual([p['id'] for p in after['pairs'][0]['own']], ['cses-3'])      # her other finished problem, not this one
+
     def test_a_task_is_sent_to_cph_as_competitive_companion_sends_it(self):
         # A stand-in for CPH: a local listener that keeps the one message it is sent.
         from http.server import BaseHTTPRequestHandler, HTTPServer

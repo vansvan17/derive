@@ -65,7 +65,7 @@ function exercise(ctx, host, item, mode, onNext) {
   const {post, escape: e, inline, markdown, toast} = ctx;
   const seed = [...item.id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 9973, 7);
   const order = item.options ? item.options.map((_, k) => k).sort((a, b) => ((a * 37 + seed) % 11) - ((b * 37 + seed) % 11) || a - b) : null;
-  let after = null, hintText = null, message = '';
+  let after = item.done || null, hintText = null, message = '';
   host.innerHTML = '<div data-q></div><div data-code></div>';
   const qHost = host.querySelector('[data-q]');
   codeBox(ctx, host.querySelector('[data-code]'), item.id).then(box => { if (box) ctx.onCleanup(box.destroy); });
@@ -95,22 +95,26 @@ function exercise(ctx, host, item, mode, onNext) {
   paint();
 }
 
-export async function renderExFamily(ctx, family) {
+export async function renderExFamily(ctx, family, at = null) {
   const {api, escape: e, markdown, inline} = ctx;
   const root = ctx.root, alive = () => ctx.root === root;
   async function load() {
-    const page = await api('/exbook/f/' + encodeURIComponent(family));
+    const page = await api('/exbook/f/' + encodeURIComponent(family) + (at ? '/' + encodeURIComponent(at) : ''));
     if (!alive()) return;
     const f = page.family;
     root.innerHTML = `<header class="page-head"><div><p class="eyebrow"><a href="#/exbook">Exercise book</a> · ${page.done} of ${page.total} done</p><h1>${e(f.title)}</h1><p class="muted">${inline(f.move)}</p></div></header>
       <details class="surface exbook-example" ${page.done ? '' : 'open'}><summary><strong>A worked example</strong> <span class="muted small">· read it first, or skip if you know it</span></summary><div class="prose">${markdown(f.example)}</div></details>
+      <p class="step-actions exbook-nav">${page.prev ? `<a class="btn btn-ghost btn-sm" href="#/exbook/${e(family)}/${e(page.prev)}">← Previous</a>` : ''}
+        <span class="muted small">${page.exercise ? `Exercise ${page.index + 1} of ${page.total}` : ''}</span>
+        ${page.next ? `<a class="btn btn-ghost btn-sm" href="#/exbook/${e(family)}/${e(page.next)}">Next →</a>` : ''}
+        ${!page.at_frontier ? `<a class="btn btn-ghost btn-sm" href="#/exbook/${e(family)}">Back to where I was</a>` : ''}</p>
       <div data-ex></div>`;
     const host = root.querySelector('[data-ex]');
     if (!page.exercise) {
       host.innerHTML = `<section class="surface"><h2>Practice done</h2><p>The rest of this family comes back in the mixed review on later days, unlabelled. That is where picking the move without being told is measured.</p><p><a class="btn btn-primary" href="#/exbook">Back to the book</a></p></section>`;
       return;
     }
-    exercise(ctx, host, page.exercise, 'practice', load);
+    exercise(ctx, host, page.exercise, 'practice', () => { if (at) ctx.navigate('#/exbook/' + family + (page.next ? '/' + page.next : '')); else load(); });
   }
   await load();
 }

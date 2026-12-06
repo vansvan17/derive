@@ -96,17 +96,36 @@ def _public(e, stage=True):
     return out
 
 
-def practice_next(service, store, family, error):
+def practice_next(service, store, family, error, at=None):
+    """An exercise of the family's practice: the one asked for (`at`), else the first not yet done. She may go back to any
+    earlier exercise and forward as far as the first one not done. One already done comes with its solution."""
     content = service.content
     fam = _fams(content).get(family)
     if not fam:
         raise error('No such family.', 404)
     practice, _ = split(content, family)
-    nxt = next((e for e in practice if not _solved(store, e['id'], 'practice')), None)
-    done = sum(1 for e in practice if _solved(store, e['id'], 'practice'))
-    return {'family': {'id': fam['id'], 'title': fam['title'], 'move': fam['move'], 'example': fam['example']},
-            'exercise': _public(nxt) if nxt else None, 'done': done, 'total': len(practice),
-            'measures': measures(service, store, family)}
+    ids = [e['id'] for e in practice]
+    solved = [_solved(store, i, 'practice') for i in ids]
+    frontier = next((k for k, s in enumerate(solved) if not s), len(ids))      # the first exercise not done yet
+    if at is not None:
+        if at not in ids:
+            raise error('No such exercise in this family.', 404)
+        k = ids.index(at)
+        if k > frontier:
+            raise error('Do the exercises before this one first.', 409)
+    else:
+        k = frontier
+    out = {'family': {'id': fam['id'], 'title': fam['title'], 'move': fam['move'], 'example': fam['example']},
+           'exercise': None, 'done': sum(solved), 'total': len(ids), 'measures': measures(service, store, family),
+           'index': k, 'prev': ids[k - 1] if 0 < k <= len(ids) else None,
+           'next': ids[k + 1] if k + 1 < len(ids) and k + 1 <= frontier else None, 'at_frontier': k == frontier}
+    if k < len(ids):
+        e = practice[k]
+        out['exercise'] = _public(e)
+        if solved[k]:                                              # done before: show it with its solution, nothing to answer
+            row = store.one("SELECT 1 FROM exercise_tries WHERE ex=? AND mode='practice' AND right=1", (e['id'],))
+            out['exercise']['done'] = {'right': bool(row), **_after(service, e, 'practice')}
+    return out
 
 
 def review_pool(service, store):

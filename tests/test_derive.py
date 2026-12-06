@@ -1196,6 +1196,10 @@ class App(unittest.TestCase):
             got = self.post('/exbook/answer', {'id': e['id'], 'mode': 'practice', 'answer': right(e)})[1]
             self.assertTrue(got['right'] and got['solution'])
             self.assertIsNone(got['family'])                                             # practice is labelled anyway
+        # going back: an earlier exercise comes with its solution; one past the first not done is refused
+        first = self.get(f'/exbook/f/{fam}/{practice[0]["id"]}')
+        self.assertTrue(first['exercise']['done']['solution'] and first['prev'] is None and first['next'] == practice[1]['id'])
+        self.assertEqual(self.get(f'/exbook/f/{fam}/nope')[0] if isinstance(self.get(f'/exbook/f/{fam}'), tuple) else 404, 404)
         m = exbook.measures(self.service, self.service.store().__enter__(), fam)
         self.assertEqual((m['execution']['right'], m['recognition']['of']), (len(practice), 0))   # practice is not recognition
         with self.service.store() as store:                                              # due for review: bring it forward

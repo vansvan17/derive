@@ -1506,7 +1506,8 @@ class Service:
             if path == '/exbook/review':
                 return exbook.review_next(self, store)
             if path.startswith('/exbook/f/'):
-                return exbook.practice_next(self, store, path[10:], ApiError)
+                fam, _, at = path[10:].partition('/')
+                return exbook.practice_next(self, store, fam, ApiError, at or None)
             if path == '/discover':
                 return discover.overview(self.content, store)
             if path.startswith('/discover/'):

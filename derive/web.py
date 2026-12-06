@@ -25,7 +25,7 @@ import uuid
 import webbrowser
 
 from datetime import datetime, timezone
-from . import breaks, contest, discover, sprint, evidence, grader, recognise, session, stars, study, sync, tasks, training, tutor
+from . import breaks, contest, discover, exbook, sprint, evidence, grader, recognise, session, stars, study, sync, tasks, training, tutor
 from .checks import CheckError, check
 from .content import Content
 from .runner import Executable, JudgeError, same_output
@@ -1482,6 +1482,12 @@ class Service:
                 return self.tool_list(store)
             if path == '/notebook':
                 return self.notebook(store)
+            if path == '/exbook':
+                return exbook.overview(self, store)
+            if path == '/exbook/review':
+                return exbook.review_next(self, store)
+            if path.startswith('/exbook/f/'):
+                return exbook.practice_next(self, store, path[10:], ApiError)
             if path == '/discover':
                 return discover.overview(self.content, store)
             if path.startswith('/discover/'):
@@ -1554,6 +1560,8 @@ class Service:
                     self.no_contest(store)                   # what cracks a problem is help
                 getattr(recognise, path[11:])(self.content, store, data, ApiError)
                 return recognise.overview(self.content, store, self.derived(store))
+            if path in ('/exbook/answer', '/exbook/hint', '/exbook/show'):   # one exercise: answer it, ask for its hint, or see it
+                return getattr(exbook, path[8:])(self, store, data, ApiError)
             if path in ('/discover/observe', '/discover/hint', '/discover/lens', '/discover/answer', '/discover/show', '/discover/had'):
                 # one Discover item: save what she noticed, open a hint, pick a view, answer, ask to see it, tick what she had
                 got = getattr(discover, path[10:])(self.content, store, data, ApiError)

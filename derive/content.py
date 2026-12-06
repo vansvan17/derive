@@ -85,6 +85,9 @@ class Content:
         # Discover drills: observation, lens, perspective and counterexample items (derive/discover.py).
         path = self.root / 'content/discover.json'
         self.discover = {d['id']: d for d in json.loads(path.read_text())} if path.exists() else {}
+        # The exercise book: families of short checked exercises on a cue gradient (derive/exbook.py).
+        path = self.root / 'content/exercises.json'
+        self.exercises = json.loads(path.read_text()) if path.exists() else {'families': [], 'exercises': []}
         path = self.root / 'content/tools.json'
         self.tools = {t['id']: t for t in json.loads(path.read_text())} if path.exists() else {}
         # Real problems read and tagged but below the working level: never handed out under Solve, used by the recognition drill.

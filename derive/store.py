@@ -76,6 +76,10 @@ CREATE TABLE IF NOT EXISTS accepted_code(task TEXT NOT NULL, language TEXT NOT N
 -- Discover drills: what she noticed (saved before the question shows), hints opened, wrong tries, and how it ended
 CREATE TABLE IF NOT EXISTS discover(item TEXT PRIMARY KEY, observations TEXT NOT NULL DEFAULT '', saved_at TEXT, hints INTEGER NOT NULL DEFAULT 0,
   wrong INTEGER NOT NULL DEFAULT 0, lens_tries TEXT, lens_ok INTEGER NOT NULL DEFAULT 0, solved_at TEXT, shown_at TEXT, had TEXT);
+-- the exercise book: every answer (practice inside a family, or the mixed review), and each family's place in the review
+CREATE TABLE IF NOT EXISTS exercise_tries(id INTEGER PRIMARY KEY, at TEXT NOT NULL, ex TEXT NOT NULL, family TEXT NOT NULL, mode TEXT NOT NULL,
+  right INTEGER NOT NULL, hinted INTEGER NOT NULL DEFAULT 0, shown INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS exercise_state(family TEXT PRIMARY KEY, level INTEGER NOT NULL, due TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS recognitions(id INTEGER PRIMARY KEY, at TEXT NOT NULL, problem TEXT NOT NULL, guess TEXT NOT NULL, seconds INTEGER NOT NULL,
   rating TEXT, rated_at TEXT);
 CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT NOT NULL);

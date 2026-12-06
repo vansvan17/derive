@@ -1,0 +1,931 @@
+{
+ "families": [
+  {
+   "id": "ex-rewrite",
+   "title": "Rewrite the condition",
+   "move": "Before searching, rewrite the condition: use a fixed total to remove an unknown, add a constant so a sum of products factors, or put each index on its own side so a pair condition becomes keys.",
+   "example": "Count positive whole pairs $(x, y)$ with $xy = 2x + 2y + 5$.\n\n1. Move the unknowns left: $xy - 2x - 2y = 5$.\n2. Add 4 to both sides: $xy - 2x - 2y + 4 = 9$.\n3. The left side is $(x - 2)(y - 2)$, so $(x - 2)(y - 2) = 9$.\n4. $x, y \\ge 1$ gives brackets $\\ge -1$, and two negative brackets multiply to at most 1, so both are positive: $1 \\cdot 9$, $3 \\cdot 3$, $9 \\cdot 1$.\n5. That is 3 pairs: $(3, 11)$, $(5, 5)$, $(11, 3)$.",
+   "tasks": [
+    "tr-rewrite-cuts",
+    "tr-rewrite-pairs"
+   ]
+  },
+  {
+   "id": "ex-prefix",
+   "title": "A stretch is two running totals",
+   "move": "A condition on a contiguous stretch l..r (sum equals k, sum divisible by m, average k, equal counts of two kinds, XOR x) becomes a condition on two running totals P_r and P_(l-1), counted with a table of earlier totals or a best earlier total.",
+   "example": "Count stretches of $2, 3, -1, 2, 1$ with sum 4.\n1. Running totals $P_0..P_5 = 0, 2, 5, 4, 6, 7$.\n2. A stretch $l..r$ has sum $P_r - P_{l-1}$, so we need $P_{l-1} = P_r - 4$.\n3. Walk right with a table of totals seen so far (start with $P_0 = 0$). At $P=2$ need -2: 0. At $P=5$ need 1: 0. At $P=4$ need 0: 1. At $P=6$ need 2: 1. At $P=7$ need 3: 0.\n4. Answer 2: the stretches $2, 3, -1$ and $3, -1, 2$.",
+   "tasks": [
+    "zero-stretches",
+    "divisible-stretches",
+    "balanced-stretches",
+    "p4-crates",
+    "cx-prefix-xor",
+    "cx-prefix-pigeonhole",
+    "cx-residues",
+    "w3f-balanced-parcels"
+   ]
+  },
+  {
+   "id": "ex-integer",
+   "title": "Whole-number conditions",
+   "move": "Turn conditions on one whole-number unknown into a single range or remainder: round with // (ceil as (a+b-1)//b, strict bounds as non-strict), and intersect bounds with max and min.",
+   "example": "Count whole $x$ with $3x - 2 > 10$, $x \\le 40$ and $x \\equiv 1 \\pmod 4$.\n\n1. $3x > 12$, so $x \\ge 5$ (strict becomes non-strict, shifting by 1 here).\n2. Range: $5 \\le x \\le 40$.\n3. Numbers $4k+1$ in the range: $k \\ge 1$ and $k \\le 9$ (since $4\\cdot 9 + 1 = 37$).\n4. Count: $9 - 1 + 1 = 9$.",
+   "tasks": [
+    "divisible-stretches",
+    "cx-residues",
+    "p6-bulbs",
+    "bs-ropes",
+    "cx-floor-blocks",
+    "tr-pair-dials",
+    "tr-few-posts",
+    "nm-coin-total"
+   ]
+  }
+ ],
+ "exercises": [
+  {
+   "stage": "cued",
+   "kind": "number",
+   "prompt": "Count pairs of positive whole numbers $(x, y)$ with $xy + x + y = 47$. Add 1 to both sides and write the left side as $(x + 1)(y + 1)$. Order matters: $(1, 23)$ and $(23, 1)$ are two pairs.",
+   "verify": "result = sum(1 for x in range(1,60) for y in range(1,60) if x*y+x+y==47)",
+   "solution": "$(x + 1)(y + 1) = 48$.\n$x + 1$ is a divisor of 48 from 2 to 24: 2, 3, 4, 6, 8, 12, 16, 24.\nEach fixes $y$: 8 pairs.",
+   "hint": "What do you get when you multiply out $(x + 1)(y + 1)$?",
+   "id": "rw-01",
+   "family": "ex-rewrite",
+   "answer": 8
+  },
+  {
+   "stage": "cued",
+   "kind": "number",
+   "prompt": "Count pairs of positive whole numbers $(x, y)$ with $xy - 3x - 3y = 7$. Add 9 to both sides to get $(x - 3)(y - 3) = 16$. Both brackets are positive here, because two negative brackets would multiply to at most 4.",
+   "verify": "result = sum(1 for x in range(1,60) for y in range(1,60) if x*y-3*x-3*y==7)",
+   "solution": "$(x - 3)(y - 3) = 16$ with both brackets positive.\nDivisors of 16: 1, 2, 4, 8, 16.\nEach gives one ordered pair: 5.",
+   "hint": "Which divisors of 16 can $x - 3$ be?",
+   "id": "rw-02",
+   "family": "ex-rewrite",
+   "answer": 5
+  },
+  {
+   "stage": "cued",
+   "kind": "formula",
+   "prompt": "From $xy + 3x + 2y = 30$, write $y$ as a formula in $x$ (assume $x \\ge 1$). Take the terms with $y$ together first: $y(x + 2) = 30 - 3x$.",
+   "verify": "result = None",
+   "solution": "$y(x + 2) = 30 - 3x$.\nDivide by $x + 2$, which is never 0 here: $y = (30 - 3x) / (x + 2)$.",
+   "hint": "What do you divide both sides by to get $y$ alone?",
+   "vars": {
+    "x": [
+     1,
+     9
+    ]
+   },
+   "answer": "(30-3*x)/(x+2)",
+   "id": "rw-03",
+   "family": "ex-rewrite"
+  },
+  {
+   "stage": "cued",
+   "kind": "choice",
+   "prompt": "Count pairs $i < j$ with $a_j - a_i = j - i$. Put everything about $j$ on one side and everything about $i$ on the other. Which label per position makes the condition read \"equal labels\"?",
+   "verify": "result = 0",
+   "solution": "$a_j - a_i = j - i$ is $a_j - j = a_i - i$.\nSo the label of position $k$ is $a_k - k$, and a pair needs equal labels.",
+   "options": [
+    "$a_k - k$",
+    "$a_k + k$",
+    "$a_k \\cdot k$",
+    "$a_k / k$"
+   ],
+   "answer": 0,
+   "id": "rw-04",
+   "family": "ex-rewrite"
+  },
+  {
+   "stage": "cued",
+   "kind": "number",
+   "prompt": "Positions 1 to 8 hold $a$ = 4, 1, 2, 7, 3, 2, 10, 5. Count pairs $i < j$ with $a_i + a_j = i + j$. Move the indices across: $(a_i - i) + (a_j - j) = 0$, so the labels $a_k - k$ must add to 0.",
+   "verify": "a=[4,1,2,7,3,2,10,5]\nresult = sum(1 for i in range(8) for j in range(i+1,8) if a[i]+a[j]==(i+1)+(j+1))",
+   "solution": "Labels $a_k - k$: 3, -1, -1, 3, -2, -4, 3, -3.\nThe condition says the two labels add to 0.\nEach of the three 3s (positions 1, 4, 7) pairs with the -3 at position 8: 3 pairs.",
+   "hint": "If one position has label $L$, which label must its partner have?",
+   "id": "rw-05",
+   "family": "ex-rewrite",
+   "answer": 3
+  },
+  {
+   "stage": "cued",
+   "kind": "list",
+   "prompt": "Find all positive whole numbers $x$ for which some positive whole $y < x$ has $x^2 - y^2 = 33$. Factor the left side as $(x - y)(x + y)$. Give the $x$ values from smallest to largest.",
+   "verify": "result = sorted({x for x in range(1,100) for y in range(1,x) if x*x-y*y==33})",
+   "solution": "$(x - y)(x + y) = 33$ with $x - y < x + y$: $1 \\cdot 33$ and $3 \\cdot 11$.\n$x = (33 + 1)/2 = 17$ and $x = (11 + 3)/2 = 7$.",
+   "hint": "Which pairs of whole numbers multiply to 33?",
+   "ordered": true,
+   "answer": [
+    7,
+    17
+   ],
+   "id": "rw-06",
+   "family": "ex-rewrite"
+  },
+  {
+   "stage": "uncued",
+   "kind": "number",
+   "prompt": "Count pairs of positive whole numbers $(x, y)$ with $xy = x + y + 11$. Order matters.",
+   "verify": "result = sum(1 for x in range(1,80) for y in range(1,80) if x*y==x+y+11)",
+   "solution": "$xy - x - y + 1 = 12$, so $(x - 1)(y - 1) = 12$.\nBoth brackets are $\\ge 0$, and 0 gives product 0, so both are positive divisor pairs of 12.\n6 pairs.",
+   "id": "rw-07",
+   "family": "ex-rewrite",
+   "answer": 6
+  },
+  {
+   "stage": "uncued",
+   "kind": "number",
+   "prompt": "Count pairs of positive whole numbers $(x, y)$ with $xy - 2x - 5y = 0$. Order matters.",
+   "verify": "result = sum(1 for x in range(1,200) for y in range(1,200) if x*y-2*x-5*y==0)",
+   "solution": "Add 10: $xy - 2x - 5y + 10 = 10$, so $(x - 5)(y - 2) = 10$.\nNegative brackets multiply to at most $4 \\cdot 1$, so both are positive.\nDivisors of 10: 4 pairs.",
+   "id": "rw-08",
+   "family": "ex-rewrite",
+   "answer": 4
+  },
+  {
+   "stage": "uncued",
+   "kind": "number",
+   "prompt": "Positions 1 to 9 hold $a$ = 5, 3, 9, 7, 2, 12, 8, 16, 11. Count pairs $i < j$ with $a_i + a_j = 2(i + j)$.",
+   "verify": "a=[5,3,9,7,2,12,8,16,11]\nresult = sum(1 for i in range(9) for j in range(i+1,9) if a[i]+a[j]==2*((i+1)+(j+1)))",
+   "solution": "$(a_i - 2i) + (a_j - 2j) = 0$.\nLabels of position $k$: $a_k - 2k$. A pair needs labels adding to 0: $L$ with $-L$.",
+   "id": "rw-09",
+   "family": "ex-rewrite",
+   "answer": 1
+  },
+  {
+   "stage": "uncued",
+   "kind": "number",
+   "prompt": "Positions 1 to 8 hold $a$ = 7, 4, 6, 3, 2, 9, 11, 10. Count pairs $i < j$ with $a_i - a_j = 2(j - i)$.",
+   "verify": "a=[7,4,6,3,2,9,11,10]\nresult = sum(1 for i in range(8) for j in range(i+1,8) if a[i]-a[j]==2*((j+1)-(i+1)))",
+   "solution": "$a_i + 2i = a_j + 2j$.\nThe label of position $k$ is $a_k + 2k$ (a plus sign this time).\nCount equal labels.",
+   "id": "rw-10",
+   "family": "ex-rewrite",
+   "answer": 1
+  },
+  {
+   "stage": "uncued",
+   "kind": "number",
+   "prompt": "How many pairs of positive whole numbers $x > y$ have $x^2 - y^2 = 72$?",
+   "verify": "result = sum(1 for x in range(1,100) for y in range(1,x) if x*x-y*y==72)",
+   "solution": "$(x - y)(x + y) = 72$, both factors even (same parity, product even).\nWrite them as $2u \\cdot 2v$ with $uv = 18$, $u < v$: $(1,18), (2,9), (3,6)$.\n3 pairs.",
+   "id": "rw-11",
+   "family": "ex-rewrite",
+   "answer": 3
+  },
+  {
+   "stage": "uncued",
+   "kind": "formula",
+   "prompt": "From $xy - 2x - 3y = 5$, write $y$ as a formula in $x$ (assume $x > 3$).",
+   "verify": "result = None",
+   "solution": "$y(x - 3) = 2x + 5$.\n$y = (2x + 5) / (x - 3)$.",
+   "vars": {
+    "x": [
+     5,
+     12
+    ]
+   },
+   "answer": "(2*x+5)/(x-3)",
+   "id": "rw-12",
+   "family": "ex-rewrite"
+  },
+  {
+   "stage": "hidden",
+   "kind": "number",
+   "prompt": "Positions 1 to 8 hold $a$ = 3, 5, 1, 4, 2, 6, 3, 7. Count pairs $i < j$ with $a_i + a_j = j - i$.",
+   "verify": "a=[3,5,1,4,2,6,3,7]\nresult = sum(1 for i in range(8) for j in range(i+1,8) if a[i]+a[j]==(j+1)-(i+1))",
+   "solution": "$a_i + i = j - a_j$: the earlier position uses $a_k + k$, the later one uses $k - a_k$.\nNot equal labels on one list: the two sides have different labels.\nFor each $j$, count earlier $i$ with $a_i + i = j - a_j$.",
+   "hint": "Which index goes on which side, and is the label the same on both sides?",
+   "id": "rw-13",
+   "family": "ex-rewrite",
+   "answer": 2
+  },
+  {
+   "stage": "hidden",
+   "kind": "number",
+   "prompt": "Positions 1 to 9 hold $a$ = 4, 2, 5, 3, 8, 1, 6, 4, 9. Count pairs $i < j$ with $|a_i - a_j| = j - i$.",
+   "verify": "a=[4,2,5,3,8,1,6,4,9]\nresult = sum(1 for i in range(9) for j in range(i+1,9) if abs(a[i]-a[j])==(j+1)-(i+1))",
+   "solution": "Two cases: $a_j - a_i = j - i$ (equal $a_k - k$) or $a_i - a_j = j - i$ (equal $a_k + k$).\nBoth cannot hold for $i \\ne j$, so add the two counts.\nOne count alone is wrong.",
+   "hint": "The absolute value splits into how many cases?",
+   "id": "rw-14",
+   "family": "ex-rewrite",
+   "answer": 5
+  },
+  {
+   "stage": "hidden",
+   "kind": "number",
+   "prompt": "A rectangle has whole-number sides $p$ and $q$. Its area is 28 more than its perimeter. How many ordered pairs $(p, q)$ are possible?",
+   "verify": "result = sum(1 for p in range(1,100) for q in range(1,100) if p*q==2*(p+q)+28)",
+   "solution": "$pq - 2p - 2q = 28$, so $(p - 2)(q - 2) = 32$.\nBoth brackets positive (two negatives give at most 1).\nDivisors of 32: 1, 2, 4, 8, 16, 32: 6 pairs.",
+   "id": "rw-15",
+   "family": "ex-rewrite",
+   "answer": 6
+  },
+  {
+   "stage": "hidden",
+   "kind": "number",
+   "prompt": "Positions 1 to 9 hold $a$ = 6, 1, 8, 3, 7, 2, 9, 5, 4. Count pairs $i < j$ with $a_i + a_j > 10$.",
+   "verify": "a=[6,1,8,3,7,2,9,5,4]\nresult = sum(1 for i in range(9) for j in range(i+1,9) if a[i]+a[j]>10)",
+   "solution": "This is an inequality on values, not an equality of keys: no rewrite helps.\nJust check the 36 pairs (or sort and use two pointers for big arrays).\nThe move is not needed here.",
+   "hint": "Is there an equality that could turn into keys?",
+   "id": "rw-16",
+   "family": "ex-rewrite",
+   "answer": 16
+  },
+  {
+   "stage": "hidden",
+   "kind": "number",
+   "prompt": "Count pairs of positive whole numbers $x \\le y$ with $x + y = 50$ and $\\gcd(x, y) = 5$.",
+   "verify": "from math import gcd\nresult = sum(1 for x in range(1,51) for y in range(x,51) if x+y==50 and gcd(x,y)==5)",
+   "solution": "The total is fixed, so $y = 50 - x$: one unknown, not two.\nJust try the 25 values of $x$ (only multiples of 5 can work): $x = 5, 15$.\nNo factoring is needed: 2 pairs.",
+   "hint": "How many unknowns are really left?",
+   "id": "rw-17",
+   "family": "ex-rewrite",
+   "answer": 2
+  },
+  {
+   "stage": "hidden",
+   "kind": "number",
+   "prompt": "How many pairs of positive whole numbers $(x, y)$ satisfy $\\frac{1}{x} + \\frac{1}{y} = \\frac{2}{15}$? Order matters.",
+   "verify": "from fractions import Fraction\nresult = sum(1 for x in range(1,400) for y in range(1,400) if Fraction(1,x)+Fraction(1,y)==Fraction(2,15))",
+   "solution": "Clear fractions: $15(x + y) = 2xy$, so $4xy - 30x - 30y = 0$.\nMultiply by 4 and add 225: $(2x - 15)(2y - 15) = 225$.\nBoth brackets odd and positive, one pair per divisor of 225: 9.",
+   "hint": "After clearing fractions, what do you add so the left side factors?",
+   "id": "rw-18",
+   "family": "ex-rewrite",
+   "answer": 9
+  },
+  {
+   "stage": "hidden",
+   "kind": "number",
+   "prompt": "The array 1, 4, 3, 1, 3, 1, 2, 1, 1 is cut into three non-empty parts that follow each other. A cut is good if the middle sum equals (first sum) times (last sum). Count good cuts.",
+   "verify": "a=[1,4,3,1,3,1,2,1,1]\nn=len(a)\nresult = sum(1 for i in range(1,n-1) for j in range(i+1,n) if sum(a[i:j])==sum(a[:i])*sum(a[j:]))",
+   "solution": "Total 17. With first $x$ and last $z$: middle $= 17 - x - z$.\n$xz = 17 - x - z$ gives $(x + 1)(z + 1) = 18$.\nThe middle is the unknown that the fixed total removed.",
+   "hint": "Which of the three sums can you express with the other two?",
+   "id": "rw-19",
+   "family": "ex-rewrite",
+   "answer": 3
+  },
+  {
+   "stage": "hidden",
+   "kind": "number",
+   "prompt": "Positions 1 to 8 hold $a$ = 0, 3, 6, 4, 0, 6, 1, 3. Count pairs $i < j$ with $a_i \\cdot a_j = 2(a_i + a_j)$. Values may be 0.",
+   "verify": "a=[0,3,6,4,0,6,1,3]\nresult = sum(1 for i in range(8) for j in range(i+1,8) if a[i]*a[j]==2*(a[i]+a[j]))",
+   "solution": "$(a_i - 2)(a_j - 2) = 4$: bracket pairs $(1,4),(2,2),(4,1),(-1,-4),(-2,-2),(-4,-1)$.\nValue pairs: $(3, 6)$, $(4, 4)$, and from two negative brackets $(0, 0)$.\nThe array has two 3s and two 6s (4 pairs), one 4 (no pair), two 0s (1 pair).\n4 + 0 + 1 = 5.",
+   "hint": "Could both brackets be negative?",
+   "id": "rw-20",
+   "family": "ex-rewrite",
+   "answer": 5
+  },
+  {
+   "stage": "hidden",
+   "kind": "number",
+   "prompt": "Count pairs of positive whole numbers $(x, y)$ with $xy = 4x + 4y + 299984$. Order matters. (Numbers this big: use the Code pad.)",
+   "verify": "n=0\nfor x in range(5,400000):\n    t=4*x+299984\n    if t%(x-4)==0 and t//(x-4)>0 and x*(t//(x-4))==4*x+4*(t//(x-4))+299984:\n        n+=1\nresult=n",
+   "solution": "$xy - 4x - 4y + 16 = 300000$, so $(x - 4)(y - 4) = 300000$.\n$300000 = 2^5 \\cdot 3 \\cdot 5^5$ has $6 \\cdot 2 \\cdot 6 = 72$ divisors.\nOne ordered pair per divisor: 72.",
+   "hint": "What constant do you add to make the left side a product?",
+   "id": "rw-21",
+   "family": "ex-rewrite",
+   "answer": 72
+  },
+  {
+   "stage": "hidden",
+   "kind": "number",
+   "prompt": "A list has $n = 3000$ positions, $a_i = (7i^2 + 3i) \\bmod 101 + i$ for $i = 1, \\dots, 3000$. Count pairs $i < j$ with $|a_i - a_j| = j - i$. (Use the Code pad.)",
+   "verify": "n=3000\na=[(7*i*i+3*i)%101+i for i in range(1,n+1)]\nresult=sum(1 for i in range(n) for j in range(i+1,n) if abs(a[i]-a[j])==j-i)",
+   "solution": "Labels $a_k - k$ (equal gives $a_j - a_i = j - i$) and $a_k + k$ (equal gives $a_i - a_j = j - i$).\nAdd the pairs with equal first label and the pairs with equal second label; no pair has both.\nCount each with a table: $O(n)$.",
+   "hint": "How many cases does the absolute value give?",
+   "id": "rw-22",
+   "family": "ex-rewrite",
+   "answer": 87900
+  },
+  {
+   "stage": "combined",
+   "kind": "number",
+   "prompt": "Positions 1 to 10 hold $a$ = 2, 4, 2, 6, 10, 4, 1, 2, 10, 4. Count pairs of positions $i < j$ with $a_i \\cdot a_j = a_i + a_j + 8$.",
+   "verify": "a=[2,4,2,6,10,4,1,2,10,4]\nresult = sum(1 for i in range(10) for j in range(i+1,10) if a[i]*a[j]==a[i]+a[j]+8)",
+   "solution": "$(a_i - 1)(a_j - 1) = 9$ with values $\\ge 1$: brackets $\\ge 0$, so $(1,9)$, $(3,3)$, $(9,1)$.\nValue pairs: $(2, 10)$ and $(4, 4)$.\nCount: $3 \\cdot 2$ pairs of 2 and 10, plus $\\binom{3}{2}$ pairs of 4s.",
+   "id": "rw-23",
+   "family": "ex-rewrite",
+   "answer": 9
+  },
+  {
+   "stage": "combined",
+   "kind": "number",
+   "prompt": "Count pairs of positive whole numbers $(x, y)$ with $xy + x + y \\le 50$. Order matters.",
+   "verify": "result = sum(1 for x in range(1,60) for y in range(1,60) if x*y+x+y<=50)",
+   "solution": "$(x + 1)(y + 1) \\le 51$ with both brackets $\\ge 2$.\nFor $p = x + 1$ the allowed $q = y + 1$ run from 2 to $\\lfloor 51 / p \\rfloor$.\nAdd $\\lfloor 51 / p \\rfloor - 1$ for $p = 2, \\dots, 25$.",
+   "id": "rw-24",
+   "family": "ex-rewrite",
+   "answer": 110
+  },
+  {
+   "stage": "combined",
+   "kind": "number",
+   "prompt": "Positive whole numbers $x, y$ satisfy $xy - x - y = 59$. What is the smallest possible $x + y$?",
+   "verify": "result = min(x+y for x in range(1,200) for y in range(1,200) if x*y-x-y==59)",
+   "solution": "$(x - 1)(y - 1) = 60$.\nFor a fixed product the sum is smallest when the factors are closest: $6 \\cdot 10$.\n$x + y = 7 + 11 = 18$.",
+   "id": "rw-25",
+   "family": "ex-rewrite",
+   "answer": 18
+  },
+  {
+   "stage": "combined",
+   "kind": "number",
+   "prompt": "A list has 1000 numbers, $a_i = (i^2 \\bmod 3) + 1$. Cut it into three non-empty parts that follow each other. Count the cuts where (first sum) times (last sum) equals the middle sum. (Use the Code pad.)",
+   "verify": "n=1000\na=[(i*i)%3+1 for i in range(1,n+1)]\npre=[0]\nfor v in a: pre.append(pre[-1]+v)\nT=pre[-1]\nresult=sum(1 for i in range(1,n-1) for j in range(i+1,n) if pre[j]-pre[i]==pre[i]*(T-pre[j]))",
+   "solution": "Total $T$; first $x$ and last $z$ give middle $T - x - z$.\n$(x + 1)(z + 1) = T + 1$: the prefix sum $x$ is checked only if $x + 1$ divides $T + 1$.\nThen the matching $z$ is forced: look it up.",
+   "hint": "Which values can the first sum take, given $(x + 1)(z + 1) = T + 1$?",
+   "id": "rw-26",
+   "family": "ex-rewrite",
+   "answer": 4
+  },
+  {
+   "id": "px-01",
+   "family": "ex-prefix",
+   "stage": "cued",
+   "kind": "list",
+   "prompt": "The row is $a = 3, -1, 4, 0, -2, 5$ and the target is $k = 4$. The running totals are $P_0..P_6 = 0, 3, 2, 6, 6, 4, 9$. For each $r = 1..6$, how many earlier totals $P_i$ ($0 \\le i < r$) equal $P_r - 4$? Give the six counts in order.",
+   "answer": [
+    0,
+    0,
+    1,
+    1,
+    1,
+    0
+   ],
+   "verify": "a = [3, -1, 4, 0, -2, 5]\nP = [0]\nfor x in a: P.append(P[-1] + x)\nresult = [sum(1 for l in range(r) if sum(a[l:r]) == 4) for r in range(1, 7)]",
+   "solution": "A stretch $l..r$ has sum 4 exactly when $P_{l-1} = P_r - 4$.\nTargets $P_r - 4$ are -1, -2, 2, 2, 0, 5. Matching against earlier totals gives 0, 0, 1, 1, 1, 0.\nThe sum of the counts, 3, is the number of stretches with sum 4.",
+   "ordered": true,
+   "hint": "Which earlier total pairs with $P_r$ so that their difference is 4?"
+  },
+  {
+   "id": "px-02",
+   "family": "ex-prefix",
+   "stage": "cued",
+   "kind": "number",
+   "prompt": "Count the stretches of $2, 5, 0, 2, 5, 7, 0$ whose sum is exactly 7. Method: a stretch $l..r$ has sum 7 exactly when $P_r - P_{l-1} = 7$, so count pairs of running totals (earlier, later) that differ by 7.",
+   "answer": 7,
+   "verify": "a = [2, 5, 0, 2, 5, 7, 0]\nresult = sum(1 for l in range(7) for r in range(l, 7) if sum(a[l:r + 1]) == 7)",
+   "solution": "Totals: 0, 2, 7, 7, 9, 14, 21, 21.\nPairs (earlier, later) with difference 7: (0,7) twice, (2,9), (7,14) twice, (14,21) twice.\nThat is 7 stretches.",
+   "hint": "Write the eight running totals; which earlier totals are exactly 7 below each later one?"
+  },
+  {
+   "id": "px-03",
+   "family": "ex-prefix",
+   "stage": "cued",
+   "kind": "number",
+   "prompt": "Count the stretches of $4, 3, 6, 2, 9, 5, 1$ whose sum is divisible by 5. Method: take every running total modulo 5; a stretch is divisible by 5 exactly when its two end totals are equal modulo 5. Count equal pairs.",
+   "answer": 6,
+   "verify": "a = [4, 3, 6, 2, 9, 5, 1]\nresult = sum(1 for l in range(7) for r in range(l, 7) if sum(a[l:r + 1]) % 5 == 0)",
+   "solution": "Totals: 0,4,7,13,15,24,29,30; modulo 5: 0,4,2,3,0,4,4,0.\nValue 0 occurs 3 times (3 pairs), value 4 occurs 3 times (3 pairs), 2 and 3 once.\n6 stretches.",
+   "hint": "What are the eight totals modulo 5, and which values repeat?"
+  },
+  {
+   "id": "px-04",
+   "family": "ex-prefix",
+   "stage": "cued",
+   "kind": "number",
+   "prompt": "A string of 0s and 1s is $1101000$. Count the substrings with equally many 0s and 1s. Method: score each 1 as +1 and each 0 as -1; a substring is balanced exactly when its two end totals are equal.",
+   "answer": 5,
+   "verify": "s = '1101000'\nresult = sum(1 for l in range(7) for r in range(l, 7) if s[l:r + 1].count('0') == s[l:r + 1].count('1'))",
+   "solution": "Scores 1,1,-1,1,-1,-1,-1; totals 0,1,2,1,2,1,0,-1.\nValue 1 occurs 3 times (3 pairs), 2 twice (1 pair), 0 twice (1 pair), -1 once.\n5 balanced substrings.",
+   "hint": "What are the running totals, starting from 0?"
+  },
+  {
+   "id": "px-05",
+   "family": "ex-prefix",
+   "stage": "cued",
+   "kind": "number",
+   "prompt": "Count the stretches of $3, 5, 6, 1, 2, 7$ whose XOR is exactly 4. Method: let $P_i$ be the XOR of the first $i$ elements; the stretch $l..r$ has XOR $P_r \\oplus P_{l-1}$, so for each $r$ look for earlier totals equal to $P_r \\oplus 4$.",
+   "answer": 2,
+   "verify": "from functools import reduce\na = [3, 5, 6, 1, 2, 7]\nres = 0\nfor l in range(6):\n    for r in range(l, 6):\n        x = 0\n        for v in a[l:r + 1]: x ^= v\n        res += (x == 4)\nresult = res",
+   "solution": "XOR is its own inverse, so $P_r \\oplus P_{l-1} = 4$ means $P_{l-1} = P_r \\oplus 4$.\nTotals: 0,3,6,0,1,3,4. Look up $P_r \\oplus 4$ among earlier totals at each r.\nCount them.",
+   "hint": "If $P_r \\oplus P_{l-1} = 4$, what is $P_{l-1}$ in terms of $P_r$?"
+  },
+  {
+   "id": "px-06",
+   "family": "ex-prefix",
+   "stage": "uncued",
+   "kind": "number",
+   "prompt": "Count the stretches of $-1, 3, -4, 2, -2, 0, 2$ with sum exactly $-2$.",
+   "answer": 7,
+   "verify": "a = [-1, 3, -4, 2, -2, 0, 2]\nresult = sum(1 for l in range(7) for r in range(l, 7) if sum(a[l:r + 1]) == -2)",
+   "solution": "Running totals, then for each later total count earlier totals equal to (it + 2).\nEach such pair is one stretch.",
+   "hint": "Which earlier total goes with the current one when the difference must be $-2$?"
+  },
+  {
+   "id": "px-07",
+   "family": "ex-prefix",
+   "stage": "uncued",
+   "kind": "number",
+   "prompt": "Count the stretches of $5, -7, 8, -3, 4, 9, -10, 6$ whose sum is divisible by 6. (Totals can be negative; $-4 \\bmod 6 = 2$.)",
+   "answer": 7,
+   "verify": "a = [5, -7, 8, -3, 4, 9, -10, 6]\nresult = sum(1 for l in range(8) for r in range(l, 8) if sum(a[l:r + 1]) % 6 == 0)",
+   "solution": "Take every running total modulo 6 (always 0..5) and count equal pairs.\nEqual residues at the two ends mean the stretch sum is a multiple of 6.",
+   "hint": "Do two totals with the same remainder mod 6 differ by a multiple of 6?"
+  },
+  {
+   "id": "px-08",
+   "family": "ex-prefix",
+   "stage": "uncued",
+   "kind": "number",
+   "prompt": "Count the stretches of $3, 5, 1, 3, 4, 2, 3, 6$ whose average is exactly 3.",
+   "answer": 15,
+   "verify": "a = [3, 5, 1, 3, 4, 2, 3, 6]\nresult = sum(1 for l in range(8) for r in range(l, 8) if sum(a[l:r + 1]) == 3 * (r - l + 1))",
+   "solution": "Subtract 3 from every element: $0, 2, -2, 0, 1, -1, 0, 3$.\nAverage 3 means the new stretch sum is 0; count equal pairs of running totals.",
+   "hint": "What happens to the average if every element drops by 3?"
+  },
+  {
+   "id": "px-09",
+   "family": "ex-prefix",
+   "stage": "uncued",
+   "kind": "number",
+   "prompt": "Count the stretches of $2, 7, 4, 9, 6, 1, 8, 3, 5$ that contain equally many even and odd numbers.",
+   "answer": 16,
+   "verify": "a = [2, 7, 4, 9, 6, 1, 8, 3, 5]\nresult = sum(1 for l in range(9) for r in range(l, 9) if sum(1 for x in a[l:r + 1] if x % 2 == 0) == sum(1 for x in a[l:r + 1] if x % 2)) ",
+   "solution": "Score even as +1, odd as -1, take running totals.\nEqual counts means equal end totals; count equal pairs.",
+   "hint": "How can two kinds of element become one running total?"
+  },
+  {
+   "id": "px-10",
+   "family": "ex-prefix",
+   "stage": "uncued",
+   "kind": "number",
+   "prompt": "Find the length of the **longest** stretch of $4, -2, 5, 0, 3, -1, 2, -5, 6, -4$ whose sum is exactly 9.",
+   "answer": 6,
+   "verify": "a = [4, -2, 5, 0, 3, -1, 2, -5, 6, -4]\nresult = max([r - l + 1 for l in range(10) for r in range(l, 10) if sum(a[l:r + 1]) == 9] or [0])",
+   "solution": "For each $r$, you want the **earliest** earlier total equal to $P_r - 9$.\nSo store only the first position where each total appeared, and take the longest gap.",
+   "hint": "For a longest stretch, should the table keep the first or the last position of a total?"
+  },
+  {
+   "id": "px-11",
+   "family": "ex-prefix",
+   "stage": "uncued",
+   "kind": "number",
+   "prompt": "Find the largest sum of a stretch of $-3, 4, -1, 2, -6, 5, -2, 3, -4$ that has at least 2 elements.",
+   "answer": 6,
+   "verify": "a = [-3, 4, -1, 2, -6, 5, -2, 3, -4]\nresult = max(sum(a[l:r + 1]) for l in range(9) for r in range(l + 1, 9))",
+   "solution": "Sum $= P_r - P_{l-1}$ with $r - (l-1) \\ge 2$.\nFor each $r$, subtract the smallest total among positions at least 2 behind.\nKeep that minimum as a running value.",
+   "hint": "Which earlier totals are allowed for a given $r$, and which of them is best?"
+  },
+  {
+   "id": "px-12",
+   "family": "ex-prefix",
+   "stage": "hidden",
+   "kind": "number",
+   "prompt": "A string uses letters a, b and c. Count the substrings that contain equally many a and b (the number of c is irrelevant, and a substring with no a and no b counts). The string is $abccbaacbbca$.",
+   "answer": 27,
+   "verify": "s = 'abccbaacbbca'\nn = len(s)\nresult = sum(1 for l in range(n) for r in range(l, n) if s[l:r + 1].count('a') == s[l:r + 1].count('b'))",
+   "solution": "Score a as +1, b as -1, c as 0; running totals; count equal pairs.\nThe 0 for c makes the c's invisible, which is what the condition asks."
+  },
+  {
+   "id": "px-13",
+   "family": "ex-prefix",
+   "stage": "hidden",
+   "kind": "number",
+   "prompt": "In a row of the letters x, y and z, call a stretch *lopsided* when it has exactly twice as many x as y (z is irrelevant; zero x and zero y counts). Count the lopsided stretches of $xyxzxxyzxyyx$.",
+   "answer": 14,
+   "verify": "s = 'xyxzxxyzxyyx'\nn = len(s)\nresult = sum(1 for l in range(n) for r in range(l, n) if s[l:r + 1].count('x') == 2 * s[l:r + 1].count('y'))",
+   "solution": "Give x the score +1, y the score -2, z the score 0.\n#x = 2 #y exactly when the stretch's score sum is 0.\nCount equal pairs of running totals.",
+   "hint": "Which scores make '#x minus 2 times #y equals 0' into a plain sum?"
+  },
+  {
+   "id": "px-14",
+   "family": "ex-prefix",
+   "stage": "hidden",
+   "kind": "number",
+   "prompt": "Two rows of equal length: $a = 5, 1, 4, 2, 6, 3, 2$ and $b = 3, 2, 4, 1, 5, 5, 1$. Count the pairs $l \\le r$ such that $a_l + \\dots + a_r = b_l + \\dots + b_r$.",
+   "answer": 6,
+   "verify": "a = [5, 1, 4, 2, 6, 3, 2]\nb = [3, 2, 4, 1, 5, 5, 1]\nresult = sum(1 for l in range(7) for r in range(l, 7) if sum(a[l:r + 1]) == sum(b[l:r + 1]))",
+   "solution": "The condition says $\\sum (a_i - b_i) = 0$ over the stretch.\nBuild $d_i = a_i - b_i$, then count stretches of $d$ with sum 0 via equal totals."
+  },
+  {
+   "id": "px-15",
+   "family": "ex-prefix",
+   "stage": "hidden",
+   "kind": "number",
+   "prompt": "Count the stretches of $3, 8, 1, 6, 4, 4, 7, 2, 9, 5$ whose sum is **odd**.",
+   "answer": 30,
+   "verify": "a = [3, 8, 1, 6, 4, 4, 7, 2, 9, 5]\nresult = sum(1 for l in range(10) for r in range(l, 10) if sum(a[l:r + 1]) % 2)",
+   "solution": "Odd sum means the two end totals have different parity.\nIf e totals are even and o are odd (including $P_0$), the answer is $e \\cdot o$."
+  },
+  {
+   "id": "px-16",
+   "family": "ex-prefix",
+   "stage": "hidden",
+   "kind": "number",
+   "prompt": "A hiker records the height change each hour: $2, -5, 4, 1, -3, 6, -2, -4, 5, 3$. She picks a stretch of **at least 3** consecutive hours. What is the largest total height change she can get?",
+   "answer": 10,
+   "verify": "a = [2, -5, 4, 1, -3, 6, -2, -4, 5, 3]\nresult = max(sum(a[l:r + 1]) for l in range(10) for r in range(l + 2, 10))",
+   "solution": "Total change is $P_r - P_{l-1}$ with $r - (l-1) \\ge 3$.\nSweep r; keep the minimum total among positions at most $r - 3$."
+  },
+  {
+   "id": "px-17",
+   "family": "ex-prefix",
+   "stage": "hidden",
+   "kind": "number",
+   "prompt": "A bus log shows how many passengers got on (+) or off (-) at each of 9 stops: $3, 5, -2, 4, -6, 7, 1, -8, 2$. A quiet window is a stretch of stops whose net change is 0. What is the length of the longest quiet window? (Give 0 if none.)",
+   "answer": 6,
+   "verify": "a = [3, 5, -2, 4, -6, 7, 1, -8, 2]\nn = 9\nresult = max([r - l + 1 for l in range(n) for r in range(l, n) if sum(a[l:r + 1]) == 0] or [0])",
+   "solution": "Net change 0 means equal totals at the two ends.\nStore the first position of each total; for each r, the longest window ends at r with the earliest equal total."
+  },
+  {
+   "id": "px-18",
+   "family": "ex-prefix",
+   "stage": "hidden",
+   "kind": "number",
+   "prompt": "A thermometer log reads $12, 15, 9, 14, 18, 17, 8, 16, 19, 20, 13, 11$. What is the longest run of consecutive readings that are all at least 14?",
+   "answer": 3,
+   "verify": "a = [12, 15, 9, 14, 18, 17, 8, 16, 19, 20, 13, 11]\nbest = cur = 0\nfor x in a:\n    cur = cur + 1 if x >= 14 else 0\n    best = max(best, cur)\nresult = best",
+   "solution": "No sums and no pairs of totals: a single left-to-right counter that resets when a reading drops below 14.\nPrefix totals are the wrong tool here."
+  },
+  {
+   "id": "px-19",
+   "family": "ex-prefix",
+   "stage": "hidden",
+   "kind": "choice",
+   "prompt": "Which of these needs running totals $P$ and a table of earlier ones? (An array of positive numbers.)",
+   "answer": 0,
+   "verify": "result = 0",
+   "solution": "Only the first: the sum of a variable-length stretch is a difference of two totals, matched to a target.\nThe other two look at a fixed window or a plain scan.",
+   "options": [
+    "Count the stretches whose sum equals $k$, with $k$ up to $10^9$ and stretches of any length",
+    "Find the largest sum among stretches of length exactly 3",
+    "Find the largest single element"
+   ]
+  },
+  {
+   "id": "px-20",
+   "family": "ex-prefix",
+   "stage": "hidden",
+   "kind": "number",
+   "prompt": "Let $a_i = (7 i^2 + 3 i) \\bmod 13 - 6$ for $i = 1, \\dots, 3000$. Count the stretches whose sum is 0. (Write a few lines in the Code pad.)",
+   "answer": 664127,
+   "verify": "n = 3000\na = [(7 * i * i + 3 * i) % 13 - 6 for i in range(1, n + 1)]\nres = 0\nfor l in range(n):\n    s = 0\n    for r in range(l, n):\n        s += a[r]\n        res += (s == 0)\nresult = res",
+   "solution": "Running totals and a dictionary of how many times each total occurred so far.\nAt each position add the count of the current total, then record it. One pass instead of 4.5 million stretches."
+  },
+  {
+   "id": "px-21",
+   "family": "ex-prefix",
+   "stage": "hidden",
+   "kind": "number",
+   "prompt": "A 0/1 string of length 4000 is defined by $s_i = 1$ when $(i^2 + 5i) \\bmod 7 < 3$ and 0 otherwise, for $i = 1, \\dots, 4000$. What is the length of the **longest** substring with equally many 0s and 1s? (Code pad.)",
+   "answer": 12,
+   "verify": "n = 4000\ns = [1 if (i * i + 5 * i) % 7 < 3 else 0 for i in range(1, n + 1)]\nbest = 0\nfor l in range(n):\n    c = 0\n    for r in range(l, n):\n        c += 1 if s[r] else -1\n        if c == 0: best = max(best, r - l + 1)\nresult = best",
+   "solution": "Score 1 as +1 and 0 as -1; for each total remember the first position it appeared.\nThe longest balanced substring ends at each r with the earliest equal total."
+  },
+  {
+   "id": "px-22",
+   "family": "ex-prefix",
+   "stage": "combined",
+   "kind": "number",
+   "prompt": "Count the stretches with **at least 2 elements** whose sum is divisible by 7, in $6, 1, 7, 14, 3, 4, 5, 2, 9$.",
+   "answer": 13,
+   "verify": "a = [6, 1, 7, 14, 3, 4, 5, 2, 9]\nresult = sum(1 for l in range(9) for r in range(l + 1, 9) if sum(a[l:r + 1]) % 7 == 0)",
+   "solution": "Count all stretches by equal residues mod 7 ($\\binom{c}{2}$ per residue), then subtract the length-1 stretches that are themselves multiples of 7."
+  },
+  {
+   "id": "px-23",
+   "family": "ex-prefix",
+   "stage": "combined",
+   "kind": "number",
+   "prompt": "Choose as many **non-overlapping** stretches as you can, each with sum exactly 0, from $2, -2, 3, -1, -2, 4, -4, 1, 5, -5, 0$. How many can you choose?",
+   "answer": 5,
+   "verify": "a = [2, -2, 3, -1, -2, 4, -4, 1, 5, -5, 0]\nn = 11\nimport itertools\nints = [(l, r) for l in range(n) for r in range(l, n) if sum(a[l:r + 1]) == 0]\nbest = 0\nfor k in range(1, 8):\n    for combo in itertools.combinations(sorted(ints, key=lambda t: t[1]), k):\n        if all(combo[i][1] < combo[i + 1][0] or combo[i + 1][1] < combo[i][0] for i in range(k - 1)) and all(combo[i][1] < combo[j][0] or combo[j][1] < combo[i][0] for i in range(k) for j in range(i + 1, k)):\n            best = max(best, k)\n            break\n    else:\n        break\nresult = best",
+   "solution": "Greedy: scan left to right, keep a set of totals seen since the last chosen stretch.\nThe moment the current total is already in the set, close a stretch there, clear the set and start from the current total."
+  },
+  {
+   "id": "px-24",
+   "family": "ex-prefix",
+   "stage": "combined",
+   "kind": "number",
+   "prompt": "Find the **shortest** stretch (length) of $3, -2, 5, -4, 1, 6, -3, 2, 4, -1$ whose sum is exactly 7.",
+   "answer": 2,
+   "verify": "a = [3, -2, 5, -4, 1, 6, -3, 2, 4, -1]\nresult = min(r - l + 1 for l in range(10) for r in range(l, 10) if sum(a[l:r + 1]) == 7)",
+   "solution": "For each $r$ look up the **latest** earlier total equal to $P_r - 7$ (shortest stretch), updating the table to the last position.\nTake the minimum length."
+  },
+  {
+   "id": "px-25",
+   "family": "ex-prefix",
+   "stage": "combined",
+   "kind": "number",
+   "prompt": "A string of length 3000 uses a, b, c: $s_i$ is a if $i^2 \\bmod 3 = 0$, b if $i^3 \\bmod 7 \\in \\{1, 2, 3\\}$ (and the first rule fails), otherwise c, for $i = 1..3000$. Count the substrings with equally many a, b and c. (Code pad.)",
+   "answer": 8967,
+   "verify": "n = 3000\ns = ['a' if i * i % 3 == 0 else ('b' if i ** 3 % 7 in (1, 2, 3) else 'c') for i in range(1, n + 1)]\nres = 0\nfor l in range(n):\n    ca = cb = cc = 0\n    for r in range(l, n):\n        ch = s[r]\n        ca += ch == 'a'; cb += ch == 'b'; cc += ch == 'c'\n        res += (ca == cb == cc)\nresult = res",
+   "solution": "Track the pair (#a minus #b, #b minus #c) as one running total.\nEqual pairs at two ends means equal counts of all three in between; count equal pairs with a dictionary."
+  },
+  {
+   "id": "px-26",
+   "family": "ex-prefix",
+   "stage": "combined",
+   "kind": "number",
+   "prompt": "Count the stretches of $4, 1, 7, 2, 6, 0, 5, 3, 3, 8$ whose XOR is 0 **and** whose length is even.",
+   "answer": 4,
+   "verify": "a = [4, 1, 7, 2, 6, 0, 5, 3, 3, 8]\nres = 0\nfor l in range(10):\n    x = 0\n    for r in range(l, 10):\n        x ^= a[r]\n        res += (x == 0 and (r - l + 1) % 2 == 0)\nresult = res",
+   "solution": "Equal XOR totals at both ends, and the two end positions have the same parity.\nKeep separate tables for even and odd positions."
+  },
+  {
+   "id": "in-01",
+   "family": "ex-integer",
+   "stage": "cued",
+   "kind": "number",
+   "prompt": "The number of multiples of $d$ among $1, 2, \\dots, n$ is $\\lfloor n/d \\rfloor$, written `n // d`. How many multiples of 13 are there among $1, \\dots, 1000$?",
+   "verify": "result = sum(1 for x in range(1, 1001) if x % 13 == 0)",
+   "solution": "$1000 // 13 = 76$, because $13 \\cdot 76 = 988 \\le 1000 < 1001 = 13 \\cdot 77$.",
+   "answer": 76
+  },
+  {
+   "id": "in-02",
+   "family": "ex-integer",
+   "stage": "cued",
+   "kind": "number",
+   "prompt": "Rounding up: $\\lceil a/b \\rceil = (a+b-1) // b$ for positive whole numbers. A box holds 9 pens. How many boxes are needed for 100 pens?",
+   "verify": "result = next(k for k in range(1, 100) if 9 * k >= 100)",
+   "solution": "$(100+9-1)//9 = 108//9 = 12$. Check: 11 boxes hold 99, which is not enough.",
+   "answer": 12
+  },
+  {
+   "id": "in-03",
+   "family": "ex-integer",
+   "stage": "cued",
+   "kind": "number",
+   "prompt": "Four conditions on a whole number $x$: $x \\ge 4$, $x \\le 30$, $x \\ge 11$, $x \\le 25$. Keep the largest lower bound and the smallest upper bound, giving one range. How many whole numbers $x$ satisfy all four?",
+   "verify": "result = sum(1 for x in range(-50, 100) if x >= 4 and x <= 30 and x >= 11 and x <= 25)",
+   "solution": "Lower bound $\\max(4,11)=11$, upper bound $\\min(30,25)=25$.\nThe range $11 \\le x \\le 25$ holds $25-11+1 = 15$ numbers.",
+   "answer": 15
+  },
+  {
+   "id": "in-04",
+   "family": "ex-integer",
+   "stage": "cued",
+   "kind": "number",
+   "prompt": "For whole numbers, $x > 6$ means $x \\ge 7$ and $x < 17$ means $x \\le 16$. How many whole numbers $x$ satisfy $6 < x \\le 20$ and $x < 17$?",
+   "verify": "result = sum(1 for x in range(-50, 100) if 6 < x <= 20 and x < 17)",
+   "solution": "Strict to non-strict: $x \\ge 7$ and $x \\le 16$ (the bound $x \\le 20$ is weaker).\n$16 - 7 + 1 = 10$.",
+   "answer": 10
+  },
+  {
+   "id": "in-05",
+   "family": "ex-integer",
+   "stage": "cued",
+   "kind": "number",
+   "prompt": "Multiples of $d$ in $[a, b]$: count those up to $b$, subtract those up to $a-1$, i.e. `b // d - (a-1) // d`. How many multiples of 6 lie in $[50, 200]$?",
+   "verify": "result = sum(1 for x in range(50, 201) if x % 6 == 0)",
+   "solution": "$200//6 = 33$ and $49//6 = 8$, so $33 - 8 = 25$ (they are 54, 60, ..., 198).",
+   "answer": 25
+  },
+  {
+   "id": "in-06",
+   "family": "ex-integer",
+   "stage": "uncued",
+   "kind": "formula",
+   "prompt": "Positive whole numbers $a$ and $b$. Give $\\lceil a/b \\rceil$ using only whole-number division `//`.",
+   "verify": "result = None",
+   "solution": "Add $b-1$ before dividing: `(a+b-1)//b`. It rounds up because a remainder pushes the sum over the next multiple of $b$.",
+   "vars": {
+    "a": [
+     1,
+     100
+    ],
+    "b": [
+     1,
+     12
+    ]
+   },
+   "answer": "(a+b-1)//b"
+  },
+  {
+   "id": "in-07",
+   "family": "ex-integer",
+   "stage": "uncued",
+   "kind": "number",
+   "prompt": "What is the smallest whole number that is at least 100 and divisible by 17?",
+   "verify": "result = next(x for x in range(100, 300) if x % 17 == 0)",
+   "solution": "Round 100 up to a multiple of 17: $\\lceil 100/17 \\rceil = 6$, so $6 \\cdot 17 = 102$.",
+   "answer": 102
+  },
+  {
+   "id": "in-08",
+   "family": "ex-integer",
+   "stage": "uncued",
+   "kind": "number",
+   "prompt": "What is the largest whole number at most 500 that leaves remainder 5 when divided by 12?",
+   "verify": "result = max(x for x in range(0, 501) if x % 12 == 5)",
+   "solution": "$500 \\bmod 12 = 8$. Go down by $8-5 = 3$: $497$. Check $497 = 41 \\cdot 12 + 5$.",
+   "answer": 497
+  },
+  {
+   "id": "in-09",
+   "family": "ex-integer",
+   "stage": "uncued",
+   "kind": "number",
+   "prompt": "How many whole numbers $x$ with $-20 \\le x \\le 30$ are divisible by 4? (0 is divisible by 4, and so are negative multiples.)",
+   "verify": "result = sum(1 for x in range(-20, 31) if x % 4 == 0)",
+   "solution": "Multiples are $4k$ with $-5 \\le k \\le 7$ (since $4 \\cdot 7 = 28 \\le 30$). That is $7-(-5)+1 = 13$.",
+   "answer": 13
+  },
+  {
+   "id": "in-10",
+   "family": "ex-integer",
+   "stage": "uncued",
+   "kind": "number",
+   "prompt": "How many whole numbers $x$ with $40 \\le x \\le 200$ leave remainder 3 when divided by 5?",
+   "verify": "result = sum(1 for x in range(40, 201) if x % 5 == 3)",
+   "solution": "The numbers are $5k+3$. $5k+3 \\ge 40$ gives $k \\ge 8$, and $5k+3 \\le 200$ gives $k \\le 39$.\n$39 - 8 + 1 = 32$.",
+   "answer": 32
+  },
+  {
+   "id": "in-11",
+   "family": "ex-integer",
+   "stage": "uncued",
+   "kind": "number",
+   "prompt": "How many whole numbers $x$ satisfy both $2x + 1 > 15$ and $3x - 4 < 50$?",
+   "verify": "result = sum(1 for x in range(-100, 100) if 2*x + 1 > 15 and 3*x - 4 < 50)",
+   "solution": "$2x > 14$ gives $x \\ge 8$. $3x < 54$ gives $x < 18$, so $x \\le 17$.\n$17 - 8 + 1 = 10$.",
+   "answer": 10
+  },
+  {
+   "id": "in-12",
+   "family": "ex-integer",
+   "stage": "uncued",
+   "kind": "formula",
+   "prompt": "For $1 \\le a \\le b$ and $d \\ge 1$, how many multiples of $d$ lie in $[a, b]$? Give an expression in `a`, `b`, `d` with `//`.",
+   "verify": "result = None",
+   "solution": "Multiples up to $b$ minus multiples up to $a-1$: `b//d - (a-1)//d`.",
+   "vars": {
+    "a": [
+     1,
+     40
+    ],
+    "b": [
+     40,
+     90
+    ],
+    "d": [
+     1,
+     9
+    ]
+   },
+   "answer": "b//d - (a-1)//d"
+  },
+  {
+   "id": "in-13",
+   "family": "ex-integer",
+   "stage": "hidden",
+   "kind": "number",
+   "prompt": "The array is $[12, 30, 22, 18]$. You choose a whole number $x$ and need $|x - a_i| \\le 10$ for every element. How many whole numbers $x$ work?",
+   "verify": "a = [12, 30, 22, 18]\nresult = sum(1 for x in range(-100, 200) if all(abs(x - v) <= 10 for v in a))",
+   "solution": "Each element allows $a_i - 10 \\le x \\le a_i + 10$.\nLower bound $\\max = 20$, upper bound $\\min = 22$. So $x \\in \\{20, 21, 22\\}$: 3 values.",
+   "hint": "Can each condition be written as a range for x?",
+   "answer": 3
+  },
+  {
+   "id": "in-14",
+   "family": "ex-integer",
+   "stage": "hidden",
+   "kind": "number",
+   "prompt": "Sensor A reports on every day that is a multiple of 6. Sensor B reports on days 2, 6, 10, 14, ... (every 4th day from day 2). Among days $1, \\dots, 1000$, on how many days do both report?",
+   "verify": "result = sum(1 for d in range(1, 1001) if d % 6 == 0 and d % 4 == 2)",
+   "solution": "Both conditions: $d \\equiv 0 \\pmod 6$ and $d \\equiv 2 \\pmod 4$. The first such day is 6, and the pattern repeats every $\\operatorname{lcm}(6,4)=12$.\nDays $6 + 12k \\le 1000$: $k \\le 82$, so 83 days.",
+   "hint": "Can the two remainder conditions be written as one?",
+   "answer": 83
+  },
+  {
+   "id": "in-15",
+   "family": "ex-integer",
+   "stage": "hidden",
+   "kind": "number",
+   "prompt": "Array $[14, 50, 23, 41]$. Find the smallest positive whole number $x$ such that every element can be split into at most 3 piles of size $x$ (so $\\lceil a_i / x \\rceil \\le 3$ for all $i$).",
+   "verify": "a = [14, 50, 23, 41]\nresult = next(x for x in range(1, 100) if all(-(-v // x) <= 3 for v in a))",
+   "solution": "Need $x \\ge \\lceil a_i/3 \\rceil$ for all $i$, so $x = \\lceil \\max/3 \\rceil = \\lceil 50/3 \\rceil = 17$.\nCheck: $\\lceil 50/16 \\rceil = 4$ is too many.",
+   "answer": 17
+  },
+  {
+   "id": "in-16",
+   "family": "ex-integer",
+   "stage": "hidden",
+   "kind": "number",
+   "prompt": "Array $[6, 14, 9, 21, 10, 4]$. What is the smallest value of $|a_i - a_j|$ over pairs of different positions $i \\ne j$?",
+   "verify": "a = [6, 14, 9, 21, 10, 4]\nresult = min(abs(a[i] - a[j]) for i in range(6) for j in range(6) if i != j)",
+   "solution": "No divisibility or rounding is involved: sort to 4, 6, 9, 10, 14, 21 and compare neighbours. The smallest gap is $10 - 9 = 1$.",
+   "answer": 1
+  },
+  {
+   "id": "in-17",
+   "family": "ex-integer",
+   "stage": "hidden",
+   "kind": "number",
+   "prompt": "Asha has 100 coins. A ticket costs 7 coins. After buying, she must have strictly more than 16 coins left. What is the largest number of tickets she can buy?",
+   "verify": "result = max(k for k in range(0, 100) if 100 - 7*k > 16)",
+   "solution": "$100 - 7k > 16$ means $7k < 84$, i.e. $7k \\le 83$, so $k \\le 11$.\nThe tempting $\\lfloor 84/7 \\rfloor = 12$ leaves exactly 16, which is not more than 16.",
+   "hint": "Does buying 12 tickets satisfy the strict condition?",
+   "answer": 11
+  },
+  {
+   "id": "in-18",
+   "family": "ex-integer",
+   "stage": "hidden",
+   "kind": "number",
+   "prompt": "How many whole numbers $i$ in $1, \\dots, 100$ have $\\lfloor 100/i \\rfloor = 5$?",
+   "verify": "result = sum(1 for i in range(1, 101) if 100 // i == 5)",
+   "solution": "$\\lfloor 100/i \\rfloor \\ge 5$ exactly when $i \\le 20$, and $\\ge 6$ exactly when $i \\le 16$. So $i$ runs over $17..20$: $20 - 16 = 4$.",
+   "hint": "For which i is 100 // i at least 5, and for which at least 6?",
+   "answer": 4
+  },
+  {
+   "id": "in-19",
+   "family": "ex-integer",
+   "stage": "hidden",
+   "kind": "number",
+   "prompt": "Array $[12, 7, 20, 33, 48, 5]$. One operation adds 1 to one element. What is the smallest total number of operations that makes every element divisible by 5?",
+   "verify": "a = [12, 7, 20, 33, 48, 5]\nresult = 0\nfor v in a:\n    while v % 5:\n        v += 1\n        result += 1",
+   "solution": "Elements are independent. Each needs $(-a_i) \\bmod 5$ steps: $3, 3, 0, 2, 2, 0$. Total $10$.",
+   "answer": 10
+  },
+  {
+   "id": "in-20",
+   "family": "ex-integer",
+   "stage": "hidden",
+   "kind": "number",
+   "prompt": "A convoy must carry items of weights $1^2, 2^2, 3^2, \\dots, 2000^2$. Items may be split freely between trucks. Each truck carries at most 1,000,003. What is the fewest trucks needed?",
+   "verify": "total = sum(i * i for i in range(1, 2001))\nk = 0\nwhile k * 1000003 < total:\n    k += 1\nresult = k",
+   "solution": "Free splitting means only the total matters: $T = 2000\\cdot 2001\\cdot 4001/6 = 2{,}668{,}667{,}000$.\nFewest trucks is $\\lceil T / 1000003 \\rceil$, computed as `(T + c - 1) // c`, giving 2669. Use the Code pad for the total.",
+   "answer": 2669
+  },
+  {
+   "id": "in-21",
+   "family": "ex-integer",
+   "stage": "hidden",
+   "kind": "number",
+   "prompt": "Count whole numbers $x$ with $1 \\le x \\le 60{,}000{,}007$ such that $x \\bmod 7 = 3$ and $x \\bmod 11 = 5$.",
+   "verify": "N = 60000007\nresult = sum(1 for x in range(3, N + 1, 7) if x % 11 == 5)",
+   "solution": "The two conditions give one remainder modulo 77: $x \\equiv 38 \\pmod{77}$ (check $38 = 5\\cdot7+3 = 3\\cdot 11 + 5$).\nCount $38 + 77k \\le N$: $k \\le \\lfloor (N-38)/77 \\rfloor$, so the count is that plus 1, giving 779221. Use the Code pad for the division.",
+   "hint": "Is there one remainder modulo 77 that captures both conditions?",
+   "answer": 779221
+  },
+  {
+   "id": "in-22",
+   "family": "ex-integer",
+   "stage": "combined",
+   "kind": "number",
+   "prompt": "Count whole numbers $x$ with $1 \\le x \\le 20{,}000{,}000$ that are divisible by 4 or by 6, but not by 10.",
+   "verify": "N = 20000000\nresult = sum(1 for x in range(1, N + 1) if (x % 4 == 0 or x % 6 == 0) and x % 10)",
+   "solution": "Count with `n // d` and inclusion-exclusion: divisible by 4 or 6 is $N/4 + N/6 - N/12$ (floors); remove those also divisible by 10: lcm 20, 30, 60.\nResult: $5000000 + 3333333 - 1666666 - (1000000 + 666666 - 333333) = 6{,}666{,}667 - 1{,}333{,}333 = 5{,}333{,}334$. Use the Code pad.",
+   "answer": 5333334
+  },
+  {
+   "id": "in-23",
+   "family": "ex-integer",
+   "stage": "combined",
+   "kind": "number",
+   "prompt": "Array $[8, 15, 3, 21, 9, 27, 13, 6, 18, 4, 30, 11, 17, 24, 5]$. Count pairs of positions $i < j$ with $a_i + a_j$ divisible by 6.",
+   "verify": "a = [8, 15, 3, 21, 9, 27, 13, 6, 18, 4, 30, 11, 17, 24, 5]\nresult = sum(1 for i in range(len(a)) for j in range(i) if (a[i] + a[j]) % 6 == 0)",
+   "solution": "Reduce each number mod 6 and count how many fall in each remainder. Remainders $r$ and $6-r$ pair up; remainders 0 and 3 pair with themselves.\nResidue counts: 0:4, 1:1, 2:1, 3:5, 4:1, 5:3. Pairs: $\\binom42 + \\binom52 + 1\\cdot3 + 1\\cdot1 = 6+10+3+1 = 20$.",
+   "hint": "Which remainder mod 6 must a partner have?",
+   "answer": 20
+  },
+  {
+   "id": "in-24",
+   "family": "ex-integer",
+   "stage": "combined",
+   "kind": "number",
+   "prompt": "The numbers not divisible by 3 and not divisible by 5 are 1, 2, 4, 7, 8, 11, 13, 14, ... What is the 1000th of them?",
+   "verify": "k = 0\nx = 0\nwhile k < 1000:\n    x += 1\n    if x % 3 and x % 5:\n        k += 1\nresult = x",
+   "solution": "Among the first $n$ numbers, $n - n//3 - n//5 + n//15$ qualify. Every block of 15 holds 8 qualifying numbers, so 125 blocks (up to 1875) hold exactly 1000. But 1875 is divisible by 3, so the 1000th is the last qualifying number below it: 1874. Check: $1874 - 624 - 374 + 124 = 1000$.",
+   "hint": "How many of the first n numbers qualify, using n // 3, n // 5, n // 15?",
+   "answer": 1874
+  },
+  {
+   "id": "in-25",
+   "family": "ex-integer",
+   "stage": "combined",
+   "kind": "number",
+   "prompt": "Find the smallest whole number $x$ with $x \\bmod 8 = 3$ and $7x > 250$.",
+   "verify": "result = next(x for x in range(0, 1000) if x % 8 == 3 and 7*x > 250)",
+   "solution": "Strict bound: $7x > 250$ means $x > 35.7$, so $x \\ge 36$. Round 36 up to the next number that is 3 mod 8: $35 = 4\\cdot 8 + 3$ is too small, next is $43$.",
+   "answer": 43
+  },
+  {
+   "id": "in-26",
+   "family": "ex-integer",
+   "stage": "combined",
+   "kind": "formula",
+   "prompt": "For $n \\ge 1$ and $d \\ge 1$, give the smallest multiple of $d$ that is at least $n$, using only `//`, `*`, `+`, `-`.",
+   "verify": "result = None",
+   "solution": "Round $n/d$ up and multiply back: `((n+d-1)//d)*d`.",
+   "vars": {
+    "n": [
+     1,
+     60
+    ],
+    "d": [
+     1,
+     9
+    ]
+   },
+   "answer": "((n+d-1)//d)*d"
+  }
+ ]
+}

@@ -1171,6 +1171,38 @@ class App(unittest.TestCase):
         self.assertTrue(page['grunt'] and page['learn'] == [])
         self.assertIsNone(self.post('/training/mode', {'mode': None})[1]['mode'])
 
+    def test_the_exercise_book_keeps_practice_and_unlabelled_review_apart(self):
+        from derive import exbook
+        content = self.service.content
+        fam = content.exercises['families'][0]['id']
+        practice, reserve = exbook.split(content, fam)
+        self.assertTrue(reserve and not set(e['id'] for e in practice) & set(e['id'] for e in reserve))
+        self.assertTrue(all(e['stage'] in ('hidden', 'combined') for e in reserve))     # the review keeps harder ones back
+        stages = [e['stage'] for e in practice]
+        self.assertEqual(stages, sorted(stages, key=exbook.STAGES.index))                # the cue fades in order
+        right = lambda e: ' '.join(map(str, e['answer'])) if e['kind'] == 'list' else str(e['answer'])
+        page = self.get('/exbook/f/' + fam)
+        self.assertNotIn('answer', page['exercise'])                                     # nothing given away
+        self.assertEqual(self.get('/exbook/review')['exercise'], None)                  # no review before practice
+        # practice the whole family right on the first try
+        for e in practice:
+            got = self.post('/exbook/answer', {'id': e['id'], 'mode': 'practice', 'answer': right(e)})[1]
+            self.assertTrue(got['right'] and got['solution'])
+            self.assertIsNone(got['family'])                                             # practice is labelled anyway
+        m = exbook.measures(self.service, self.service.store().__enter__(), fam)
+        self.assertEqual((m['execution']['right'], m['recognition']['of']), (len(practice), 0))   # practice is not recognition
+        with self.service.store() as store:                                              # due for review: bring it forward
+            self.assertTrue(store.one('SELECT 1 FROM exercise_state WHERE family=?', (fam,)))
+            store.run("UPDATE exercise_state SET due='2000-01-01T00:00:00+00:00'")
+        nxt = self.get('/exbook/review')['exercise']
+        self.assertTrue(nxt and 'stage' not in nxt)                                      # no stage, no family named
+        e = next(x for x in content.exercises['exercises'] if x['id'] == nxt['id'])
+        got = self.post('/exbook/answer', {'id': e['id'], 'mode': 'mixed', 'answer': right(e)})[1]
+        self.assertTrue(got['right'] and got['family'])                                  # the family is named only afterwards
+        self.assertEqual(self.get('/exbook')['families'][0]['measures']['recognition'], {'right': 1, 'of': 1})
+        with self.service.store() as store:
+            self.assertGreater(store.one('SELECT due FROM exercise_state WHERE family=?', (fam,))['due'], '2026')   # spaced further on
+
     def test_a_task_is_sent_to_cph_as_competitive_companion_sends_it(self):
         # A stand-in for CPH: a local listener that keeps the one message it is sent.
         from http.server import BaseHTTPRequestHandler, HTTPServer

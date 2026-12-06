@@ -1,0 +1,211 @@
+"""The exercise book: short, checked exercises that make elementary moves fluent, between the chains (which introduce an
+idea) and real contest problems.
+
+Each family climbs a cue gradient: `cued` (the move named or its first step given), `uncued`, `hidden` (a short problem
+where she must find the representation herself), `combined` (this move with another). Practice inside a family walks the
+gradient but leaves part of the hidden and combined exercises in reserve. Those come back later, mixed across families
+and with no family named, in the review: that, and only that, measures recognition. Answering right straight after a
+labelled lesson is execution, never recognition.
+
+Three separate measures per family:
+- execution:   first tries right (no hint, nothing shown) during practice, out of first tries;
+- recognition: first tries right in the mixed review, out of first tries there;
+- application: linked judged tasks accepted, out of linked tasks.
+
+Spacing: a family enters the review after three hidden or combined exercises right on the first try in practice. A
+review right on the first try moves it one level further (1, 3, 7, 21 days); a miss brings it back the next day.
+Nothing here changes how anything else in derive is counted.
+"""
+from __future__ import annotations
+import random
+from datetime import datetime, timedelta, timezone
+
+from .checks import CheckError, check
+from .store import now
+
+STAGES = ('cued', 'uncued', 'hidden', 'combined')
+STAGE_NAMES = {'cued': 'with a cue', 'uncued': 'no cue', 'hidden': 'find it yourself', 'combined': 'with another move'}
+GAPS = (1, 3, 7, 21)
+REVIEW_SIZE = 6
+
+
+def _ex(content):
+    return {e['id']: e for e in content.exercises.get('exercises', [])}
+
+
+def _fams(content):
+    return {f['id']: f for f in content.exercises.get('families', [])}
+
+
+def split(content, family):
+    """The family's exercises in order, divided into practice and the reserve kept for the mixed review: every second
+    hidden exercise and the last combined one stay in reserve."""
+    items = [e for e in content.exercises.get('exercises', []) if e['family'] == family]
+    items.sort(key=lambda e: (STAGES.index(e['stage']), e['id']))
+    hidden = [e for e in items if e['stage'] == 'hidden']
+    combined = [e for e in items if e['stage'] == 'combined']
+    reserve = {e['id'] for e in hidden[1::2]} | ({combined[-1]['id']} if len(combined) > 1 else set())
+    return [e for e in items if e['id'] not in reserve], [e for e in items if e['id'] in reserve]
+
+
+def _first(store, ex_id, mode):
+    """The first try at an exercise in a mode: None if never tried, else whether it was right with no help."""
+    row = store.one('SELECT right, hinted FROM exercise_tries WHERE ex=? AND mode=? ORDER BY id LIMIT 1', (ex_id, mode))
+    return None if row is None else bool(row['right'] and not row['hinted'])
+
+
+def _solved(store, ex_id, mode):
+    return bool(store.one('SELECT 1 FROM exercise_tries WHERE ex=? AND mode=? AND (right=1 OR shown=1)', (ex_id, mode)))
+
+
+def measures(service, store, family):
+    content = service.content
+    ids = [e['id'] for e in content.exercises.get('exercises', []) if e['family'] == family]
+    def rate(mode):
+        firsts = [_first(store, i, mode) for i in ids]
+        tried = [f for f in firsts if f is not None]
+        return {'right': sum(tried), 'of': len(tried)}
+    tasks = _fams(content)[family].get('tasks', [])
+    done = {r['task'] for r in store.all('SELECT task FROM tasks_done')}
+    return {'execution': rate('practice'), 'recognition': rate('mixed'),
+            'application': {'right': sum(1 for t in tasks if t in done), 'of': len(tasks)}}
+
+
+def _state(store, family):
+    return store.one('SELECT * FROM exercise_state WHERE family=?', (family,))
+
+
+def overview(service, store):
+    content = service.content
+    out = []
+    for f in content.exercises.get('families', []):
+        practice, reserve = split(content, f['id'])
+        st = _state(store, f['id'])
+        left = sum(1 for e in practice if not _solved(store, e['id'], 'practice'))
+        out.append({'id': f['id'], 'title': f['title'], 'move': f['move'], 'measures': measures(service, store, f['id']),
+                    'practice_left': left, 'practice_total': len(practice), 'in_review': bool(st),
+                    'due': bool(st and st['due'] <= now()), 'next_review': st['due'][:10] if st else None,
+                    'tasks': [{'id': t, 'title': content.tasks[t]['title']} for t in f.get('tasks', []) if t in content.tasks]})
+    return {'families': out, 'review_due': len(review_pool(service, store))}
+
+
+def _public(e, stage=True):
+    out = {'id': e['id'], 'kind': e['kind'], 'prompt': e['prompt'], 'options': e.get('options'), 'has_hint': bool(e.get('hint'))}
+    if stage:
+        out['stage'] = STAGE_NAMES[e['stage']]
+    return out
+
+
+def practice_next(service, store, family, error):
+    content = service.content
+    fam = _fams(content).get(family)
+    if not fam:
+        raise error('No such family.', 404)
+    practice, _ = split(content, family)
+    nxt = next((e for e in practice if not _solved(store, e['id'], 'practice')), None)
+    done = sum(1 for e in practice if _solved(store, e['id'], 'practice'))
+    return {'family': {'id': fam['id'], 'title': fam['title'], 'move': fam['move'], 'example': fam['example']},
+            'exercise': _public(nxt) if nxt else None, 'done': done, 'total': len(practice),
+            'measures': measures(service, store, family)}
+
+
+def review_pool(service, store):
+    """Reserve exercises of the families that are due, not yet answered in the review."""
+    content = service.content
+    pool = []
+    for f in content.exercises.get('families', []):
+        st = _state(store, f['id'])
+        if not st or st['due'] > now():
+            continue
+        _, reserve = split(content, f['id'])
+        pool += [e for e in reserve if not _solved(store, e['id'], 'mixed')]
+    return pool
+
+
+def review_next(service, store):
+    """One exercise from the mixed review, with no family named. The order is fixed for the day, so a reload does not
+    reshuffle it."""
+    pool = review_pool(service, store)
+    if not pool:
+        return {'exercise': None}
+    rng = random.Random(now()[:10])
+    by_family = {}
+    for e in pool:
+        by_family.setdefault(e['family'], []).append(e)
+    order = []
+    while any(by_family.values()):                                 # round-robin, so one family does not fill the review
+        for fam in sorted(by_family):
+            if by_family[fam]:
+                order.append(by_family[fam].pop(0))
+    order = order[:REVIEW_SIZE]
+    rng.shuffle(order)
+    return {'exercise': _public(order[0], stage=False), 'left': len(order)}
+
+
+def answer(service, store, data, error):
+    e = _ex(service.content).get(data.get('id'))
+    mode = data.get('mode')
+    if not e or mode not in ('practice', 'mixed'):
+        raise error('No such exercise.', 404)
+    try:
+        right, message = check(e, data.get('answer'))
+    except CheckError as exc:
+        raise error(str(exc))
+    hinted = bool(store.one('SELECT 1 FROM exercise_tries WHERE ex=? AND mode=? AND hinted=1', (e['id'], mode)))
+    first = not store.one('SELECT 1 FROM exercise_tries WHERE ex=? AND mode=?', (e['id'], mode))
+    store.run('INSERT INTO exercise_tries(at, ex, family, mode, right, hinted, shown) VALUES(?,?,?,?,?,?,0)', (now(), e['id'], e['family'], mode, int(right), int(hinted)))
+    if first:
+        _schedule(service, store, e, mode, right and not hinted)
+    out = {'right': right, 'message': message}
+    if right:
+        out.update(_after(service, e, mode))
+    return out
+
+
+def hint(service, store, data, error):
+    e = _ex(service.content).get(data.get('id'))
+    mode = data.get('mode')
+    if not e or mode not in ('practice', 'mixed') or not e.get('hint'):
+        raise error('No hint for this one.', 404)
+    store.run('INSERT INTO exercise_tries(at, ex, family, mode, right, hinted, shown) VALUES(?,?,?,?,0,1,0)', (now(), e['id'], e['family'], mode))
+    return {'hint': e['hint']}
+
+
+def show(service, store, data, error):
+    e = _ex(service.content).get(data.get('id'))
+    mode = data.get('mode')
+    if not e or mode not in ('practice', 'mixed'):
+        raise error('No such exercise.', 404)
+    first = not store.one('SELECT 1 FROM exercise_tries WHERE ex=? AND mode=?', (e['id'], mode))
+    store.run('INSERT INTO exercise_tries(at, ex, family, mode, right, hinted, shown) VALUES(?,?,?,?,0,0,1)', (now(), e['id'], e['family'], mode))
+    if first:
+        _schedule(service, store, e, mode, False)
+    return {'right': False, **_after(service, e, mode)}
+
+
+def _after(service, e, mode):
+    fam = _fams(service.content)[e['family']]
+    shown = e['answer'] if e['kind'] != 'choice' else e['options'][e['answer']]
+    return {'solution': e['solution'], 'answer': shown, 'family': fam['title'] if mode == 'mixed' else None}
+
+
+def _schedule(service, store, e, mode, right):
+    """Practice: enter the review after three hidden or combined firsts right. Review: move a level on, or come back."""
+    fam = e['family']
+    st = _state(store, fam)
+    if mode == 'practice':
+        if st:
+            return
+        practice, _ = split(service.content, fam)
+        good = sum(1 for x in practice if x['stage'] in ('hidden', 'combined') and _first(store, x['id'], 'practice'))
+        if good >= 3:
+            store.run('INSERT INTO exercise_state(family, level, due) VALUES(?,0,?)', (fam, _in_days(GAPS[0])))
+        return
+    if not st:
+        return
+    level = min(st['level'] + 1, len(GAPS) - 1) if right else 0
+    store.run('UPDATE exercise_state SET level=?, due=? WHERE family=?', (level, _in_days(GAPS[level] if right else 1), fam))
+
+
+def _in_days(days):
+    return (datetime.now(timezone.utc) + timedelta(days=days)).isoformat()

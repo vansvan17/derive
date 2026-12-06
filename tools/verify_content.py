@@ -213,6 +213,9 @@ def main():
     from check_discover import check_item
     for item in course.discover.values():
         check_item(item, faults)
+    # the exercise book: every answer recomputed, every family complete (tools/check_exercises.py)
+    from check_exercises import faults_of
+    faults += faults_of(course.exercises, set(course.tasks))
     if args.links:
         faults += verify_links(course)
     if args.references:
@@ -223,7 +226,7 @@ def main():
                 faults.append(f'tool {tool["id"]}: its reference program is not accepted by its own task ({result["verdict"]}: {result["detail"][:80]})')
     for fault in faults:
         print('FAULT', fault)
-    print(f'{len(course.ideas)} ideas, {len(course.links)} links, {len(course.chains)} chains, {steps} steps, {len(course.problems)} problems, {len(course.puzzles["puzzles"])} puzzles, {len(course.tasks)} tasks, {len(course.breaks)} to break, {len(course.discover)} Discover items: '
+    print(f'{len(course.ideas)} ideas, {len(course.links)} links, {len(course.chains)} chains, {steps} steps, {len(course.problems)} problems, {len(course.puzzles["puzzles"])} puzzles, {len(course.tasks)} tasks, {len(course.breaks)} to break, {len(course.discover)} Discover items, {len(course.exercises["exercises"])} exercises: '
           + ('all checks passed' if not faults else f'{len(faults)} fault(s)'))
     return 1 if faults else 0
 

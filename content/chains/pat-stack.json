@@ -1,0 +1,235 @@
+{
+ "idea": "pat-stack",
+ "opening": "A row of numbers is rewritten by a rule, one move at a time, and the only thing the rule ever does is change the newest part of the row.",
+ "cold": "h-triples",
+ "reveal": {
+  "name": "The finished part is a stack",
+  "statement": "When a process only changes things at the boundary between the finished part and the next item, the finished part is a stack. Push the new item and, while the top reacts, pop it and let the result react with the next one. Test it by asking what an old, settled item could still react with: if only the end can, a stack works, and a mirrored rule works from the other end. If a rule can reach into the settled part, or the order of moves depends on the whole row, it does not.",
+  "remark": ""
+ },
+ "steps": [
+  {
+   "id": "tiny",
+   "kind": "list",
+   "prompt": "Take the row 2, 2, 3, 1, 1, 1. A move picks the **leftmost** place where two neighbours are equal, say $x, x$, and replaces the two by the single number $x + 1$. Moves go on until no two neighbours are equal.\n\nGive the final row, in order.",
+   "answer": [
+    4,
+    2,
+    1
+   ],
+   "verify": "def merge(a, rightmost=False):\n    a = list(a)\n    while True:\n        idx = [i for i in range(len(a) - 1) if a[i] == a[i + 1]]\n        if not idx: return a\n        i = idx[-1] if rightmost else idx[0]\n        a[i:i + 2] = [a[i] + 1]\nresult = merge([2, 2, 3, 1, 1, 1])",
+   "nudges": [
+    "The leftmost equal pair is 2, 2. What does the row look like after replacing it, and where is the leftmost equal pair now?"
+   ],
+   "showed": "4, 2, 1. The row changes as 3 3 1 1 1, then 4 1 1 1, then 4 2 1. Notice where every move happened: the 4 on the left was never touched again.",
+   "ordered": true
+  },
+  {
+   "id": "long",
+   "kind": "number",
+   "prompt": "The same moves on a long row: $a_i = (5i^2 + 1) \\bmod 3 + 1$ for $i = 1, \\dots, 200$. Run the moves until none is left. What is the sum of the final row?",
+   "answer": 15,
+   "verify": "def merge(a, rightmost=False):\n    a = list(a)\n    while True:\n        idx = [i for i in range(len(a) - 1) if a[i] == a[i + 1]]\n        if not idx: return a\n        i = idx[-1] if rightmost else idx[0]\n        a[i:i + 2] = [a[i] + 1]\nresult = sum(merge([(5 * i * i + 1) % 3 + 1 for i in range(1, 201)]))",
+   "nudges": [
+    "Write the moves as code in the Code pad. How do you find the leftmost equal pair, and what do you do after the replacement?"
+   ],
+   "showed": "15: the final row is 9, 4, 2. Searching for the leftmost pair from the start after every move gets slow on a long row. Look at your code: does the early part of the row ever change again once it has no equal neighbours?"
+  },
+  {
+   "id": "settled",
+   "kind": "choice",
+   "options": [
+    "No: such a pair lies left of everything else, so it would already have been merged",
+    "Yes: any two equal neighbours can wait until the end",
+    "Only at its right end, next to the newest number"
+   ],
+   "prompt": "Change how you look at the same moves. Feed the numbers in one at a time from the left. After each arrival, keep merging the leftmost equal pair until there is none, then feed the next number.\n\nAfter some numbers have been fed, can the part fed so far contain two equal neighbours?",
+   "answer": 0,
+   "nudges": [
+    "Suppose it did. Where would that pair stand compared with any pair that involves a number not yet fed?"
+   ],
+   "showed": "No. An equal pair inside the fed part would be to the left of everything else, so the leftmost rule would already have merged it. The fed part is always settled, and only its right end can meet the next number."
+  },
+  {
+   "id": "react",
+   "kind": "number",
+   "prompt": "The fed part is 7, 5, 4, 3 and the next number is 3. Merge the leftmost equal pair until none is left. How many numbers does the row have at the end?",
+   "answer": 2,
+   "verify": "def merge(a, rightmost=False):\n    a = list(a)\n    while True:\n        idx = [i for i in range(len(a) - 1) if a[i] == a[i + 1]]\n        if not idx: return a\n        i = idx[-1] if rightmost else idx[0]\n        a[i:i + 2] = [a[i] + 1]\nresult = len(merge([7, 5, 4, 3, 3]))",
+   "nudges": [
+    "The new 3 can only meet one number. Which one, and what does the merge produce? Then who is the new neighbour on the left?"
+   ],
+   "showed": "2: the row is 7, 6. The 3 and 3 became 4, which met 4 and became 5, which met 5 and became 6. One arrival worked from the right end, one number after another, and stopped at the 7. So the work all happens at one end."
+  },
+  {
+   "id": "cancel",
+   "kind": "number",
+   "prompt": "A different process. In the word abccbcdda, take two equal letters standing next to each other and delete both; the rest closes up. Go on until no two equal letters touch. How many letters are left?",
+   "answer": 3,
+   "verify": "def cancel(s):\n    s = list(s)\n    while True:\n        for i in range(len(s) - 1):\n            if s[i] == s[i + 1]:\n                del s[i:i + 2]; break\n        else:\n            return s\nresult = len(cancel('abccbcdda'))",
+   "nudges": [
+    "Delete cc first. What touches now, and what happens next?"
+   ],
+   "showed": "3: abccbcdda, then abbcdda, then acdda, then aca. Deleting a pair brought two new letters together, again at the place where the deletion happened. Whatever stood to the left was already settled."
+  },
+  {
+   "id": "cancel-big",
+   "kind": "number",
+   "prompt": "A word of 300 letters: letter $i$ is the one numbered $(i^2 + \\lfloor i / 2 \\rfloor) \\bmod 3$ (0 is a, 1 is b, 2 is c). Delete equal neighbouring letters until none is left. How many letters remain?",
+   "answer": 200,
+   "verify": "def cancel(s):\n    s = list(s)\n    while True:\n        for i in range(len(s) - 1):\n            if s[i] == s[i + 1]:\n                del s[i:i + 2]; break\n        else:\n            return s\ns = [(i * i + i // 2) % 3 for i in range(1, 301)]\nresult = len(cancel(s))",
+   "nudges": [
+    "Feed the letters one at a time from the left. A new letter can only meet the last letter that is still there. What do you do if they are equal, and what if they are not?"
+   ],
+   "showed": "Run it in code. Feeding the letters one by one, keep a list of the letters that remain: a new letter either cancels the last one or is added after it. Nothing to the left of the last letter is ever looked at."
+  },
+  {
+   "id": "collide",
+   "kind": "list",
+   "prompt": "Rocks sit in a row. A positive number flies right, a negative one flies left, and the size is the absolute value. When a right-flying rock meets a left-flying one (a positive immediately left of a negative), the bigger one survives unchanged and the smaller is gone; equal sizes both vanish. Take the leftmost such meeting first.\n\nThe rocks, in order: 6, -2, 3, -5, 4, -4, -7. Give the rocks left at the end, in order.",
+   "answer": [
+    -7
+   ],
+   "verify": "def collide(m):\n    a = list(m)\n    while True:\n        idx = [i for i in range(len(a) - 1) if a[i] > 0 > a[i + 1]]\n        if not idx: return a\n        i = idx[0]; p, q = a[i], a[i + 1]\n        a[i:i + 2] = [] if p == -q else [p if p > -q else q]\nresult = collide([6, -2, 3, -5, 4, -4, -7])",
+   "nudges": [
+    "6 meets -2 first. Who survives, and who is the new right neighbour of 6?"
+   ],
+   "showed": "-7. Step by step: 6 -5 4 -4 -7 after the first two meetings, then 6 4 -4 -7, then 6 -7, then -7. A rock flying right waits at the end of the settled part; each left-flying newcomer fights the last one, then the one before, as long as it keeps winning.",
+   "ordered": true
+  },
+  {
+   "id": "digits",
+   "kind": "number",
+   "prompt": "A third process, with digits. From the number 1432219 delete exactly 3 digits (the others keep their order) so that the number left is as small as possible. What is it?",
+   "answer": 1219,
+   "verify": "import itertools\nd = '1432219'\nresult = min(int(''.join(c)) for c in itertools.combinations(d, 4))",
+   "nudges": [
+    "Look at the first two digits that are in the wrong order (a bigger one before a smaller one). Which of the two would you delete?"
+   ],
+   "showed": "1219. Reading left to right: when a digit is bigger than the one right after it, deleting it makes the number smaller. 4 goes (before 3), then 3 (before 2), then 2 (before 1) leaves 1219. The decision was always about the newest digit and the last one kept."
+  },
+  {
+   "id": "pop",
+   "kind": "number",
+   "prompt": "Keep going with the digits, smallest number after deleting. Say you have kept the digits 1, 3, 6, 8, 9 so far and may still delete 2 more digits in all. The next digit is 5. How many of the kept digits does it make you delete?",
+   "answer": 2,
+   "verify": "kept = [1, 3, 6, 8, 9]\nbudget = 2\nnew = 5\nwhile budget and kept and kept[-1] > new:\n    kept.pop(); budget -= 1\nresult = 5 - len(kept)",
+   "nudges": [
+    "Which kept digits are bigger than 5, and which of them can the new digit reach? How many deletions are you allowed?"
+   ],
+   "showed": "2: the 9 and then the 8 go, and the budget of 2 is used up, so the 6 stays. Only the end of the kept digits can change, and only while the new digit is smaller and a deletion is left. The 1 and 3 on the left never matter."
+  },
+  {
+   "id": "right",
+   "kind": "list",
+   "prompt": "Back to the first process, with a change: a move now picks the **rightmost** place where two neighbours are equal, $x, x$, and replaces them by $x + 1$. Start from 1, 1, 1, 2, 2.\n\nGive the final row, in order.",
+   "answer": [
+    1,
+    2,
+    3
+   ],
+   "verify": "def merge(a, rightmost=False):\n    a = list(a)\n    while True:\n        idx = [i for i in range(len(a) - 1) if a[i] == a[i + 1]]\n        if not idx: return a\n        i = idx[-1] if rightmost else idx[0]\n        a[i:i + 2] = [a[i] + 1]\nresult = merge([1, 1, 1, 2, 2], rightmost=True)",
+   "nudges": [
+    "The rightmost equal pair is 2, 2. After replacing it, where is the rightmost equal pair?"
+   ],
+   "showed": "1, 2, 3: from 1 1 1 3, the pair 1 1 at positions 2 and 3 becomes 2. The leftmost rule on the same row gives 2, 1, 3. Moves now happen at the right end first and the left part is the part that stays unfinished.",
+   "ordered": true
+  },
+  {
+   "id": "right-end",
+   "kind": "choice",
+   "options": [
+    "Feed the numbers from the right end, then read the final row backwards",
+    "Feed from the left as before; the answer is the same",
+    "Nothing: a single pass cannot work when the rightmost pair moves"
+   ],
+   "prompt": "For the rightmost-pair process, which one-pass method works?",
+   "answer": 0,
+   "nudges": [
+    "Which end of the row is now the settled one? Which end plays the part the left end played before?"
+   ],
+   "showed": "Feed the numbers from the right end: that is exactly the leftmost process on the reversed row, and the final row is read back in reverse. The idea did not break, it was only mirrored: a process that always acts at one end of the finished part works from that end."
+  },
+  {
+   "id": "largest",
+   "kind": "list",
+   "prompt": "A different rule: each move picks the equal pair $x, x$ with the **largest** value of $x$ (the leftmost one if several have that value) and replaces it by $x + 1$. Start from 1, 1, 2, 2, 2.\n\nGive the final row, in order.",
+   "answer": [
+    2,
+    3,
+    2
+   ],
+   "verify": "def merge_largest(a):\n    a = list(a)\n    while True:\n        idx = [i for i in range(len(a) - 1) if a[i] == a[i + 1]]\n        if not idx: return a\n        i = min(idx, key=lambda i: (-a[i], i))\n        a[i:i + 2] = [a[i] + 1]\nresult = merge_largest([1, 1, 2, 2, 2])",
+   "nudges": [
+    "Which pair do you pick first, and what does the row look like after it? Does the 1, 1 at the left end get its turn now or later?"
+   ],
+   "showed": "2, 3, 2: the pair 2, 2 at the right goes first, giving 1 1 3 2, and only then do the 1s merge. The leftmost rule gives 4 on the same row. Here the early part was not settled: a pair at the far left was still waiting while a later pair acted, so the one-sided method no longer fits.",
+   "ordered": true
+  },
+  {
+   "id": "h-triples",
+   "kind": "number",
+   "tier": "hard",
+   "prompt": "Let $a_i = ((37 i^3 + 11 i) \\bmod 101) \\bmod 2 + 1$ for $i = 1, \\dots, 1500$, so every number is 1 or 2. Whenever three neighbouring numbers are equal, all three are deleted and the row closes up. This goes on until no three equal neighbours are left. How many numbers remain?",
+   "answer": 972,
+   "verify": "a = [((37 * i ** 3 + 11 * i) % 101) % 2 + 1 for i in range(1, 1501)]\nwhile True:\n    for i in range(len(a) - 2):\n        if a[i] == a[i + 1] == a[i + 2]:\n            del a[i:i + 3]; break\n    else:\n        break\nresult = len(a)",
+   "nudges": [
+    "Feed the numbers from the left. What does the end of the settled part look like, and what do you keep for it besides the values?",
+    "After a deletion two groups touch. What must you do if they hold equal numbers?"
+   ],
+   "showed": "Run the settled part as a list of (value, how many in a row) pairs: a number that equals the last value adds one, three in a row deletes the pair, and then the pair before it becomes the end that the next number meets. The answer is the sum of the counts left."
+  },
+  {
+   "id": "h-collide",
+   "kind": "number",
+   "tier": "hard",
+   "prompt": "Rocks $1, \\dots, 1200$ in a row. Rock $i$ has size $s_i = (37 i^2 + 11 i) \\bmod 97 + 1$. It flies right if $(7i + \\lfloor i / 3 \\rfloor) \\bmod 5 < 3$ and left otherwise. When a right-flying rock stands immediately left of a left-flying rock they meet: the bigger one survives unchanged, the smaller is gone, and equal sizes both vanish. Take the leftmost meeting first and continue until no meetings are left. What is the total size of the rocks that remain?",
+   "answer": 5100,
+   "verify": "def collide(m):\n    a = list(m)\n    while True:\n        idx = [i for i in range(len(a) - 1) if a[i] > 0 > a[i + 1]]\n        if not idx: return a\n        i = idx[0]; p, q = a[i], a[i + 1]\n        a[i:i + 2] = [] if p == -q else [p if p > -q else q]\nm = [((37 * i * i + 11 * i) % 97 + 1) * (1 if (7 * i + i // 3) % 5 < 3 else -1) for i in range(1, 1201)]\nresult = sum(abs(x) for x in collide(m))",
+   "nudges": [
+    "Feed the rocks from the left. Which rocks in the settled part can a new left-flying rock meet, and in which order?",
+    "When does a new rock stop fighting, and when is it added to the end?"
+   ],
+   "showed": "Keep the settled rocks in a list. A left-flying newcomer meets the last one while that one flies right: if the last one is smaller the last one is removed and the fight goes on, if it is bigger the newcomer is gone, if equal both go. A right-flying newcomer is just added. Each rock is added once and removed at most once."
+  },
+  {
+   "id": "h-digits",
+   "kind": "number",
+   "tier": "hard",
+   "prompt": "Let $d_i = (7i^2 + 3i) \\bmod 10$ for $i = 1, \\dots, 300$ be 300 digits in a row. Delete exactly 150 of them (the rest keep their order) so that the number they form is as small as possible; leading zeros are allowed and the length stays 150. Call the remaining digits $e_1, \\dots, e_{150}$. What is $\\left(\\sum_j j \\cdot e_j\\right) \\bmod 1000003$?",
+   "answer": 12550,
+   "verify": "d = [(7 * i * i + 3 * i) % 10 for i in range(1, 301)]\nk = 150\n# from the definition: best[i][j] is the smallest string made from digits i.. keeping exactly j of them\n# (all strings have the same length, so smaller as text is smaller as a number)\nn = len(d)\nINF = '~'\nbest = [[INF] * (k + 1) for _ in range(n + 1)]\nbest[n][0] = ''\nfor i in range(n - 1, -1, -1):\n    for j in range(0, min(k, n - i) + 1):\n        opts = [best[i + 1][j]]\n        if j > 0 and best[i + 1][j - 1] != INF:\n            opts.append(str(d[i]) + best[i + 1][j - 1])\n        best[i][j] = min(opts)\ne = best[0][k]\nresult = sum((j + 1) * int(c) for j, c in enumerate(e)) % 1000003",
+   "nudges": [
+    "Read the digits from the left, keeping a list. When a new digit is smaller than the last kept one, is it worth deleting the last kept one? How many deletions do you have?",
+    "What happens at the end, if deletions are left over?"
+   ],
+   "showed": "Keep a list of kept digits. For each new digit, while deletions remain and the last kept digit is bigger than it, delete the last kept one; then add the new digit. At the end, delete leftover deletions from the end of the list. The weighted sum then needs only the final list."
+  },
+  {
+   "id": "h-fuse",
+   "kind": "number",
+   "tier": "hard",
+   "prompt": "Let $a_i = (13 i^2 + 5) \\bmod 31 + 1$ for $i = 1, \\dots, 400$. A move takes the **leftmost** place where a number is at most its right neighbour ($a_i \\le a_{i+1}$) and replaces the two by their sum. Moves go on until the row is strictly decreasing. Call the final row $b_1, \\dots, b_m$. What is $\\left(\\sum_j j \\cdot b_j\\right) \\bmod 1000003$?",
+   "answer": 11313,
+   "verify": "a = [(13 * i * i + 5) % 31 + 1 for i in range(1, 401)]\nwhile True:\n    for i in range(len(a) - 1):\n        if a[i] <= a[i + 1]:\n            a[i:i + 2] = [a[i] + a[i + 1]]; break\n    else:\n        break\nresult = sum((i + 1) * x for i, x in enumerate(a)) % 1000003",
+   "nudges": [
+    "Feed the numbers from the left. When is the settled part strictly decreasing, and which end can the new number react with?",
+    "After the new number is merged with the last one, the sum is bigger. Could it now react with the one before?"
+   ],
+   "showed": "The settled part is strictly decreasing. A new number $x$ takes the last settled number $t$ while $t \\le x$, becomes $x + t$, and meets the number before, possibly again. So a merge can cascade down the end of the settled part, and the work is one removal per number in total."
+  },
+  {
+   "id": "h-largest",
+   "kind": "number",
+   "tier": "hard",
+   "prompt": "Let $a_i = ((37 i^3 + 11 i) \\bmod 101) \\bmod 3 + 1$ for $i = 1, \\dots, 300$. A move picks the pair of equal neighbours $x, x$ with the **largest** $x$ (the leftmost if several) and replaces it by $x + 1$. Moves go on until no two neighbours are equal. Call the final row $b_1, \\dots, b_m$. What is $\\left(\\sum_j j \\cdot b_j\\right) \\bmod 1000003$?",
+   "answer": 34280,
+   "verify": "def merge_largest(a):\n    a = list(a)\n    while True:\n        idx = [i for i in range(len(a) - 1) if a[i] == a[i + 1]]\n        if not idx: return a\n        i = min(idx, key=lambda i: (-a[i], i))\n        a[i:i + 2] = [a[i] + 1]\na = [((37 * i ** 3 + 11 * i) % 101) % 3 + 1 for i in range(1, 301)]\nb = merge_largest(a)\nresult = sum((i + 1) * x for i, x in enumerate(b)) % 1000003",
+   "nudges": [
+    "Does a left-to-right pass still give the right row here? Which short row shows it, and what will you simulate instead?",
+    "With only 300 numbers, how would you find the next pair to merge directly from the rule?"
+   ],
+   "showed": "No one-pass method fits, because the order of merges depends on the whole row, not on the left end. At this size you simulate from the rule: find the largest equal pair, merge, repeat. For a row of $2 \\cdot 10^5$ you would keep all equal pairs in a heap with a linked list, which is a different tool."
+  }
+ ]
+}

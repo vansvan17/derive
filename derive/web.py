@@ -1482,6 +1482,20 @@ class Service:
                 return self.tool_list(store)
             if path == '/notebook':
                 return self.notebook(store)
+            if path == '/sections':
+                done = {r['task'] for r in store.all('SELECT task FROM tasks_done')}
+                return {'sections': [{'id': s['id'], 'title': s['title'], 'intro': s['intro'],
+                                      'tasks': sum(len(p.get('tasks', [])) for p in s['parts']),
+                                      'done': sum(1 for p in s['parts'] for t in p.get('tasks', []) if t in done)} for s in self.content.sections.values()]}
+            if path.startswith('/section/'):
+                sec = self.content.sections.get(path[9:])
+                if not sec:
+                    raise ApiError('No such chapter.', 404)
+                done = {r['task'] for r in store.all('SELECT task FROM tasks_done')}
+                tried = {r['task'] for r in store.all('SELECT DISTINCT task FROM task_tries')}
+                parts = [{**p, 'tasks': [{'id': t, 'title': self.content.tasks[t]['title'], 'solved': t in done, 'tried': t in tried}
+                                         for t in p.get('tasks', []) if t in self.content.tasks]} if p['kind'] == 'exercises' else p for p in sec['parts']]
+                return {**sec, 'parts': parts}
             if path == '/exbook':
                 return exbook.overview(self, store)
             if path == '/exbook/review':

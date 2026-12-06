@@ -84,3 +84,29 @@ export async function renderExReview(ctx) {
   }
   await load();
 }
+
+/* A coding chapter: worked examples (dry run and full code, always open to read) and exercise sets of judged tasks, in order.
+   The next unsolved task is marked; each task's own page has its reference solution for when you are stuck. */
+export async function renderSections(ctx) {
+  const {api, escape: e} = ctx;
+  const root = ctx.root;
+  const page = await api('/sections');
+  root.innerHTML = `<header class="page-head"><div><p class="eyebrow">Learn to code it</p><h1>Coding chapters</h1>
+    <p class="muted">A chapter per skill, like a textbook: worked examples with a dry run and full code, then exercises from easy to contest level.</p></div></header>
+    <section class="surface"><ul class="rows">${page.sections.map(s => `<li class="row"><span class="row-main"><a class="row-title" href="#/section/${e(s.id)}">${e(s.title)}</a><span class="row-when">${e(s.intro)} · ${s.done} of ${s.tasks} solved</span></span></li>`).join('')}</ul></section>`;
+}
+
+export async function renderSection(ctx, id) {
+  const {api, escape: e, markdown} = ctx;
+  const root = ctx.root;
+  const sec = await api('/section/' + encodeURIComponent(id));
+  const all = sec.parts.flatMap(p => p.tasks || []);
+  const next = all.find(t => !t.solved);
+  const tick = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+  root.innerHTML = `<header class="page-head"><div><p class="eyebrow"><a href="#/sections">Coding chapters</a> · ${all.filter(t => t.solved).length} of ${all.length} solved</p><h1>${e(sec.title)}</h1><p class="muted">${e(sec.intro)}</p></div></header>
+    ${next ? `<section class="surface today-next"><p class="eyebrow">Start here</p><p>${e(next.title)}</p><p><a class="btn btn-primary" href="#/task/${e(next.id)}">Open it</a></p></section>` : '<section class="surface"><p><strong>Every exercise in this chapter is solved.</strong></p></section>'}
+    ${sec.parts.map(p => p.kind === 'example'
+      ? `<section class="surface section-example"><h2>${e(p.title)}</h2>${markdown(p.body)}<details ${all.some(t => t.tried) ? '' : 'open'}><summary>The code</summary><pre class="tool-code">${e(p.code)}</pre></details></section>`
+      : `<section class="surface"><h2>${e(p.title)}</h2>${p.note ? `<p class="muted small">${e(p.note)}</p>` : ''}<ol class="rows tool-rows">${p.tasks.map(t => `<li class="row${next && t.id === next.id ? ' is-current' : ''}"><span class="row-mark${t.solved ? ' is-done' : ''}">${t.solved ? tick : ''}</span><span class="row-main"><a class="row-title" href="#/task/${e(t.id)}">${e(t.title)}</a><span class="row-when">${t.solved ? 'solved' : t.tried ? 'tried' : ''}</span></span></li>`).join('')}</ol></section>`).join('')}
+    <p class="muted small">Stuck on an exercise? Its page has "Show me the code": read it, close it, write your own, then do the next exercise without looking.</p>`;
+}

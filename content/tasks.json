@@ -17013,5 +17013,453 @@
     "1\n-1"
    ]
   ]
+ },
+ {
+  "id": "tr-heap-files",
+  "title": "Merging files",
+  "track": "transfer",
+  "pattern": "pat-heap",
+  "needs": [],
+  "seconds": 1.0,
+  "statement": "There are $n$ files with sizes $a_1, \\dots, a_n$. You merge two files into one: the merged file has the sum of their sizes, and the merge costs that sum. The merged file can be merged again. Repeat until one file is left. Find the smallest possible total cost.\n\n**Input.** The first line has $n$ ($2 \\le n \\le 2 \\cdot 10^5$). The second line has $a_1, \\dots, a_n$ ($1 \\le a_i \\le 10^9$).\n\n**Output.** The smallest total cost.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\n\ndef gen(rng, size):\n    if size == 'small':\n        n = rng.randint(2, 7)\n        a = [rng.randint(1, rng.choice([3, 10, 30])) for _ in range(n)]\n    elif size == 'medium':\n        n = rng.randint(2, 3000)\n        a = [rng.randint(1, rng.choice([2, 1000, 10 ** 9])) for _ in range(n)]\n    else:\n        n = 200000\n        kind = rng.randint(0, 2)\n        if kind == 0:\n            a = [10 ** 9] * n                    # total passes 32 bits many times over\n        elif kind == 1:\n            a = [rng.randint(1, 10 ** 9) for _ in range(n)]\n        else:\n            a = [rng.randint(1, 3) for _ in range(n)]\n    return str(len(a)) + '\\n' + ' '.join(map(str, a)) + '\\n'\n\n\ndef solve(text):\n    import heapq\n    v = ints(text)\n    n, a = v[0], v[1:]\n    heapq.heapify(a)\n    cost = 0\n    while len(a) > 1:\n        x = heapq.heappop(a) + heapq.heappop(a)\n        cost += x\n        heapq.heappush(a, x)\n    return str(cost) + '\\n'\n\n\ndef brute(text):\n    v = ints(text)\n    n, a = v[0], v[1:]\n    def best(t):\n        if len(t) == 1:\n            return 0\n        r = None\n        for i in range(len(t)):\n            for j in range(i + 1, len(t)):\n                rest = [t[k] for k in range(len(t)) if k not in (i, j)] + [t[i] + t[j]]\n                c = t[i] + t[j] + best(rest)\n                if r is None or c < r:\n                    r = c\n        return r\n    return str(best(a)) + '\\n'\n",
+  "hints": [
+   "A file is paid for again in every merge it takes part in. Which files should take part in many merges, and which in few?",
+   "Take the two smallest files and merge them. The new file goes back: where does it stand among the rest, and what do you need in order to find the two smallest again quickly?",
+   "A list sorted once is not enough, because the new file lands in the middle. Which structure gives the smallest item and accepts new items, each in logarithmic time? Also check how large the total can get."
+  ],
+  "samples": [
+   [
+    "4\n4 3 2 6\n",
+    "29\n"
+   ],
+   [
+    "2\n5 5\n",
+    "10\n"
+   ]
+  ]
+ },
+ {
+  "id": "tr-heap-cheapest",
+  "title": "The k cheapest pairs",
+  "track": "transfer",
+  "pattern": "pat-heap",
+  "needs": [],
+  "seconds": 1.0,
+  "statement": "Two lists of $n$ numbers each, $a_1, \\dots, a_n$ and $b_1, \\dots, b_n$. A pair is one number from the first list and one from the second (pairs are told apart by their positions, so there are $n^2$ of them), and its price is the sum of its two numbers. Find the total price of the $k$ cheapest pairs.\n\n**Input.** The first line has $n$ and $k$ ($1 \\le n \\le 2 \\cdot 10^5$, $1 \\le k \\le \\min(n^2, 2 \\cdot 10^5)$). The second line has $a_1, \\dots, a_n$ and the third has $b_1, \\dots, b_n$ ($0 \\le a_i, b_i \\le 10^9$).\n\n**Output.** The sum of the $k$ smallest prices.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\n\ndef gen(rng, size):\n    if size == 'small':\n        n = rng.randint(1, 5)\n        hi = rng.choice([3, 10, 40])\n        a = [rng.randint(0, hi) for _ in range(n)]\n        b = [rng.randint(0, hi) for _ in range(n)]\n        k = rng.randint(1, n * n)\n    elif size == 'medium':\n        n = rng.randint(1, 1500)\n        a = [rng.randint(0, rng.choice([5, 10 ** 9])) for _ in range(n)]\n        b = [rng.randint(0, rng.choice([5, 10 ** 9])) for _ in range(n)]\n        k = rng.randint(1, min(n * n, 3000))\n    else:\n        n = 200000\n        kind = rng.randint(0, 2)\n        if kind == 0:\n            a = [rng.randint(0, 10 ** 9) for _ in range(n)]\n            b = [rng.randint(0, 10 ** 9) for _ in range(n)]\n        elif kind == 1:\n            a = [rng.randint(0, 3) for _ in range(n)]\n            b = [rng.randint(0, 3) for _ in range(n)]\n        else:\n            a = [10 ** 9] * n\n            b = [i * 5000 for i in range(n)]\n        k = rng.choice([200000, 199999, 100000])\n    return '%d %d\\n%s\\n%s\\n' % (n, k, ' '.join(map(str, a)), ' '.join(map(str, b)))\n\n\ndef solve(text):\n    import heapq\n    v = ints(text)\n    n, k = v[0], v[1]\n    a = sorted(v[2:2 + n])\n    b = sorted(v[2 + n:2 + 2 * n])\n    # border of candidates: for each i, its next unused partner j in b\n    h = [(a[i] + b[0], i, 0) for i in range(min(n, k))]\n    heapq.heapify(h)\n    total = 0\n    for _ in range(k):\n        s, i, j = heapq.heappop(h)\n        total += s\n        if j + 1 < n:\n            heapq.heappush(h, (a[i] + b[j + 1], i, j + 1))\n    return str(total) + '\\n'\n\n\ndef brute(text):\n    v = ints(text)\n    n, k = v[0], v[1]\n    a, b = v[2:2 + n], v[2 + n:2 + 2 * n]\n    return str(sum(sorted(x + y for x in a for y in b)[:k])) + '\\n'\n",
+  "hints": [
+   "Sort both lists. After the cheapest pair, which pairs can be the next cheapest? Does a pair come before the ones just before it in its row or column?",
+   "Do not build all $n^2$ pairs. Keep only the pairs that can be next, find the cheapest of them, take it, and add the pair that becomes possible. What structure gives the cheapest of a changing set?",
+   "Start with the first element of every row (only the first $k$ rows matter). When you take a pair, add the next one in the same row. Why does no pair get added twice?"
+  ],
+  "samples": [
+   [
+    "4 6\n1 4 5 8\n2 3 7 9\n",
+    "35\n"
+   ],
+   [
+    "2 4\n0 0\n5 5\n",
+    "20\n"
+   ]
+  ]
+ },
+ {
+  "id": "tr-stack-digits",
+  "title": "Erase digits",
+  "track": "transfer",
+  "pattern": "pat-stack",
+  "needs": [],
+  "seconds": 1.0,
+  "statement": "A string of $n$ digits is given. Erase exactly $k$ of the digits (the others keep their order and close up). Print the smallest string you can get. Strings of the same length are compared digit by digit, so a leading zero is allowed and is better than a larger first digit.\n\n**Input.** The first line has $n$ and $k$ ($1 \\le n \\le 2 \\cdot 10^5$, $0 \\le k < n$). The second line has the $n$ digits, with no spaces.\n\n**Output.** The smallest string of $n - k$ digits.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\n\nimport itertools\n\ndef gen(rng, size):\n    if size == 'small':\n        n = rng.randint(1, 8)\n        k = rng.randint(0, n - 1)\n        d = ''.join(str(rng.randint(0, 9)) for _ in range(n))\n    elif size == 'medium':\n        n = rng.randint(30, 3000)\n        k = rng.randint(0, n - 1)\n        d = ''.join(str(rng.choice([0, 1, 2, 3, 5, 9]) if rng.random() < 0.5 else rng.randint(0, 9)) for _ in range(n))\n    else:\n        n = 200000\n        kind = rng.randint(0, 3)\n        if kind == 0:\n            d = ''.join(str(rng.randint(0, 9)) for _ in range(n)); k = rng.randint(n // 3, n - 1)\n        elif kind == 1:\n            d = ''.join(str(min(9, i * 10 // n)) for i in range(n)); k = n // 2      # rising: nothing is ever deleted early\n        elif kind == 2:\n            d = ''.join(str(9 - min(9, i * 10 // n)) for i in range(n)); k = n - 5    # falling: long chains of deletions\n        else:\n            d = ''.join(str(rng.choice([1, 9])) for _ in range(n)); k = 3 * n // 4\n    return f'{len(d)} {k}\\n{d}\\n'\n\ndef solve(text):\n    head, d = text.split('\\n')[0].split(), text.split('\\n')[1].strip()\n    k = int(head[1])\n    out = []\n    for c in d:\n        while k and out and out[-1] > c:\n            out.pop(); k -= 1\n        out.append(c)\n    if k:\n        out = out[:len(out) - k]\n    return ''.join(out) + '\\n'\n\ndef brute(text):\n    head, d = text.split('\\n')[0].split(), text.split('\\n')[1].strip()\n    n, k = int(head[0]), int(head[1])\n    return min(''.join(c) for c in itertools.combinations(d, n - k)) + '\\n'\n",
+  "hints": [
+   "Read the digits from the left and keep the digits you have chosen so far. When a new digit arrives that is smaller than the last chosen one, is it worth erasing the last chosen one?",
+   "If a chosen digit is bigger than the digit right after it, erasing it makes the string smaller, whatever comes later. Which chosen digits can the new digit reach, and in what order?",
+   "Keep the chosen digits in a list. For each new digit, while erasures remain and the last chosen digit is bigger, remove the last one; then add the new digit. What do you do with erasures still left at the end?"
+  ],
+  "samples": [
+   [
+    "7 3\n1432219\n",
+    "1219\n"
+   ],
+   [
+    "5 2\n10200\n",
+    "000\n"
+   ]
+  ]
+ },
+ {
+  "id": "tr-stack-blocks",
+  "title": "Blocks that vanish",
+  "track": "transfer",
+  "pattern": "pat-stack",
+  "needs": [],
+  "seconds": 1.0,
+  "statement": "A row of $n$ coloured tiles is given, colours are numbers. Whenever $K$ tiles in a row (next to each other) have the same colour, all $K$ of them vanish and the row closes up; this can start a new group of $K$. This goes on until no $K$ equal neighbours are left. The final row does not depend on which group you remove first. How many tiles are left?\n\n**Input.** The first line has $n$ and $K$ ($1 \\le n \\le 2 \\cdot 10^5$, $2 \\le K \\le 10$). The second line has the $n$ colours $a_i$ ($1 \\le a_i \\le 10^9$).\n\n**Output.** The number of tiles left.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\n\ndef gen(rng, size):\n    if size == 'small':\n        n = rng.randint(1, 10); K = rng.randint(2, 4); a = [rng.randint(1, 2) for _ in range(n)]\n    elif size == 'medium':\n        n = rng.randint(30, 2000); K = rng.randint(2, 5); m = rng.randint(2, 3); a = [rng.randint(1, m) for _ in range(n)]\n    else:\n        n = 200000\n        kind = rng.randint(0, 2)\n        if kind == 0:\n            K = 2; half = n // 2\n            a = list(range(1, half + 1)) + list(range(half, 0, -1))           # nested pairs: everything cascades away\n        elif kind == 1:\n            K = 3; a = [rng.randint(1, 2) for _ in range(n)]\n        else:\n            K = rng.randint(2, 5); a = [rng.randint(1, 3) for _ in range(n)]\n    return f'{len(a)} {K}\\n' + ' '.join(map(str, a)) + '\\n'\n\ndef solve(text):\n    v = ints(text)\n    n, K, a = v[0], v[1], v[2:]\n    st = []\n    for x in a:\n        if st and st[-1][0] == x:\n            st[-1][1] += 1\n        else:\n            st.append([x, 1])\n        if st[-1][1] == K:\n            st.pop()\n    return str(sum(c for _, c in st)) + '\\n'\n\ndef brute(text):\n    v = ints(text)\n    n, K, a = v[0], v[1], v[2:]\n    while True:\n        for i in range(len(a) - K + 1):\n            if all(a[i + j] == a[i] for j in range(K)):\n                del a[i:i + K]\n                break\n        else:\n            return str(len(a)) + '\\n'\n",
+  "hints": [
+   "Place the tiles one at a time from the left. After each one, which tiles can still vanish together with it, and which cannot?",
+   "A group can only form at the end of the tiles already placed. What do you need to remember about the end: the colour, and what else?",
+   "Keep the placed tiles as (colour, how many in a row) pairs. When a pair reaches $K$, remove it. Whose end does the next tile meet after that?"
+  ],
+  "samples": [
+   [
+    "8 3\n1 1 2 2 2 1 1 3\n",
+    "2\n"
+   ],
+   [
+    "6 2\n1 2 3 3 2 1\n",
+    "0\n"
+   ]
+  ]
+ },
+ {
+  "id": "ms-smaller-right",
+  "title": "Nearest smaller to the right",
+  "track": "section",
+  "seconds": 1.0,
+  "needs": [],
+  "statement": "For every element $a_i$ find the closest element to its **right** that is strictly smaller than $a_i$. Print that element's value, or $-1$ if there is none.\n\n**Input.** The first line holds $n$ ($1 \\le n \\le 2 \\cdot 10^5$), the second line the $n$ numbers $a_1, \\dots, a_n$ ($1 \\le a_i \\le 10^9$).\n\n**Output.** $n$ numbers on one line, the answer for each position in order.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\n\ndef arr(rng, size, hi):\n    if size == 'small':\n        n = rng.randint(1, 8); v = rng.choice([2, 3, 5, min(hi, 12)])\n        return [rng.randint(1, v) for _ in range(n)]\n    if size == 'medium':\n        return [rng.randint(1, rng.choice([5, hi])) for _ in range(3000)]\n    n = 200000; q = int(n * 0.48); f = 1000\n    up = sorted(rng.randint(1, hi) for _ in range(q))\n    down = sorted((rng.randint(1, hi) for _ in range(q)), reverse=True)\n    flat = [rng.randint(1, hi)] * f\n    rest = [rng.randint(1, hi) for _ in range(n - 2 * q - f)]\n    parts = [up, down, flat, rest]; rng.shuffle(parts)\n    return sum(parts, [])\ndef fmt(a):\n    return str(len(a)) + '\\n' + ' '.join(map(str, a)) + '\\n'\ndef near(a, left, pop):\n    n = len(a); res = [-1] * n; st = []\n    for i in (range(n) if left else range(n - 1, -1, -1)):\n        while st and pop(a[st[-1]], a[i]): st.pop()\n        res[i] = st[-1] if st else -1\n        st.append(i)\n    return res\ndef parse(text):\n    v = ints(text); return v[1:1 + v[0]]\n\ndef gen(rng, size):\n    return fmt(arr(rng, size, 10**9))\ndef solve(text):\n    a = parse(text); r = near(a, False, lambda t, x: t >= x)\n    return ' '.join(str(a[j]) if j >= 0 else '-1' for j in r)\ndef brute(text):\n    a = parse(text); out = []\n    for i in range(len(a)):\n        out.append(next((str(a[j]) for j in range(i + 1, len(a)) if a[j] < a[i]), '-1'))\n    return ' '.join(out)\n",
+  "hints": [
+   "Walk the array from the right end instead of the left. The stack then holds what is still waiting to be somebody's answer further left.",
+   "Going right to left, pop every stack element that is greater than or equal to $a_i$: it is not smaller, and $a_i$ is closer, so nobody further left will ever want it. Then the top, if there is one, is the answer.",
+   "Read the top before you push $a_i$. Keep the answers in an array by position, because you produce them from the last to the first."
+  ],
+  "samples": [
+   [
+    "6\n5 3 4 4 2 6\n",
+    "3 2 2 2 -1 -1"
+   ],
+   [
+    "3\n7 7 7\n",
+    "-1 -1 -1"
+   ]
+  ]
+ },
+ {
+  "id": "ms-geq-left",
+  "title": "Closest at least as tall, on the left",
+  "track": "section",
+  "seconds": 1.0,
+  "needs": [],
+  "statement": "There are $n$ towers in a row, tower $i$ has height $a_i$. For each tower find the closest tower to its **left** whose height is greater than **or equal to** its own. Print that tower's position (counting from 1), or $0$ if there is none.\n\n**Input.** The first line holds $n$ ($1 \\le n \\le 2 \\cdot 10^5$), the second line the $n$ numbers $a_1, \\dots, a_n$ ($1 \\le a_i \\le 10^9$).\n\n**Output.** $n$ numbers on one line.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\n\ndef arr(rng, size, hi):\n    if size == 'small':\n        n = rng.randint(1, 8); v = rng.choice([2, 3, 5, min(hi, 12)])\n        return [rng.randint(1, v) for _ in range(n)]\n    if size == 'medium':\n        return [rng.randint(1, rng.choice([5, hi])) for _ in range(3000)]\n    n = 200000; q = int(n * 0.48); f = 1000\n    up = sorted(rng.randint(1, hi) for _ in range(q))\n    down = sorted((rng.randint(1, hi) for _ in range(q)), reverse=True)\n    flat = [rng.randint(1, hi)] * f\n    rest = [rng.randint(1, hi) for _ in range(n - 2 * q - f)]\n    parts = [up, down, flat, rest]; rng.shuffle(parts)\n    return sum(parts, [])\ndef fmt(a):\n    return str(len(a)) + '\\n' + ' '.join(map(str, a)) + '\\n'\ndef near(a, left, pop):\n    n = len(a); res = [-1] * n; st = []\n    for i in (range(n) if left else range(n - 1, -1, -1)):\n        while st and pop(a[st[-1]], a[i]): st.pop()\n        res[i] = st[-1] if st else -1\n        st.append(i)\n    return res\ndef parse(text):\n    v = ints(text); return v[1:1 + v[0]]\n\ndef gen(rng, size):\n    return fmt(arr(rng, size, 10**9))\ndef solve(text):\n    a = parse(text); r = near(a, True, lambda t, x: t < x)\n    return ' '.join(str(j + 1) for j in r)\ndef brute(text):\n    a = parse(text); out = []\n    for i in range(len(a)):\n        out.append(next((str(j + 1) for j in range(i - 1, -1, -1) if a[j] >= a[i]), '0'))\n    return ' '.join(out)\n",
+  "hints": [
+   "This is the example with one change in what counts as an answer, and now the stack must remember positions, not only values.",
+   "Keep positions on the stack. For tower $i$ pop only the towers that are strictly shorter than it: an equal tower is a valid answer, so it must stay. The top after popping is the answer.",
+   "Equal heights are the whole point of this task. Test your code on a row such as 4 4 4 and check that every tower points at the one directly before it."
+  ],
+  "samples": [
+   [
+    "6\n3 5 5 2 5 1\n",
+    "0 0 2 3 3 5"
+   ],
+   [
+    "4\n4 4 4 4\n",
+    "0 1 2 3"
+   ]
+  ]
+ },
+ {
+  "id": "ms-warmer",
+  "title": "Days until warmer",
+  "track": "section",
+  "seconds": 1.0,
+  "needs": [],
+  "statement": "You are given the temperature on each of $n$ days. For every day find how many days you must wait until a **strictly** warmer day. If no later day is warmer, print $0$.\n\n**Input.** The first line holds $n$ ($1 \\le n \\le 2 \\cdot 10^5$), the second line the $n$ numbers $t_1, \\dots, t_n$ ($1 \\le t_i \\le 10^9$).\n\n**Output.** $n$ numbers on one line.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\n\ndef arr(rng, size, hi):\n    if size == 'small':\n        n = rng.randint(1, 8); v = rng.choice([2, 3, 5, min(hi, 12)])\n        return [rng.randint(1, v) for _ in range(n)]\n    if size == 'medium':\n        return [rng.randint(1, rng.choice([5, hi])) for _ in range(3000)]\n    n = 200000; q = int(n * 0.48); f = 1000\n    up = sorted(rng.randint(1, hi) for _ in range(q))\n    down = sorted((rng.randint(1, hi) for _ in range(q)), reverse=True)\n    flat = [rng.randint(1, hi)] * f\n    rest = [rng.randint(1, hi) for _ in range(n - 2 * q - f)]\n    parts = [up, down, flat, rest]; rng.shuffle(parts)\n    return sum(parts, [])\ndef fmt(a):\n    return str(len(a)) + '\\n' + ' '.join(map(str, a)) + '\\n'\ndef near(a, left, pop):\n    n = len(a); res = [-1] * n; st = []\n    for i in (range(n) if left else range(n - 1, -1, -1)):\n        while st and pop(a[st[-1]], a[i]): st.pop()\n        res[i] = st[-1] if st else -1\n        st.append(i)\n    return res\ndef parse(text):\n    v = ints(text); return v[1:1 + v[0]]\n\ndef gen(rng, size):\n    return fmt(arr(rng, size, 10**9))\ndef solve(text):\n    a = parse(text); r = near(a, False, lambda t, x: t <= x)\n    return ' '.join(str(j - i) if j >= 0 else '0' for i, j in enumerate(r))\ndef brute(text):\n    a = parse(text); out = []\n    for i in range(len(a)):\n        out.append(next((str(j - i) for j in range(i + 1, len(a)) if a[j] > a[i]), '0'))\n    return ' '.join(out)\n",
+  "hints": [
+   "You need a distance, not a value, so the stack must hold positions. Think about which days are still waiting for a warmer day.",
+   "Go left to right and keep on the stack the days that have not found a warmer day yet. When day $i$ arrives, every waiting day on top that is colder than day $i$ has just found its answer: it is $i$ minus that day.",
+   "Days still on the stack at the very end never found a warmer day, so their answer stays $0$. Start the answer array filled with zeros."
+  ],
+  "samples": [
+   [
+    "8\n73 74 75 71 69 72 76 73\n",
+    "1 1 4 2 1 1 0 0"
+   ],
+   [
+    "4\n5 5 5 6\n",
+    "3 2 1 0"
+   ]
+  ]
+ },
+ {
+  "id": "ms-visible",
+  "title": "How many are visible on the left",
+  "track": "section",
+  "seconds": 1.0,
+  "needs": [],
+  "statement": "For each position $i$ count the positions $j \\le i$ that are *visible from $i$*: position $j$ is visible from $i$ if every one of $a_{j+1}, \\dots, a_i$ is strictly smaller than $a_j$. Position $i$ itself is always visible.\n\n**Input.** The first line holds $n$ ($1 \\le n \\le 2 \\cdot 10^5$), the second line the $n$ numbers $a_1, \\dots, a_n$ ($1 \\le a_i \\le 10^9$).\n\n**Output.** $n$ numbers on one line, the count for each $i$.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\n\ndef arr(rng, size, hi):\n    if size == 'small':\n        n = rng.randint(1, 8); v = rng.choice([2, 3, 5, min(hi, 12)])\n        return [rng.randint(1, v) for _ in range(n)]\n    if size == 'medium':\n        return [rng.randint(1, rng.choice([5, hi])) for _ in range(3000)]\n    n = 200000; q = int(n * 0.48); f = 1000\n    up = sorted(rng.randint(1, hi) for _ in range(q))\n    down = sorted((rng.randint(1, hi) for _ in range(q)), reverse=True)\n    flat = [rng.randint(1, hi)] * f\n    rest = [rng.randint(1, hi) for _ in range(n - 2 * q - f)]\n    parts = [up, down, flat, rest]; rng.shuffle(parts)\n    return sum(parts, [])\ndef fmt(a):\n    return str(len(a)) + '\\n' + ' '.join(map(str, a)) + '\\n'\ndef near(a, left, pop):\n    n = len(a); res = [-1] * n; st = []\n    for i in (range(n) if left else range(n - 1, -1, -1)):\n        while st and pop(a[st[-1]], a[i]): st.pop()\n        res[i] = st[-1] if st else -1\n        st.append(i)\n    return res\ndef parse(text):\n    v = ints(text); return v[1:1 + v[0]]\n\ndef gen(rng, size):\n    return fmt(arr(rng, size, 10**9))\ndef solve(text):\n    a = parse(text); st = []; out = []\n    for x in a:\n        while st and st[-1] <= x: st.pop()\n        st.append(x); out.append(str(len(st)))\n    return ' '.join(out)\ndef brute(text):\n    a = parse(text); out = []\n    for i in range(len(a)):\n        out.append(str(sum(1 for j in range(i + 1) if all(a[k] < a[j] for k in range(j + 1, i + 1)))))\n    return ' '.join(out)\n",
+  "hints": [
+   "Think of the stack from the first example. Which elements of the prefix are on it right after $a_i$ was pushed?",
+   "After processing $a_i$ the stack holds exactly the positions visible from $i$: each is strictly greater than everything after it up to $i$. So the answer for $i$ is the stack size right after the push.",
+   "Equal values hide each other: if $a_j = a_i$ then $j$ is not visible from $i$, so pop equal elements as well, not only smaller ones."
+  ],
+  "samples": [
+   [
+    "7\n4 2 7 3 3 5 1\n",
+    "1 2 1 2 2 2 3"
+   ],
+   [
+    "5\n2 2 2 2 2\n",
+    "1 1 1 1 1"
+   ]
+  ]
+ },
+ {
+  "id": "ms-histogram",
+  "title": "Largest rectangle under a skyline",
+  "track": "section",
+  "seconds": 1.0,
+  "needs": [],
+  "statement": "A skyline consists of $n$ bars of width 1, the $i$-th of height $h_i$, standing side by side. Find the largest area of a rectangle that fits inside the skyline: it covers some consecutive bars and its height is at most the shortest of them.\n\n**Input.** The first line holds $n$ ($1 \\le n \\le 2 \\cdot 10^5$), the second line the heights $h_1, \\dots, h_n$ ($1 \\le h_i \\le 10^9$).\n\n**Output.** One number, the largest area.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\n\ndef arr(rng, size, hi):\n    if size == 'small':\n        n = rng.randint(1, 8); v = rng.choice([2, 3, 5, min(hi, 12)])\n        return [rng.randint(1, v) for _ in range(n)]\n    if size == 'medium':\n        return [rng.randint(1, rng.choice([5, hi])) for _ in range(3000)]\n    n = 200000; q = int(n * 0.48); f = 1000\n    up = sorted(rng.randint(1, hi) for _ in range(q))\n    down = sorted((rng.randint(1, hi) for _ in range(q)), reverse=True)\n    flat = [rng.randint(1, hi)] * f\n    rest = [rng.randint(1, hi) for _ in range(n - 2 * q - f)]\n    parts = [up, down, flat, rest]; rng.shuffle(parts)\n    return sum(parts, [])\ndef fmt(a):\n    return str(len(a)) + '\\n' + ' '.join(map(str, a)) + '\\n'\ndef near(a, left, pop):\n    n = len(a); res = [-1] * n; st = []\n    for i in (range(n) if left else range(n - 1, -1, -1)):\n        while st and pop(a[st[-1]], a[i]): st.pop()\n        res[i] = st[-1] if st else -1\n        st.append(i)\n    return res\ndef parse(text):\n    v = ints(text); return v[1:1 + v[0]]\n\ndef gen(rng, size):\n    return fmt(arr(rng, size, 10**9))\ndef solve(text):\n    a = parse(text) + [0]; st = []; best = 0\n    for i, h in enumerate(a):\n        start = i\n        while st and st[-1][1] >= h:\n            s, v = st.pop(); best = max(best, v * (i - s)); start = s\n        st.append((start, h))\n    return str(best)\ndef brute(text):\n    a = parse(text); best = 0\n    for l in range(len(a)):\n        m = a[l]\n        for r in range(l, len(a)):\n            m = min(m, a[r]); best = max(best, m * (r - l + 1))\n    return str(best)\n",
+  "hints": [
+   "Take a rectangle of the best kind and look at its shortest bar. That bar can be stretched left and right as far as the neighbours are not shorter. So for each bar, ask how far it can be extended.",
+   "For bar $i$, let $L$ be the nearest position to the left with a strictly smaller bar and $R$ the nearest to the right. The best rectangle with height $h_i$ spans the bars strictly between $L$ and $R$: width $R - L - 1$. Take the maximum of $h_i (R - L - 1)$.",
+   "One pass is enough: when bar $j$ is popped by bar $i$, then $i$ is its right limit and the new top is its left limit. Add a bar of height 0 at the end so that everything left on the stack is popped too."
+  ],
+  "samples": [
+   [
+    "6\n2 1 5 6 2 3\n",
+    "10"
+   ],
+   [
+    "3\n4 4 4\n",
+    "12"
+   ]
+  ]
+ },
+ {
+  "id": "ms-sum-min",
+  "title": "Sum of the smallest of every stretch",
+  "track": "section",
+  "seconds": 1.0,
+  "needs": [],
+  "statement": "For every non-empty stretch of consecutive elements $a_l, \\dots, a_r$ take its smallest element. Print the sum of these values over all $n(n+1)/2$ stretches, modulo $10^9 + 7$.\n\n**Input.** The first line holds $n$ ($1 \\le n \\le 2 \\cdot 10^5$), the second line the $n$ numbers $a_1, \\dots, a_n$ ($1 \\le a_i \\le 10^9$).\n\n**Output.** One number: the answer modulo $10^9 + 7$.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\n\ndef arr(rng, size, hi):\n    if size == 'small':\n        n = rng.randint(1, 8); v = rng.choice([2, 3, 5, min(hi, 12)])\n        return [rng.randint(1, v) for _ in range(n)]\n    if size == 'medium':\n        return [rng.randint(1, rng.choice([5, hi])) for _ in range(3000)]\n    n = 200000; q = int(n * 0.48); f = 1000\n    up = sorted(rng.randint(1, hi) for _ in range(q))\n    down = sorted((rng.randint(1, hi) for _ in range(q)), reverse=True)\n    flat = [rng.randint(1, hi)] * f\n    rest = [rng.randint(1, hi) for _ in range(n - 2 * q - f)]\n    parts = [up, down, flat, rest]; rng.shuffle(parts)\n    return sum(parts, [])\ndef fmt(a):\n    return str(len(a)) + '\\n' + ' '.join(map(str, a)) + '\\n'\ndef near(a, left, pop):\n    n = len(a); res = [-1] * n; st = []\n    for i in (range(n) if left else range(n - 1, -1, -1)):\n        while st and pop(a[st[-1]], a[i]): st.pop()\n        res[i] = st[-1] if st else -1\n        st.append(i)\n    return res\ndef parse(text):\n    v = ints(text); return v[1:1 + v[0]]\n\ndef gen(rng, size):\n    return fmt(arr(rng, size, 10**9))\ndef solve(text):\n    a = parse(text); n = len(a)\n    L = near(a, True, lambda t, x: t > x)     # nearest on the left that is <= a[i]\n    R = near(a, False, lambda t, x: t >= x)   # nearest on the right that is < a[i]\n    tot = 0\n    for i in range(n):\n        r = R[i] if R[i] >= 0 else n\n        tot += a[i] * (i - L[i]) * (r - i)\n    return str(tot % (10**9 + 7))\ndef brute(text):\n    a = parse(text); tot = 0\n    for l in range(len(a)):\n        m = a[l]\n        for r in range(l, len(a)):\n            m = min(m, a[r]); tot += m\n    return str(tot % (10**9 + 7))\n",
+  "hints": [
+   "Look at one element $a_i$ and ask: in how many stretches is it the minimum? Multiply that count by $a_i$ and add over all $i$.",
+   "Let $L$ be the nearest position on the left with a smaller value and $R$ the nearest on the right. The stretches where $a_i$ is the minimum start in $(L, i]$ and end in $[i, R)$: that is $(i - L)(R - i)$ stretches. Compute $L$ and $R$ with two stack passes.",
+   "Equal values need care: a stretch with two equal minimums must be counted once, not twice. Let the leftmost minimum own the stretch: on the left the nearest element that is smaller **or equal** stops $a_i$, on the right only a strictly smaller one does."
+  ],
+  "samples": [
+   [
+    "4\n3 1 2 4\n",
+    "17"
+   ],
+   [
+    "3\n2 2 2\n",
+    "12"
+   ]
+  ]
+ },
+ {
+  "id": "ms-own-max",
+  "title": "Whose stretch is it",
+  "track": "section",
+  "seconds": 1.0,
+  "needs": [],
+  "statement": "Consider all $n(n+1)/2$ non-empty stretches of consecutive elements. In every stretch the largest element is the one that counts; if the largest value occurs several times, the **leftmost** of them counts. For every position $i$ print in how many stretches the element at position $i$ is the one that counts.\n\n**Input.** The first line holds $n$ ($1 \\le n \\le 2 \\cdot 10^5$), the second line the $n$ numbers $a_1, \\dots, a_n$ ($1 \\le a_i \\le 10^9$).\n\n**Output.** $n$ numbers on one line.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\n\ndef arr(rng, size, hi):\n    if size == 'small':\n        n = rng.randint(1, 8); v = rng.choice([2, 3, 5, min(hi, 12)])\n        return [rng.randint(1, v) for _ in range(n)]\n    if size == 'medium':\n        return [rng.randint(1, rng.choice([5, hi])) for _ in range(3000)]\n    n = 200000; q = int(n * 0.48); f = 1000\n    up = sorted(rng.randint(1, hi) for _ in range(q))\n    down = sorted((rng.randint(1, hi) for _ in range(q)), reverse=True)\n    flat = [rng.randint(1, hi)] * f\n    rest = [rng.randint(1, hi) for _ in range(n - 2 * q - f)]\n    parts = [up, down, flat, rest]; rng.shuffle(parts)\n    return sum(parts, [])\ndef fmt(a):\n    return str(len(a)) + '\\n' + ' '.join(map(str, a)) + '\\n'\ndef near(a, left, pop):\n    n = len(a); res = [-1] * n; st = []\n    for i in (range(n) if left else range(n - 1, -1, -1)):\n        while st and pop(a[st[-1]], a[i]): st.pop()\n        res[i] = st[-1] if st else -1\n        st.append(i)\n    return res\ndef parse(text):\n    v = ints(text); return v[1:1 + v[0]]\n\ndef gen(rng, size):\n    return fmt(arr(rng, size, 10**9))\ndef solve(text):\n    a = parse(text); n = len(a)\n    L = near(a, True, lambda t, x: t < x)       # nearest on the left that is >= a[i]\n    R = near(a, False, lambda t, x: t <= x)     # nearest on the right that is > a[i]\n    return ' '.join(str((i - L[i]) * ((R[i] if R[i] >= 0 else n) - i)) for i in range(n))\ndef brute(text):\n    a = parse(text); n = len(a); cnt = [0] * n\n    for l in range(n):\n        best = l\n        for r in range(l, n):\n            if a[r] > a[best]: best = r\n            cnt[best] += 1\n    return ' '.join(map(str, cnt))\n",
+  "hints": [
+   "For one element, count the stretches that make it the winner. Two numbers decide it: how far the stretch may reach to the left and how far to the right.",
+   "On the left the stretch may reach back until it would contain an element greater than or equal to $a_i$ (an equal one further left would win instead). On the right it may reach until a strictly greater element. If $L$ and $R$ are those blocking positions, the count is $(i - L)(R - i)$.",
+   "Find $L$ with one stack pass from the left and $R$ with one from the right, each using the pop rule that matches its side. As a check, the $n$ answers must add up to $n(n+1)/2$. The counts can reach about $10^{10}$, so use 64-bit integers."
+  ],
+  "samples": [
+   [
+    "5\n2 5 5 1 3\n",
+    "1 8 3 1 2"
+   ],
+   [
+    "4\n1 1 1 1\n",
+    "4 3 2 1"
+   ]
+  ]
+ },
+ {
+  "id": "ms-circular",
+  "title": "Next greater around the circle",
+  "track": "section",
+  "seconds": 1.0,
+  "needs": [],
+  "statement": "$n$ people stand in a circle, person $i$ has height $a_i$, and person $n$ stands next to person 1. Each person looks clockwise (towards higher numbers, then from $n$ on to 1, 2, ...) and wants the first person who is **strictly** taller, looking at most $n - 1$ people ahead. Print that person's height, or $-1$ if nobody is taller.\n\n**Input.** The first line holds $n$ ($1 \\le n \\le 2 \\cdot 10^5$), the second line the $n$ numbers $a_1, \\dots, a_n$ ($1 \\le a_i \\le 10^9$).\n\n**Output.** $n$ numbers on one line.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\n\ndef arr(rng, size, hi):\n    if size == 'small':\n        n = rng.randint(1, 8); v = rng.choice([2, 3, 5, min(hi, 12)])\n        return [rng.randint(1, v) for _ in range(n)]\n    if size == 'medium':\n        return [rng.randint(1, rng.choice([5, hi])) for _ in range(3000)]\n    n = 200000; q = int(n * 0.48); f = 1000\n    up = sorted(rng.randint(1, hi) for _ in range(q))\n    down = sorted((rng.randint(1, hi) for _ in range(q)), reverse=True)\n    flat = [rng.randint(1, hi)] * f\n    rest = [rng.randint(1, hi) for _ in range(n - 2 * q - f)]\n    parts = [up, down, flat, rest]; rng.shuffle(parts)\n    return sum(parts, [])\ndef fmt(a):\n    return str(len(a)) + '\\n' + ' '.join(map(str, a)) + '\\n'\ndef near(a, left, pop):\n    n = len(a); res = [-1] * n; st = []\n    for i in (range(n) if left else range(n - 1, -1, -1)):\n        while st and pop(a[st[-1]], a[i]): st.pop()\n        res[i] = st[-1] if st else -1\n        st.append(i)\n    return res\ndef parse(text):\n    v = ints(text); return v[1:1 + v[0]]\n\ndef gen(rng, size):\n    return fmt(arr(rng, size, 10**9))\ndef solve(text):\n    a = parse(text); n = len(a); res = [-1] * n; st = []\n    for i in range(2 * n - 1, -1, -1):\n        x = a[i % n]\n        while st and st[-1] <= x: st.pop()\n        if i < n and st: res[i] = st[-1]\n        st.append(x)\n    return ' '.join(map(str, res))\ndef brute(text):\n    a = parse(text); n = len(a); out = []\n    for i in range(n):\n        out.append(next((str(a[(i + k) % n]) for k in range(1, n) if a[(i + k) % n] > a[i]), '-1'))\n    return ' '.join(out)\n",
+  "hints": [
+   "The circle can be unrolled: imagine the array written twice in a row. What does looking at most $n-1$ people ahead mean there?",
+   "Unroll the circle into $2n$ positions (the array twice) and run the usual next-greater pass from the right over all of them, pushing every element. Only record answers for the first $n$ positions. The second copy supplies what a person near the end sees after wrapping around.",
+   "Nothing more is needed to respect the limit of $n - 1$ steps: a person never wants a copy of himself, since an equal height is not taller, and anything beyond $n - 1$ steps is a copy of somebody you would already have met nearer."
+  ],
+  "samples": [
+   [
+    "6\n3 8 4 1 2 8\n",
+    "8 -1 8 2 8 -1"
+   ],
+   [
+    "3\n5 5 5\n",
+    "-1 -1 -1"
+   ]
+  ]
+ },
+ {
+  "id": "ms-spread",
+  "title": "Total spread of all stretches",
+  "track": "section",
+  "seconds": 1.0,
+  "needs": [],
+  "statement": "The spread of a stretch of consecutive elements is its largest element minus its smallest element. Print the sum of the spreads of all $n(n+1)/2$ non-empty stretches, modulo $10^9 + 7$.\n\n**Input.** The first line holds $n$ ($1 \\le n \\le 2 \\cdot 10^5$), the second line the $n$ numbers $a_1, \\dots, a_n$ ($1 \\le a_i \\le 10^9$).\n\n**Output.** One number: the answer modulo $10^9 + 7$.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\n\ndef arr(rng, size, hi):\n    if size == 'small':\n        n = rng.randint(1, 8); v = rng.choice([2, 3, 5, min(hi, 12)])\n        return [rng.randint(1, v) for _ in range(n)]\n    if size == 'medium':\n        return [rng.randint(1, rng.choice([5, hi])) for _ in range(3000)]\n    n = 200000; q = int(n * 0.48); f = 1000\n    up = sorted(rng.randint(1, hi) for _ in range(q))\n    down = sorted((rng.randint(1, hi) for _ in range(q)), reverse=True)\n    flat = [rng.randint(1, hi)] * f\n    rest = [rng.randint(1, hi) for _ in range(n - 2 * q - f)]\n    parts = [up, down, flat, rest]; rng.shuffle(parts)\n    return sum(parts, [])\ndef fmt(a):\n    return str(len(a)) + '\\n' + ' '.join(map(str, a)) + '\\n'\ndef near(a, left, pop):\n    n = len(a); res = [-1] * n; st = []\n    for i in (range(n) if left else range(n - 1, -1, -1)):\n        while st and pop(a[st[-1]], a[i]): st.pop()\n        res[i] = st[-1] if st else -1\n        st.append(i)\n    return res\ndef parse(text):\n    v = ints(text); return v[1:1 + v[0]]\n\ndef gen(rng, size):\n    return fmt(arr(rng, size, 10**9))\ndef solve(text):\n    a = parse(text); n = len(a)\n    Lx = near(a, True, lambda t, x: t < x); Rx = near(a, False, lambda t, x: t <= x)\n    Ln = near(a, True, lambda t, x: t > x); Rn = near(a, False, lambda t, x: t >= x)\n    tot = 0\n    for i in range(n):\n        rx = Rx[i] if Rx[i] >= 0 else n; rn = Rn[i] if Rn[i] >= 0 else n\n        tot += a[i] * ((i - Lx[i]) * (rx - i) - (i - Ln[i]) * (rn - i))\n    return str(tot % (10**9 + 7))\ndef brute(text):\n    a = parse(text); tot = 0\n    for l in range(len(a)):\n        hi = lo = a[l]\n        for r in range(l, len(a)):\n            hi = max(hi, a[r]); lo = min(lo, a[r]); tot += hi - lo\n    return str(tot % (10**9 + 7))\n",
+  "hints": [
+   "The spread is a maximum minus a minimum, so the total is the sum of all maximums minus the sum of all minimums. Each of the two sums is a problem you have already solved.",
+   "Sum of maximums: for each $a_i$ count the stretches where it is the maximum, $(i - L)(R - i)$, using the nearest greater on each side, and multiply by $a_i$. Sum of minimums is the same with the nearest smaller. That is four stack passes.",
+   "Break ties the same way on both sides of each sum (for example: the leftmost equal element owns the stretch), otherwise stretches with equal elements are counted twice or not at all. Take the difference modulo $10^9 + 7$ and make sure it does not come out negative."
+  ],
+  "samples": [
+   [
+    "3\n1 3 2\n",
+    "5"
+   ],
+   [
+    "3\n4 4 4\n",
+    "0"
+   ]
+  ]
+ },
+ {
+  "id": "ms-merge",
+  "title": "Merging equal neighbours",
+  "track": "section",
+  "seconds": 1.0,
+  "needs": [],
+  "statement": "You are given a sequence of $n$ numbers. As long as there are two equal numbers standing next to each other, take the **leftmost** such pair $x, x$ and replace it by the single number $x + 1$. Print the sequence you end with.\n\n**Input.** The first line holds $n$ ($1 \\le n \\le 2 \\cdot 10^5$), the second line the numbers $a_i$ ($1 \\le a_i \\le 10^9$).\n\n**Output.** The first line holds the length $k$ of the final sequence, the second line the $k$ numbers.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\n\ndef arr(rng, size, hi):\n    if size == 'small':\n        n = rng.randint(1, 8); v = rng.choice([2, 3, 5, min(hi, 12)])\n        return [rng.randint(1, v) for _ in range(n)]\n    if size == 'medium':\n        return [rng.randint(1, rng.choice([5, hi])) for _ in range(3000)]\n    n = 200000; q = int(n * 0.48); f = 1000\n    up = sorted(rng.randint(1, hi) for _ in range(q))\n    down = sorted((rng.randint(1, hi) for _ in range(q)), reverse=True)\n    flat = [rng.randint(1, hi)] * f\n    rest = [rng.randint(1, hi) for _ in range(n - 2 * q - f)]\n    parts = [up, down, flat, rest]; rng.shuffle(parts)\n    return sum(parts, [])\ndef fmt(a):\n    return str(len(a)) + '\\n' + ' '.join(map(str, a)) + '\\n'\ndef near(a, left, pop):\n    n = len(a); res = [-1] * n; st = []\n    for i in (range(n) if left else range(n - 1, -1, -1)):\n        while st and pop(a[st[-1]], a[i]): st.pop()\n        res[i] = st[-1] if st else -1\n        st.append(i)\n    return res\ndef parse(text):\n    v = ints(text); return v[1:1 + v[0]]\n\ndef gen(rng, size):\n    if size == 'small':\n        n = rng.randint(1, 9); return fmt([rng.randint(1, rng.choice([2, 3])) for _ in range(n)])\n    if size == 'medium':\n        return fmt([rng.randint(1, rng.choice([2, 3])) for _ in range(3000)])\n    n = 200000; k = rng.choice([1, 2])\n    return fmt([1 if rng.random() < 0.7 else rng.randint(1, 2 + k) for _ in range(n)])\ndef solve(text):\n    st = []\n    for x in parse(text):\n        while st and st[-1] == x:\n            st.pop(); x += 1\n        st.append(x)\n    return str(len(st)) + '\\n' + ' '.join(map(str, st))\ndef brute(text):\n    a = parse(text)\n    while True:\n        for i in range(len(a) - 1):\n            if a[i] == a[i + 1]:\n                a[i:i + 2] = [a[i] + 1]; break\n        else:\n            break\n    return str(len(a)) + '\\n' + ' '.join(map(str, a))\n",
+  "hints": [
+   "Process the numbers from left to right and keep the finished part of the sequence. What can still change in the finished part when a new number arrives?",
+   "Only its last number can. Append the new number $x$ to the finished part. If the last number equals $x$, they merge into $x + 1$, and that result may merge with the number before it, and so on. So this is a stack: while the top equals the number you hold, pop and add one to the number you hold, then push it.",
+   "The leftmost-pair rule does not change the final answer, since merging at the end of the finished part is always the leftmost possible merge. Numbers can grow beyond $10^9$ a little, so use 64-bit integers."
+  ],
+  "samples": [
+   [
+    "5\n1 1 2 3 3\n",
+    "2\n4 3"
+   ],
+   [
+    "4\n2 2 2 2\n",
+    "1\n4"
+   ]
+  ]
+ },
+ {
+  "id": "ms-remove-digits",
+  "title": "Delete digits, keep it small",
+  "track": "section",
+  "seconds": 1.0,
+  "needs": [],
+  "statement": "You are given a number written with $n$ digits (it may start with zeros) and an integer $k$. Delete exactly $k$ digits so that the number formed by the remaining digits, in the same order, is as small as possible. Print it without leading zeros; if nothing is left, or only zeros, print $0$.\n\n**Input.** The first line holds the digits, $1 \\le n \\le 2 \\cdot 10^5$ of them. The second line holds $k$ ($0 \\le k \\le n$).\n\n**Output.** One number.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\n\ndef arr(rng, size, hi):\n    if size == 'small':\n        n = rng.randint(1, 8); v = rng.choice([2, 3, 5, min(hi, 12)])\n        return [rng.randint(1, v) for _ in range(n)]\n    if size == 'medium':\n        return [rng.randint(1, rng.choice([5, hi])) for _ in range(3000)]\n    n = 200000; q = int(n * 0.48); f = 1000\n    up = sorted(rng.randint(1, hi) for _ in range(q))\n    down = sorted((rng.randint(1, hi) for _ in range(q)), reverse=True)\n    flat = [rng.randint(1, hi)] * f\n    rest = [rng.randint(1, hi) for _ in range(n - 2 * q - f)]\n    parts = [up, down, flat, rest]; rng.shuffle(parts)\n    return sum(parts, [])\ndef fmt(a):\n    return str(len(a)) + '\\n' + ' '.join(map(str, a)) + '\\n'\ndef near(a, left, pop):\n    n = len(a); res = [-1] * n; st = []\n    for i in (range(n) if left else range(n - 1, -1, -1)):\n        while st and pop(a[st[-1]], a[i]): st.pop()\n        res[i] = st[-1] if st else -1\n        st.append(i)\n    return res\ndef parse(text):\n    v = ints(text); return v[1:1 + v[0]]\n\ndef gen(rng, size):\n    if size == 'small':\n        n = rng.randint(1, 8); s = ''.join(rng.choice('0123456789'[:rng.choice([3, 5, 10])]) for _ in range(n)); return s + '\\n' + str(rng.randint(0, n)) + '\\n'\n    if size == 'medium':\n        s = ''.join(rng.choice('0123456789') for _ in range(3000)); return s + '\\n' + str(rng.randint(0, 3000)) + '\\n'\n    n = 200000\n    s = ''.join(sorted(rng.choice('0123456789') for _ in range(100000))) + ''.join(rng.choice('0123456789') for _ in range(n - 100000))\n    return s + '\\n' + str(rng.choice([n - 20, 150000, n - 1, n - 1000])) + '\\n'\ndef solve(text):\n    s, k = text.split(); k = int(k); st = []\n    for c in s:\n        while k and st and st[-1] > c: st.pop(); k -= 1\n        st.append(c)\n    if k: st = st[:len(st) - k]\n    return ''.join(st).lstrip('0') or '0'\ndef brute(text):\n    from itertools import combinations\n    s, k = text.split(); k = int(k); n = len(s)\n    if k == n: return '0'\n    return str(min(int(''.join(s[i] for i in keep)) for keep in combinations(range(n), n - k)))\n",
+  "hints": [
+   "Compare two choices of which digit to delete. Which position matters most for the size of the result?",
+   "The leftmost digits matter most. Going left to right, if the digit before the current one is bigger than the current one, deleting the earlier digit makes the number smaller, so do it (while you still have deletions left). That is a stack of kept digits that you pop from while the top is bigger than the new digit.",
+   "Two leftovers to handle: if deletions are still left after the last digit, remove them from the end, which is the cheapest place when the digits never decrease. Finally strip leading zeros and print 0 if nothing is left."
+  ],
+  "samples": [
+   [
+    "1432219\n3\n",
+    "1219"
+   ],
+   [
+    "10200\n1\n",
+    "200"
+   ],
+   [
+    "123456\n3\n",
+    "123"
+   ]
+  ]
+ },
+ {
+  "id": "ms-cancel",
+  "title": "Letters that annihilate",
+  "track": "section",
+  "seconds": 1.0,
+  "needs": [],
+  "statement": "A string consists of lowercase and uppercase English letters. Whenever two neighbouring letters are the same letter in different cases (\"aA\" or \"Aa\"), both disappear and the string closes up. Repeat until no such pair is left. Print the final string, or the word EMPTY if nothing remains.\n\n**Input.** One line: the string, of length $n$ with $1 \\le n \\le 2 \\cdot 10^5$.\n\n**Output.** The final string, or EMPTY.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\n\ndef arr(rng, size, hi):\n    if size == 'small':\n        n = rng.randint(1, 8); v = rng.choice([2, 3, 5, min(hi, 12)])\n        return [rng.randint(1, v) for _ in range(n)]\n    if size == 'medium':\n        return [rng.randint(1, rng.choice([5, hi])) for _ in range(3000)]\n    n = 200000; q = int(n * 0.48); f = 1000\n    up = sorted(rng.randint(1, hi) for _ in range(q))\n    down = sorted((rng.randint(1, hi) for _ in range(q)), reverse=True)\n    flat = [rng.randint(1, hi)] * f\n    rest = [rng.randint(1, hi) for _ in range(n - 2 * q - f)]\n    parts = [up, down, flat, rest]; rng.shuffle(parts)\n    return sum(parts, [])\ndef fmt(a):\n    return str(len(a)) + '\\n' + ' '.join(map(str, a)) + '\\n'\ndef near(a, left, pop):\n    n = len(a); res = [-1] * n; st = []\n    for i in (range(n) if left else range(n - 1, -1, -1)):\n        while st and pop(a[st[-1]], a[i]): st.pop()\n        res[i] = st[-1] if st else -1\n        st.append(i)\n    return res\ndef parse(text):\n    v = ints(text); return v[1:1 + v[0]]\n\ndef gen(rng, size):\n    if size == 'small':\n        n = rng.randint(1, 10); return ''.join(rng.choice('aAbB') for _ in range(n)) + '\\n'\n    if size == 'medium':\n        return ''.join(rng.choice('aAbBc') for _ in range(3000)) + '\\n'\n    half = ''.join(rng.choice('abcdAB') for _ in range(95000))\n    mirror = half[::-1].swapcase()\n    noise = ''.join(rng.choice('aAbBcdCD') for _ in range(rng.choice([0, 7, 5000])))\n    return half + noise + mirror + '\\n'\ndef solve(text):\n    st = []\n    for c in text.strip():\n        if st and st[-1] != c and st[-1].lower() == c.lower(): st.pop()\n        else: st.append(c)\n    return ''.join(st) or 'EMPTY'\ndef brute(text):\n    s = text.strip()\n    while True:\n        for i in range(len(s) - 1):\n            if s[i] != s[i + 1] and s[i].lower() == s[i + 1].lower():\n                s = s[:i] + s[i + 2:]; break\n        else:\n            break\n    return s or 'EMPTY'\n",
+  "hints": [
+   "After a pair disappears, its two former neighbours become adjacent and may cancel. Think about what you need to remember about the letters you have already passed.",
+   "Read the letters left to right and keep the surviving letters in a list. A new letter either cancels the last survivor or becomes the new last survivor. Only the end of the list ever changes, so a stack does it.",
+   "Two letters cancel when they are the same letter in different cases: the lowercase forms are equal and the letters themselves are not. Print EMPTY when the stack is empty at the end."
+  ],
+  "samples": [
+   [
+    "abBAcC\n",
+    "EMPTY"
+   ],
+   [
+    "aabAAB\n",
+    "aabAAB"
+   ],
+   [
+    "aA\n",
+    "EMPTY"
+   ]
+  ]
+ },
+ {
+  "id": "ms-see-pairs",
+  "title": "Pairs who can see each other",
+  "track": "section",
+  "seconds": 1.0,
+  "needs": [],
+  "statement": "$n$ people stand in a line, person $i$ has height $a_i$. Two people $i < j$ can see each other if **every** person standing strictly between them is strictly shorter than both of them. (Neighbours can always see each other.) Print the number of pairs that can see each other.\n\n**Input.** The first line holds $n$ ($1 \\le n \\le 2 \\cdot 10^5$), the second line the $n$ numbers $a_1, \\dots, a_n$ ($1 \\le a_i \\le 10^9$).\n\n**Output.** One number.",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\n\ndef arr(rng, size, hi):\n    if size == 'small':\n        n = rng.randint(1, 8); v = rng.choice([2, 3, 5, min(hi, 12)])\n        return [rng.randint(1, v) for _ in range(n)]\n    if size == 'medium':\n        return [rng.randint(1, rng.choice([5, hi])) for _ in range(3000)]\n    n = 200000; q = int(n * 0.48); f = 1000\n    up = sorted(rng.randint(1, hi) for _ in range(q))\n    down = sorted((rng.randint(1, hi) for _ in range(q)), reverse=True)\n    flat = [rng.randint(1, hi)] * f\n    rest = [rng.randint(1, hi) for _ in range(n - 2 * q - f)]\n    parts = [up, down, flat, rest]; rng.shuffle(parts)\n    return sum(parts, [])\ndef fmt(a):\n    return str(len(a)) + '\\n' + ' '.join(map(str, a)) + '\\n'\ndef near(a, left, pop):\n    n = len(a); res = [-1] * n; st = []\n    for i in (range(n) if left else range(n - 1, -1, -1)):\n        while st and pop(a[st[-1]], a[i]): st.pop()\n        res[i] = st[-1] if st else -1\n        st.append(i)\n    return res\ndef parse(text):\n    v = ints(text); return v[1:1 + v[0]]\n\ndef gen(rng, size):\n    return fmt(arr(rng, size, 10**9) if size != 'large' else arr(rng, size, rng.choice([10**9, 50])))\ndef solve(text):\n    st = []; ans = 0\n    for x in parse(text):\n        while st and st[-1] < x: st.pop(); ans += 1\n        if st and st[-1] == x: st.pop(); ans += 1\n        elif st: ans += 1\n        st.append(x)\n    return str(ans)\ndef brute(text):\n    a = parse(text); n = len(a); ans = 0\n    for i in range(n):\n        for j in range(i + 1, n):\n            if all(a[k] < min(a[i], a[j]) for k in range(i + 1, j)): ans += 1\n    return str(ans)\n",
+  "hints": [
+   "Fix the right person $j$ and ask who stands on his left and can see him. Those people form a short list that you can maintain while walking from left to right.",
+   "Keep a stack whose heights strictly decrease from bottom to top: it holds exactly the people that can still be seen from the right. A new person $x$ sees every stack element smaller than $x$, and each of them is popped, since after $x$ they are hidden. He also sees the first element that is not smaller, if there is one.",
+   "Equal heights are the tricky part. After the smaller ones are gone, look at the top. If it is equal to $x$, then $x$ sees it, but it also blocks everybody below it (it is not strictly shorter than $x$), and from now on $x$ hides it, so pop it and count one pair, and nothing more. If the top is taller, count one pair for it and leave it. Then push $x$."
+  ],
+  "samples": [
+   [
+    "5\n3 1 2 1 4\n",
+    "7"
+   ],
+   [
+    "4\n2 2 2 2\n",
+    "3"
+   ],
+   [
+    "3\n5 1 5\n",
+    "3"
+   ]
+  ]
+ },
+ {
+  "id": "ms-min-product",
+  "title": "The weakest link times the total",
+  "track": "section",
+  "seconds": 1.0,
+  "needs": [],
+  "statement": "The strength of a group of consecutive people is the **smallest** skill in the group multiplied by the **sum** of the skills in the group. Given the skills $a_1, \\dots, a_n$, print the largest strength of any non-empty group of consecutive people.\n\n**Input.** The first line holds $n$ ($1 \\le n \\le 2 \\cdot 10^5$), the second line the skills $a_i$ ($1 \\le a_i \\le 10^6$).\n\n**Output.** One number (it fits in 64 bits).",
+  "code": "def ints(text):\n    return list(map(int, text.split()))\n\n\ndef arr(rng, size, hi):\n    if size == 'small':\n        n = rng.randint(1, 8); v = rng.choice([2, 3, 5, min(hi, 12)])\n        return [rng.randint(1, v) for _ in range(n)]\n    if size == 'medium':\n        return [rng.randint(1, rng.choice([5, hi])) for _ in range(3000)]\n    n = 200000; q = int(n * 0.48); f = 1000\n    up = sorted(rng.randint(1, hi) for _ in range(q))\n    down = sorted((rng.randint(1, hi) for _ in range(q)), reverse=True)\n    flat = [rng.randint(1, hi)] * f\n    rest = [rng.randint(1, hi) for _ in range(n - 2 * q - f)]\n    parts = [up, down, flat, rest]; rng.shuffle(parts)\n    return sum(parts, [])\ndef fmt(a):\n    return str(len(a)) + '\\n' + ' '.join(map(str, a)) + '\\n'\ndef near(a, left, pop):\n    n = len(a); res = [-1] * n; st = []\n    for i in (range(n) if left else range(n - 1, -1, -1)):\n        while st and pop(a[st[-1]], a[i]): st.pop()\n        res[i] = st[-1] if st else -1\n        st.append(i)\n    return res\ndef parse(text):\n    v = ints(text); return v[1:1 + v[0]]\n\ndef gen(rng, size):\n    return fmt(arr(rng, size, 10**6))\ndef solve(text):\n    a = parse(text); n = len(a); pre = [0]\n    for x in a: pre.append(pre[-1] + x)\n    L = near(a, True, lambda t, x: t >= x); R = near(a, False, lambda t, x: t >= x)\n    return str(max(a[i] * (pre[R[i] if R[i] >= 0 else n] - pre[L[i] + 1]) for i in range(n)))\ndef brute(text):\n    a = parse(text); best = 0\n    for l in range(len(a)):\n        m = a[l]; s = 0\n        for r in range(l, len(a)):\n            m = min(m, a[r]); s += a[r]; best = max(best, m * s)\n    return str(best)\n",
+  "hints": [
+   "In the best group, look at its weakest person. The group can be extended in both directions as long as nobody weaker than him joins, and extending only adds skill, so it only helps.",
+   "For each person $i$ find the nearest strictly weaker person on each side, $L$ and $R$ (a stack pass in each direction). The best group in which $i$ is a weakest person is everybody strictly between $L$ and $R$, with strength $a_i$ times the sum of that range.",
+   "Get the range sum in constant time from prefix sums: $P_k = a_1 + \\dots + a_k$. The sum between $L$ and $R$ (exclusive) is $P_{R-1} - P_L$ in 1-based positions. The answer can reach about $2 \\cdot 10^{17}$, so use 64-bit integers."
+  ],
+  "samples": [
+   [
+    "5\n3 1 6 4 5\n",
+    "60"
+   ],
+   [
+    "3\n7 7 7\n",
+    "147"
+   ]
+  ]
  }
 ]

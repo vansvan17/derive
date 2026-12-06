@@ -1,0 +1,63 @@
+[
+ {
+  "id": "sec-stack",
+  "title": "The stack that remembers who is still waiting",
+  "intro": "A monotonic stack answers questions of the form \"who is the nearest element on this side that is bigger or smaller\", and from there \"how far does this element rule\", in linear time. Study the first example, try Exercise A, then read the second example before Exercise B; the last two parts hide the stack, so spotting it is the skill.",
+  "parts": [
+   {
+    "kind": "example",
+    "title": "Worked example 1: nearest greater to the left",
+    "body": "**The problem.** You get $n$ numbers. For every element, print the closest element to its left that is strictly bigger, or $-1$ if there is none. Input is $n$, then the numbers. The statement of the Toolbox page \"Monotonic stack\" asks exactly this, and you can submit it there.\n\n**The observation.** Walk from left to right and keep a stack of *candidates*: elements that could still be the answer for somebody further right. When a new element $x$ arrives, a candidate that is not bigger than $x$ is useless from now on, because $x$ is closer and at least as big, so anyone later stops at $x$ first. Pop those. What is left on top is bigger than $x$ and is the closest such element, so it is the answer. Then push $x$. The stack always reads strictly decreasing from bottom to top.\n\n**Dry run** on `4 2 7 3 3 5 1`. Pops are listed top first, the stack is written bottom to top.\n\n| position | element | pops | stack after | answer |\n|---|---|---|---|---|\n| 1 | 4 | none | 4 | -1 |\n| 2 | 2 | none | 4 2 | 4 |\n| 3 | 7 | 2, 4 | 7 | -1 |\n| 4 | 3 | none | 7 3 | 7 |\n| 5 | 3 | 3 | 7 3 | 7 |\n| 6 | 5 | 3 | 7 5 | 7 |\n| 7 | 1 | none | 7 5 1 | 5 |\n\nLook at row 3: the 7 pops both 2 and 4, because both are smaller, and nothing is left, so its answer is $-1$. Look at row 5: the second 3 pops the first 3. Equal elements are popped because the rule is \"strictly bigger\".\n\n**Cost.** Each element is pushed once and popped at most once, so the whole thing is about $2n$ steps even though there is a loop inside a loop.",
+    "code": "// Nearest greater element to the left: for every element print the closest\n// element on its left that is strictly bigger, or -1 if there is none.\n#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    int n;\n    scanf(\"%d\", &n);\n    vector<long long> a(n);\n    for (auto &x : a) scanf(\"%lld\", &x);\n\n    // The stack holds the candidates: elements that could still be the answer\n    // for somebody further right. From bottom to top they are strictly decreasing.\n    vector<long long> st;\n    for (int i = 0; i < n; i++) {\n        // An element that is not bigger than a[i] is useless from now on:\n        // a[i] is closer and at least as big, so anyone later would stop at a[i] first.\n        while (!st.empty() && st.back() <= a[i]) st.pop_back();\n        // Whatever is left on top is bigger than a[i] and the closest such element.\n        printf(\"%lld \", st.empty() ? -1 : st.back());\n        st.push_back(a[i]);\n    }\n    printf(\"\\n\");\n}\n"
+   },
+   {
+    "kind": "exercises",
+    "title": "Exercise A: get comfortable",
+    "note": "Same loop as the example, changing direction, strictness, or what you print.",
+    "tasks": [
+     "ms-smaller-right",
+     "ms-geq-left",
+     "ms-warmer",
+     "ms-visible"
+    ]
+   },
+   {
+    "kind": "example",
+    "title": "Worked example 2: how far does each element rule?",
+    "body": "**The problem.** For every element $a_i$, find the longest stretch that contains position $i$ and in which $a_i$ is the smallest (other elements of the stretch may be equal to it). Print the length of that stretch for every $i$.\n\n**What changes.** In example 1 one neighbour was enough. Here a stretch can grow to the left until it meets something smaller than $a_i$, and to the right likewise, so you need the nearest strictly smaller element on **both** sides. Call them $L_i$ and $R_i$. The element is the minimum of everything strictly between them, so the answer is $R_i - L_i - 1$.\n\nYou get $L$ from the example-1 loop (left to right, now popping while the top is bigger than **or equal to** the new element, so that what remains is strictly smaller). You get $R$ from the same loop run right to left. Two passes, same code, mirrored. This pair of limits is the tool behind most of Exercise B.\n\n**Dry run** on `2 5 3 3 4 1 6`. Positions count from 1; $L = 0$ and $R = 8$ mean \"no smaller element on that side\". The stack shows the elements, bottom to top.\n\nLeft to right, giving $L$:\n\n| position | element | pops | stack after | L |\n|---|---|---|---|---|\n| 1 | 2 | none | 2 | 0 |\n| 2 | 5 | none | 2 5 | 1 |\n| 3 | 3 | 5 | 2 3 | 1 |\n| 4 | 3 | 3 | 2 3 | 1 |\n| 5 | 4 | none | 2 3 4 | 4 |\n| 6 | 1 | 4, 3, 2 | 1 | 0 |\n| 7 | 6 | none | 1 6 | 6 |\n\nRight to left, giving $R$:\n\n| position | element | pops | stack after | R |\n|---|---|---|---|---|\n| 7 | 6 | none | 6 | 8 |\n| 6 | 1 | 6 | 1 | 8 |\n| 5 | 4 | none | 1 4 | 6 |\n| 4 | 3 | 4 | 1 3 | 6 |\n| 3 | 3 | 3 | 1 3 | 6 |\n| 2 | 5 | none | 1 3 5 | 3 |\n| 1 | 2 | 5, 3 | 1 2 | 6 |\n\nPutting them together:\n\n| position | element | $L$ | $R$ | length $R - L - 1$ |\n|---|---|---|---|---|\n| 1 | 2 | 0 | 6 | 5 |\n| 2 | 5 | 1 | 3 | 1 |\n| 3 | 3 | 1 | 6 | 4 |\n| 4 | 3 | 1 | 6 | 4 |\n| 5 | 4 | 4 | 6 | 1 |\n| 6 | 1 | 0 | 8 | 7 |\n| 7 | 6 | 6 | 8 | 1 |\n\nCheck row 3 (the first 3): the nearest smaller on the left is the 2 at position 1, on the right the 1 at position 6, so the stretch is positions 2 to 5, length 4. The second 3 has the same stretch, since equal elements do not stop each other here.\n\n**One thing to remember for later.** When you *count* stretches instead (Exercise B), equal elements must not both claim the same stretch. Then one side stops at \"smaller or equal\" and the other at \"strictly smaller\". The tasks tell you when this matters.",
+    "code": "// For every element: the longest stretch that contains it in which it is the\n// smallest (other elements in the stretch may be equal to it).\n// We need the nearest strictly smaller element on each side.\n#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    int n;\n    scanf(\"%d\", &n);\n    vector<long long> a(n);\n    for (auto &x : a) scanf(\"%lld\", &x);\n\n    vector<int> L(n), R(n);   // L[i]: position of the nearest smaller on the left (-1 if none)\n                              // R[i]: same on the right (n if none)\n    vector<int> st;           // positions, values strictly increasing from bottom to top\n\n    // Left to right: the answer for i is whatever stays on top after popping.\n    for (int i = 0; i < n; i++) {\n        while (!st.empty() && a[st.back()] >= a[i]) st.pop_back();\n        L[i] = st.empty() ? -1 : st.back();\n        st.push_back(i);\n    }\n    st.clear();\n    // Right to left: exactly the same loop, mirrored.\n    for (int i = n - 1; i >= 0; i--) {\n        while (!st.empty() && a[st.back()] >= a[i]) st.pop_back();\n        R[i] = st.empty() ? n : st.back();\n        st.push_back(i);\n    }\n    // a[i] is the minimum of everything strictly between L[i] and R[i].\n    for (int i = 0; i < n; i++) printf(\"%d \", R[i] - L[i] - 1);\n    printf(\"\\n\");\n}\n"
+   },
+   {
+    "kind": "exercises",
+    "title": "Exercise B: vary it",
+    "note": "Use both limits of each element: they give rectangles, stretch counts and sums.",
+    "tasks": [
+     "ms-histogram",
+     "ms-sum-min",
+     "ms-own-max",
+     "ms-circular",
+     "ms-spread"
+    ]
+   },
+   {
+    "kind": "exercises",
+    "title": "Miscellaneous",
+    "note": "None of these says \"stack\", but each keeps a pile where only the top ever changes.",
+    "tasks": [
+     "ms-merge",
+     "ms-remove-digits",
+     "ms-cancel"
+    ]
+   },
+   {
+    "kind": "exercises",
+    "title": "Challenge",
+    "note": "Contest level: the stack is the right tool, but the details (equal values, what to store) are yours to get right.",
+    "tasks": [
+     "ms-see-pairs",
+     "ms-min-product"
+    ]
+   }
+  ]
+ }
+]

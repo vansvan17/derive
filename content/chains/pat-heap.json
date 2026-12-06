@@ -1,0 +1,253 @@
+{
+ "idea": "pat-heap",
+ "opening": "Something is done again and again to the best item among those there are now, and what is there keeps changing.",
+ "cold": "h-stones",
+ "reveal": {
+  "name": "Take the best of what is there now: a priority queue",
+  "statement": "When a process repeatedly takes the smallest (or largest) of what is available now, and the available set changes as it goes (new items arrive, results are put back, items leave), sorting once is not enough. Keep the items in a priority queue (a heap): add an item and take the best, each in logarithmic time. A frontier, two heaps for the median, and a heap of end times are all this.",
+  "remark": ""
+ },
+ "steps": [
+  {
+   "id": "ropes",
+   "kind": "number",
+   "prompt": "Four ropes have lengths 4, 3, 2 and 6. You may join any two ropes into one, and joining ropes of lengths $x$ and $y$ costs $x + y$. The joined rope can be joined again. You repeat until one rope is left.\n\nWhat is the smallest total cost?",
+   "answer": 29,
+   "nudges": [
+    "Every length is paid again each time the rope it is part of is joined. Should the long ropes be part of many joins or few?",
+    "Try joining 2 and 3 first. What rope do you get, and what is the cheapest join after that?"
+   ],
+   "showed": "29: join 2 and 3 (cost 5), then 4 and 5 (cost 9), then 6 and 9 (cost 15). A long rope is paid for in every join it takes part in, so the short ropes should go first and be joined again and again. Each time, the two shortest ropes available.",
+   "verify": "def best(t):\n    if len(t) == 1:\n        return 0\n    r = None\n    for i in range(len(t)):\n        for j in range(i + 1, len(t)):\n            rest = [t[k] for k in range(len(t)) if k not in (i, j)] + [t[i] + t[j]]\n            c = t[i] + t[j] + best(tuple(sorted(rest)))\n            if r is None or c < r:\n                r = c\n    return r\nresult = best((4, 3, 2, 6))"
+  },
+  {
+   "id": "ropes-many",
+   "kind": "number",
+   "prompt": "Now 40 ropes: rope $i$ (for $i = 1, \\dots, 40$) has length $(7i^2 + 3) \\bmod 50 + 1$. The same rule: join any two, the cost is the sum, the joined rope goes back, repeat until one rope is left.\n\nWhat is the smallest total cost? Use the Code pad.",
+   "answer": 4731,
+   "nudges": [
+    "Do the two-ropes-at-a-time rule in code: find the two shortest, join them, put the result back. How would you find the two shortest each time?",
+    "If you sort the list again after every join, how many joins are there for 40 ropes, and what does the sorting cost for a list of 200000 ropes?"
+   ],
+   "showed": "4731. The simulation is easy to write: sort, take two, add the joined rope, repeat. It sorts again after every join, which is fine for 40 ropes and far too slow for 200000. Keep that in mind.",
+   "verify": "t = [(7 * i * i + 3) % 50 + 1 for i in range(1, 41)]\ncost = 0\nwhile len(t) > 1:\n    t.sort()\n    x = t.pop(0) + t.pop(0)\n    cost += x\n    t.append(x)\nresult = cost"
+  },
+  {
+   "id": "lands",
+   "kind": "list",
+   "ordered": true,
+   "prompt": "Ropes of lengths 2, 2, 3 and 9. Join the two shortest (2 and 2). Now the ropes are 3, 9 and the new rope.\n\nGive the two shortest ropes now, smallest first.",
+   "answer": [
+    3,
+    4
+   ],
+   "nudges": [
+    "What length is the new rope? Where does it stand among 3 and 9?",
+    "Look at the list you sorted at the very start: 2, 2, 3, 9. Is it still the right order to read from after the join?"
+   ],
+   "showed": "3 and 4. The new rope is 4: not the shortest, not the longest, but in the middle. So the list sorted at the start is no longer the list of what is available. A result that goes back in can land anywhere, and the next best must be found among the old items and the new one. Sorting once is not enough; something has to keep the best at hand while items are added.",
+   "verify": "t = [2, 2, 3, 9]\nt = t[2:] + [t[0] + t[1]]\nresult = sorted(t)[:2]"
+  },
+  {
+   "id": "rooms",
+   "kind": "number",
+   "prompt": "Six meetings, each given as (start, end): (1, 4), (2, 5), (3, 7), (4, 6), (5, 8), (7, 9). A meeting occupies a room from its start up to, but not including, its end, so one that ends at 4 and one that starts at 4 can share a room. Meetings are looked at in order of start time.\n\nWhat is the smallest number of rooms that holds them all?",
+   "answer": 3,
+   "nudges": [
+    "When the meeting (4, 6) starts, the rooms are busy until 5 and 7 (and one until 4). Which of those end times is the only one that decides whether a room is free?",
+    "Count how many meetings are going on at time 3, at time 4 and at time 5. What is the biggest count?"
+   ],
+   "showed": "3. At time 3 there are three meetings, and no room can serve two of them. Looking from the side of the process: when a meeting starts, you only need the smallest end time among the busy rooms. If even that one is later than the start, no room is free. If it is not, that room is free. The one number that matters changes as rooms are given new end times.",
+   "verify": "m = [(1, 4), (2, 5), (3, 7), (4, 6), (5, 8), (7, 9)]\nresult = max(sum(1 for s, e in m if s <= t < e) for t in range(0, 12))"
+  },
+  {
+   "id": "sums",
+   "kind": "number",
+   "prompt": "Two lists, each sorted: $A$ = 1, 4, 5, 8 and $B$ = 2, 3, 7, 9. Make every sum $a + b$ with $a$ from $A$ and $b$ from $B$ (16 sums, equal sums counted separately).\n\nWhat is the 6th smallest of them?",
+   "answer": 8,
+   "nudges": [
+    "The smallest sum is $1 + 2 = 3$. Which sum can be the next smallest: $4 + 2$, $1 + 3$, $5 + 7$?",
+    "List the sums in order as far as the 6th. Which pairs have you not needed to look at at all?"
+   ],
+   "showed": "8. The sums in order: 3, 4, 6, 7, 7, 8, 8, 10, ... The 6th is 8. Notice that to get the first six you never needed $8 + 9$ or $5 + 9$: after the smallest pair, only a few neighbours are candidates.",
+   "verify": "A = [1, 4, 5, 8]\nB = [2, 3, 7, 9]\nresult = sorted(a + b for a in A for b in B)[5]"
+  },
+  {
+   "id": "frontier",
+   "kind": "choice",
+   "options": [
+    "Both of those pairs have a sum no larger than $a_i + b_j$, so they come first",
+    "Their sums are always strictly smaller than $a_i + b_j$ only when the lists have no repeated values",
+    "The pairs must be taken row by row, left to right",
+    "Because $a_i + b_j$ is the largest sum in its row and column"
+   ],
+   "prompt": "Same lists, both sorted. You have taken the smallest sums one by one. A pair $(a_i, b_j)$ with $i > 1$ and $j > 1$ can only be the next smallest once the pairs $(a_{i-1}, b_j)$ and $(a_i, b_{j-1})$ have already been taken. Why?",
+   "answer": 0,
+   "nudges": [
+    "Compare $a_{i-1} + b_j$ with $a_i + b_j$. Which is smaller, and what does that say about the order they are taken in?"
+   ],
+   "showed": "Both lists are sorted, so $a_{i-1} + b_j \\le a_i + b_j$ and $a_i + b_{j-1} \\le a_i + b_j$. A pair is never taken before the two pairs just below it. So at any moment only the pairs whose two predecessors are done can be next: a short border, not all 16 (or all $n^2$) pairs. Each time one is taken, the border gains at most two new pairs."
+  },
+  {
+   "id": "median",
+   "kind": "list",
+   "ordered": true,
+   "prompt": "Numbers arrive one at a time: 5, 2, 8, 1, 9, 3. After each arrival, give the median of everything that has arrived so far (with an even count, take the smaller of the two middle numbers).\n\nGive the six medians in order.",
+   "answer": [
+    5,
+    2,
+    5,
+    2,
+    5,
+    3
+   ],
+   "nudges": [
+    "After 5, 2, 8, 1, what are the numbers in sorted order, and which is the smaller middle one?",
+    "Which numbers did you have to look at to read the median, and which did you not?"
+   ],
+   "showed": "5, 2, 5, 2, 5, 3. At every step you read the median from the middle of the sorted prefix. Doing that by sorting the prefix again each time costs a sort per arrival.",
+   "verify": "s = [5, 2, 8, 1, 9, 3]\nresult = [sorted(s[:k])[(k - 1) // 2] for k in range(1, 7)]"
+  },
+  {
+   "id": "halves",
+   "kind": "choice",
+   "options": [
+    "Only the largest of the lower half and the smallest of the upper half",
+    "All the numbers, in sorted order",
+    "Only the smallest and the largest number seen so far",
+    "Only the most recent number and the median before it"
+   ],
+   "prompt": "Keep the numbers so far split into a lower half and an upper half (every number in the lower half is at most every number in the upper half; the lower half has the same size or one more). A new number arrives.\n\nWhich numbers do you need to see to know the median, and to put the new number in its place and rebalance?",
+   "answer": 0,
+   "nudges": [
+    "After the split, which element of the lower half is closest to the middle, and which of the upper half?",
+    "If the new number is bigger than the largest of the lower half, which half does it go to?"
+   ],
+   "showed": "Only the largest of the lower half and the smallest of the upper half. The median is one of them. The new number goes to one half after comparing with the first; if the halves are then unequal, one number (the edge of the bigger half) crosses over. Each half is read only at its edge, and always at the biggest or smallest: the lower half wants its largest (a max-heap), the upper half its smallest (a min-heap). Two structures, each giving one end."
+  },
+  {
+   "id": "stale",
+   "kind": "choice",
+   "options": [
+    "Leave it where it is, mark it as gone, and discard it only when it reaches the edge of its half",
+    "Rebuild both halves from scratch from the last 5 numbers each step",
+    "Search the half for it and remove it: that is as fast as reading the edge",
+    "Nothing: a number that left cannot change the median"
+   ],
+   "prompt": "Now numbers also leave: the median is of the last 5 numbers only, and every step the oldest number leaves while a new one arrives. A leaving number may sit anywhere inside its half, not at the edge, and the structure only gives its edge quickly.\n\nWhich is a sound way to handle a leaving number?",
+   "answer": 0,
+   "nudges": [
+    "The structure answers 'what is the edge?' quickly. What does it not answer quickly?",
+    "If a number that has left is still stored deep in a half, when could it do any harm?"
+   ],
+   "showed": "Leave it stored, note that it has left, and count only the numbers still present when balancing. Throw it away only when it reaches the edge, because the edge is the only place anything is read. Rebuilding everything per step would cost as much as sorting again, and a number that has left must not be counted."
+  },
+  {
+   "id": "jobs",
+   "kind": "list",
+   "ordered": true,
+   "prompt": "One worker, four jobs given as (arrival time, length): job 1 is (0, 5), job 2 is (1, 2), job 3 is (2, 1), job 4 is (3, 4). Whenever the worker is free, it starts the shortest job among those that have arrived and not been done. A started job runs to the end.\n\nGive the order in which the jobs are done (as job numbers).",
+   "answer": [
+    1,
+    3,
+    2,
+    4
+   ],
+   "nudges": [
+    "At time 0 only job 1 has arrived. When it finishes, at time 5, which jobs are waiting, and which is shortest?",
+    "Job 4 was in the room already when job 1 finished. What made it wait?"
+   ],
+   "showed": "1, 3, 2, 4. Job 1 starts alone and ends at time 5. By then jobs 2, 3 and 4 have all arrived: the shortest is job 3 (length 1), then job 2, then job 4. The set of what is available grows by arrivals while the worker is busy, and shrinks by one each time the worker is free. At each moment it takes the best of whatever is there now.",
+   "verify": "jobs = [(0, 5), (1, 2), (2, 1), (3, 4)]\ndone = []\nt = 0\nwhile len(done) < 4:\n    ready = [k for k in range(4) if k not in done and jobs[k][0] <= t]\n    if not ready:\n        t += 1\n        continue\n    k = min(ready, key=lambda k: (jobs[k][1], k))\n    t += jobs[k][1]\n    done.append(k)\nresult = [k + 1 for k in done]"
+  },
+  {
+   "id": "sort-once",
+   "kind": "number",
+   "prompt": "Same worker and rule, but now all eight jobs are there from time 0, with lengths 7, 3, 9, 2, 6, 4, 8, 5. The worker always takes the shortest job left. Add up the eight times at which the jobs finish.\n\nWhat is the total?",
+   "answer": 156,
+   "nudges": [
+    "Does anything arrive while the worker is busy? What can then happen to the set of jobs left?",
+    "In which order are the jobs taken? Could you have written that order down at the start?"
+   ],
+   "showed": "156: the order is 2, 3, 4, 5, 6, 7, 8, 9, with finishing times 2, 5, 9, 14, 20, 27, 35, 44. Nothing arrives and nothing is put back, so the set only shrinks and the best-now order is simply the sorted order. Sort once and walk through it. A priority queue is needed when the available set changes in both directions.",
+   "verify": "L = [7, 3, 9, 2, 6, 4, 8, 5]\nt = 0\ntotal = 0\nleft = list(L)\nwhile left:\n    x = min(left)\n    left.remove(x)\n    t += x\n    total += t\nresult = total"
+  },
+  {
+   "id": "adjacent",
+   "kind": "number",
+   "prompt": "Four piles of stones, in a row: 3, 2, 2, 3. Two piles may be joined only if they are next to each other, and joining piles of $x$ and $y$ stones costs $x + y$. The joined pile stays in the same place. A tempting rule: always join the neighbouring pair with the smallest sum.\n\nWhat is the smallest possible total cost?",
+   "answer": 20,
+   "nudges": [
+    "Follow the rule: join 2 and 2 first. What do the piles look like, and what do the other two joins cost?",
+    "Instead join 3 with 2 on the left and 2 with 3 on the right. What do the three joins cost?"
+   ],
+   "showed": "20: join (3, 2) for 5 and (2, 3) for 5, then 5 and 5 for 10. The tempting rule joins 2 and 2 first (4), leaving 3, 4, 3, and ends at 4 + 7 + 10 = 21. Here the best choice now closes off the better ones later, because only neighbours may be joined, so the choices are not independent. The cheapest-now rule worked for free ropes since any two could always be joined; with a neighbours-only rule it fails. Taking the best now is right only when the choice does not restrict the later ones.",
+   "verify": "from functools import lru_cache\na = (3, 2, 2, 3)\n@lru_cache(None)\ndef f(i, j):\n    if i == j:\n        return 0\n    return min(f(i, k) + f(k + 1, j) + sum(a[i:j + 1]) for k in range(i, j))\nresult = f(0, 3)"
+  },
+  {
+   "id": "h-stones",
+   "kind": "number",
+   "tier": "hard",
+   "prompt": "There are 260 stones; stone $i$ (for $i = 1, \\dots, 260$) weighs $(17i^2 + 4) \\bmod 999 + 1$. Each round, take the two heaviest stones, of weights $x \\ge y$, and smash them together. If $x = y$ both vanish; otherwise a stone of weight $x - y$ is left, and goes back with the others. Rounds go on until at most one stone remains.\n\nAdd up the weights $x - y$ of all the leftover stones made during the whole process (a smash of equal stones adds 0). What is the total?",
+   "answer": 503,
+   "nudges": [
+    "Which stones are needed at each round, and does the leftover stone go back among the others or out of the game?",
+    "A sorted list changes in the middle each round. What do you need to find fast: the largest or the smallest?"
+   ],
+   "showed": "503. Run it in code with the largest taken each time and the leftover put back. The set changes in both directions every round, the leftover can land anywhere, and each round needs the largest of what is there now: a priority queue ordered the other way round from the ropes.",
+   "verify": "s = [(17 * i * i + 4) % 999 + 1 for i in range(1, 261)]\ntotal = 0\nwhile len(s) > 1:\n    s.sort()\n    x = s.pop()\n    y = s.pop()\n    total += x - y\n    if x > y:\n        s.append(x - y)\nresult = total"
+  },
+  {
+   "id": "h-srpt",
+   "kind": "number",
+   "tier": "hard",
+   "prompt": "There are 200 jobs; job $i$ (for $i = 1, \\dots, 200$) arrives at time $(7i^2 + 3) \\bmod 300$ and needs $1 + (5i \\bmod 7)$ units of work. One worker; in every unit of time it works on the job, among those that have arrived and are not finished, that has the **least work still left** (ties: the smaller $i$). A new arrival can take over from a job that is half done. A job finishes when its work reaches zero; if it finishes at the end of time unit $t$, its finishing time is $t + 1$. The worker is idle when nothing is waiting.\n\nWhat is the sum of the finishing times of all 200 jobs?",
+   "answer": 61881,
+   "nudges": [
+    "When a job arrives while another is half done, which has less work left? What happens to the half-done job: is it thrown away or kept with what it has left?",
+    "Jumping from one event (an arrival or a finish) to the next is faster than going unit by unit. Between two events, what does the worker do, and what must go back into the waiting set?"
+   ],
+   "showed": "61881. The two kinds of event are an arrival (a new job joins the set) and a finish. When a job is paused, it goes back into the waiting set with its smaller remaining work, ready to be taken again. Process events in time order, and at each moment take the least remaining work among those present.",
+   "verify": "n = 200\narr = [(7 * i * i + 3) % 300 for i in range(1, n + 1)]\nleft = [1 + (5 * i) % 7 for i in range(1, n + 1)]\nt = 0\ntotal = 0\ndone = 0\nwhile done < n:\n    ready = [k for k in range(n) if arr[k] <= t and left[k] > 0]\n    if ready:\n        k = min(ready, key=lambda k: (left[k], k))\n        left[k] -= 1\n        if left[k] == 0:\n            total += t + 1\n            done += 1\n    t += 1\nresult = total"
+  },
+  {
+   "id": "h-window",
+   "kind": "number",
+   "tier": "hard",
+   "prompt": "Numbers $a_i = (13i^2 + 7i) \\bmod 1009$ for $i = 1, \\dots, 1500$. For every block of 101 consecutive numbers (there are 1400 such blocks), take its median, which is the 51st smallest number in the block.\n\nWhat is the sum of the 1400 medians?",
+   "answer": 675923,
+   "nudges": [
+    "The next block loses its oldest number and gains one new number. What do you keep from one block to the next, so you need not sort 101 numbers again?",
+    "The number that leaves may be anywhere inside its half. How can you deal with that without searching for it?"
+   ],
+   "showed": "675923. Two structures hold the lower and upper halves of the block. When the block slides, add the new number, mark the old one as gone, and rebalance counting only numbers still in the block. Gone numbers are thrown away when they reach an edge. For 200000 numbers this is the difference between a sort per block and a few operations per block.",
+   "verify": "n, k = 1500, 101\na = [(13 * i * i + 7 * i) % 1009 for i in range(1, n + 1)]\nresult = sum(sorted(a[s:s + k])[k // 2] for s in range(n - k + 1))"
+  },
+  {
+   "id": "h-triple",
+   "kind": "number",
+   "tier": "hard",
+   "prompt": "Three lists, each of 300 numbers: $A_i = (7i^2 + 3) \\bmod 1000$, $B_i = (11i^2 + 5i) \\bmod 1000$, $C_i = (13i^2 + 1) \\bmod 1000$, for $i = 1, \\dots, 300$. A choice is one number from each list (27 million choices, counted by position). Each choice has the sum of its three numbers.\n\nWhat is the sum of the 400 smallest sums over all choices?",
+   "answer": 6396,
+   "nudges": [
+    "You only want the 400 smallest. Can a sum of three be among the 400 smallest while its first two parts are not among the 400 smallest pairs?",
+    "If you can get the 400 smallest sums of two lists, how do you add the third list?"
+   ],
+   "showed": "6396. Take the 400 smallest sums of $A$ with $B$ (a border that grows by a pair at a time, never all 90000), then combine those 400 with $C$ in the same way. A pair whose two-part sum is not among the 400 smallest has at least 400 smaller partial sums, each of which gives a smaller or equal total with the same third number, so it cannot reach the 400 smallest.",
+   "verify": "n = 300\nA = [(7 * i * i + 3) % 1000 for i in range(1, n + 1)]\nB = [(11 * i * i + 5 * i) % 1000 for i in range(1, n + 1)]\nC = [(13 * i * i + 1) % 1000 for i in range(1, n + 1)]\nab = sorted(x + y for x in A for y in B)[:400]\nresult = sum(sorted(s + z for s in ab for z in C)[:400])"
+  },
+  {
+   "id": "h-gen",
+   "kind": "number",
+   "tier": "hard",
+   "prompt": "Start with the number 1. A number $x$ that has been made may be used to make two more: $2x + 1$ and $3x + 1$. Every number that can be made in this way (from 1, using the two rules as often as you like) goes in a list, each value once.\n\nThe list in increasing order begins 1, 3, 4, 7, 9, 10, 13, ... What is the 1500th number?",
+   "answer": 13723,
+   "nudges": [
+    "Which number made so far is the smallest one that has not yet been used to make new numbers? Can any number not yet made be smaller than it?",
+    "The same value can be made in two ways. What do you do so that it is listed once?"
+   ],
+   "showed": "13723. The smallest unused number is final: everything not yet made comes from some unused number by an increasing step, so is larger. So take the smallest unused, list it, add its two children (if new), and repeat. The set of candidates grows as you go and the best one is taken each time; the same value can arise twice, so remember what has been seen.",
+   "verify": "LIMIT = 10 ** 8\nseen = {1}\ntodo = [1]\nwhile todo:\n    x = todo.pop()\n    for y in (2 * x + 1, 3 * x + 1):\n        if y <= LIMIT and y not in seen:\n            seen.add(y)\n            todo.append(y)\nnums = sorted(seen)\nassert len(nums) > 1500 and nums[1499] < LIMIT // 10\nresult = nums[1499]"
+  }
+ ]
+}

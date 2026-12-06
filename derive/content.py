@@ -62,6 +62,7 @@ class Content:
                             {'id': 'bits', 'title': 'Bits and games', 'about': 'XOR, masks, and positions that win or lose.'},
                             {'id': 'strings', 'title': 'Strings', 'about': 'Matching without comparing letter by letter.'},
                             {'id': 'toolbox', 'title': 'From the toolbox', 'about': 'The tasks that go with the Toolbox pages.'},
+                            {'id': 'section', 'title': 'From the coding chapters', 'about': 'The exercises of the coding chapters, in the order the chapters give them.'},
                             # Written for this course as a guess at what a regional could ask; shown on its own page, not under Code.
                             {'id': 'predictions', 'title': 'Predictions', 'about': 'Original problems in the style of an ICPC regional.'},
                             # No named technique helps here: each needs an observation found by trying small cases. Own page, easiest rung first.
@@ -88,6 +89,9 @@ class Content:
         # The exercise book: families of short checked exercises on a cue gradient (derive/exbook.py).
         path = self.root / 'content/exercises.json'
         self.exercises = json.loads(path.read_text()) if path.exists() else {'families': [], 'exercises': []}
+        # Coding chapters: worked examples with dry runs and code, then exercise sets of judged tasks, easy to hard.
+        path = self.root / 'content/sections.json'
+        self.sections = {s['id']: s for s in json.loads(path.read_text())} if path.exists() else {}
         path = self.root / 'content/tools.json'
         self.tools = {t['id']: t for t in json.loads(path.read_text())} if path.exists() else {}
         # Real problems read and tagged but below the working level: never handed out under Solve, used by the recognition drill.

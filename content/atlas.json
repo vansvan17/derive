@@ -2214,5 +2214,66 @@
    },
    "shared": "Both look like an equation to search, and both become a product equal to a fixed number once everything is on one side and the right constant is added (1 in the first, 144 in the second). Then the answer is a count of divisors."
   }
+ },
+ "pat-heap": {
+  "trigger": [
+   "a step takes the smallest or largest of what is available now, and what is available changes after every step",
+   "a result goes back among the items and may become the next smallest or largest",
+   "items arrive over time (meetings, jobs, numbers) and each moment needs the best of those present",
+   "the k smallest of a huge set of combinations, where each combination leads to a few next ones"
+  ],
+  "idea": "Ask whether sorting once would be enough. If the set only shrinks, sort once. If new items or results arrive while you work, the best now must be found again and again: keep the items in a priority queue (a heap), which gives the smallest (or largest) and takes a new item, each in logarithmic time. Typical forms: merge the two smallest and put the sum back; a heap of end times for rooms; a border of candidates for the k smallest sums; two heaps (a max-heap of the lower half and a min-heap of the upper half) for a median; events in time order with the waiting jobs in a heap.",
+  "example": "**Question.** Ropes of lengths 4, 3, 2 and 6. Joining two ropes costs the sum of their lengths, and the joined rope can be joined again. What is the least total cost?\n\n- Join the two shortest: 2 and 3, cost 5. The new rope of 5 goes back.\n- Ropes are now 4, 5, 6. Two shortest: 4 and 5, cost 9, new rope 9.\n- Ropes 6 and 9: cost 15.\n\n**Answer.** 5 + 9 + 15 = 29. The new rope landed in the middle each time, so a list sorted once would not have worked.",
+  "uses": [
+   "merge $n$ ropes or files with the least total cost: always the two smallest, the sum goes back",
+   "the fewest rooms for meetings: a min-heap of the end times of rooms in use",
+   "the $k$ smallest sums $a_i + b_j$ of two sorted lists: a border of candidates, each taken pair adds its next neighbour",
+   "the median of a growing stream: two heaps, one per half",
+   "a single worker taking the shortest waiting job as jobs arrive"
+  ],
+  "trap": "Using the pattern when the set only shrinks (then sorting once is enough), or when taking the best now blocks better later choices (neighbours-only merges, where the smallest adjacent pair can be wrong). Also: removing an item from the middle of a heap is not fast; mark it gone and discard it when it reaches the top.",
+  "level": "medium",
+  "mode": "derive",
+  "priority": 1,
+  "pair": {
+   "a": {
+    "title": "Joining ropes",
+    "body": "Ropes 4, 3, 2, 6; joining costs the sum and the result goes back. Least total cost?\n\n- Always join the two shortest: 2 + 3 = 5, then 4 + 5 = 9, then 6 + 9 = 15.\n- The new rope lands among the others, so the next two shortest must be found again each time.\n- Total **29**."
+   },
+   "b": {
+    "title": "Rooms for meetings",
+    "body": "Meetings (1,4), (2,5), (3,7), (4,6), (5,8), (7,9). How many rooms?\n\n- Go in order of start. Keep the end times of the rooms in use.\n- A new meeting needs only the smallest end time: if it is at most the start, reuse that room, else open a new one.\n- At the end three rooms are in use: **3**."
+   },
+   "shared": "Both take the best of what is there now (the two shortest ropes, the earliest end time) and the set changes after each step: a new rope goes in, a room gets a new end time. Sorting once cannot follow that, so the items go in a heap that gives the best at once."
+  }
+ },
+ "pat-stack": {
+  "trigger": [
+   "a process repeatedly acts on the leftmost (or the newest) place, and what it leaves behind is never touched again",
+   "a merge or a deletion can cascade: after it, the result reacts with the item just before",
+   "delete or merge equal or adjacent items until none is left, and the final row is asked for"
+  ],
+  "idea": "Read the items one at a time. If the process only ever acts at the boundary between the finished part and the next item, then older items are settled for good, and the finished part is a stack: push the new item, and while the top reacts with it, pop the top and let the result react with the next one. Each item is pushed once and popped at most once, so it is $O(n)$. Check the idea by asking what an old, settled item could still react with. If the rule acts at the other end, run the same sweep from that end. If a rule can reach into the settled part, or the order of moves depends on the whole row, a stack does not fit.",
+  "example": "**Question.** Merge the leftmost equal neighbours $x, x$ into $x + 1$ until none are left. Row: 2, 2, 3, 1, 1, 1.\n\n- Push 2. Push 2: equal to the top, pop, make 3. The top is empty, so push 3.\n- Next 3: equal to the top 3, pop, make 4, push 4.\n- Next 1: top is 4, push. Next 1: equal to the top, pop, make 2; the top is 4, push 2.\n- Next 1: top is 2, push.\n\n**Answer.** 4, 2, 1.",
+  "uses": [
+   "remove the smallest number by erasing $k$ digits: a smaller digit pops every bigger digit at the end of the kept ones, while erasures remain",
+   "rocks flying towards each other, or any collision where the bigger one survives: a newcomer fights the top, then the one below, while it keeps winning",
+   "delete $K$ equal neighbours repeatedly (or cancel equal adjacent letters): keep (value, count) pairs; a full pair is popped and the one below becomes the end"
+  ],
+  "trap": "Using a stack when the order of moves depends on the whole row, for example merging the equal pair with the largest value first: the settled part can then still change, and a one-pass sweep gives a different row. Also forgetting the mirror case: a rightmost rule needs a sweep from the right.",
+  "level": "medium",
+  "mode": "derive",
+  "priority": 1,
+  "pair": {
+   "a": {
+    "title": "Cancelling equal letters",
+    "body": "Delete two equal neighbouring letters until none touch. Word abccbcdda.\n\n- a, b are pushed. c, then the second c pops the c.\n- b arrives: top is b, pop. c, d pushed; the second d pops d.\n- a arrives: top is c, push.\n- Left: a, c, a, so **3** letters."
+   },
+   "b": {
+    "title": "Erasing digits to make the smallest number",
+    "body": "Erase 3 digits from 1432219 to leave the smallest number.\n\n- Keep 1, 4. Digit 3 is smaller than 4: pop 4 (2 left to erase), keep 3.\n- Digit 2 pops 3 (1 left). Second 2 stays. Digit 1 pops 2 (0 left), then 1 and 9 are kept.\n- Kept: 1, 2, 1, 9, so the number is **1219**."
+   },
+   "shared": "In both, the newest item only meets the end of what is already finished, and a pop can let the next item react again. Everything deeper is settled, so a list used from one end is enough."
+  }
  }
 }

@@ -21,8 +21,27 @@ STAGES = ('cued', 'uncued', 'hidden', 'combined')
 NEED = {'cued': 4, 'uncued': 5, 'hidden': 6, 'combined': 3}
 
 
-def faults_of(data, tasks):
+# her table of mathematical techniques: the connecting layer. A modelling exercise names one of these and the tool it ends in.
+MATHS = ('completing products', 'double counting', 'extremal', 'pigeonhole', 'parity and modular', 'recurrence', 'inclusion-exclusion',
+         'complementary counting', 'monotonicity', 'telescoping', 'invariant', 'symmetry', 'necessary and sufficient', 'euclid', 'contribution',
+         'bounds', 'reformulation')
+TOOLS = ('prefix sums', 'frequency map', 'sorting', 'binary search', 'two pointers', 'stack', 'heap', 'dp', 'bits', 'graph', 'number theory',
+         'simulation', 'formula', 'greedy', 'brute force')
+
+
+def faults_of(data, tasks, ideas=None):
     faults = []
+    model = [e for e in data.get('exercises', []) if e.get('math') or e.get('tool')]
+    for e in model:
+        if e.get('math') not in MATHS or e.get('tool') not in TOOLS:
+            faults.append(f'exercise {e.get("id")}: math must be one of {MATHS} and tool one of {TOOLS}')
+        if ideas is not None and e.get('idea') and e['idea'] not in ideas:
+            faults.append(f'exercise {e.get("id")}: idea {e["idea"]} does not exist')
+    from collections import Counter
+    pairs = Counter((e.get('family'), e.get('math'), e.get('tool')) for e in model)
+    for (fam, m, t), n in pairs.items():
+        if n > 2:
+            faults.append(f'family {fam}: {n} exercises pair {m} with {t}; at most 2, so the structures stay different')
     fams = {f['id']: f for f in data.get('families', [])}
     for f in fams.values():
         tag = f'family {f["id"]}'
@@ -87,7 +106,18 @@ def faults_of(data, tasks):
         except CheckError as exc:
             faults.append(f'{tag}: the checker cannot read the stored answer: {exc}')
     for f in fams.values():
-        items = sorted((e for e in data['exercises'] if e.get('family') == f['id']), key=lambda e: (STAGES.index(e['stage']) if e.get('stage') in STAGES else 9, e.get('level', 3), e['id']))
+        mine = [e for e in data['exercises'] if e.get('family') == f['id']]
+        nums = [e.get('num') for e in mine]
+        if any(not isinstance(n, int) for n in nums) or sorted(nums) != list(range(1, len(nums) + 1)):
+            faults.append(f'family {f["id"]}: question numbers (num) must be 1, 2, ... with none missing or repeated')
+        else:
+            path = sorted(mine, key=lambda e: e['num'])
+            back = [e['id'] for e in path if (STAGES.index(e['stage']), e.get('level', 3)) < max(((STAGES.index(x['stage']), x.get('level', 3)) for x in path[:path.index(e)]), default=(-1, 0)) and STAGES.index(e['stage']) == max((STAGES.index(x['stage']) for x in path[:path.index(e)]), default=-1)]
+            if back:
+                faults.append(f'family {f["id"]}: in question order the level goes down inside a stage at {back[:3]}: new exercises go at the end of a family, in a new family, or in their own set')
+        if not any(e.get('reserve') for e in mine):
+            faults.append(f'family {f["id"]}: some hidden or combined exercises must be held back for the review (reserve: true)')
+        items = sorted((e for e in data['exercises'] if e.get('family') == f['id']), key=lambda e: (e.get('num', 10 ** 6), e['id']))
         if any(not isinstance(e.get('level'), int) or not 1 <= e['level'] <= 5 for e in items):
             faults.append(f'family {f["id"]}: every exercise needs a level from 1 (easiest) to 5')
         else:
@@ -107,7 +137,8 @@ def main():
     path = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / 'content/exercises.json'
     data = json.loads(path.read_text())
     tasks = {t['id'] for t in json.loads((ROOT / 'content/tasks.json').read_text())}
-    faults = faults_of(data, tasks)
+    ideas = set(json.loads((ROOT / 'content/ideas.json').read_text())['ideas'][i]['id'] for i in range(len(json.loads((ROOT / 'content/ideas.json').read_text())['ideas']))) | {p['id'] for p in json.loads((ROOT / 'content/patterns.json').read_text())['patterns']}
+    faults = faults_of(data, tasks, ideas)
     print('\n'.join(faults) if faults else f'ok: {len(data["families"])} families, {len(data["exercises"])} exercises')
     return 1 if faults else 0
 

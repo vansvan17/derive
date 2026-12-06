@@ -1237,6 +1237,33 @@ class App(unittest.TestCase):
         with self.service.store() as store:                                   # what she typed is kept
             self.assertTrue(store.one('SELECT answer FROM exercise_tries WHERE ex=?', (wrong['id'],))['answer'])
 
+    def test_held_back_exercises_and_numbers_are_fixed_and_a_modelling_exercise_feeds_solve(self):
+        from derive import exbook
+        content = self.service.content
+        fam = content.exercises['families'][0]['id']
+        practice, reserve = exbook.split(content, fam)
+        self.assertTrue(all(e.get('reserve') for e in reserve) and not any(e.get('reserve') for e in practice))
+        nums = [e['num'] for e in practice + reserve]
+        self.assertEqual(sorted(nums), list(range(1, len(nums) + 1)))
+        # an exercise held back but already met in practice never comes back in the review
+        held = reserve[0]
+        right = lambda e: ' '.join(map(str, e['answer'])) if e['kind'] == 'list' else str(e['answer'])
+        with self.service.store() as store:
+            store.run("INSERT INTO exercise_tries(at, ex, family, mode, right, hinted, shown) VALUES(?,?,?,'practice',1,0,0)", ('2026-12-01T00:00:00+00:00', held['id'], fam))
+            store.run("INSERT INTO exercise_state VALUES(?, 0, '2000-01-01T00:00:00+00:00')", (fam,))
+            self.assertNotIn(held['id'], [e['id'] for e in exbook.review_pool(self.service, store)])
+        # a modelling exercise: answering it puts its idea on Solve's return list (cold, unlabelled)
+        idea = next(p['ideas'][0] for p in content.problems.values())
+        model = dict(practice[0], id='zz-model', family=fam, idea=idea, math='invariant', tool='formula')
+        content.exercises['exercises'].append(model)
+        try:
+            self.post('/exbook/answer', {'id': 'zz-model', 'mode': 'practice', 'answer': right(model)})
+            with self.service.store() as store:
+                row = store.one('SELECT reason, due FROM returns WHERE idea=? AND done_at IS NULL', (idea,))
+                self.assertTrue(row and row['reason'] == 'exbook:zz-model')
+        finally:
+            content.exercises['exercises'].remove(model)
+
     def test_a_task_is_sent_to_cph_as_competitive_companion_sends_it(self):
         # A stand-in for CPH: a local listener that keeps the one message it is sent.
         from http.server import BaseHTTPRequestHandler, HTTPServer

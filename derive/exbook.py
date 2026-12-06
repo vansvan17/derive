@@ -12,7 +12,7 @@ Three separate measures per family:
 - recognition: first tries right in the mixed review, out of first tries there;
 - application: linked judged tasks accepted, out of linked tasks.
 
-Spacing: a family enters the review after three hidden or combined exercises right on the first try in practice. A
+Spacing: a family enters the review after three hidden or combined exercises done in practice (or all of practice). A
 review right on the first try moves it one level further (1, 3, 7, 21 days); a miss brings it back the next day.
 Nothing here changes how anything else in derive is counted.
 """
@@ -38,14 +38,11 @@ def _fams(content):
 
 
 def split(content, family):
-    """The family's exercises in order, divided into practice and the reserve kept for the mixed review: every second
-    hidden exercise and the last combined one stay in reserve."""
-    items = [e for e in content.exercises.get('exercises', []) if e['family'] == family]
-    items.sort(key=lambda e: (STAGES.index(e['stage']), e.get('level', 3), e['id']))   # within a stage, easiest first
-    hidden = [e for e in items if e['stage'] == 'hidden']
-    combined = [e for e in items if e['stage'] == 'combined']
-    reserve = {e['id'] for e in hidden[1::2]} | ({combined[-1]['id']} if len(combined) > 1 else set())
-    return [e for e in items if e['id'] not in reserve], [e for e in items if e['id'] in reserve]
+    """The family's exercises in her order (each has a fixed question number `num`), divided into practice and the
+    reserve kept for the mixed review. Both are stored in the content, so adding exercises never moves one she has
+    already practised into the review, and never renumbers her questions."""
+    items = sorted((e for e in content.exercises.get('exercises', []) if e['family'] == family), key=lambda e: (e.get('num', 10 ** 6), e['id']))
+    return [e for e in items if not e.get('reserve')], [e for e in items if e.get('reserve')]
 
 
 def _first(store, ex_id, mode):
@@ -104,6 +101,8 @@ def practice_next(service, store, family, error, at=None):
     if not fam:
         raise error('No such family.', 404)
     full, _ = split(content, family)
+    # the last question number in her practice (the held-back ones also have numbers, so this is not the count)
+    last = max((e.get('num') or 0 for e in full), default=0)
     skipped = {r['stage'] for r in store.all('SELECT stage FROM exercise_skip WHERE family=?', (family,))}
     practice = [e for e in full if e['stage'] not in skipped or _solved(store, e['id'], 'practice')]
     extras = [e for e in full if e not in practice]
@@ -115,7 +114,7 @@ def practice_next(service, store, family, error, at=None):
         return {'family': {'id': fam['id'], 'title': fam['title'], 'move': fam['move'], 'example': fam['example']},
                 'exercise': _public(e), 'done': sum(solved), 'total': len(ids), 'measures': measures(service, store, family),
                 'index': None, 'prev': None, 'next': None, 'at_frontier': False, 'extra': True, 'extras': [], 'can_skip': False,
-                'number': [x['id'] for x in full].index(e['id']) + 1, 'of': len(full), 'level': e.get('level')}
+                'number': e.get('num'), 'of': last, 'level': e.get('level')}
     if at is not None:
         if at not in ids:
             raise error('No such exercise in this family.', 404)
@@ -131,13 +130,13 @@ def practice_next(service, store, family, error, at=None):
            'stage': practice[k]['stage'] if k < len(ids) else None,
            'level': practice[k].get('level') if k < len(ids) else None,
            # her number for it: its place in the whole family, skipped ones included, so skipping makes the number jump
-           'number': [x['id'] for x in full].index(ids[k]) + 1 if k < len(ids) else None, 'of': len(full),
+           'number': practice[k].get('num') if k < len(ids) else None, 'of': last,
            # where she is: each stage with how many of its exercises are done, whether it was skipped, and which is current
            'stages': [{'name': STAGE_NAMES[st], 'key': st, 'total': sum(1 for e in full if e['stage'] == st),
                        'done': sum(1 for e in full if e['stage'] == st and _solved(store, e['id'], 'practice')),
                        'skipped': st in skipped, 'current': k < len(ids) and practice[k]['stage'] == st} for st in STAGES],
            'can_skip': k == frontier and k < len(ids) and practice[k]['stage'] in ('cued', 'uncued'),
-           'extras': [{'id': e['id'], 'stage': STAGE_NAMES[e['stage']], 'number': [x['id'] for x in full].index(e['id']) + 1} for e in extras]}
+           'extras': [{'id': e['id'], 'stage': STAGE_NAMES[e['stage']], 'number': e.get('num')} for e in extras]}
     if k < len(ids):
         e = practice[k]
         out['exercise'] = _public(e)
@@ -156,7 +155,8 @@ def review_pool(service, store):
         if not st or st['due'] > now():
             continue
         _, reserve = split(content, f['id'])
-        pool += [e for e in reserve if not _solved(store, e['id'], 'mixed')]
+        # never one she has already met in labelled practice: answering it here would not be recognition
+        pool += [e for e in reserve if not _solved(store, e['id'], 'mixed') and not store.one("SELECT 1 FROM exercise_tries WHERE ex=? AND mode='practice'", (e['id'],))]
     return pool
 
 
@@ -229,16 +229,31 @@ def _after(service, e, mode):
     return {'solution': e['solution'], 'answer': shown, 'family': fam['title'] if mode == 'mixed' else None}
 
 
+def _transfer(service, store, e):
+    """A modelling exercise carries the derive idea behind it. Finishing one puts that idea on Solve's return list two
+    days later, so a real problem that needs it comes back through Solve, cold and unlabelled. Nothing is counted
+    differently: it is the same list a give-up feeds."""
+    idea = e.get('idea')
+    if idea not in service.content.ideas or store.one('SELECT 1 FROM returns WHERE idea=? AND done_at IS NULL', (idea,)):
+        return
+    if not any(idea in p['ideas'] for p in service.content.problems.values()):
+        return                                               # no real problem uses it: nothing to bring back
+    due = (datetime.now(timezone.utc) + timedelta(days=2)).isoformat()
+    store.run('INSERT INTO returns(idea,due,reason,created) VALUES(?,?,?,?)', (idea, due, 'exbook:' + e['id'], now()))
+
+
 def _schedule(service, store, e, mode, right):
     """Practice: enter the review after three hidden or combined firsts right. Review: move a level on, or come back."""
+    _transfer(service, store, e)
     fam = e['family']
     st = _state(store, fam)
     if mode == 'practice':
         if st:
             return
         practice, _ = split(service.content, fam)
-        good = sum(1 for x in practice if x['stage'] in ('hidden', 'combined') and _first(store, x['id'], 'practice'))
-        if good >= 3:
+        # three harder exercises done (right in the end, not only on the first try), or the whole practice done
+        good = sum(1 for x in practice if x['stage'] in ('hidden', 'combined') and _solved(store, x['id'], 'practice'))
+        if good >= 3 or all(_solved(store, x['id'], 'practice') for x in practice):
             store.run('INSERT INTO exercise_state(family, level, due) VALUES(?,0,?)', (fam, _in_days(GAPS[0])))
         return
     if not st:

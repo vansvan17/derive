@@ -51,6 +51,28 @@
    "showed": "Walk from any vertex to the farthest one, then walk again from there: the second distance is the answer. (Or, hung from a root, combine the two deepest branches at every vertex.)"
   },
   {
+   "id": "b-ready",
+   "kind": "number",
+   "prompt": "Eight jobs are numbered 1 to 8. A job can run only after all its prerequisites are done. Job 3 needs jobs 1 and 2. Jobs 4 and 5 each need job 3. Job 6 needs jobs 4 and 5. Job 7 needs job 2. Job 8 needs jobs 6 and 7. Jobs 1 and 2 need nothing. Each day, every job that is ready runs, all at the same time. On how many days does something run?",
+   "answer": 5,
+   "verify": "need = {1: [], 2: [], 3: [1, 2], 4: [3], 5: [3], 6: [4, 5], 7: [2], 8: [6, 7]}\ndone, result = set(), 0\nwhile len(done) < 8:\n    ready = [j for j in need if j not in done and all(p in done for p in need[j])]\n    done |= set(ready)\n    result += 1",
+   "nudges": [
+    "Which jobs need nothing? After they are done, which jobs have all their prerequisites finished?"
+   ],
+   "showed": "5 days: jobs 1 and 2, then 3 and 7, then 4 and 5, then 6, then 8. For each job keep a count of prerequisites not yet done. When a count reaches 0 the job is ready the next day, and each finished job lowers the counts of the jobs waiting for it by one."
+  },
+  {
+   "id": "b-one-way",
+   "kind": "number",
+   "prompt": "Seven rooms are joined by corridors: 1-2, 1-3, 2-4, 2-5, 3-6, 6-7. You start in room 1 and must visit every room. You may finish in any room. What is the smallest number of corridor steps?",
+   "answer": 9,
+   "verify": "from collections import deque\nedges = [(1, 2), (1, 3), (2, 4), (2, 5), (3, 6), (6, 7)]\nadj = {v: [] for v in range(1, 8)}\nfor a, b in edges:\n    adj[a].append(b); adj[b].append(a)\nfull = (1 << 7) - 1\nstart = (1, 1)\ndist = {start: 0}\nq = deque([start])\nresult = None\nwhile q:\n    v, mask = q.popleft()\n    if mask == full:\n        result = dist[(v, mask)]; break\n    for w in adj[v]:\n        s = (w, mask | (1 << (w - 1)))\n        if s not in dist:\n            dist[s] = dist[(v, mask)] + 1; q.append(s)",
+   "nudges": [
+    "Which corridors must be walked twice, and which could be walked just once?"
+   ],
+   "showed": "9. Coming back to room 1 at the end would walk each of the 6 corridors twice: 12 steps. If you may stop far away, the corridors on the way to the last room are walked only once, so stop in the deepest room, 3 corridors from room 1: $12 - 3 = 9$. In a tree, a walk that visits everything crosses a corridor twice unless it ends beyond it."
+  },
+  {
    "id": "peel",
    "kind": "code",
    "task": "g-peel",

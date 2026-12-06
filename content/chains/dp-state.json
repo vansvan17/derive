@@ -149,6 +149,40 @@
    "showed": "Sort by the last move; each group is a copy of a smaller problem."
   },
   {
+   "id": "b-table",
+   "kind": "number",
+   "prompt": "A beetle sits on corner 1 of a square whose corners are numbered 1, 2, 3, 4 around it (corner 1 is next to corners 2 and 4). Every second it walks to one of the two neighbouring corners. In how many ways can it be back on corner 1 after exactly 6 seconds?",
+   "answer": 32,
+   "verify": "from itertools import product\nnb = {1: (2, 4), 2: (1, 3), 3: (2, 4), 4: (1, 3)}\nresult = 0\nfor moves in product(range(1, 5), repeat=6):\n    path = (1,) + moves\n    if path[-1] == 1 and all(path[i + 1] in nb[path[i]] for i in range(6)):\n        result += 1",
+   "nudges": [
+    "After 1 second, how many ways lead to each corner? After 2 seconds?",
+    "Corner 2 can be reached from corner 1 or from corner 3. Does the number of ways to reach it next second depend on anything but the counts at those two corners?"
+   ],
+   "showed": "32. Keep four counts, one per corner, and update all four every second: a corner's new count is the sum of the counts of its two neighbours. The counts for corner 1 are 1, 0, 2, 0, 8, 0, 32 at seconds 0 to 6. Carrying a small table of counts from step to step, instead of listing walks, is how long sequences are counted."
+  },
+  {
+   "id": "b-zeros",
+   "kind": "number",
+   "prompt": "A string of 0s and 1s has two rules: no two 1s are next to each other, and no three 0s are in a row. How many such strings of length 10 are there?",
+   "answer": 28,
+   "verify": "from itertools import product\nresult = sum(1 for s in product('01', repeat=10) if '11' not in ''.join(s) and '000' not in ''.join(s))",
+   "nudges": [
+    "When a string ends in two 0s, which digit may come next? When it ends in a single 0? When it ends in 1?"
+   ],
+   "showed": "28. Keep three counts for how the string ends: in 1, in a single 0, in two 0s. A 1 may follow a single 0 or two 0s. A 0 may follow a 1 (and then ends in a single 0) or a single 0 (and then ends in two 0s). Update the three counts for each new digit up to length 10. You only need to remember how the string ends."
+  },
+  {
+   "id": "b-pieces",
+   "kind": "number",
+   "prompt": "A row of 8 cells is covered with tiles. A tile of length 1 comes in two colours, red and blue. A tile of length 2 comes in one colour. In how many ways can the row be covered?",
+   "answer": 985,
+   "verify": "def cover(n):\n    if n == 0: return [[]]\n    out = [['red'] + c for c in cover(n - 1)] + [['blue'] + c for c in cover(n - 1)]\n    if n >= 2: out += [['two'] + c for c in cover(n - 2)]\n    return out\nresult = len(cover(8))",
+   "nudges": [
+    "Look at the first cell only. Which tiles can cover it, and how many cells are left each time?"
+   ],
+   "showed": "985. Let $T(n)$ be the number of ways for $n$ cells. The first tile is a red or blue single (2 ways, then $T(n-1)$) or a double (then $T(n-2)$), so $T(n) = 2T(n-1) + T(n-2)$, starting from $T(0) = 1$ and $T(1) = 2$. That gives 2, 5, 12, 29, 70, 169, 408, 985. Deciding by the first piece gives a rule on shorter rows, and kinds of pieces of the same size multiply."
+  },
+  {
    "id": "h-runs",
    "kind": "number",
    "prompt": "How many strings of 20 binary digits contain no three equal digits in a row?",

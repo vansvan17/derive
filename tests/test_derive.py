@@ -134,7 +134,8 @@ class App(unittest.TestCase):
         # The proof-gate tests want a chain that ends on its proof, so this copy of one chain has no hard part.
         plain = cls.root / 'content/chains/mult-permutes.json'
         chain = json.loads(plain.read_text())
-        chain['steps'] = [s for s in chain['steps'] if s.get('tier') != 'hard']
+        # (the bridge steps that lead into the hard part go too, so this copy still ends on the proof)
+        chain['steps'] = [s for s in chain['steps'] if s.get('tier') != 'hard' and not s['id'].startswith('b-')]
         chain.pop('cold', None)
         plain.write_text(json.dumps(chain))
 

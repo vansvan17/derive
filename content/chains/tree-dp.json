@@ -116,6 +116,53 @@
    "showed": "The answer for a neighbour is the answer here, corrected by what changes across one edge."
   },
   {
+   "id": "b-up",
+   "kind": "list",
+   "prompt": "A tree has 8 vertices and the edges 1-2, 1-3, 1-4, 2-5, 2-6, 4-7, 7-8. For each of the vertices 2, 3, 4 in order, give the number of edges of the longest path that starts at that vertex, goes first to vertex 1, and never comes back through the vertex it started from.",
+   "answer": [
+    4,
+    4,
+    3
+   ],
+   "verify": "edges = [(1, 2), (1, 3), (1, 4), (2, 5), (2, 6), (4, 7), (7, 8)]\nadj = {}\nfor u, v in edges:\n    adj.setdefault(u, []).append(v); adj.setdefault(v, []).append(u)\ndef longest(v, banned):\n    return max([1 + longest(w, v) for w in adj[v] if w != banned], default=0)\nresult = [1 + longest(1, s) for s in (2, 3, 4)]",
+   "nudges": [
+    "From vertex 1, which neighbours can the path continue to when it came from vertex 2?",
+    "Why can the path not simply take the longest branch of vertex 1?"
+   ],
+   "showed": "From 2 the path goes 2-1-4-7-8, 4 edges. From 3 it also goes 3-1-4-7-8, 4 edges. From 4 the best is 4-1-2-5, 3 edges. The branch the path started in must be left out of the choice at vertex 1.",
+   "ordered": true
+  },
+  {
+   "id": "b-without",
+   "kind": "list",
+   "prompt": "A vertex $p$ has four neighbours. The longest path starting at $p$ and going through the first neighbour has 7 edges, through the second 5, through the third 4 and through the fourth 6. For each neighbour in turn, give the length of the longest path from $p$ that does **not** go through that neighbour. Four numbers in order.",
+   "answer": [
+    6,
+    7,
+    7,
+    7
+   ],
+   "verify": "lens = [7, 5, 4, 6]\nresult = [max(l for j, l in enumerate(lens) if j != i) for i in range(4)]",
+   "nudges": [
+    "Which neighbour must be left out for the answer to change from 7 to something smaller?",
+    "For the other three, which length is still available?"
+   ],
+   "showed": "The answers are 6, 7, 7, 7. Leaving out the neighbour with 7 gives the second best, 6; leaving out any other keeps the 7. You cannot subtract a branch from a maximum, so for each vertex keep the best and the second best branch.",
+   "ordered": true
+  },
+  {
+   "id": "b-heap-size",
+   "kind": "number",
+   "prompt": "A tree has vertices 1 to 20, and every vertex $i \\ge 2$ is joined to vertex $\\lfloor i / 2 \\rfloor$. Vertex 1 is the root. How many vertices are in the subtree of vertex 2 (vertex 2 itself and everything below it)?",
+   "answer": 12,
+   "verify": "parent = {i: i // 2 for i in range(2, 21)}\ndef below(v):\n    while v != 1 and v != 2: v = parent[v]\n    return v == 2\nresult = sum(1 for v in range(2, 21) if below(v))",
+   "nudges": [
+    "Which vertices are joined to vertex 2, and which to those?",
+    "Does every level below vertex 2 fit completely inside the 20 vertices?"
+   ],
+   "showed": "Vertex 2 has children 4 and 5, then 8 to 11, then 16 to 20 (22 and 23 and the rest do not exist), so 1 + 2 + 4 + 5 = 12. When the numbering rule fixes the tree, each level of a subtree is a stretch of numbers you can count, and the last level can be cut short."
+  },
+  {
    "id": "h-path",
    "kind": "number",
    "prompt": "A path of 101 vertices (vertex $i$ joined to vertex $i + 1$). What is the smallest sum of distances that any vertex has?",

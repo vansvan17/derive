@@ -130,6 +130,50 @@
    "showed": "Three states per item, chosen independently."
   },
   {
+   "id": "b-chain",
+   "kind": "number",
+   "prompt": "How many ordered triples $(A, B, C)$ of subsets of {1, 2, 3, 4} are there with $A \\subseteq B \\subseteq C$?",
+   "answer": 256,
+   "verify": "import itertools\nresult = sum(1 for A, B, C in itertools.product(range(16), repeat=3) if A & B == A and B & C == B)",
+   "nudges": [
+    "Look at one element, say 3. Given the nesting, which of the three sets may it be in? How many different choices does it have?"
+   ],
+   "showed": "256. An element can be in none of the sets, in C only, in B and C, or in all three: 4 choices, and the 4 elements choose independently. So $4^4 = 256$. Look at one element at a time and list what the condition allows for it."
+  },
+  {
+   "id": "b-nonadj",
+   "kind": "number",
+   "prompt": "Items 0 to 9 stand in a row. A set of items is *spread out* if it never contains two items whose numbers differ by 1. How many of the $2^{10}$ sets are spread out? (The empty set counts.)",
+   "answer": 144,
+   "verify": "import itertools\nresult = 0\nfor k in range(11):\n    for c in itertools.combinations(range(10), k):\n        if all(b - a != 1 for a, b in zip(c, c[1:])):\n            result += 1",
+   "nudges": [
+    "A set is recorded by $m$. If items 4 and 5 are both in it, what is the bit of $m$ AND ($m$ shifted right by 1) at place 4?"
+   ],
+   "showed": "144. A number $m$ records a spread-out set exactly when $m$ AND ($m$ >> 1) is 0: shifting by one lines each item up with the item after it, and the AND shows any pair of neighbours. A loop over the 1024 numbers with this test finds 144."
+  },
+  {
+   "id": "b-days",
+   "kind": "number",
+   "prompt": "Six days are numbered 0 to 5. Five shops are open on these days: shop A on days 0 and 3, shop B on days 1 and 4, shop C on days 2 and 5, shop D on days 0, 1 and 2, shop E on days 3, 4 and 5. In how many ways can you choose a non-empty group of shops so that every one of the six days has at least one open shop in the group?",
+   "answer": 11,
+   "verify": "import itertools\nshops = [{0, 3}, {1, 4}, {2, 5}, {0, 1, 2}, {3, 4, 5}]\nresult = 0\nfor k in range(1, 6):\n    for g in itertools.combinations(shops, k):\n        if set().union(*g) == {0, 1, 2, 3, 4, 5}:\n            result += 1",
+   "nudges": [
+    "Record each shop's open days as a number. Which number records the days covered by shops A and D together?"
+   ],
+   "showed": "11. Record each shop as a 6-bit number, and a group of shops as a 5-bit number. For each of the 31 non-empty groups, OR together the numbers of its shops, and count the groups whose OR is 63 (all six days). A loop over all groups, with OR to combine, does it."
+  },
+  {
+   "id": "b-dpstate",
+   "kind": "number",
+   "prompt": "Four workers each take exactly one task, and every task is taken once. Worker 0 can do tasks 0 or 1. Worker 1 can do tasks 0 or 2. Worker 2 can do tasks 1, 2 or 3. Worker 3 can do tasks 2 or 3. In how many ways can all four workers be given a task?",
+   "answer": 3,
+   "verify": "import itertools\nallowed = [{0, 1}, {0, 2}, {1, 2, 3}, {2, 3}]\nresult = sum(1 for p in itertools.permutations(range(4)) if all(p[i] in allowed[i] for i in range(4)))",
+   "nudges": [
+    "After workers 0 and 1 have chosen, does the number of ways to finish depend on which tasks they took, or only on which tasks are left?"
+   ],
+   "showed": "3. Go through the workers in order and remember only the set of tasks already taken, recorded as a number. For each such set, count the ways to reach it: the next worker extends it by one of the free tasks he can do. With $n$ workers there are only $2^n$ sets to remember instead of $n!$ orders."
+  },
+  {
    "id": "h-disjoint",
    "kind": "number",
    "prompt": "How many ordered pairs (A, B) of subsets of {1, 2, ..., 8} have no element in common?",

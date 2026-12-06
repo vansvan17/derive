@@ -128,6 +128,48 @@
    "showed": "Add the edge, find the second crossing on the cycle, and trade."
   },
   {
+   "id": "b-rule",
+   "kind": "number",
+   "prompt": "Seven towns are numbered 1 to 7. A cable between towns $a$ and $b$ costs $(a^2 + b^2) \\bmod 9$, the remainder after dividing by 9. Every pair of towns can be joined, so there are 21 possible cables.\n\nWhat is the cheapest total cost that connects all seven towns?",
+   "answer": 11,
+   "verify": "E = sorted(((a * a + b * b) % 9, a, b) for a in range(1, 8) for b in range(a + 1, 8))\np = list(range(8))\ndef f(x):\n    while p[x] != x: x = p[x]\n    return x\ntree = []\nfor w, a, b in E:\n    if f(a) != f(b): p[f(a)] = f(b); tree.append(w)\nresult = sum(tree)",
+   "nudges": [
+    "Write down the cost of each of the 21 cables first. Which pairs cost 0?",
+    "Many cables have the same cost. Does it matter which of them you try first?"
+   ],
+   "showed": "The cheapest connection uses six cables with costs 0, 1, 2, 2, 2 and 4, total 11. When the costs are given by a rule, first write all the cables with their costs, then sort them. Cables of equal cost can be tried in any order."
+  },
+  {
+   "id": "b-pass",
+   "kind": "number",
+   "prompt": "Seven camps P, Q, R, S, T, U, V are joined by trails. Each trail crosses a pass of the given height (in hundreds of metres): P-Q 6, P-R 4, Q-R 3, Q-S 8, R-T 5, S-T 2, S-U 7, T-U 9, T-V 6, U-V 1.\n\nA hiker walks from P to V and wants the **highest pass she crosses** to be as low as possible. What is that lowest possible highest pass?",
+   "answer": 6,
+   "verify": "E = [('P','Q',6),('P','R',4),('Q','R',3),('Q','S',8),('R','T',5),('S','T',2),('S','U',7),('T','U',9),('T','V',6),('U','V',1)]\nadj = {}\nfor a, b, h in E:\n    adj.setdefault(a, []).append((b, h)); adj.setdefault(b, []).append((a, h))\nbest = [99]\ndef walk(v, seen, top):\n    if v == 'V': best[0] = min(best[0], top); return\n    for u, h in adj[v]:\n        if u not in seen: walk(u, seen | {u}, max(top, h))\nwalk('P', {'P'}, 0)\nresult = best[0]",
+   "nudges": [
+    "If the hiker may only cross passes of height at most 4, which camps can she reach from P?",
+    "What is the smallest limit for which V can be reached at all?"
+   ],
+   "showed": "The answer is 6. With limit 5 she reaches P, Q, R, S and T but not V, and with limit 6 she gets through T-V. Raising the limit one trail at a time, cheapest first, until the two camps are connected is the same sorted sweep as laying cables."
+  },
+  {
+   "id": "b-groups",
+   "kind": "list",
+   "ordered": true,
+   "prompt": "Eight islands numbered 1 to 8 are joined by bridges. Each bridge has a cost: 1-2 costs 1, 3-4 costs 1, 7-8 costs 1, 2-3 costs 2, 5-6 costs 2, 4-5 costs 3, 1-8 costs 3, 6-7 costs 4.\n\nSuppose only the bridges that cost at most $c$ are built. Into how many separate groups of islands do the 8 islands fall (a group is islands you can walk between)? Give the number of groups for $c = 1, 2, 3, 4$ in that order.",
+   "answer": [
+    5,
+    3,
+    1,
+    1
+   ],
+   "verify": "E = [(1,2,1),(3,4,1),(7,8,1),(2,3,2),(5,6,2),(4,5,3),(1,8,3),(6,7,4)]\ndef groups(c):\n    p = list(range(9))\n    def f(x):\n        while p[x] != x: x = p[x]\n        return x\n    for a, b, w in E:\n        if w <= c: p[f(a)] = f(b)\n    return len({f(v) for v in range(1, 9)})\nresult = [groups(c) for c in (1, 2, 3, 4)]",
+   "nudges": [
+    "With c = 1, which bridges exist? Which islands are alone?",
+    "Going from c = 1 to c = 2, how many islands or groups did each new bridge join together?"
+   ],
+   "showed": "5, 3, 1, 1. Each new bridge that joins two different groups lowers the number of groups by exactly one, and a bridge inside a group changes nothing. So the number of groups that vanish at one cost tells you how many bridges of that cost the sorted sweep takes."
+  },
+  {
    "id": "h-total",
    "kind": "number",
    "prompt": "Ten towns numbered 1 to 10. A cable between towns a and b costs (a x b) mod 11. What is the cheapest total cost that connects all ten?",

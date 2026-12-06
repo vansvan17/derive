@@ -139,6 +139,64 @@
    "showed": "Swap one term of the XOR for a different one and the total cannot stay 0."
   },
   {
+   "id": "b-sizes",
+   "kind": "list",
+   "prompt": "A new rule: a move removes exactly 2 or exactly 3 stones from one pile (a pile with fewer than 2 stones has no move). Give every pile a size by this rule: a pile's size is the smallest whole number 0, 1, 2, ... that is not the size of any pile it can be turned into with one move. Give the sizes of the piles of 0, 1, 2, 3, 4, 5, 6 and 7 stones: eight numbers in order.",
+   "answer": [
+    0,
+    0,
+    1,
+    1,
+    2,
+    0,
+    0,
+    1
+   ],
+   "verify": "size = []\nfor n in range(8):\n    reach = {size[n - k] for k in (2, 3) if n - k >= 0}\n    s = 0\n    while s in reach: s += 1\n    size.append(s)\nresult = size",
+   "nudges": [
+    "The pile of 2 can only become the pile of 0, whose size is 0. What is the smallest whole number that is not 0?"
+   ],
+   "showed": "0, 0, 1, 1, 2, 0, 0, 1. For the pile of 4: it can become 2 or 1 stones, of sizes 1 and 0, so its size is 2. In ordinary Nim the size of a pile is its number of stones; under another rule it has to be worked out like this.",
+   "ordered": true
+  },
+  {
+   "id": "b-sizes-play",
+   "kind": "choice",
+   "prompt": "Same rule: a move removes exactly 2 or exactly 3 stones from one pile, and a player who cannot move loses. The piles are 4, 7, 8 and 9. Who wins with perfect play?",
+   "options": [
+    "The second player",
+    "The first player"
+   ],
+   "answer": 0,
+   "verify": "import functools\n@functools.lru_cache(None)\ndef win(s):\n    return any(not win(tuple(sorted(s[:i] + (p - k,) + s[i + 1:]))) for i, p in enumerate(s) for k in (2, 3) if p >= k)\nresult = 1 if win((4, 7, 8, 9)) else 0",
+   "nudges": [
+    "Replace each pile by its size from the last question. What do the four sizes XOR to?"
+   ],
+   "showed": "The second player. The sizes of 4, 7, 8 and 9 are 2, 1, 1 and 2, and they XOR to 0, although the stone counts 4, 7, 8, 9 XOR to 2. With a different rule the XOR is taken over the sizes, not over the stone counts."
+  },
+  {
+   "id": "b-forced-partner",
+   "kind": "number",
+   "prompt": "How many ordered pairs $(a, b)$ with $1 \\le a \\le 10$ and $1 \\le b \\le 10$ have $a \\oplus b = 7$?",
+   "answer": 6,
+   "verify": "result = sum(1 for a in range(1, 11) for b in range(1, 11) if a ^ b == 7)",
+   "nudges": [
+    "For $a = 3$, which single value of $b$ gives XOR 7, and is it allowed?"
+   ],
+   "showed": "Once $a$ is chosen, $b$ is forced: it must be $a \\oplus 7$. That value is allowed for $a$ = 1 to 6 (giving $b$ = 6, 5, 4, 3, 2, 1) and not for $a$ = 7 (it gives 0) or 8, 9, 10 (they give 15, 14, 13). So 6 pairs."
+  },
+  {
+   "id": "b-ones-reversed",
+   "kind": "number",
+   "prompt": "Reverse the goal: whoever takes the last stone LOSES. A position consists of $n$ piles with exactly one stone each. For how many of the positions $n = 1, 2, \\dots, 12$ does the player to move win?",
+   "answer": 6,
+   "verify": "import functools\n@functools.lru_cache(None)\ndef win(s):\n    if not s: return True\n    return any(not win(tuple(sorted(s[:i] + ((p - k,) if p - k else ()) + s[i + 1:]))) for i, p in enumerate(s) for k in range(1, p + 1))\nresult = sum(1 for n in range(1, 13) if win((1,) * n))",
+   "nudges": [
+    "With 2 single stones, what does the first player do, and who then takes the last stone?"
+   ],
+   "showed": "6, namely $n$ = 2, 4, ..., 12. Nobody has a choice: the players take one stone each in turn, so the first player takes the last stone exactly when $n$ is odd, and then loses."
+  },
+  {
    "id": "h-cap",
    "kind": "number",
    "prompt": "Several piles of stones. A move removes **1, 2 or 3** stones from a single pile (no more); whoever takes the last stone wins. The piles are 6, 7 and 11. How many different winning first moves are there? (A move is a pile together with a number of stones taken. A winning move leaves a position that is lost for the player to move.)",

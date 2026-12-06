@@ -109,6 +109,68 @@
    "showed": "Rank questions become counting questions, and counting is often easy when sorting is impossible."
   },
   {
+   "id": "b-merge",
+   "kind": "number",
+   "prompt": "Write all positive multiples of 3 and all positive multiples of 5 in one long sorted list, repeats included: 3, 5, 6, 9, 10, 12, 15, 15, 18, ... (15 stands twice, once from each). What is the 20th number in this list?",
+   "answer": 39,
+   "verify": "L = sorted([m for m in range(3, 300, 3)] + [m for m in range(5, 300, 5)])\nresult = L[19]",
+   "nudges": [
+    "How many numbers in the list are at most 30?"
+   ],
+   "showed": "39. At most 38 there are 12 multiples of 3 and 7 multiples of 5: 19 numbers. At most 39 there are 13 and 7: 20 numbers. So 39 is the least number with 20 entries at most it. You can count how many entries are at most $x$ without writing the list."
+  },
+  {
+   "id": "b-guess",
+   "kind": "number",
+   "prompt": "A whole number between 1 and 1000 is hidden. You may ask any question of the form \"is it at most $q$?\" for a $q$ you choose. At most how many questions do you need to be sure of finding the number, if you ask as well as possible?",
+   "answer": 10,
+   "verify": "f = [0, 0]\nfor n in range(2, 1001):\n    f.append(1 + min(max(f[q], f[n - q]) for q in range(1, n)))\nresult = f[1000]",
+   "nudges": [
+    "If you ask \"is it at most 500?\", how many numbers can still be possible after the answer, at most?"
+   ],
+   "showed": "10. Each question can at best halve the numbers that remain: 1000, 500, 250, 125, 63, 32, 16, 8, 4, 2, 1 takes 10 questions, and 9 would only cover 512 numbers. A yes-or-no test that is monotone lets you halve a range every time."
+  },
+  {
+   "id": "b-diff",
+   "kind": "list",
+   "prompt": "The numbers are 2, 3, 7, 8, 12, 15. Among the 15 differences between two of them (larger minus smaller), how many are at most $x$? Give the answers for $x$ = 1, 3, 5, 7, 9 in that order.",
+   "ordered": true,
+   "answer": [
+    2,
+    3,
+    8,
+    10,
+    12
+   ],
+   "verify": "import itertools\na = [2, 3, 7, 8, 12, 15]\nresult = [sum(1 for p, q in itertools.combinations(a, 2) if q - p <= x) for x in (1, 3, 5, 7, 9)]",
+   "nudges": [
+    "For $x = 5$, which numbers are within 5 above the number 2, and which within 5 above the number 3?"
+   ],
+   "showed": "2, 3, 8, 10, 12. For $x = 5$: from 2 the numbers 3 and 7 are within reach, from 3 the numbers 7 and 8, from 7 the numbers 8 and 12, from 8 the number 12, from 12 the number 15: 8 in all. The count never goes down as $x$ grows. For each number only the ones just above it matter, so you can count by walking along the sorted list."
+  },
+  {
+   "id": "b-running",
+   "kind": "number",
+   "prompt": "A row of numbers has running totals 0, 3, 1, 6, 5, 9. Here the entry for $i$ is the total of the first $i$ numbers of the row (the first entry, for $i = 0$, is 0). What is the sum of the numbers in positions 3 to 5 of the row?",
+   "answer": 8,
+   "verify": "T = [0, 3, 1, 6, 5, 9]\nrow = [T[i] - T[i - 1] for i in range(1, 6)]\nresult = sum(row[2:5])",
+   "nudges": [
+    "Which numbers does the row itself consist of, if you read them off the running totals?"
+   ],
+   "showed": "8. The row is 3, -2, 5, -1, 4, and positions 3 to 5 add to $5 - 1 + 4 = 8$. This is also the last total minus the total before the stretch: $9 - 1$. The sum of a stretch is the difference of two running totals."
+  },
+  {
+   "id": "b-stretchcount",
+   "kind": "number",
+   "prompt": "The row 4, -5, 2, -1, 3 has 15 stretches of neighbouring numbers (non-empty). How many of them have a sum at most 0?",
+   "answer": 7,
+   "verify": "r = [4, -5, 2, -1, 3]\nresult = sum(1 for i in range(5) for j in range(i, 5) if sum(r[i:j + 1]) <= 0)",
+   "nudges": [
+    "Write the running totals first. A stretch's sum is the difference of two of them: which pairs of running totals give a difference at most 0?"
+   ],
+   "showed": "7. The running totals are 0, 4, -1, 1, 0, 3. A stretch is a pair of totals, an earlier one and a later one, and its sum is later minus earlier. Counting stretches with sum at most 0 is counting pairs whose later total is not above the earlier one."
+  },
+  {
    "id": "h-table",
    "kind": "number",
    "prompt": "What is the 5000th smallest entry of the 100 by 100 multiplication table (repeats included)?",

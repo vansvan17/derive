@@ -110,13 +110,13 @@
   {
    "id": "short-small",
    "kind": "number",
-   "prompt": "A different question with the same answer inside. The array 3, \u22125, 4, \u22121, 3, \u22126, 2. What is the largest sum of a stretch of at least 1 and at most 3 consecutive numbers?",
+   "prompt": "A different question with the same answer inside. The array 3, −5, 4, −1, 3, −6, 2. What is the largest sum of a stretch of at least 1 and at most 3 consecutive numbers?",
    "answer": 6,
    "verify": "a = [3, -5, 4, -1, 3, -6, 2]\nresult = max(sum(a[i:j + 1]) for i in range(7) for j in range(i, min(7, i + 3)))",
    "nudges": [
     "Which stretches of at most 3 numbers contain the 4, and what are their sums?"
    ],
-   "showed": "4 \u2212 1 + 3 = 6."
+   "showed": "4 − 1 + 3 = 6."
   },
   {
    "id": "prefix-view",
@@ -134,6 +134,42 @@
    "showed": "2, 2, 2, 4. For each $r$ the index $i$ comes from a block of at most 3 consecutive indices, and the block slides right with $r$: a sliding window minimum over the running sums.",
    "ordered": true,
    "verify": "a = [3, -5, 4, -1, 3, -6, 2]\nP = [0]\nfor x in a: P.append(P[-1] + x)\nresult = []\nfor r in range(3, 7):\n    best = max(range(max(0, r - 3), r), key=lambda i: P[r] - P[i])\n    result.append(best)"
+  },
+  {
+   "id": "b-both",
+   "kind": "number",
+   "prompt": "The array is 7, 3, 5, 2, 4, 6, 1 and the window covers positions 3 to 6 (values 5, 2, 4, 6). Call a position a max-candidate if no later position in the window holds a value at least as large, and a min-candidate if no later position holds a value at most as small. How many positions in total are max-candidates plus min-candidates (a position that is both counts twice)?",
+   "answer": 4,
+   "verify": "a = [7, 3, 5, 2, 4, 6, 1]\nw = range(2, 6)\nmx = [i for i in w if not any(a[j] >= a[i] for j in w if j > i)]\nmn = [i for i in w if not any(a[j] <= a[i] for j in w if j > i)]\nresult = len(mx) + len(mn)",
+   "nudges": [
+    "Which of the four positions are max-candidates?",
+    "Which are min-candidates? Are their values rising or falling?"
+   ],
+   "showed": "The only max-candidate is position 6 (value 6). The min-candidates are positions 4, 5 and 6 with values 2, 4, 6, which rise. That is 1 + 3 = 4. The same idea gives a second list for the smallest value, kept at the same time."
+  },
+  {
+   "id": "b-ratio",
+   "kind": "number",
+   "prompt": "The array is 5, 8, 6, 11, 9, 4, 13, 7, 12, 10, 3. What is the largest number of neighbouring positions whose largest value is at most twice their smallest value?",
+   "answer": 4,
+   "verify": "a = [5, 8, 6, 11, 9, 4, 13, 7, 12, 10, 3]\nresult = max(j - i + 1 for i in range(len(a)) for j in range(i, len(a)) if max(a[i:j + 1]) <= 2 * min(a[i:j + 1]))",
+   "nudges": [
+    "If a stretch is fine, is a shorter stretch inside it fine too?",
+    "When a new value comes in on the right and breaks the condition, which end do you move, and what do you need to know after moving it?"
+   ],
+   "showed": "If a stretch is fine, every part of it is fine. So the left end only moves right: extend the right end, and while the biggest is more than twice the smallest, move the left end in. You need the biggest and the smallest of the current stretch after each move, so a queue for each."
+  },
+  {
+   "id": "b-gap",
+   "kind": "number",
+   "prompt": "The prices of a share on days 1 to 10 are 8, 5, 9, 4, 7, 3, 10, 6, 8, 2. You buy on one day and sell on a later day, with at least 2 and at most 4 days between buying and selling. What is the largest profit (selling price minus buying price)?",
+   "answer": 6,
+   "verify": "a = [8, 5, 9, 4, 7, 3, 10, 6, 8, 2]\nresult = max(a[j] - a[i] for i in range(len(a)) for j in range(len(a)) if 2 <= j - i <= 4)",
+   "nudges": [
+    "For one selling day $j$, which buying days are allowed?",
+    "When $j$ moves one day on, how does that set of buying days change?"
+   ],
+   "showed": "For selling day $j$ the allowed buying days are $j - 4$ to $j - 2$, a window of fixed width. Best profit on that day = price - the smallest price in the window. Both ends move right by one when $j$ does, so the window can be kept by a queue."
   },
   {
    "id": "h-sum",
@@ -187,7 +223,7 @@
    "task": "best-short-stretch",
    "prompt": "And the running-sum version.",
    "nudges": [],
-   "showed": "Running sums in 64 bits and a queue holding the smallest of the last k of them; push P[r\u22121] before using it for position r.",
+   "showed": "Running sums in 64 bits and a queue holding the smallest of the last k of them; push P[r−1] before using it for position r.",
    "tier": "hard"
   }
  ],

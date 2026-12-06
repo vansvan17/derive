@@ -126,6 +126,61 @@
    "showed": "3: take 0 from the first card, 1 from the second, 2 from the third. With two cards one of the three numbers had to go without; with three cards none does."
   },
   {
+   "id": "b-pieces",
+   "kind": "number",
+   "prompt": "A row of 12 lamps, each on (1) or off (0): 1 1 0 1 1 1 0 1 0 0 1 1. How many stretches of neighbouring lamps (non-empty) have every lamp on?",
+   "answer": 13,
+   "verify": "lamps = [1, 1, 0, 1, 1, 1, 0, 1, 0, 0, 1, 1]\nresult = sum(1 for i in range(12) for j in range(i + 1, 13) if all(lamps[i:j]))",
+   "nudges": [
+    "Cut the row at each lamp that is off. How many stretches lie inside a piece of length 3?"
+   ],
+   "showed": "13. Cutting at the off lamps leaves pieces of lengths 2, 3, 1 and 2. A piece of length $L$ holds $L(L+1)/2$ stretches: 3 + 6 + 1 + 3 = 13. Stretches that must avoid some value are counted piece by piece between the places where that value stands."
+  },
+  {
+   "id": "b-contain",
+   "kind": "number",
+   "prompt": "In the row 1 0 2 0 2 1 1 (7 numbers), how many stretches of neighbouring numbers (non-empty) contain at least one 0 and at least one 1?",
+   "answer": 12,
+   "verify": "rw = [1, 0, 2, 0, 2, 1, 1]\nresult = sum(1 for i in range(7) for j in range(i + 1, 8) if 0 in rw[i:j] and 1 in rw[i:j])",
+   "nudges": [
+    "Fix the left end at position 1. What is the shortest stretch from there that has both a 0 and a 1, and how many right ends then work?"
+   ],
+   "showed": "12. From each left end, find the first right end where both a 0 and a 1 have appeared; every longer stretch from that left end works too. Left ends 1 to 4 give 6, 2, 2 and 2 stretches, and the later left ends have no 0 left, so the total is 12. Count stretches by their left end: the right ends that work start at one place and run to the end of the row."
+  },
+  {
+   "id": "b-both",
+   "kind": "number",
+   "prompt": "A pile holds these numbered stickers: 0, 1, 1, 0, 2, 2, 0, 3, 1, 2, 5. Two friends share the pile (each sticker goes to exactly one friend, and a friend may get none). A friend with stickers 0, 1, ..., k-1 (at least one of each) has first missing number at least $k$. What is the largest $k$ that both friends can reach together?",
+   "answer": 3,
+   "verify": "def miss(a):\n    s = set(a); m = 0\n    while m in s: m += 1\n    return m\nst = [0, 1, 1, 0, 2, 2, 0, 3, 1, 2, 5]\nbest = 0\nfor m in range(1 << len(st)):\n    A = [x for i, x in enumerate(st) if m >> i & 1]\n    B = [x for i, x in enumerate(st) if not m >> i & 1]\n    best = max(best, min(miss(A), miss(B)))\nresult = best",
+   "nudges": [
+    "How many stickers are there of each number? Which numbers have at least two?"
+   ],
+   "showed": "3. The numbers 0, 1 and 2 each appear 3, 3 and 3 times, so each friend can get all three. The number 3 appears once, so only one friend can have it. Both friends need a copy of every number below $k$, so $k$ is at most the first number with fewer than two copies."
+  },
+  {
+   "id": "b-layers",
+   "kind": "number",
+   "prompt": "The row 3 1 4 2 has 10 stretches of neighbouring numbers (non-empty). Add up the smallest number in each of the 10 stretches.",
+   "answer": 17,
+   "verify": "r = [3, 1, 4, 2]\nresult = sum(min(r[i:j]) for i in range(4) for j in range(i + 1, 5))",
+   "nudges": [
+    "How many of the 10 stretches have all their numbers at least 2? At least 3? At least 4?"
+   ],
+   "showed": "17. All 10 stretches have smallest number at least 1. Those with all numbers at least 2: 4 stretches ([3], [4], [2], [4 2]); at least 3: 2 ([3], [4]); at least 4: 1. And 10 + 4 + 2 + 1 = 17. A number $v$ equals the count of $k \\ge 1$ with $v \\ge k$, so a sum of such numbers is a sum, over $k$, of how many stretches reach $k$."
+  },
+  {
+   "id": "b-parts",
+   "kind": "number",
+   "prompt": "Seven cards show two numbers each: (0, 1), (1, 2), (2, 0), (3, 4), (4, 5), (6, 7), (6, 7). From each card you pick one of its two numbers. At most how many different numbers can be picked?",
+   "answer": 7,
+   "verify": "import itertools\ncards = [(0, 1), (1, 2), (2, 0), (3, 4), (4, 5), (6, 7), (6, 7)]\nresult = max(len(set(p)) for p in itertools.product(*cards))",
+   "nudges": [
+    "Which cards share numbers with each other, and how would you split the seven cards into groups that do not touch?"
+   ],
+   "showed": "7. The cards on 0, 1, 2 form a ring: 3 cards, 3 numbers, so all three can be picked. The cards on 3, 4, 5 are 2 cards for 3 numbers: only 2. The two cards on 6 and 7: both numbers. Total $3 + 2 + 2 = 7$. Groups that do not touch can be handled one at a time, and each group is limited by its number of cards."
+  },
+  {
    "id": "h-count",
    "kind": "number",
    "prompt": "The array is 0, 1, 2, 0, 3, 1, 0, 2, 1, 3, 0, 2, 1, 0 (fourteen elements). Count the stretches of neighbouring elements (non-empty) whose first missing number is exactly 3.",

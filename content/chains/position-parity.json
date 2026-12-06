@@ -157,6 +157,43 @@
    "showed": "An invariant that turns out to be the only obstacle."
   },
   {
+   "id": "b-turn-round",
+   "kind": "list",
+   "prompt": "Numbers stand on places 1 to 9. Turning round a stretch means that the first number of the stretch swaps with the last, the second with the one before the last, and so on. After turning round the stretch from place 2 to place 7, how many of the nine numbers stand on a place of the other parity (odd instead of even, or even instead of odd) than before? Then the same question for turning round, instead, the stretch from place 3 to place 7. Give the two counts in that order.",
+   "answer": [
+    6,
+    0
+   ],
+   "verify": "def flipped(l, r):\n    row = list(range(1, 10))\n    row[l - 1:r] = row[l - 1:r][::-1]\n    return sum(1 for place, x in enumerate(row, 1) if (place - x) % 2)\nresult = [flipped(2, 7), flipped(3, 7)]",
+   "nudges": [
+    "When the stretch from place 2 to place 7 is turned round, on which place does the number from place 3 land? And the number from place 4?"
+   ],
+   "showed": "6 and 0. In the stretch from 2 to 7 the number on place $i$ lands on place $9 - i$, which always has the other parity; in the stretch from 3 to 7 it lands on place $10 - i$, which has the same parity. In general a stretch from $l$ to $r$ sends place $i$ to place $l + r - i$; compare that with $i$.",
+   "ordered": true
+  },
+  {
+   "id": "b-fixed-kinds",
+   "kind": "number",
+   "prompt": "A row of 8 cells is numbered 1 to 8. Three identical tokens stand on three different cells. How many placements have exactly two of the three tokens on odd-numbered cells?",
+   "answer": 24,
+   "verify": "import itertools\nresult = sum(1 for c in itertools.combinations(range(1, 9), 3) if sum(1 for x in c if x % 2) == 2)",
+   "nudges": [
+    "How many cells are odd-numbered, and in how many ways can two tokens go on them? Then in how many ways can the third token go?"
+   ],
+   "showed": "4 cells are odd and 4 are even. Two tokens on odd cells: 6 ways; the third on an even cell: 4 ways; $6 \\times 4 = 24$. If a rule fixes how many tokens stand on each kind of cell, only these placements are left to consider."
+  },
+  {
+   "id": "b-slide-cost",
+   "kind": "number",
+   "prompt": "Cells 1 to 8 are in a row. Three identical tokens stand on cells 1, 5 and 6. One move slides one token one cell to the left or right onto an empty cell. What is the fewest number of moves that brings the tokens to cells 2, 3 and 8?",
+   "answer": 5,
+   "verify": "from collections import deque\nstart = frozenset({1, 5, 6}); goal = frozenset({2, 3, 8})\ndist = {start: 0}; q = deque([start])\nwhile q:\n    s = q.popleft()\n    for x in s:\n        for y in (x - 1, x + 1):\n            if 1 <= y <= 8 and y not in s:\n                t = (s - {x}) | {y}\n                if t not in dist: dist[t] = dist[s] + 1; q.append(t)\nresult = dist[goal]",
+   "nudges": [
+    "Which starting cell should end on which target cell, if no token is to walk further than it must?"
+   ],
+   "showed": "5. Match the tokens in order from the left: 1 to 2, 5 to 3, 6 to 8, with distances 1, 2 and 2. The tokens are alike, so there is no reason to cross; the cost is the sum of the distances between matched cells."
+  },
+  {
    "id": "h-reversal",
    "kind": "number",
    "prompt": "One move reverses any stretch of neighbouring numbers whose length is odd (so 1 2 3 would become 3 2 1; a stretch of length 1 changes nothing). Starting from the row 1 2 3 4 5 6 7, how many different rows can be reached (counting the start)?",

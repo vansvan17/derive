@@ -180,6 +180,28 @@
    "showed": "Each move adds one heap: from 4 heaps to 29 heaps, 25 moves. The first player makes the last one."
   },
   {
+   "id": "b-forest",
+   "kind": "number",
+   "prompt": "Five towns, and any two of them could be joined by a road (10 possible roads). A move builds one road, but never one that closes a ring of roads (a loop that returns to its start). A player who cannot move loses. How many moves does the whole game last, however it is played?",
+   "answer": 4,
+   "verify": "import itertools\nedges = list(itertools.combinations(range(5), 2))\nlens = set()\ndef ring(built, e):\n    comp = {e[0]}\n    grow = True\n    while grow:\n        grow = False\n        for a, b in built:\n            if (a in comp) != (b in comp):\n                comp |= {a, b}; grow = True\n    return e[1] in comp\nseen = set()\ndef play(built):\n    if built in seen: return\n    seen.add(built)\n    moves = [e for e in edges if e not in built and not ring(built, e)]\n    if not moves:\n        lens.add(len(built)); return\n    for e in moves:\n        play(built | {e})\nplay(frozenset())\nresult = lens.pop() if len(lens) == 1 else -1",
+   "nudges": [
+    "When no road can be built any more, are all five towns in one network? Could two separate networks still have a road possible between them?"
+   ],
+   "showed": "4. The game ends only when all five towns are in one network with no ring, and such a network always has 4 roads. Each move adds one road, so every game lasts 4 moves. To find the length, describe what the stuck position looks like, then count the steps to it."
+  },
+  {
+   "id": "b-counter",
+   "kind": "number",
+   "prompt": "A counter starts at 0. A move adds 1, 3 or 5 to it, but it may never go above 30. Whoever makes it exactly 30 wins. Answer 1 if the first player wins and 2 if the second player wins.",
+   "answer": 2,
+   "verify": "import functools\n@functools.lru_cache(None)\ndef win(x):\n    return any(x + a <= 30 and (x + a == 30 or not win(x + a)) for a in (1, 3, 5))\nresult = 1 if win(0) else 2",
+   "nudges": [
+    "Every move adds an odd number. After an odd number of moves, is the counter odd or even?"
+   ],
+   "showed": "2. The counter ends at 30, an even number, and every move changes it by an odd amount, so it is odd after an odd number of moves. So the game always lasts an even number of moves and the second player makes the last one. The game has no fixed length, but the parity of its length is fixed."
+  },
+  {
    "id": "h-graph",
    "kind": "number",
    "tier": "hard",

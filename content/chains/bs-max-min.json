@@ -80,6 +80,54 @@
    "verify": "def fit(pos, d):\n    c, last = 1, pos[0]\n    for x in pos[1:]:\n        if x - last >= d: c += 1; last = x\n    return c\nresult = [sum(1 for d in range(1, 9) if fit([1, 2, 4, 8, 9], d) >= k) for k in (2, 3, 4, 5)]"
   },
   {
+   "id": "b-order",
+   "kind": "number",
+   "prompt": "Bells hang on a rope at the marks 10, 23, 7, 19, 13 and 28 (in this order along the list, not along the rope). You may ring some of them, but any two rung bells must be at least 6 apart. A helper goes through the list in the order written and rings each bell that is far enough from all bells already rung. That does not have to be the best you can do.\n\nWhat is the largest number of bells that can be rung?",
+   "answer": 4,
+   "verify": "from itertools import combinations\nm = [10, 23, 7, 19, 13, 28]\nresult = max(r for r in range(7) for c in combinations(m, r) if all(abs(x - y) >= 6 for x, y in combinations(c, 2)))",
+   "nudges": [
+    "If the helper rings the bell at 23 early, which other bells can no longer be rung?",
+    "Which bell would you ring first, to block as few others as possible?"
+   ],
+   "showed": "4: the bells at 7, 13, 19 and 28. The helper going in the written order rings only 10 and 23. A first-fit pass works only when you go along the line from one end."
+  },
+  {
+   "id": "b-rope",
+   "kind": "number",
+   "prompt": "Four ropes are 12, 7, 20 and 9 metres long. You cut pieces that all have the same whole length $d$ metres; what is left over at the end of a rope is thrown away. You want at least 8 pieces.\n\nWhat is the largest $d$ that works?",
+   "answer": 5,
+   "verify": "ropes = [12, 7, 20, 9]\nresult = max(d for d in range(1, 21) if sum(r // d for r in ropes) >= 8)",
+   "nudges": [
+    "How many pieces of length 5 do the four ropes give?",
+    "If a length gives at least 8 pieces, does a shorter length give at least 8 too?"
+   ],
+   "showed": "5: that gives 2 + 1 + 4 + 1 = 8 pieces, and length 6 gives only 7. Here too, if a length works then every shorter one does, so the lengths that work end at a last one."
+  },
+  {
+   "id": "b-belt",
+   "kind": "number",
+   "prompt": "Items come down a belt in this order, with weights 30, 20, 50, 10, 40, 25, 35 grams. A box is filled from the belt and is closed as soon as it holds at least 60 grams; then the next box is started. Items left over at the end, in a box that never reached 60, are not counted.\n\nHow many boxes get closed?",
+   "answer": 2,
+   "verify": "w = [30, 20, 50, 10, 40, 25, 35]\ncur = 0\nresult = 0\nfor x in w:\n    cur += x\n    if cur >= 60:\n        result += 1\n        cur = 0",
+   "nudges": [
+    "Which items are in the first box when it closes, and what do they weigh?",
+    "What is left in the last box?"
+   ],
+   "showed": "2: the first box closes with 30, 20, 50 (100 g), the second with 10, 40, 25 (75 g), and 35 g is left over. You go along once, keep a running sum and cut when it reaches the limit."
+  },
+  {
+   "id": "b-fence",
+   "kind": "number",
+   "prompt": "Fence posts stand at 0 (the gate), 3, 5, 11, 12 and 18 (the corner). The gate and the corner must stay. Every two neighbouring posts that remain must be at least 4 apart.\n\nWhat is the smallest number of the other posts you must take away?",
+   "answer": 2,
+   "verify": "from itertools import combinations\nposts = [0, 3, 5, 11, 12, 18]\nmid = posts[1:-1]\nbest = None\nfor r in range(len(mid) + 1):\n    for keep in combinations(mid, r):\n        line = [0] + list(keep) + [18]\n        if all(b - a >= 4 for a, b in zip(line, line[1:])):\n            cost = len(mid) - r\n            if best is None or cost < best: best = cost\nresult = best",
+   "nudges": [
+    "Walking from the gate, which posts are too close to the last post kept?",
+    "The corner cannot be taken away. What if it is too close to the last post kept?"
+   ],
+   "showed": "2: take away the posts at 3 and 12. Walk from the gate and keep each post that is far enough from the last one kept; the corner counts as a post that must stay. The number taken away is the number that did not make it."
+  },
+  {
    "id": "h-tri",
    "kind": "number",
    "prompt": "Ten stalls, listed in no particular order, stand at positions 28, 3, 45, 10, 1, 36, 15, 55, 6 and 21, and there are 4 cows. How far apart can the two closest cows be made?",
@@ -124,7 +172,7 @@
    "task": "bs-stalls",
    "prompt": "Now make it run. Write a program for the task below; it is judged on large inputs, so the idea has to be in the code.",
    "nudges": [],
-   "showed": "Sort, then halve on the distance between 0 and (largest \u2212 smallest) + 1; the check is the greedy pass that takes the first stall far enough along.",
+   "showed": "Sort, then halve on the distance between 0 and (largest − smallest) + 1; the check is the greedy pass that takes the first stall far enough along.",
    "tier": "hard"
   }
  ],

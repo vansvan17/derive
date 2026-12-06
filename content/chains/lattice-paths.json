@@ -138,6 +138,54 @@
    "showed": "A route is a word in two letters with fixed counts."
   },
   {
+   "id": "b-two-blocked",
+   "kind": "number",
+   "prompt": "Routes go from (0, 0) to (5, 3) with unit steps right and up. Two crossroads are closed: (1, 1) and (3, 2). How many routes avoid both?\n\nNote that a route can pass through one closed crossroad, through the other, or through both.",
+   "answer": 14,
+   "verify": "import functools\n@functools.lru_cache(None)\ndef go(x, y):\n    if (x, y) in ((1, 1), (3, 2)): return 0\n    if (x, y) == (5, 3): return 1\n    return (go(x + 1, y) if x < 5 else 0) + (go(x, y + 1) if y < 3 else 0)\nresult = go(0, 0)",
+   "nudges": [
+    "How many routes pass through (1, 1)? How many pass through (3, 2)?",
+    "Adding those two counts counts some routes twice. Which routes are they, and how many?"
+   ],
+   "showed": "56 routes in all, 26 through (1, 1), 26 through (3, 2) and 14 through both, so 56 - 26 - 26 + 14 = 14 avoid both. Routes through both points were subtracted twice, so they are added back once."
+  },
+  {
+   "id": "b-frog-walk",
+   "kind": "number",
+   "prompt": "A frog sits at 0 on a number line. Every second it jumps exactly 1 to the right or exactly 1 to the left. After 8 seconds it sits at 2.\n\nHow many different sequences of 8 jumps end at 2?",
+   "answer": 56,
+   "verify": "import itertools\nresult = sum(1 for j in itertools.product((1, -1), repeat=8) if sum(j) == 2)",
+   "nudges": [
+    "If it made R right jumps and L left jumps, what are R + L and R - L?",
+    "So how many of the 8 jumps are to the right? In how many ways can you choose which ones?"
+   ],
+   "showed": "5 jumps right and 3 left, so $\\binom{8}{3} = 56$ sequences. A sequence of +1 and -1 is a route in disguise: right steps and up steps, with the end point fixed by the counts."
+  },
+  {
+   "id": "b-touch-ends",
+   "kind": "number",
+   "prompt": "Routes go from (0, 0) to (4, 4) with unit steps right and up. A route is **lonely** if it stands on the diagonal $y = x$ only at its start and at its end, and nowhere in between.\n\nHow many lonely routes are there?",
+   "answer": 10,
+   "verify": "import itertools\nresult = 0\nfor ups in itertools.combinations(range(8), 4):\n    x = y = 0; ok = True\n    for i in range(8):\n        if i in ups: y += 1\n        else: x += 1\n        if i < 7 and x == y: ok = False\n    result += ok",
+   "nudges": [
+    "A lonely route stays on one side of the diagonal in between. What must its very first step be if that side is below the diagonal?",
+    "After that first step, which line must the rest of the route avoid touching, until the last step?"
+   ],
+   "showed": "10: five lonely routes below the diagonal and five above. Below the diagonal, the first step is right and the last is up, so the middle part runs from (1, 0) to (4, 3) staying on or below the line $y = x - 1$. Staying strictly on one side is the same as staying on the near side of a line one step further away."
+  },
+  {
+   "id": "b-letters",
+   "kind": "number",
+   "prompt": "How many different words (they need not mean anything) can be made by writing all six letters of BANANA in some order?",
+   "answer": 60,
+   "verify": "import itertools\nresult = len(set(itertools.permutations('BANANA')))",
+   "nudges": [
+    "How many orders are there if you pretend the three As and the two Ns are all different letters? Then how many of those orders give the same word?",
+    "Or choose the places stage by stage: where can the three As go, then where can the two Ns go among the places left?"
+   ],
+   "showed": "60. Choosing places for the As gives $\\binom{6}{3} = 20$, then the Ns $\\binom{3}{2} = 3$, then the B has one place left. With more than two kinds of step, you choose the places one kind at a time and multiply."
+  },
+  {
    "id": "h-two",
    "kind": "number",
    "prompt": "How many routes from (0, 0) to (6, 6) avoid both of the points (2, 3) and (4, 4)?",

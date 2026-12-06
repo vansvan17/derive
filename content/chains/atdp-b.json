@@ -93,6 +93,30 @@
    "showed": "One direct jump: stopping on the way never helps here."
   },
   {
+   "id": "b-toll-count",
+   "kind": "number",
+   "prompt": "A staircase has 8 stairs. A child starts on stair 1 and must reach stair 8, climbing 1 or 2 stairs at a time. Each stair you land on has a toll (the start costs nothing). The tolls for stairs 1 to 8 are 0, 3, 1, 2, 2, 1, 3, 2. How many different routes have the least possible total toll? (Two routes are different if they land on different sets of stairs.)",
+   "answer": 2,
+   "verify": "\ndef routes(n, K):\n    out = []\n    def go(i, p):\n        if i == n - 1: out.append(p); return\n        for j in range(i + 1, min(n - 1, i + K) + 1): go(j, p + [j])\n    go(0, [0])\n    return out\ntolls = [0, 3, 1, 2, 2, 1, 3, 2]\ncs = [sum(tolls[j] for j in r[1:]) for r in routes(8, 2)]\nresult = cs.count(min(cs))",
+   "nudges": [
+    "Write, for stairs 1 to 5, the least toll to arrive and how many routes reach it with that toll. At stair 5, what do you do when both earlier stairs give the same total?",
+    "Which numbers do you add together to get the count for stair 8?"
+   ],
+   "showed": "2. The least toll is 6, reached by two routes. When two earlier stairs give the same total, the routes through both count, so store the number of best routes next to each least toll."
+  },
+  {
+   "id": "b-toll-wider",
+   "kind": "number",
+   "prompt": "A staircase has 6 stairs; the child goes from stair 1 to stair 6 and pays the toll of every stair landed on (the start is free). The tolls of stairs 2 to 6 are each 0, 1 or 2, so there are $3^5 = 243$ toll lists. Child A climbs 1 or 2 stairs at a time; child B climbs 1, 2 or 3. For how many of the 243 toll lists does B pay strictly less than A at the best?",
+   "answer": 150,
+   "verify": "\ndef routes(n, K):\n    out = []\n    def go(i, p):\n        if i == n - 1: out.append(p); return\n        for j in range(i + 1, min(n - 1, i + K) + 1): go(j, p + [j])\n    go(0, [0])\n    return out\nimport itertools\nresult = 0\nfor t in itertools.product(range(3), repeat=5):\n    tl = [0] + list(t)\n    ca = min(sum(tl[j] for j in r[1:]) for r in routes(6, 2))\n    cb = min(sum(tl[j] for j in r[1:]) for r in routes(6, 3))\n    result += cb < ca",
+   "nudges": [
+    "Take tolls 2, 2, 2, 0, 0 for stairs 2 to 6. What is the cheapest route for A and the cheapest for B?",
+    "Can B ever pay more than A? Why or why not?"
+   ],
+   "showed": "150. B can do everything A can, so B never pays more, and for 150 lists the extra jump length saves something. You compared two window sizes by running the same table fill on every possible input, which is how you find where a larger window helps."
+  },
+  {
    "id": "h-gap",
    "kind": "number",
    "prompt": "Take six stones whose heights are whole numbers from 0 to 3 (all 4096 height lists are possible). For a given height list let $c_2$ be the least cost to reach stone 6 when the frog may land on either of the next two stones, and $c_5$ the least cost when it may land on any of the next five stones. What is the largest possible value of $c_2 - c_5$ over all 4096 lists?",

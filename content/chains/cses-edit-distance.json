@@ -98,6 +98,36 @@
    "showed": "Twenty-five million cells, each from three neighbours. Two rows are enough to hold what is needed."
   },
   {
+   "id": "b-indel",
+   "kind": "number",
+   "prompt": "Only two operations are allowed this time: add a letter anywhere, or remove a letter from anywhere. There is no replacing. What is the smallest number of operations that turns GATTACA into TAGACAT?",
+   "answer": 6,
+   "verify": "from collections import deque\na, b = 'GATTACA', 'TAGACAT'\nseen = {a: 0}\nqueue = deque([a])\nwhile b not in seen:\n    s = queue.popleft()\n    nxt = [s[:i] + s[i + 1:] for i in range(len(s))]\n    nxt += [s[:i] + ch + s[i:] for i in range(len(s) + 1) for ch in 'ACGT']\n    for t in nxt:\n        if len(t) <= 9 and t not in seen:\n            seen[t] = seen[s] + 1\n            queue.append(t)\nresult = seen[b]",
+   "nudges": [
+    "Which letters of GATTACA can stay untouched, in the same order, and still appear in TAGACAT in that order?",
+    "If 4 letters stay and the other 3 are removed, how many letters must be added?"
+   ],
+   "showed": "6. Keep the 4 letters G, A, C, A (in that order they also appear in TAGACAT). Remove the other 3 letters and add the other 3 letters of the target: 3 + 3 = 6. The letters that stay need not be in the same position of both words, so match them by order, not by place."
+  },
+  {
+   "id": "b-row",
+   "kind": "list",
+   "ordered": true,
+   "prompt": "One operation adds a letter, removes a letter, or replaces a letter. Take the word CAT and the target ACT. Give the smallest number of operations that turns the whole word CAT into each of these: the empty word, A, AC, ACT. Give the four numbers in that order.",
+   "answer": [
+    3,
+    2,
+    2,
+    2
+   ],
+   "verify": "from collections import deque\ndef dist(a, b):\n    seen = {a: 0}\n    queue = deque([a])\n    while b not in seen:\n        s = queue.popleft()\n        nxt = [s[:i] + s[i + 1:] for i in range(len(s))]\n        nxt += [s[:i] + ch + s[i + 1:] for i in range(len(s)) for ch in 'ACT']\n        nxt += [s[:i] + ch + s[i:] for i in range(len(s) + 1) for ch in 'ACT']\n        for t in nxt:\n            if len(t) <= 5 and t not in seen:\n                seen[t] = seen[s] + 1\n                queue.append(t)\n    return seen[b]\nresult = [dist('CAT', 'ACT'[:j]) for j in range(4)]",
+   "nudges": [
+    "How many operations turn CAT into the empty word?",
+    "To turn CAT into AC, what can you do with the last letter T, and what is left to turn into AC?"
+   ],
+   "showed": "3, 2, 2, 2. The empty word needs 3 removals. For A, AC and ACT you can match or replace letters, and each takes 2 operations. This is the last row of the table: the first number is the border, and every other cell is built from its neighbours."
+  },
+  {
    "id": "h-swap",
    "kind": "number",
    "prompt": "One operation adds a letter, removes a letter, or replaces a letter. What is the smallest number of operations that turns ABABABAB into BABABABA?",

@@ -96,6 +96,69 @@
    "showed": "A condition on counts only, and of counts only whether they are even or odd."
   },
   {
+   "id": "b-even-ones",
+   "kind": "number",
+   "prompt": "How many substrings of 0110101 have an even number of 1s? Substrings at different places count separately, and a substring with no 1 counts, since 0 is even.",
+   "answer": 13,
+   "verify": "s = '0110101'\nresult = sum(1 for i in range(len(s)) for j in range(i + 1, len(s) + 1) if s[i:j].count('1') % 2 == 0)",
+   "nudges": [
+    "After each beginning of the string, is the number of 1s so far even or odd (lengths 0 to 7)?",
+    "Between which two of those beginnings is the number of 1s in the stretch even?"
+   ],
+   "showed": "The answer is read from the eight beginnings: a stretch has an even number of 1s exactly when its two beginnings have the same record, even or odd. So you count pairs of beginnings with the same record, instead of looking at the stretches."
+  },
+  {
+   "id": "b-earliest",
+   "kind": "number",
+   "prompt": "What is the length of the longest substring of 0110100 that has an even number of 1s?",
+   "answer": 5,
+   "verify": "s = '0110100'\nresult = max(j - i for i in range(len(s)) for j in range(i + 1, len(s) + 1) if s[i:j].count('1') % 2 == 0)",
+   "nudges": [
+    "For the record 'even so far', at which beginnings does it occur? Which one is the earliest and which the latest?",
+    "Is the whole string a candidate?"
+   ],
+   "showed": "5, the stretch 11010 (two 1s). For each record, the longest stretch uses the earliest and the latest beginning that have it. So you keep for every record where it first appeared, and compare it with each later beginning that has the same record."
+  },
+  {
+   "id": "b-flip-one",
+   "kind": "list",
+   "ordered": true,
+   "prompt": "The letters are a, b, c. A record is a 3-digit binary number: its digits say, from the left, whether a, b, c have appeared an odd number of times so far (1 means odd). A substring starts right after a point where the record is 101 (which is 5). The substring should have exactly one letter appearing an odd number of times. Which records can the string have at the end of the substring? Give them as ordinary numbers, from small to large.",
+   "answer": [
+    1,
+    4,
+    7
+   ],
+   "verify": "from itertools import product\nbits = lambda s: sum(1 for ch in 'abc' if s.count(ch) % 2)\nrec = lambda s: sum((s.count(ch) % 2) << (2 - i) for i, ch in enumerate('abc'))\nprefix = 'ac'\nassert rec(prefix) == 5\nends = set()\nfor L in range(1, 7):\n    for t in product('abc', repeat=L):\n        sub = ''.join(t)\n        if bits(sub) == 1:\n            ends.add(rec(prefix + sub))\nresult = sorted(ends)",
+   "nudges": [
+    "If the record at the end is 101 as well, how many letters appear an odd number of times in the substring?",
+    "Which digits of the record must change for exactly one letter to be odd in the substring?"
+   ],
+   "showed": "1, 4, 7. The substring's letters are odd exactly where the two records differ. So the end record must differ from 101 in exactly one digit: flip one of the three digits."
+  },
+  {
+   "id": "b-tally",
+   "kind": "list",
+   "ordered": true,
+   "prompt": "For each 3-digit record from 000 to 111 (read as numbers 0 to 7), count the strings of length 3 over the letters a, b, c that have this record at the end. The digits of the record say, from the left, whether a, b, c appear an odd number of times (1 means odd). Give the eight counts, for records 0, 1, ..., 7.",
+   "answer": [
+    0,
+    7,
+    7,
+    0,
+    7,
+    0,
+    0,
+    6
+   ],
+   "verify": "from itertools import product\nres = [0] * 8\nfor t in product('abc', repeat=3):\n    s = ''.join(t)\n    m = sum((s.count(ch) % 2) << (2 - i) for i, ch in enumerate('abc'))\n    res[m] += 1\nresult = res",
+   "nudges": [
+    "How many of the 27 strings have all three letters odd?",
+    "Why can the record 000 not occur for a string of length 3?"
+   ],
+   "showed": "0, 7, 7, 0, 7, 0, 0, 6 (the 27 strings split among the records). Strings can be counted by the record they end with, instead of one by one. A rule that only looks at the record then needs only a sum of these counts."
+  },
+  {
    "id": "h-sub",
    "kind": "number",
    "prompt": "How many substrings of abcabcab can have their letters put in some order so that they read the same in both directions?",

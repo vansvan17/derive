@@ -85,6 +85,42 @@
    "showed": "Twelve of the 24: the graph of situations has two separate halves, and the exploration tells you which half you are in."
   },
   {
+   "id": "b-display",
+   "kind": "number",
+   "prompt": "A counter shows a whole number from 0 to 12. Button P adds 4 (a press that would go above 12 does nothing). Button Q subtracts 3 (a press that would go below 0 does nothing). It starts at 0. What is the fewest presses that make it show 7?",
+   "answer": 7,
+   "verify": "from collections import deque\nd = {0: 0}\nq = deque([0])\nwhile q:\n    u = q.popleft()\n    for v in (u + 4, u - 3):\n        if 0 <= v <= 12 and v not in d:\n            d[v] = d[u] + 1\n            q.append(v)\nresult = d[7]",
+   "nudges": [
+    "Which values can the counter show after one press? After two?",
+    "Does the fastest way to 7 ever show a number bigger than 7?"
+   ],
+   "showed": "7 presses: the counter shows 4, 8, 5, 9, 6, 10, 7. The best route climbs past the goal and comes back, so the situations to list are all the values the display can hold, not only the ones below the goal. The limit 12 is what keeps the list finite."
+  },
+  {
+   "id": "b-ring-walkers",
+   "kind": "number",
+   "prompt": "A ring road has 5 stops numbered 0 to 4, and stop 4 is next to stop 0. Two friends stand at stop 0 and stop 2. In one move one friend walks to a neighbouring stop. The two friends may never stand at the same stop. What is the fewest moves after which the friend who began at 0 is at stop 2 and the other friend is at stop 0?",
+   "answer": 5,
+   "verify": "from collections import deque\nn = 5\nstart, goal = (0, 2), (2, 0)\nd = {start: 0}\nq = deque([start])\nwhile q:\n    a, b = q.popleft()\n    for da in (1, -1):\n        for nxt in (((a + da) % n, b), (a, (b + da) % n)):\n            if nxt[0] != nxt[1] and nxt not in d:\n                d[nxt] = d[(a, b)] + 1\n                q.append(nxt)\nresult = d[goal]",
+   "nudges": [
+    "What do you need to know about both friends to tell which moves are allowed next?",
+    "How many of the 25 pairs of stops are allowed at all?"
+   ],
+   "showed": "5 moves. A situation is the pair of stops, one for each friend; the 5 pairs with both friends at one stop are not allowed, so they are never visited and the 20 others remain. The fewest moves is the first layer of the search that contains the swapped pair."
+  },
+  {
+   "id": "b-rocket",
+   "kind": "number",
+   "prompt": "Rooms 1 to 9 stand in a row. You start in room 1 and want to reach room 9. A move goes to the next room or back to the previous room, but rooms 5, 6 and 7 are locked and cannot be entered. You also own one rocket, which can be used once: it carries you exactly 4 rooms forward in a single move, over whatever lies between (the room where you land must not be locked). What is the fewest moves?",
+   "answer": 5,
+   "verify": "from collections import deque\nlocked = {5, 6, 7}\nstart = (1, False)\nd = {start: 0}\nq = deque([start])\nwhile q:\n    room, used = q.popleft()\n    nxts = []\n    for r in (room + 1, room - 1):\n        if 1 <= r <= 9 and r not in locked:\n            nxts.append((r, used))\n    if not used and room + 4 <= 9 and room + 4 not in locked:\n        nxts.append((room + 4, True))\n    for s in nxts:\n        if s not in d:\n            d[s] = d[(room, used)] + 1\n            q.append(s)\nresult = min(d[s] for s in d if s[0] == 9)",
+   "nudges": [
+    "After you have used the rocket, which moves are still possible? Is that the same as before?",
+    "Is standing in room 3 with the rocket still in hand the same situation as standing in room 3 with it spent?"
+   ],
+   "showed": "5 moves: rooms 2, 3 and 4, then the rocket to room 8, then room 9. A room alone is not a full situation: the same room with the rocket still in hand and with it spent have different moves left. So a situation is the room together with whether the rocket has been used."
+  },
+  {
    "id": "h-number",
    "kind": "number",
    "prompt": "You start with the number 3. A move doubles the number or subtracts 1 from it. What is the smallest number of moves that produces 100?",

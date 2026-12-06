@@ -137,6 +137,35 @@
    "showed": "The safe jumps spell out the distance in binary, stopping one step short of the meeting point."
   },
   {
+   "id": "b-rule-up",
+   "kind": "list",
+   "ordered": true,
+   "prompt": "A company: person 1 is the head, and the direct boss of person $v$ (for $v \\ge 2$) is person $(v + 1) // 3$ (divide and round down). Let up$_k(v)$ be the person $2^k$ steps above $v$. Give up$_0(100)$, up$_1(100)$ and up$_2(100)$ in this order.",
+   "answer": [
+    33,
+    11,
+    1
+   ],
+   "verify": "boss = lambda v: (v + 1) // 3\ndef above(v, steps):\n    for _ in range(steps):\n        v = boss(v)\n    return v\nresult = [above(100, 2 ** k) for k in range(3)]",
+   "nudges": [
+    "Who is the direct boss of 100, using the rule?",
+    "How could you get up$_1(100)$ from up$_0(100)$ alone?"
+   ],
+   "showed": "33, 11, 1. Here the table is not given, but the rule for a boss tells you everything. Each next entry is one entry applied to the result of the same entry: up$_1(100)$ = up$_0$(up$_0(100)$) = up$_0(33)$ = 11."
+  },
+  {
+   "id": "b-way",
+   "kind": "number",
+   "prompt": "In a family tree, Ann is 5 generations below the founder and Ben is 4 generations below the founder. Their closest common ancestor is 2 generations below the founder. Counting one step for every parent-child link, how many steps are on the way from Ann up to that ancestor and down to Ben?",
+   "answer": 5,
+   "verify": "# build a tree: founder at depth 0, a shared path to depth 2, then two branches\nparent = {1: None}\nnext_id = 2\npath = [1]\nfor d in range(1, 3):\n    parent[next_id] = path[-1]; path.append(next_id); next_id += 1\nlca = path[-1]\ndef branch(depth):\n    cur = lca\n    for d in range(3, depth + 1):\n        parent[next_id_box[0]] = cur; cur = next_id_box[0]; next_id_box[0] += 1\n    return cur\nnext_id_box = [next_id]\nann = branch(5)\nben = branch(4)\ndef chain(v):\n    out = [v]\n    while parent[v] is not None:\n        v = parent[v]; out.append(v)\n    return out\na, b = chain(ann), chain(ben)\nfirst_common = next(x for x in a if x in b)\nresult = a.index(first_common) + b.index(first_common)",
+   "nudges": [
+    "How many steps up from Ann to the common ancestor?",
+    "How many steps down from the common ancestor to Ben?"
+   ],
+   "showed": "3 + 2 = 5. Going up costs the depth of Ann minus the depth of the meeting point, going down costs the depth of Ben minus the depth of the meeting point. So a way through a tree is made of depths and the depth of the meeting point."
+  },
+  {
    "id": "h-lca",
    "kind": "number",
    "prompt": "A company of 1000 people: the boss of person v is person v // 2 (rounded down), and person 1 is the head. Who is the lowest person above (or equal to) both 700 and 715?",

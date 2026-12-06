@@ -95,6 +95,60 @@
    "showed": "A question about a prefix of the row, asked once per flower, and an update of one slot."
   },
   {
+   "id": "b-q-fit",
+   "kind": "number",
+   "prompt": "Slots are numbered 1, 2, 3, ... A block of size $s$ (with $s$ = 1, 2, 4, 8, 16, 32) covers slots $ks+1$ to $(k+1)s$, for a whole number $k \\ge 0$. Here are ten ranges of slots: 1 to 4, 3 to 6, 9 to 12, 10 to 11, 7 to 8, 13 to 16, 2 to 3, 17 to 24, 21 to 28, 25 to 32. How many of them are blocks?",
+   "answer": 6,
+   "verify": "blocks = [(k * s + 1, (k + 1) * s) for s in (1, 2, 4, 8, 16, 32) for k in range(32 // s)]\nranges = [(1, 4), (3, 6), (9, 12), (10, 11), (7, 8), (13, 16), (2, 3), (17, 24), (21, 28), (25, 32)]\nresult = sum(1 for r in ranges if r in blocks)",
+   "nudges": [
+    "Take 3 to 6: its size is 4. Does a block of size 4 start at slot 3?",
+    "A block of size 8 starts at slot 1, 9, 17 or 25. Which starting slots does a block of size 4 allow?"
+   ],
+   "showed": "6 are blocks: 1 to 4, 9 to 12, 7 to 8, 13 to 16, 17 to 24 and 25 to 32. A block of size $s$ must also start at a slot that is 1 more than a multiple of $s$, not just have a size that is a power of two."
+  },
+  {
+   "id": "b-q-cover",
+   "kind": "number",
+   "prompt": "With the same blocks (sizes 1, 2, 4, 8, ...), what is the fewest blocks that together cover exactly slots 2 to 13, with no slot left out and none outside?",
+   "answer": 5,
+   "verify": "blocks = [(k * s + 1, (k + 1) * s) for s in (1, 2, 4, 8, 16, 32) for k in range(32 // s)]\nimport functools\n@functools.lru_cache(None)\ndef best(a):\n    if a > 13: return 0\n    return 1 + min(best(e + 1) for (b, e) in blocks if b == a and e <= 13)\nresult = best(2)",
+   "nudges": [
+    "Starting at slot 2, which is the largest block that begins there?",
+    "After slot 2, from slot 3 which block is the largest that fits before slot 13?"
+   ],
+   "showed": "The cover is 2, then 3 to 4, then 5 to 8, then 9 to 12, then 13: 5 blocks. Take the largest block that starts where you are and stays inside the range; a block must start at an allowed slot, so the sizes grow and then shrink."
+  },
+  {
+   "id": "b-q-which",
+   "kind": "list",
+   "prompt": "There are 32 slots with the same blocks (sizes 1, 2, 4, 8, 16, 32). Slot 21 lies inside a block of size 4 and inside a block of size 8. Give the first and last slot of the size 4 block, then the first and last slot of the size 8 block. Write the four numbers in that order.",
+   "answer": [
+    21,
+    24,
+    17,
+    24
+   ],
+   "ordered": true,
+   "verify": "blocks = [(k * s + 1, (k + 1) * s) for s in (1, 2, 4, 8, 16, 32) for k in range(32 // s)]\ndef find(s):\n    return [b for b in blocks if b[1] - b[0] + 1 == s and b[0] <= 21 <= b[1]][0]\nresult = list(find(4)) + list(find(8))",
+   "nudges": [
+    "Size 4 blocks start at 1, 5, 9, 13, 17, 21, ... Which one holds slot 21?",
+    "Size 8 blocks start at 1, 9, 17, 25. Which one holds slot 21?"
+   ],
+   "showed": "The size 4 block is 21 to 24 and the size 8 block is 17 to 24. For each size there is exactly one block that holds a given slot, found by dividing the slot number by the size."
+  },
+  {
+   "id": "b-q-update",
+   "kind": "number",
+   "prompt": "Slots 1 to 8 hold the numbers 3, 9, 2, 5, 7, 1, 8, 4. Every block (sizes 1, 2, 4, 8; slots $ks+1$ to $(k+1)s$) stores the largest number among its slots. Then the number in slot 3 changes from 2 to 6. For how many blocks does the stored number change?",
+   "answer": 2,
+   "verify": "def stored(v):\n    return {(k * s + 1, (k + 1) * s): max(v[k * s:(k + 1) * s]) for s in (1, 2, 4, 8) for k in range(8 // s)}\nold = [3, 9, 2, 5, 7, 1, 8, 4]\nnewv = old[:]\nnewv[2] = 6\na, b = stored(old), stored(newv)\nresult = sum(1 for k in a if a[k] != b[k])",
+   "nudges": [
+    "Which blocks contain slot 3, one of each size?",
+    "For each of those, was its largest number 2 before, or something bigger?"
+   ],
+   "showed": "The blocks holding slot 3 are 3, 3 to 4, 1 to 4 and 1 to 8. The single block 3 changes from 2 to 6 and 3 to 4 changes from 5 to 6. The blocks 1 to 4 and 1 to 8 keep their 9. Only the blocks that hold the slot can change, and some of them do not."
+  },
+  {
    "id": "h-cover",
    "kind": "number",
    "prompt": "A row has 16 slots, numbered 1 to 16. You may keep one stored number for each aligned block: a block of size $s$ (for $s$ = 1, 2, 4, 8, 16) covers slots $ks+1$ to $(k+1)s$, for whole $k \\ge 0$. For example, slots 5 to 8 is a block of size 4, but slots 4 to 7 is not a block. What is the fewest blocks that together cover exactly slots 1 to 11?",

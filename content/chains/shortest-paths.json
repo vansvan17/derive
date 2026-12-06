@@ -124,6 +124,41 @@
    "showed": "Cut the rival route where it first leaves the finished towns; it is already too long there."
   },
   {
+   "id": "b-rule-graph",
+   "kind": "number",
+   "prompt": "A clock face has the hours 0 to 11. One button moves the hand forward 5 hours (after 11 it goes on to 0). Another button moves it back 3 hours (before 0 it goes on to 11). The hand starts at 0.\n\nNo map is drawn, but think of each hour as a town and each button as a road out of it. What is the fewest button presses that bring the hand to 1?",
+   "answer": 5,
+   "verify": "from collections import deque\nd = {0: 0}\nq = deque([0])\nwhile q:\n    u = q.popleft()\n    for v in ((u + 5) % 12, (u - 3) % 12):\n        if v not in d:\n            d[v] = d[u] + 1\n            q.append(v)\nresult = d[1]",
+   "nudges": [
+    "Which hours can the hand show after exactly one press? Which new hours appear after two?"
+   ],
+   "showed": "5 presses: the forward button five times takes the hand through 5, 10, 3, 8 and then 1. Every hour is a town and each button gives roads out of it, so the fewest presses is read off by listing the towns in order of how many presses reach them. The map never has to be drawn; the rule gives the roads."
+  },
+  {
+   "id": "b-cheapest-vs-fewest",
+   "kind": "number",
+   "prompt": "A lift serves floors 0 to 10. Button A goes up 1 floor and costs 1 coin. Button B goes up 5 floors and costs 6 coins. Button C goes down 1 floor and costs 1 coin. A press that would leave floors 0 to 10 is never used.\n\nYou start on floor 0 and want to reach floor 7. What is the least total number of coins?",
+   "answer": 7,
+   "verify": "INF = 10 ** 9\nd = [INF] * 11\nd[0] = 0\nchanged = True\nwhile changed:\n    changed = False\n    for f in range(11):\n        if d[f] == INF:\n            continue\n        for step, cost in ((1, 1), (5, 6), (-1, 1)):\n            g = f + step\n            if 0 <= g <= 10 and d[f] + cost < d[g]:\n                d[g] = d[f] + cost\n                changed = True\nresult = d[7]",
+   "nudges": [
+    "What is the fewest number of presses that reaches floor 7, and what does that route cost?",
+    "Is there a route with more presses that costs less?"
+   ],
+   "showed": "7 coins: press A seven times. The route with the fewest presses (B, then A twice) costs 8. When roads have different prices, the route with the fewest steps is not always the cheapest, so a floor's price is certain only when no unexplored route could undercut it."
+  },
+  {
+   "id": "b-cell-fee",
+   "kind": "number",
+   "prompt": "A walker crosses a 3 by 4 grid of cells. Entering a cell costs the fee written in it (the starting cell is free). The fees, row by row from the top:\n\n0 9 9 1\n1 9 1 1\n1 1 1 9\n\nThe walker starts in the top-left cell and moves up, down, left or right to a neighbouring cell. What is the least total fee to reach the top-right cell?",
+   "answer": 7,
+   "verify": "import heapq\ng = [[0, 9, 9, 1], [1, 9, 1, 1], [1, 1, 1, 9]]\nd = {(0, 0): 0}\nh = [(0, 0, 0)]\nwhile h:\n    c, r, s = heapq.heappop(h)\n    if c > d[(r, s)]:\n        continue\n    for dr, ds in ((1, 0), (-1, 0), (0, 1), (0, -1)):\n        a, b = r + dr, s + ds\n        if 0 <= a < 3 and 0 <= b < 4 and c + g[a][b] < d.get((a, b), 10 ** 9):\n            d[(a, b)] = c + g[a][b]\n            heapq.heappush(h, (c + g[a][b], a, b))\nresult = d[(0, 3)]",
+   "nudges": [
+    "Is the walk along the top row the cheapest? What does it cost?",
+    "Does the cheapest walk ever move down, or left, on its way?"
+   ],
+   "showed": "7: down the left column, right along the bottom row to the third cell, then up and right to the corner (fees 1, 1, 1, 1, 1, 1, 1). Here the fee belongs to the cell entered, not to a road, and the best walk may go away from the goal first. A cell's cheapest total is the cheapest total of a neighbour plus the cell's own fee."
+  },
+  {
    "id": "h-double",
    "kind": "number",
    "prompt": "You hold the number 1. In one step you may add 1 or double. What is the smallest number of steps to reach 100?",

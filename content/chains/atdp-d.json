@@ -135,6 +135,58 @@
    "showed": "Sums reach $10^{11}$: use 64-bit integers."
   },
   {
+   "id": "b-exact-tiles",
+   "kind": "list",
+   "ordered": true,
+   "prompt": "Five tiles have lengths 4, 6, 7, 9 and 5, each used at most once. A shelf must be covered exactly, with no gap. For each shelf length 8, 15 and 23 (in this order), give the largest number of tiles whose lengths add up to exactly the shelf length. If no choice of tiles adds up to exactly that length, give -1.",
+   "answer": [
+    -1,
+    3,
+    -1
+   ],
+   "verify": "import itertools\nws = [4, 6, 7, 9, 5]\ndef best(T):\n    b = -1\n    for k in range(len(ws) + 1):\n        for c in itertools.combinations(ws, k):\n            if sum(c) == T: b = max(b, k)\n    return b\nresult = [best(8), best(15), best(23)]",
+   "nudges": [
+    "For shelf length 8, which tiles could be used, and which subsets of tiles add up to 8?",
+    "For a table over shelf lengths, what should a length that no choice of tiles can reach hold?"
+   ],
+   "showed": "-1, 3, -1. Length 15 is reached by 4+6+5 (three tiles), better than 6+9 (two tiles), while 8 and 23 cannot be reached. A table needs a marker such as -1 for lengths that cannot be reached."
+  },
+  {
+   "id": "b-unreach-bug",
+   "kind": "number",
+   "prompt": "A program fills best[0..6] with best[0] = 0 and best[1..6] = -1 (-1 means that length cannot be reached). It handles one item with weight 2 and value 5. For $c$ going **downwards** from 6 to 2 it sets best[$c$] = max(best[$c$], best[$c - 2$] + 5), without checking what best[$c - 2$] holds. What is best[3] at the end?",
+   "answer": 4,
+   "verify": "best = [0] + [-1] * 6\nfor c in range(6, 1, -1):\n    best[c] = max(best[c], best[c - 2] + 5)\nresult = best[3]",
+   "nudges": [
+    "Before the loop, what is best[1]? What does best[1] + 5 give?",
+    "Can length 3 really be reached with one item of weight 2?"
+   ],
+   "showed": "4. Length 3 cannot be reached, but -1 + 5 = 4 looks like a real value. When a table uses -1 for impossible, a cell may only be extended from a cell that is reachable."
+  },
+  {
+   "id": "b-two-limits",
+   "kind": "number",
+   "prompt": "Six jobs have (hours, cost): (3, 4), (2, 5), (4, 2), (3, 3), (1, 4), (2, 2). Each job can be done once and is worth one point. You have at most 6 hours and the total cost may be at most 8. What is the largest number of jobs you can do?",
+   "answer": 2,
+   "verify": "import itertools\njobs = [(3,4),(2,5),(4,2),(3,3),(1,4),(2,2)]\nresult = max(len(c) for k in range(7) for c in itertools.combinations(range(6), k) if sum(jobs[i][0] for i in c) <= 6 and sum(jobs[i][1] for i in c) <= 8)",
+   "nudges": [
+    "With only the hours limit of 6 how many jobs fit, and with only the cost limit of 8?",
+    "To decide for a new job, how many numbers about what is already used do you need to know?"
+   ],
+   "showed": "2. Either limit alone allows 3 jobs, but both together allow only 2. Two limits mean the table needs two axes, one for each amount used."
+  },
+  {
+   "id": "b-two-cells",
+   "kind": "number",
+   "prompt": "There are 50 jobs. A table keeps one number for every job and for every pair (hours used, cost used), where hours used goes from 0 to 100 and cost used goes from 0 to 100. How many numbers is that in all?",
+   "answer": 510050,
+   "verify": "result = sum(1 for job in range(50) for h in range(101) for m in range(101))",
+   "nudges": [
+    "How many pairs (hours used, cost used) are there for one job?"
+   ],
+   "showed": "510050. There are $101 \\times 101 = 10201$ pairs for each of the 50 jobs. Each extra axis multiplies the table size by its range."
+  },
+  {
    "id": "h-six",
    "kind": "number",
    "prompt": "Six items have (weight, value): (4, 7), (5, 8), (6, 11), (7, 12), (9, 14), (3, 4). The bag holds at most 17. Each item is taken at most once. What is the largest total value?",

@@ -129,6 +129,39 @@
    "showed": "Walk backwards; in a finite graph without cycles you must run out."
   },
   {
+   "id": "b-words",
+   "kind": "number",
+   "prompt": "Six words are to be written in a row: a, b, c, ab, ba, abc. The rule: a word must stand to the left of every longer word that can be made by adding letters to it, without changing the order of its own letters. (So a goes before ab, since adding b gives ab; ab goes before abc; but ab does not need to go before ba.) In how many different rows can the six words be written?",
+   "answer": 28,
+   "verify": "from itertools import permutations\nwords = ['a', 'b', 'c', 'ab', 'ba', 'abc']\ndef sub(u, v):\n    it = iter(v)\n    return u != v and all(ch in it for ch in u)\nresult = sum(1 for p in permutations(words) if all(p.index(u) < p.index(v) for u in words for v in words if sub(u, v)))",
+   "nudges": [
+    "Write down every pair (u, v) where u must come before v. Which word must come last?"
+   ],
+   "showed": "28. The rule is given as a test on pairs, not as a list, so the list of 'must come before' pairs has to be made first: a and b before ab and ba, and everything before abc. Only then can the rows be counted."
+  },
+  {
+   "id": "b-earliest",
+   "kind": "number",
+   "prompt": "Six jobs. Job A takes 3 hours, B takes 2, C takes 4, D takes 1, E takes 2 and F takes 3. C needs A to be finished first. D needs both A and B. E needs both C and D. F needs D. Any number of jobs may run at the same time, but a job starts only when every job it needs is finished. At what hour, counted from the start, are all six jobs finished at the earliest?",
+   "answer": 9,
+   "verify": "t = {'A': 3, 'B': 2, 'C': 4, 'D': 1, 'E': 2, 'F': 3}\nneeds = {'A': [], 'B': [], 'C': ['A'], 'D': ['A', 'B'], 'E': ['C', 'D'], 'F': ['D']}\nfin = {}\ndef f(x):\n    if x not in fin:\n        fin[x] = t[x] + max([f(y) for y in needs[x]], default=0)\n    return fin[x]\nresult = max(f(x) for x in t)",
+   "nudges": [
+    "At what hour can C be finished at the earliest? And D?"
+   ],
+   "showed": "9. Finishing hours: A 3, B 2, C 7, D 4, E 9, F 7. A job finishes its own time after the latest finish among the jobs it needs, so if you handle the jobs in an order where needs come first, one pass fills in every value."
+  },
+  {
+   "id": "b-routes",
+   "kind": "number",
+   "prompt": "A map of one-way roads. From S roads lead to P and to Q. From P roads lead to Q and to R. From Q roads lead to R and to T. From R one road leads to T. How many different routes lead from S to T?",
+   "answer": 5,
+   "verify": "edges = [('S', 'P'), ('S', 'Q'), ('P', 'Q'), ('P', 'R'), ('Q', 'R'), ('Q', 'T'), ('R', 'T')]\ndef count(u):\n    return 1 if u == 'T' else sum(count(b) for a, b in edges if a == u)\nresult = count('S')",
+   "nudges": [
+    "How many routes lead from R to T? And from Q to T?"
+   ],
+   "showed": "5. Routes to T: from R 1, from Q 2 (straight, or through R), from P 3 (through Q or through R), from S 5. Handle the towns so that every town comes after the towns its roads lead to, and each count is the sum of the counts at the ends of its roads."
+  },
+  {
    "id": "h-orders",
    "kind": "number",
    "prompt": "The numbers 1 to 8, with the rule that a must come before b whenever a divides b (and a is not b). In how many orders can all eight be listed?",

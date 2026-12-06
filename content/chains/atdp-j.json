@@ -112,6 +112,60 @@
    "verify": "result = sum(1 for a in range(301) for b in range(301 - a) for c in range(301 - a - b))"
   },
   {
+   "id": "b-j-loop",
+   "kind": "number",
+   "prompt": "A game piece is two squares from the finish. Each turn a fair six-sided die is rolled. A roll of 1 or 2 moves the piece one square forward. A roll of 3 moves it two squares forward (or onto the finish if only one square is left). A roll of 4, 5 or 6 does nothing. On average, how many turns until the piece is on the finish? Multiply by 3 and give the whole number you get.",
+   "answer": 10,
+   "verify": "def val(start, nxt, steps=3000):\n    E = {}\n    for s in start:\n        E[s] = 0.0\n    for _ in range(steps):\n        E = {s: nxt(s, E) for s in start}\n    return E\ndef nxt(s, E):\n    if s == 0:\n        return 0.0\n    t = 1.0\n    for roll in range(1, 7):\n        if roll in (1, 2): t += E[max(s - 1, 0)] / 6\n        elif roll == 3: t += E[max(s - 2, 0)] / 6\n        else: t += E[s] / 6\n    return t\nE = val([0, 1, 2], nxt)\nresult = round(E[2] * 3)",
+   "nudges": [
+    "Standing one square away, which rolls finish the game? Then how many turns on average?",
+    "From two squares away, 3 rolls in 6 make progress and 3 do nothing. What do the 3 that do nothing add to the average?"
+   ],
+   "showed": "From one square away, 3 rolls of 6 finish, so 2 turns on average. From two squares away the average is $10/3$, so the answer is 10. A turn that changes nothing is not looped over: the average is (turns + sum over the useful rolls) divided by how many rolls are useful."
+  },
+  {
+   "id": "b-j-trans",
+   "kind": "list",
+   "prompt": "A shop has boxes holding pencils. A situation is written $(a, b)$: $a$ boxes hold 1 pencil, $b$ boxes hold 2 pencils (empty boxes are not counted). Each time a die picks one box at random and, if it holds a pencil, takes one pencil out. From the situation $(3, 2)$, give the situation reached if a 1-pencil box is picked, then the situation reached if a 2-pencil box is picked. Write the four numbers $a, b, a, b$ in that order.",
+   "answer": [
+    2,
+    2,
+    4,
+    1
+   ],
+   "ordered": true,
+   "verify": "a, b = 3, 2\nr1 = (a - 1, b)\nr2 = (a + 1, b - 1)\nresult = [r1[0], r1[1], r2[0], r2[1]]",
+   "nudges": [
+    "A 1-pencil box is picked and loses its pencil. What does it become, and what happens to $a$?",
+    "A 2-pencil box is picked. How many pencils does it hold afterwards, so which kind of box is it now?"
+   ],
+   "showed": "Picking a 1-pencil box gives $(2, 2)$. Picking a 2-pencil box turns it into a 1-pencil box, so $a$ goes up and $b$ goes down: $(4, 1)$. A box that drops a kind is the move that links the kinds."
+  },
+  {
+   "id": "b-j-doors",
+   "kind": "number",
+   "prompt": "Two doors each need 2 knocks to open. Each time a fair coin chooses one of the two doors and it is knocked; knocking an open door does nothing. On average, how many knocks until both doors are open? Multiply by 2 and give the whole number you get.",
+   "answer": 11,
+   "verify": "def val(start, nxt, steps=3000):\n    E = {}\n    for s in start:\n        E[s] = 0.0\n    for _ in range(steps):\n        E = {s: nxt(s, E) for s in start}\n    return E\nimport itertools\nstates = [(x, y) for x in range(3) for y in range(3)]\ndef nxt(s, E):\n    if s == (0, 0): return 0.0\n    t = 1.0\n    for i in range(2):\n        l = list(s)\n        if l[i] > 0: l[i] -= 1\n        t += E[tuple(l)] / 2\n    return t\nE = val(states, nxt)\nresult = round(E[(2, 2)] * 2)",
+   "nudges": [
+    "One door needs 2 knocks and the other is open. How many knocks on average, if each knock hits the closed door half the time?",
+    "When one door is down to 1 knock left and the other needs 2, what is the average from there, using the answer above?"
+   ],
+   "showed": "With one closed door left needing 1 knock the average is 2, and needing 2 knocks it is 4. With needs (1, 2) the average is 4.5, with (1, 1) it is 3, and with (2, 2) it is 5.5, so 11. Each situation depends only on how many doors need 1 knock and how many need 2."
+  },
+  {
+   "id": "b-j-stones",
+   "kind": "number",
+   "prompt": "Two stones each need 3 hits to break. Each time a fair coin chooses one of the two stones and it is hit; hitting a broken stone does nothing. On average, how many hits until both are broken? Multiply by 8 and give the whole number you get.",
+   "answer": 63,
+   "verify": "def val(start, nxt, steps=3000):\n    E = {}\n    for s in start:\n        E[s] = 0.0\n    for _ in range(steps):\n        E = {s: nxt(s, E) for s in start}\n    return E\nstates = [(x, y) for x in range(4) for y in range(4)]\ndef nxt(s, E):\n    if s == (0, 0): return 0.0\n    t = 1.0\n    for i in range(2):\n        l = list(s)\n        if l[i] > 0: l[i] -= 1\n        t += E[tuple(l)] / 2\n    return t\nE = val(states, nxt, 4000)\nresult = round(E[(3, 3)] * 8)",
+   "nudges": [
+    "A single stone that needs 3 hits, the other already broken: on average how many hits?",
+    "Which situations must be known before the situation with both stones needing 3 can be found?"
+   ],
+   "showed": "With one stone left needing 3 hits the average is 6. Working up from the broken situation through every pair of needs gives $63/8$ for (3, 3), so 63. The order is fewest hits left first."
+  },
+  {
    "id": "h-ones",
    "kind": "number",
    "prompt": "Six dishes hold one piece each. A fair die picks one of the six dishes each time; a non-empty dish loses a piece. Take the average number of operations until all are empty and multiply it by 10. Give the whole number you get.",

@@ -108,6 +108,42 @@
    "showed": "Think about the last step, not the first: after the last step is fixed, the rest falls apart into independent pieces."
   },
   {
+   "id": "b-ends",
+   "kind": "number",
+   "prompt": "Four pieces lie in a row. Each shows two numbers, one at its left end and one at its right end: (2, 5), (3, 4), (6, 1), (4, 2). Two neighbouring pieces can be joined into one. Joining costs the left number of the left piece times the right number of the right piece, and the joined piece shows the left number of the left piece and the right number of the right piece. What is the smallest total cost of joining all four into one piece?",
+   "answer": 9,
+   "verify": "from functools import lru_cache\n@lru_cache(None)\ndef best(ps):\n    if len(ps) == 1:\n        return 0\n    out = None\n    for i in range(len(ps) - 1):\n        a, b = ps[i], ps[i + 1]\n        cost = a[0] * b[1]\n        nxt = ps[:i] + ((a[0], b[1]),) + ps[i + 2:]\n        v = cost + best(nxt)\n        out = v if out is None else min(out, v)\n    return out\nresult = best(((2,5),(3,4),(6,1),(4,2)))",
+   "nudges": [
+    "The last join of the whole row has a left piece and a right piece. What does it cost, whatever happened before?",
+    "How many different places can the last join cut the row of four?"
+   ],
+   "showed": "9. The best order joins the first two pieces, then adds the third, then the last, with the cost of each join read from the outer numbers. Here the cost of a join depends only on the two outer numbers of the stretch, not on what is inside. So a stretch is described by its two ends, and you add the cost of the last join to the best costs of its two parts."
+  },
+  {
+   "id": "b-gaps",
+   "kind": "number",
+   "prompt": "Four candles stand in a row with the numbers 2, 3, 1, 4. You blow them out one at a time. Blowing out a candle scores its own number times the number of the nearest candle still burning on its left times the number of the nearest candle still burning on its right. If there is no candle on a side, count 1 for that side. What is the largest total score you can get by blowing out all four?",
+   "answer": 48,
+   "verify": "from itertools import permutations\nc = [2, 3, 1, 4]\nbest = 0\nfor order in permutations(range(4)):\n    alive = [True] * 4\n    tot = 0\n    for i in order:\n        l = next((c[j] for j in range(i - 1, -1, -1) if alive[j]), 1)\n        r = next((c[j] for j in range(i + 1, 4) if alive[j]), 1)\n        tot += l * c[i] * r\n        alive[i] = False\n    best = max(best, tot)\nresult = best",
+   "nudges": [
+    "Look at the candle blown out last. What are its neighbours at that moment?",
+    "After that candle is picked, are the candles on its left and on its right still affected by each other?"
+   ],
+   "showed": "48. It is reached by choosing the last candle carefully, not the first. Choose which candle goes last. Its neighbours are then the two walls of the row, and what happens left and right of it no longer interacts. So the pieces to solve are the stretches between two fixed walls, and you choose the last candle inside."
+  },
+  {
+   "id": "b-printer",
+   "kind": "number",
+   "prompt": "A printer has a row of 6 blank squares. One pass chooses a letter and a stretch of neighbouring squares and prints that letter on every square of the stretch, covering whatever was there. What is the smallest number of passes that prints the row abcabc?",
+   "answer": 5,
+   "verify": "from collections import deque\ntarget = 'abcabc'\nn = 6\nstart = '.' * n\nseen = {start: 0}\nq = deque([start])\nwhile q:\n    s = q.popleft()\n    if s == target:\n        break\n    for ch in 'abc':\n        for i in range(n):\n            for j in range(i, n):\n                t = s[:i] + ch * (j - i + 1) + s[j + 1:]\n                if t not in seen:\n                    seen[t] = seen[s] + 1\n                    q.append(t)\nresult = seen[target]",
+   "nudges": [
+    "Can the two letters a in the row be printed in one pass? What happens to the letters between them?",
+    "Which letter should be printed first, and over which stretch?"
+   ],
+   "showed": "5. Printing a wide stretch first and covering parts of it later lets two equal letters share one pass. So when the two ends of a stretch are equal, the end letter can often be printed together with its partner at no extra cost. That is a rule about the two ends of a stretch."
+  },
+  {
    "id": "h-matrix",
    "kind": "number",
    "prompt": "Multiplying a $p \\times q$ matrix by a $q \\times r$ matrix costs $p \\cdot q \\cdot r$. Four matrices in a row have sizes $40 \\times 20$, $20 \\times 30$, $30 \\times 10$ and $10 \\times 30$. What is the smallest total cost of multiplying them all together (you choose the bracketing)?",

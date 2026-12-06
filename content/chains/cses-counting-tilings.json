@@ -79,6 +79,36 @@
    "showed": "The exponential part must sit on the short side. If the input can come either way round, swap it."
   },
   {
+   "id": "b-carry",
+   "kind": "list",
+   "ordered": true,
+   "prompt": "Take a board with 3 rows. Its first 2 columns are covered completely by dominoes, and some of the dominoes stick out into column 3. Each domino that sticks out lies flat, with one half in column 2 and one half in column 3. Count the ways to cover columns 1 and 2 for each of these sets of cells of column 3 that get covered by sticking-out dominoes: no cell, rows 1 and 2, rows 1 and 3, rows 2 and 3. Give the four numbers in that order.",
+   "answer": [
+    3,
+    1,
+    0,
+    1
+   ],
+   "verify": "from functools import lru_cache\n@lru_cache(None)\ndef go(rem):\n    if not rem:\n        return 1\n    r, c = min(rem)\n    total = 0\n    # a horizontal domino, or a vertical one that stays inside columns 0 and 1\n    for d in ((r, c + 1), (r + 1, c) if c < 2 else None):\n        if d is not None and d in rem:\n            total += go(rem - {(r, c), d})\n    return total\nbase = {(r, c) for r in range(3) for c in range(2)}\nresult = [go(frozenset(base | {(r, 2) for r in m})) for m in ([], [0, 1], [0, 2], [1, 2])]",
+   "nudges": [
+    "For rows 1 and 3, which cells of column 2 are used by the dominoes that stick out, and can the one cell left in column 2 be covered?",
+    "For rows 2 and 3, what is left of columns 1 and 2 once the two sticking-out dominoes are placed?"
+   ],
+   "showed": "3, 1, 0, 1. For example, rows 1 and 3 stick out and use cells (1,2) and (3,2), so the cell (2,2) is left alone with no partner, and that gives 0. After some columns you keep one number for each set of cells that stick out, and the next column starts from those numbers."
+  },
+  {
+   "id": "b-color",
+   "kind": "number",
+   "prompt": "A 4 by 4 board has its upper-left cell and its lower-right cell removed, so 14 cells are left. In how many ways can the 14 cells be covered with dominoes (1 by 2 tiles, lying either way)?",
+   "answer": 0,
+   "verify": "from functools import lru_cache\n@lru_cache(None)\ndef go(rem):\n    if not rem:\n        return 1\n    r, c = min(rem)\n    total = 0\n    for d in ((r, c + 1), (r + 1, c)):\n        if d in rem:\n            total += go(rem - {(r, c), d})\n    return total\ncells = frozenset((r, c) for r in range(4) for c in range(4)) - {(0, 0), (3, 3)}\nresult = go(cells)",
+   "nudges": [
+    "Colour the board like a chess board. What colour are the two removed corners, and how many cells of each colour are left?",
+    "A domino always covers one cell of each colour. Can 8 cells of one colour be matched with 6 of the other?"
+   ],
+   "showed": "0. The two removed corners have the same colour, so 8 cells of one colour and 6 of the other are left, and every domino uses one of each. Some boards have no tiling at all, so check for that before you count."
+  },
+  {
    "id": "h-four",
    "kind": "number",
    "prompt": "A rectangle of 4 rows and 7 columns is covered completely with dominoes (each a 1 by 2 tile, lying either way, no overlaps, no gaps). In how many ways can this be done?",

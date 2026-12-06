@@ -112,6 +112,43 @@
    "showed": "About four and a half million: cheap, if each check is one formula."
   },
   {
+   "id": "b-between",
+   "kind": "list",
+   "ordered": true,
+   "prompt": "A grid has 6 rows and 6 columns. A walker moves one cell right or down at a time. Cells are written (row, column), counted from the top-left. Give the number of routes from the first cell to the second for each of these five pairs, in order: (2,2) to (4,5); (2,2) to (2,6); (3,4) to (5,2); (3,4) to (3,4); (1,1) to (4,4).",
+   "answer": [
+    10,
+    1,
+    0,
+    1,
+    20
+   ],
+   "verify": "import itertools\ndef routes(a, b, n=6):\n    # walk right/down from a, count the walks that stop exactly at b\n    def go(r, c):\n        if (r, c) == b: return 1\n        if r > b[0] or c > b[1]: return 0\n        return go(r + 1, c) + go(r, c + 1)\n    return go(*a)\nresult = [routes(a, b) for a, b in [((2,2),(4,5)), ((2,2),(2,6)), ((3,4),(5,2)), ((3,4),(3,4)), ((1,1),(4,4))]]",
+   "nudges": [
+    "From (2,2) to (4,5), how many steps down and how many right are needed, and in how many orders can they come?",
+    "From (3,4) to (5,2), can a walker that only moves right or down ever reach column 2?"
+   ],
+   "showed": "The numbers are 10, 1, 0, 1, 20. When the second cell is up or left of the first, no route exists, so the number is 0; a cell to itself has one (empty) route. One formula for the routes between any two cells therefore also tells you which pairs cannot be joined."
+  },
+  {
+   "id": "b-hops",
+   "kind": "list",
+   "ordered": true,
+   "prompt": "A frog sits on stone 0 and wants to reach stone 10. Each hop goes forward 1 or 2 stones. Stones 4, 7 and 9 are traps: the frog must never land on one. For each trap in that order, count the hop routes from stone 0 to that trap that land on no other trap before it. Then give the number of routes from stone 0 to stone 10 that land on no trap. Give four numbers.",
+   "answer": [
+    5,
+    6,
+    3,
+    3
+   ],
+   "verify": "T = [4, 7, 9]\ndef plain(a, b):\n    if a == b: return 1\n    if a > b: return 0\n    return plain(a + 1, b) + plain(a + 2, b)\ndef routes(lo, hi, avoid):\n    def go(p):\n        if p in avoid and p != hi: return 0\n        if p == hi: return 1\n        if p > hi: return 0\n        return go(p + 1) + go(p + 2)\n    return go(lo)\nfirst = []\nfor t in T:\n    others = [x for x in T if x != t]\n    first.append(routes(0, t, set(others)))\nresult = first + [routes(0, 10, set(T))]",
+   "nudges": [
+    "How many routes from stone 0 to stone 7 are there in all, and how many of them land on stone 4 first?",
+    "For stone 9, which routes did you remove for trap 4, and which for trap 7? Did any route get counted twice?"
+   ],
+   "showed": "The numbers are 5, 6, 3 and 3. For a trap, take all routes from 0, and subtract for each earlier trap the routes that first meet that trap, times the plain routes from it onward. Each route that meets a trap is removed once, at the first trap it lands on."
+  },
+  {
    "id": "h-wall",
    "kind": "number",
    "prompt": "A walker moves right or down from the top-left to the bottom-right cell of a grid with 7 rows and 9 columns. Walls: (2,3), (3,5), (4,2), (4,6), (5,5), (6,3). It may not enter a wall. How many routes?",

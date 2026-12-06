@@ -107,8 +107,13 @@ export async function renderExFamily(ctx, family, at = null) {
       <p class="step-actions exbook-nav">${page.prev ? `<a class="btn btn-ghost btn-sm" href="#/exbook/${e(family)}/${e(page.prev)}">← Previous</a>` : ''}
         <span class="muted small">${page.exercise ? `Exercise ${page.index + 1} of ${page.total}` : ''}</span>
         ${page.next ? `<a class="btn btn-ghost btn-sm" href="#/exbook/${e(family)}/${e(page.next)}">Next →</a>` : ''}
-        ${!page.at_frontier ? `<a class="btn btn-ghost btn-sm" href="#/exbook/${e(family)}">Back to where I was</a>` : ''}</p>
+        ${!page.at_frontier ? `<a class="btn btn-ghost btn-sm" href="#/exbook/${e(family)}">Back to where I was</a>` : ''}
+        ${page.can_skip ? `<button class="btn btn-secondary btn-sm" type="button" data-harder>Too easy: harder ones →</button>` : ''}</p>
+      ${page.extras && page.extras.length ? `<details class="muted small"><summary>${page.extras.length} skipped exercise${page.extras.length === 1 ? '' : 's'}, open any time</summary><p>${page.extras.map(x => `<a href="#/exbook/${e(family)}/${e(x.id)}">${e(x.id)}</a> <span>(${e(x.stage)})</span>`).join(' · ')}</p></details>` : ''}
       <div data-ex></div>`;
+    root.querySelector('[data-harder]')?.addEventListener('click', async () => {
+      try { await ctx.post('/exbook/harder', {family, stage: page.stage}); if (at) ctx.navigate('#/exbook/' + family); else load(); } catch (error) { ctx.toast(error.message, 'error'); }
+    });
     const host = root.querySelector('[data-ex]');
     if (!page.exercise) {
       host.innerHTML = `<section class="surface"><h2>Practice done</h2><p>The rest of this family comes back in the mixed review on later days, unlabelled. That is where picking the move without being told is measured.</p><p><a class="btn btn-primary" href="#/exbook">Back to the book</a></p></section>`;

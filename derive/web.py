@@ -1580,6 +1580,8 @@ class Service:
                     self.no_contest(store)                   # what cracks a problem is help
                 getattr(recognise, path[11:])(self.content, store, data, ApiError)
                 return recognise.overview(self.content, store, self.derived(store))
+            if path == '/exbook/harder':                      # move past the stage she is on
+                return exbook.skip_stage(self, store, data, ApiError)
             if path in ('/exbook/answer', '/exbook/hint', '/exbook/show'):   # one exercise: answer it, ask for its hint, or see it
                 return getattr(exbook, path[8:])(self, store, data, ApiError)
             if path in ('/discover/observe', '/discover/hint', '/discover/lens', '/discover/answer', '/discover/show', '/discover/had'):

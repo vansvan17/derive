@@ -112,6 +112,9 @@ class Store:
             self.db.execute('ALTER TABLE attempts ADD COLUMN studied_at TEXT')
         if 'prompts_at' not in {r[1] for r in self.db.execute('PRAGMA table_info(attempts)')}:    # she opened the general question list
             self.db.execute('ALTER TABLE attempts ADD COLUMN prompts_at TEXT')
+        if 'answer' not in {r[1] for r in self.db.execute('PRAGMA table_info(exercise_tries)')}:     # what she typed, to see slips
+            self.db.execute('ALTER TABLE exercise_tries ADD COLUMN answer TEXT')
+        self.db.execute('CREATE TABLE IF NOT EXISTS exercise_skip(family TEXT NOT NULL, stage TEXT NOT NULL, at TEXT NOT NULL, why TEXT NOT NULL, PRIMARY KEY(family, stage))')
         if 'language' not in {r[1] for r in self.db.execute('PRAGMA table_info(task_tries)')}:    # the language a task was judged in
             self.db.execute('ALTER TABLE task_tries ADD COLUMN language TEXT')
         self.db.commit()

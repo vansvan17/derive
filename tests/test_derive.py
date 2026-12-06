@@ -1214,6 +1214,26 @@ class App(unittest.TestCase):
         with self.service.store() as store:
             self.assertGreater(store.one('SELECT due FROM exercise_state WHERE family=?', (fam,))['due'], '2026')   # spaced further on
 
+    def test_two_right_in_a_row_moves_past_a_stage_and_harder_skips_one(self):
+        from derive import exbook
+        content = self.service.content
+        fam = content.exercises['families'][1]['id']
+        practice, _ = exbook.split(content, fam)
+        right = lambda e: ' '.join(map(str, e['answer'])) if e['kind'] == 'list' else str(e['answer'])
+        cued = [e for e in practice if e['stage'] == 'cued']
+        for e in cued[:2]:
+            self.post('/exbook/answer', {'id': e['id'], 'mode': 'practice', 'answer': right(e)})
+        page = self.get('/exbook/f/' + fam)
+        self.assertEqual(page['stage'], 'uncued')                            # the rest of the cued ones are skipped
+        self.assertEqual(len(page['extras']), len(cued) - 2)                  # and still open as extras
+        self.assertTrue(page['can_skip'])
+        self.post('/exbook/harder', {'family': fam, 'stage': 'uncued'})       # too easy: move on by hand
+        self.assertEqual(self.get('/exbook/f/' + fam)['stage'], 'hidden')
+        wrong = next(e for e in practice if e['stage'] == 'hidden')
+        self.post('/exbook/answer', {'id': wrong['id'], 'mode': 'practice', 'answer': '987654321' if wrong['kind'] != 'choice' else 1})
+        with self.service.store() as store:                                   # what she typed is kept
+            self.assertTrue(store.one('SELECT answer FROM exercise_tries WHERE ex=?', (wrong['id'],))['answer'])
+
     def test_a_task_is_sent_to_cph_as_competitive_companion_sends_it(self):
         # A stand-in for CPH: a local listener that keeps the one message it is sent.
         from http.server import BaseHTTPRequestHandler, HTTPServer

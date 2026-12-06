@@ -86,6 +86,13 @@ class Checks(unittest.TestCase):
             checks.check(step, '6, 2')
 
 
+    def test_a_formula_may_start_with_its_name(self):
+        step = {'kind': 'formula', 'answer': '(30-3*x)/(x+2)', 'vars': {'x': [1, 9]}}
+        self.assertTrue(checks.check(step, 'y = (3*(10-x))/(x+2)')[0])        # written the way people write a formula
+        self.assertTrue(checks.check(step, '(3*(10-x))/(x+2)')[0])
+        self.assertFalse(checks.check(step, 'y = x')[0])
+
+
 class Course(unittest.TestCase):
     def test_the_shipped_content_obeys_every_rule(self):
         self.assertEqual(content_module.problems(content_module.Content(REPO)), [])

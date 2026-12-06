@@ -242,6 +242,8 @@ def check(step, raw):
             raise CheckError('Pick one of the options.') from exc
         return index == step['answer'], ''
     if kind == 'formula':
+        # 'y = 3x + 1' is read as '3x + 1': a leading name and a single = are the way people write a formula
+        raw = re.sub(r'^\s*[A-Za-z_]\w*\s*=(?!=)', '', str(raw))
         prepared = _prepare(str(raw))
         reference = _prepare(step['answer'])
         for point in sample_points(step['vars']):

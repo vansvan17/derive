@@ -87,6 +87,15 @@ def faults_of(data, tasks):
         except CheckError as exc:
             faults.append(f'{tag}: the checker cannot read the stored answer: {exc}')
     for f in fams.values():
+        items = sorted((e for e in data['exercises'] if e.get('family') == f['id']), key=lambda e: (STAGES.index(e['stage']) if e.get('stage') in STAGES else 9, e.get('level', 3), e['id']))
+        if any(not isinstance(e.get('level'), int) or not 1 <= e['level'] <= 5 for e in items):
+            faults.append(f'family {f["id"]}: every exercise needs a level from 1 (easiest) to 5')
+        else:
+            jumps = [(a['id'], b['id']) for a, b in zip(items, items[1:]) if b['level'] > a['level'] + 1]
+            if jumps:
+                faults.append(f'family {f["id"]}: the level jumps by more than 1 between {jumps[:3]}: add an exercise in between')
+            if items and items[0]['level'] > 1:
+                faults.append(f'family {f["id"]}: the first exercise should be level 1')
         have = {st: sum(1 for e in data['exercises'] if e.get('family') == f['id'] and e.get('stage') == st) for st in STAGES}
         short = [f'{st} {have[st]} of {NEED[st]}' for st in STAGES if have[st] < NEED[st]]
         if short:

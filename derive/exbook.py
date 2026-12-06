@@ -41,7 +41,7 @@ def split(content, family):
     """The family's exercises in order, divided into practice and the reserve kept for the mixed review: every second
     hidden exercise and the last combined one stay in reserve."""
     items = [e for e in content.exercises.get('exercises', []) if e['family'] == family]
-    items.sort(key=lambda e: (STAGES.index(e['stage']), e['id']))
+    items.sort(key=lambda e: (STAGES.index(e['stage']), e.get('level', 3), e['id']))   # within a stage, easiest first
     hidden = [e for e in items if e['stage'] == 'hidden']
     combined = [e for e in items if e['stage'] == 'combined']
     reserve = {e['id'] for e in hidden[1::2]} | ({combined[-1]['id']} if len(combined) > 1 else set())

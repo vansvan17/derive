@@ -119,8 +119,8 @@ def practice_next(service, store, family, error, at=None):
         if at not in ids:
             raise error('No such exercise in this family.', 404)
         k = ids.index(at)
-        if k > frontier:
-            raise error('Do the exercises before this one first.', 409)
+        if k > frontier:                  # an exercise ahead of her (the order can change when exercises are added): go to the next one to do
+            k = frontier
     else:
         k = frontier
     out = {'family': {'id': fam['id'], 'title': fam['title'], 'move': fam['move'], 'example': fam['example']},

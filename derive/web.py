@@ -1244,8 +1244,13 @@ class Service:
         return {'status': 'ok', 'reply': outcome['reply']}
 
     # ---------- code and runs ----------
+    def code_owner(self, owner):
+        """Code can be kept for a problem, a task, a chain, or an exercise of the exercise book."""
+        return isinstance(owner, str) and (owner in self.content.problems or owner in self.content.tasks or owner in self.content.chains
+                                           or any(e['id'] == owner for e in self.content.exercises.get('exercises', [])))
+
     def code(self, store, owner, language):
-        if owner not in self.content.problems and owner not in self.content.tasks and owner not in self.content.chains:
+        if not self.code_owner(owner):
             raise ApiError('No such problem.', 404)
         if language not in ('cpp', 'python'):
             raise ApiError('Choose C++ or Python.')
@@ -1255,7 +1260,7 @@ class Service:
 
     def save_code(self, store, data):
         owner, language, file = data.get('id'), data.get('language'), data.get('file')
-        if (owner not in self.content.problems and owner not in self.content.tasks and owner not in self.content.chains) or language not in ('cpp', 'python') or file not in FILES:
+        if not self.code_owner(owner) or language not in ('cpp', 'python') or file not in FILES:
             raise ApiError('That file cannot be saved.')
         store.run('INSERT OR REPLACE INTO code VALUES(?,?,?,?,?)', (owner, language, file, text(data.get('code'), 'Code', CODE_LIMIT), now()))
         return {'saved': True}
@@ -1275,7 +1280,7 @@ class Service:
         if kind not in ('run', 'stress'):
             raise ApiError('Choose run or stress.')
         owner, language = data.get('id'), data.get('language')
-        if (owner not in self.content.problems and owner not in self.content.tasks and owner not in self.content.chains) or language not in ('cpp', 'python'):
+        if not self.code_owner(owner) or language not in ('cpp', 'python'):
             raise ApiError('That cannot be run.')
         payload = {'language': language, 'input': text(data.get('input', ''), 'Input', CODE_LIMIT), 'owner': owner}
         for file in FILES:

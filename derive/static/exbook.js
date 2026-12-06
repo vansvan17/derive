@@ -1,3 +1,4 @@
+import {makeEditor} from './problem.js';
 /* The exercise book: families of short checked exercises, practised in order (with a cue, no cue, find it yourself,
    with another move), and a mixed review on later days where no family is named. Solutions are always one click away. */
 const pct = m => m.of ? `${m.right} of ${m.of}` : '–';
@@ -18,14 +19,58 @@ export async function renderExbook(ctx) {
         <td><a class="btn btn-secondary btn-sm" href="#/exbook/${e(f.id)}">${f.practice_left === f.practice_total ? 'Start' : f.practice_left ? 'Carry on' : 'Look again'}</a></td></tr>`).join('')}</tbody></table></section>`;
 }
 
+/* A code editor beside every exercise, for working it out or brute-forcing a large one. Code is kept per exercise. */
+async function codeBox(ctx, host, owner) {
+  const {api, post, waitFor, escape: e} = ctx;
+  let language = ctx.boot.settings.language || 'cpp';
+  let files = (await api(`/code/${encodeURIComponent(owner)}?language=${language}`)).files;
+  if (!host.isConnected) return null;
+  host.innerHTML = `<section class="surface exbook-code"><div class="editor-bar"><span class="muted small" data-save role="status">Saved</span><div class="editor-meta">
+      <label><span class="sr-only">Language</span><select data-language><option value="cpp" ${language === 'cpp' ? 'selected' : ''}>C++20</option><option value="python" ${language === 'python' ? 'selected' : ''}>Python</option></select></label></div></div>
+    <div class="editor-host" data-editor></div>
+    <label class="field">Input <span class="muted small">(optional)</span><textarea data-input rows="2" spellcheck="false"></textarea></label>
+    <p class="step-actions"><button class="btn btn-secondary btn-sm" type="button" data-run>Run (Ctrl or Cmd + Enter)</button></p>
+    <pre class="codepad-out" data-out aria-live="polite">Output appears here.</pre></section>`;
+  const $ = s => host.querySelector(s);
+  let timer = null, busy = false;
+  const save = async () => { try { await post('/code', {id: owner, language, file: 'main', code: files.main}); if (host.isConnected) $('[data-save]').textContent = 'Saved'; } catch { if (host.isConnected) $('[data-save]').textContent = 'Not saved'; } };
+  const run = async () => {
+    if (busy) return;
+    busy = true; files.main = editor.getValue();
+    const out = $('[data-out]'); out.textContent = 'Running…'; out.className = 'codepad-out';
+    try {
+      const job = await waitFor((await post('/run', {kind: 'run', id: owner, language, main: files.main, input: $('[data-input]').value})).job, () => host.isConnected);
+      if (!job || !host.isConnected) return;
+      const r = job.result || {};
+      if (job.status === 'error') { out.textContent = r.error || 'The run could not finish.'; out.classList.add('is-bad'); }
+      else if (r.verdict === 'OK') out.textContent = (r.output === '' ? '(no output)' : r.output) + (r.seconds != null ? `\n\n[${Number(r.seconds).toFixed(2)} s]` : '');
+      else { out.textContent = `${r.verdict}${r.detail ? ': ' + r.detail : ''}${r.output ? '\n' + r.output : ''}`; out.classList.add('is-bad'); }
+    } catch (error) { out.textContent = error.message; out.classList.add('is-bad'); }
+    finally { busy = false; }
+  };
+  const editor = await makeEditor($('[data-editor]'), {value: files.main, language, fontSize: ctx.boot.settings.font_size, tabSize: 4, onRun: run,
+    onChange: value => { files.main = value; $('[data-save]').textContent = 'Editing…'; clearTimeout(timer); timer = setTimeout(save, 800); }});
+  $('[data-run]').addEventListener('click', run);
+  $('[data-language]').addEventListener('change', async event => {
+    files.main = editor.getValue(); await save();
+    language = event.target.value;
+    files = (await api(`/code/${encodeURIComponent(owner)}?language=${language}`)).files;
+    editor.setLanguage(language); editor.setValue(files.main);
+  });
+  return {destroy: () => { clearTimeout(timer); try { files.main = editor.getValue(); save(); editor.destroy(); } catch { /* gone */ } }};
+}
+
 /* One exercise on screen: the prompt, an answer box (or options), check, a hint if there is one, and the solution. */
 function exercise(ctx, host, item, mode, onNext) {
   const {post, escape: e, inline, markdown, toast} = ctx;
   const seed = [...item.id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 9973, 7);
   const order = item.options ? item.options.map((_, k) => k).sort((a, b) => ((a * 37 + seed) % 11) - ((b * 37 + seed) % 11) || a - b) : null;
   let after = null, hintText = null, message = '';
+  host.innerHTML = '<div data-q></div><div data-code></div>';
+  const qHost = host.querySelector('[data-q]');
+  codeBox(ctx, host.querySelector('[data-code]'), item.id).then(box => { if (box) ctx.onCleanup(box.destroy); });
   function paint() {
-    host.innerHTML = `<section class="surface">${item.stage ? `<p class="eyebrow">${e(item.stage)}</p>` : ''}<div class="prose">${markdown(item.prompt)}</div>
+    qHost.innerHTML = `<section class="surface">${item.stage ? `<p class="eyebrow">${e(item.stage)}</p>` : ''}<div class="prose">${markdown(item.prompt)}</div>
       ${item.kind === 'choice' ? `<ul class="plain-list">${order.map(k => `<li><label class="choice"><input type="radio" name="pick" value="${k}" ${after ? 'disabled' : ''}><span>${inline(item.options[k])}</span></label></li>`).join('')}</ul>`
         : `<label class="field">${item.kind === 'list' ? 'Your answer (numbers separated by spaces)' : item.kind === 'formula' ? 'Your answer (a formula)' : 'Your answer'}<input type="text" data-answer autocomplete="off" spellcheck="false" ${after ? 'disabled' : ''}></label>`}
       ${after ? '' : `<p class="step-actions"><button class="btn btn-primary" type="button" data-check>Check</button>${item.has_hint && !hintText ? '<button class="btn btn-ghost btn-sm" type="button" data-hint>A hint</button>' : ''}<button class="btn btn-ghost btn-sm" type="button" data-show>Show the solution</button></p>`}
@@ -34,9 +79,9 @@ function exercise(ctx, host, item, mode, onNext) {
       ${after ? `<div class="exbook-after"><p class="badge ${after.right ? 'badge-success' : ''}">${after.right ? 'Right' : 'The answer'}: ${e(Array.isArray(after.answer) ? after.answer.join(' ') : String(after.answer))}</p>
         ${after.family ? `<p class="muted small">This one was: <strong>${e(after.family)}</strong>.</p>` : ''}<div class="prose">${markdown(after.solution)}</div>
         <p><button class="btn btn-primary" type="button" data-next>Next</button></p></div>` : ''}</section>`;
-    const $ = s => host.querySelector(s);
+    const $ = s => qHost.querySelector(s);
     $('[data-check]')?.addEventListener('click', async () => {
-      const pick = host.querySelector('input[name=pick]:checked');
+      const pick = qHost.querySelector('input[name=pick]:checked');
       const answer = item.kind === 'choice' ? (pick ? Number(pick.value) : null) : $('[data-answer]').value;
       if (answer === null || answer === '') return toast('Write an answer first.', 'error');
       try { const got = await post('/exbook/answer', {id: item.id, mode, answer}); if (got.right) { after = got; message = ''; } else message = got.message || 'Not yet.'; paint(); }

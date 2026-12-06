@@ -114,7 +114,8 @@ def practice_next(service, store, family, error, at=None):
         e = next(x for x in extras if x['id'] == at)
         return {'family': {'id': fam['id'], 'title': fam['title'], 'move': fam['move'], 'example': fam['example']},
                 'exercise': _public(e), 'done': sum(solved), 'total': len(ids), 'measures': measures(service, store, family),
-                'index': None, 'prev': None, 'next': None, 'at_frontier': False, 'extra': True, 'extras': [], 'can_skip': False}
+                'index': None, 'prev': None, 'next': None, 'at_frontier': False, 'extra': True, 'extras': [], 'can_skip': False,
+                'number': [x['id'] for x in full].index(e['id']) + 1, 'of': len(full), 'level': e.get('level')}
     if at is not None:
         if at not in ids:
             raise error('No such exercise in this family.', 404)
@@ -128,8 +129,15 @@ def practice_next(service, store, family, error, at=None):
            'index': k, 'prev': ids[k - 1] if 0 < k <= len(ids) else None,
            'next': ids[k + 1] if k + 1 < len(ids) and k + 1 <= frontier else None, 'at_frontier': k == frontier,
            'stage': practice[k]['stage'] if k < len(ids) else None,
-           'can_skip': k == frontier and k < len(ids) and practice[k]['stage'] != STAGES[-1],
-           'extras': [{'id': e['id'], 'stage': STAGE_NAMES[e['stage']]} for e in extras]}
+           'level': practice[k].get('level') if k < len(ids) else None,
+           # her number for it: its place in the whole family, skipped ones included, so skipping makes the number jump
+           'number': [x['id'] for x in full].index(ids[k]) + 1 if k < len(ids) else None, 'of': len(full),
+           # where she is: each stage with how many of its exercises are done, whether it was skipped, and which is current
+           'stages': [{'name': STAGE_NAMES[st], 'key': st, 'total': sum(1 for e in full if e['stage'] == st),
+                       'done': sum(1 for e in full if e['stage'] == st and _solved(store, e['id'], 'practice')),
+                       'skipped': st in skipped, 'current': k < len(ids) and practice[k]['stage'] == st} for st in STAGES],
+           'can_skip': k == frontier and k < len(ids) and practice[k]['stage'] in ('cued', 'uncued'),
+           'extras': [{'id': e['id'], 'stage': STAGE_NAMES[e['stage']], 'number': [x['id'] for x in full].index(e['id']) + 1} for e in extras]}
     if k < len(ids):
         e = practice[k]
         out['exercise'] = _public(e)
@@ -257,7 +265,7 @@ def skip_stage(service, store, data, error):
 def _maybe_move_on(service, store, e):
     """Moving on by itself: two exercises of a stage right on the first try in a row, and the rest of that stage is
     skipped. The last stage is never skipped (it is what the review draws on)."""
-    if e['stage'] == STAGES[-1]:
+    if e['stage'] not in ('cued', 'uncued'):              # never skips "find it yourself" or "with another move" by itself
         return
     practice, _ = split(service.content, e['family'])
     same = [x for x in practice if x['stage'] == e['stage']]
@@ -265,3 +273,13 @@ def _maybe_move_on(service, store, e):
     tried.sort(key=lambda x: store.one("SELECT MIN(id) FROM exercise_tries WHERE ex=? AND mode='practice'", (x['id'],))[0])
     if len(tried) >= 2 and all(_first(store, x['id'], 'practice') for x in tried[-2:]):
         store.run('INSERT OR IGNORE INTO exercise_skip VALUES(?,?,?,?)', (e['family'], e['stage'], now(), 'two in a row'))
+
+
+def unskip(service, store, data, error):
+    """Put a skipped stage's exercises back on the path."""
+    family, stage = data.get('family'), data.get('stage')
+    if stage in STAGES:
+        store.run('DELETE FROM exercise_skip WHERE family=? AND stage=?', (family, stage))
+    else:
+        store.run('DELETE FROM exercise_skip WHERE family=?', (family,))
+    return {'unskipped': True}

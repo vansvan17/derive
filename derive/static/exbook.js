@@ -104,15 +104,24 @@ export async function renderExFamily(ctx, family, at = null) {
     const f = page.family;
     root.innerHTML = `<header class="page-head"><div><p class="eyebrow"><a href="#/exbook">Exercise book</a> · ${page.done} of ${page.total} done</p><h1>${e(f.title)}</h1><p class="muted">${inline(f.move)}</p></div></header>
       <details class="surface exbook-example" ${page.done ? '' : 'open'}><summary><strong>A worked example</strong> <span class="muted small">· read it first, or skip if you know it</span></summary><div class="prose">${markdown(f.example)}</div></details>
+      ${page.stages ? `<ol class="exbook-stages">${page.stages.map(s => `<li class="${s.current ? 'is-current' : ''} ${s.skipped ? 'is-skipped' : ''} ${s.done === s.total ? 'is-done' : ''}"><strong>${e(s.name)}</strong><span>${s.current ? 'you are here · ' : ''}${s.done} of ${s.total} done${s.skipped ? ' · rest skipped' : ''}</span>${s.skipped && s.done < s.total ? `<button class="link-btn small" type="button" data-unskip="${e(s.key)}">put them back</button>` : ''}</li>`).join('')}</ol>` : ''}
       <p class="step-actions exbook-nav">${page.prev ? `<a class="btn btn-ghost btn-sm" href="#/exbook/${e(family)}/${e(page.prev)}">← Previous</a>` : ''}
-        <span class="muted small">${page.exercise ? `Exercise ${page.index + 1} of ${page.total}` : ''}</span>
+        <span class="muted small">${page.exercise ? `Question ${page.number} of ${page.of}${page.level ? ` · level ${page.level} of 5` : ''}` : ''}</span>
         ${page.next ? `<a class="btn btn-ghost btn-sm" href="#/exbook/${e(family)}/${e(page.next)}">Next →</a>` : ''}
         ${!page.at_frontier ? `<a class="btn btn-ghost btn-sm" href="#/exbook/${e(family)}">Back to where I was</a>` : ''}
-        ${page.can_skip ? `<button class="btn btn-secondary btn-sm" type="button" data-harder>Too easy: harder ones →</button>` : ''}</p>
-      ${page.extras && page.extras.length ? `<details class="muted small"><summary>${page.extras.length} skipped exercise${page.extras.length === 1 ? '' : 's'}, open any time</summary><p>${page.extras.map(x => `<a href="#/exbook/${e(family)}/${e(x.id)}">${e(x.id)}</a> <span>(${e(x.stage)})</span>`).join(' · ')}</p></details>` : ''}
+        ${page.can_skip ? (() => { const i = page.stages.findIndex(s => s.current), to = page.stages[i + 1]; return to ? `<button class="btn btn-secondary btn-sm" type="button" data-harder title="Skip the rest of “${e(page.stages[i].name)}”; they stay open below">Too easy? Go to “${e(to.name)}” →</button>` : ''; })() : ''}</p>
+      ${page.extras && page.extras.length ? `<details class="muted small"><summary>${page.extras.length} skipped exercise${page.extras.length === 1 ? '' : 's'}, open any time</summary><p>${page.extras.map(x => `<a href="#/exbook/${e(family)}/${e(x.id)}">question ${x.number}</a> <span>(${e(x.stage)})</span>`).join(' · ')}</p></details>` : ''}
       <div data-ex></div>`;
+    root.querySelectorAll('[data-unskip]').forEach(b => b.addEventListener('click', async () => {
+      try { await ctx.post('/exbook/unskip', {family, stage: b.dataset.unskip}); ctx.toast('Back on the path.'); if (at) ctx.navigate('#/exbook/' + family); else load(); } catch (error) { ctx.toast(error.message, 'error'); }
+    }));
     root.querySelector('[data-harder]')?.addEventListener('click', async () => {
-      try { await ctx.post('/exbook/harder', {family, stage: page.stage}); if (at) ctx.navigate('#/exbook/' + family); else load(); } catch (error) { ctx.toast(error.message, 'error'); }
+      try {
+        await ctx.post('/exbook/harder', {family, stage: page.stage});
+        const i = page.stages.findIndex(s => s.current);
+        ctx.toast(`Skipped to “${page.stages[i + 1].name}”. The ones you skipped keep their numbers and stay open below.`);
+        if (at) ctx.navigate('#/exbook/' + family); else load();
+      } catch (error) { ctx.toast(error.message, 'error'); }
     });
     const host = root.querySelector('[data-ex]');
     if (!page.exercise) {

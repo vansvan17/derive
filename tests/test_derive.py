@@ -1229,6 +1229,9 @@ class App(unittest.TestCase):
         self.assertTrue(page['can_skip'])
         self.post('/exbook/harder', {'family': fam, 'stage': 'uncued'})       # too easy: move on by hand
         self.assertEqual(self.get('/exbook/f/' + fam)['stage'], 'hidden')
+        self.assertFalse(self.get('/exbook/f/' + fam)['can_skip'])         # "find it yourself" is never skipped
+        self.post('/exbook/unskip', {'family': fam, 'stage': 'uncued'})       # put them back
+        self.assertEqual(self.get('/exbook/f/' + fam)['stage'], 'uncued')
         wrong = next(e for e in practice if e['stage'] == 'hidden')
         self.post('/exbook/answer', {'id': wrong['id'], 'mode': 'practice', 'answer': '987654321' if wrong['kind'] != 'choice' else 1})
         with self.service.store() as store:                                   # what she typed is kept

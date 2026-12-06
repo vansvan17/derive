@@ -168,6 +168,59 @@
     "dpo-cake-offers",
     "cx-regret-greedy"
    ]
+  },
+  {
+   "id": "ex-dp-line",
+   "title": "DP along a line: what does the last step need to know?",
+   "move": "Walk along the sequence one item at a time and decide what a partial answer must remember about its end (the last choice, the length of the current run, a used-or-not flag) so the next item can be added; the table has one entry per position and remembered fact.",
+   "example": "**Pick numbers from 4, 1, 1, 9 with no two neighbours, maximise the sum.**\n1. Let $b(i)$ be the best sum using the first $i$ numbers. Remember nothing else: the last pick only matters through position.\n2. Either number $i$ is skipped, giving $b(i-1)$, or it is taken, so number $i-1$ is not: $b(i-2)+a_i$.\n3. $b(0)=0$, $b(1)=4$, $b(2)=\\max(4,0+1)=4$, $b(3)=\\max(4,4+1)=5$.\n4. $b(4)=\\max(5,\\,b(2)+9)=\\max(5,13)=13$.\n5. If the rule had been about runs or flags, add that fact to the state; then the table has one entry per pair (position, fact).",
+   "tasks": []
+  },
+  {
+   "id": "ex-dp-grid",
+   "title": "DP on a grid or two sequences: a cell is two indices",
+   "move": "When the choices walk through a grid or through two sequences at once, the state is a pair of indices (row and column, or how much of each sequence is used); add a field only if the pair cannot tell what the next step is allowed to be.",
+   "example": "Count routes from top-left to bottom-right of a 3 by 3 grid, right or down, with the centre cell blocked.\n1. State: the cell $(r,c)$; $f(r,c)$ is the number of ways to stand there.\n2. First row and first column: $f=1$ each (only one way along an edge).\n3. Otherwise $f(r,c)=f(r-1,c)+f(r,c-1)$; the blocked centre is $0$.\n4. Row 2: `1 0 1`. Row 3: `1 1 2`.\n5. Answer: $2$.",
+   "tasks": [
+    "grid-routes",
+    "edit-distance"
+   ]
+  },
+  {
+   "id": "ex-dp-sum",
+   "title": "Reachable totals: the state is the sum so far",
+   "move": "When items are added to a total, let the state be the total so far (or its remainder, or the value gained) and keep for each state whether it is reachable, how cheaply, or in how many ways.",
+   "example": "Which totals can be made from the numbers $2,3,4$, each used at most once?\n\n- Start with the totals made so far: $R=\\{0\\}$.\n- Item $2$: keep $R$, and add $2$ to each old total: $\\{0,2\\}$.\n- Item $3$: $\\{0,2\\}\\cup\\{3,5\\}=\\{0,2,3,5\\}$.\n- Item $4$: $\\{0,2,3,5\\}\\cup\\{4,6,7,9\\}$, which has $8$ totals.\n\nThe state is the total, nothing else; the new row is built from the old row only.",
+   "tasks": [
+    "subset-count",
+    "exact-totals",
+    "coin-ways",
+    "p7-coins",
+    "w1e-exact-change"
+   ]
+  },
+  {
+   "id": "ex-dp-range",
+   "title": "DP on a stretch l..r: the answer for a range from smaller ranges",
+   "move": "When the best play on a whole stretch is decided by one choice at its end or by one cut, make the stretch $l..r$ the state and fill the table from short stretches to long ones.",
+   "example": "Piles $1,2,3$ in a row; a step merges two neighbours at the cost of the new pile; least total cost?\nState: $m(l,r)$ = least cost to merge piles $l..r$ into one, $m(l,l)=0$.\nThe last merge joins $l..k$ and $k+1..r$: $m(l,r)=\\min_k\\big(m(l,k)+m(k+1,r)\\big)+\\text{sum}(l..r)$.\nLength 2: $m(0,1)=3$, $m(1,2)=5$.\nWhole row: $\\min(0+5,\\ 3+0)+6=9$.\nFill by increasing length, because each entry uses only shorter stretches.",
+   "tasks": [
+    "merge-piles",
+    "stick-game"
+   ]
+  },
+  {
+   "id": "ex-dp-state",
+   "title": "Find the state: what else must you remember?",
+   "move": "When the natural state (the position, or the best value so far) cannot decide what is allowed next, add the one extra field the rule looks at: a remainder, a count used so far, the last value, a set of things used (bitmask), a 'still equal to the limit' flag, or in-or-out of the parent on a tree.",
+   "example": "Count the non-empty subsets of $2, 3, 4, 1$ whose sum is divisible by 3.\n1. Position alone is not enough: a new item helps only if the sum so far has the right remainder. Remember the remainder: $f[r]$ = subsets (including empty) with sum $\\equiv r$.\n2. Start $f = [1, 0, 0]$. Item $2$ (rem 2): $f = [1, 0, 1]$. Item $3$ (rem 0): every subset can take it or not, $f = [2, 0, 2]$.\n3. Item $4$ (rem 1): new $f_r = f_r + f_{r-1}$, so $[2+2, 0+2, 2+0] = [4, 2, 2]$. Item $1$ (rem 1): $[4+2, 2+4, 2+2] = [6, 6, 4]$.\n4. $f_0 = 6$ includes the empty subset, so the answer is $5$.",
+   "tasks": [
+    "no-three",
+    "w47-twice-splits",
+    "p5-plates",
+    "digit-sums",
+    "cx-state-graph"
+   ]
   }
  ],
  "exercises": [
@@ -3326,6 +3379,1392 @@
    "answer": 1335,
    "verify": "import itertools, random\ndef scan(c,p,cap,k):\n    used=set()\n    for _ in range(k):\n        b=-1\n        for i in range(len(c)):\n            if i not in used and c[i]<=cap and (b<0 or p[i]>p[b]): b=i\n        if b<0: break\n        used.add(b); cap+=p[b]\n    return cap\ndef brute(c,p,cap,k):\n    n=len(c);best=cap\n    for r in range(k+1):\n        for perm in itertools.permutations(range(n),r):\n            x=cap;ok=True\n            for i in perm:\n                if c[i]>x: ok=False;break\n                x+=p[i]\n            if ok: best=max(best,x)\n    return best\nrng=random.Random(5)\nfor _ in range(60):\n    n=rng.randint(1,5);c=[rng.randint(1,9) for _ in range(n)];p=[rng.randint(1,6) for _ in range(n)]\n    cap=rng.randint(1,6);k=rng.randint(1,4)\n    assert scan(c,p,cap,k)==brute(c,p,cap,k)\nC=[(17*i)%101+1 for i in range(1,2001)]\nP=[(29*i)%53+1 for i in range(1,2001)]\nresult=scan(C,P,10,25)",
    "solution": "Capital only goes up, so every project you can afford now stays affordable. Among those you can afford, take the one with the largest profit.\nSort by needed capital; as capital grows, more projects become available; take the largest profit among the available ones, 25 times."
+  },
+  {
+   "id": "dl-01",
+   "family": "ex-dp-line",
+   "stage": "cued",
+   "kind": "number",
+   "prompt": "You climb a staircase taking 1 or 2 stairs per move. Let $f(i)$ be the number of ways to reach stair $i$ from the ground (stair 0). The last move came from stair $i-1$ or stair $i-2$, so $f(i)=f(i-1)+f(i-2)$. The table starts $f(0..4)=1,1,2,3,5$. How many ways are there to reach stair 10?",
+   "answer": 89,
+   "verify": "def go(pos,n):\n    if pos==n: return 1\n    if pos>n: return 0\n    return go(pos+1,n)+go(pos+2,n)\nresult=go(0,10)",
+   "solution": "Continue the table: $f(5..10)=8,13,21,34,55,89$. The answer is 89.",
+   "hint": "Which two earlier entries make $f(5)$?"
+  },
+  {
+   "id": "dl-02",
+   "family": "ex-dp-line",
+   "stage": "cued",
+   "kind": "number",
+   "prompt": "A strip of 9 cells is covered by tiles of length 1 and tiles of length 3 (no gaps, no overlaps; the order of tiles matters). Let $f(i)$ be the number of ways to cover the first $i$ cells. The last tile is length 1 or length 3, so $f(i)=f(i-1)+f(i-3)$. Known: $f(0)=1$, $f(1)=1$, $f(2)=1$. Find $f(9)$.",
+   "answer": 19,
+   "verify": "res=[]\ndef rec(left,seq):\n    if left==0:\n        res.append(tuple(seq)); return\n    for t in (1,3):\n        if t<=left: rec(left-t,seq+[t])\nrec(9,[])\nresult=len(res)",
+   "solution": "$f(3)=f(2)+f(0)=2$, $f(4)=3$, $f(5)=4$, $f(6)=6$, $f(7)=9$, $f(8)=13$, $f(9)=19$.",
+   "hint": "What are $f(3)$ and $f(4)$?"
+  },
+  {
+   "id": "dl-03",
+   "family": "ex-dp-line",
+   "stage": "cued",
+   "kind": "number",
+   "prompt": "From the row 6, 2, 9, 4, 1, 8, 3, 7 choose numbers so that no two chosen numbers are neighbours; maximise the sum. Let $b(i)$ be the best sum using only the first $i$ numbers. Either the $i$-th is not chosen, or it is and the $(i-1)$-th is not: $b(i)=\\max(b(i-1),\\,b(i-2)+a_i)$. Known: $b(0)=0$, $b(1)=6$, $b(2)=6$, $b(3)=15$. Find $b(8)$.",
+   "answer": 30,
+   "verify": "a=[6,2,9,4,1,8,3,7]\nbest=0\nfor m in range(1<<8):\n    if any((m>>i&1) and (m>>(i+1)&1) for i in range(7)): continue\n    best=max(best,sum(a[i] for i in range(8) if m>>i&1))\nresult=best",
+   "solution": "$b(4)=\\max(15,6+4)=15$, $b(5)=\\max(15,15+1)=16$, $b(6)=\\max(16,15+8)=23$, $b(7)=\\max(23,16+3)=23$, $b(8)=\\max(23,\\,b(6)+7)=\\max(23,30)=30$.",
+   "hint": "Which is larger for $b(4)$: $b(3)$ or $b(2)+4$?"
+  },
+  {
+   "id": "dl-04",
+   "family": "ex-dp-line",
+   "stage": "cued",
+   "kind": "number",
+   "prompt": "Letters are written as numbers A=1, B=2, ..., Z=26 and the numbers are glued with no separator. How many different letter strings give the digit string 2125261? Let $w(i)$ be the number of readings of the first $i$ digits. The last piece is one digit (1 to 9) or two digits (10 to 26). Known: $w(0)=1$, $w(1)=1$, $w(2)=2$.",
+   "answer": 10,
+   "verify": "s='2125261'\ncount=0\ndef rec(i):\n    global count\n    if i==len(s):\n        count+=1; return\n    for L in (1,2):\n        p=s[i:i+L]\n        if len(p)==L and p[0]!='0' and 1<=int(p)<=26: rec(i+L)\nrec(0)\nresult=count",
+   "solution": "Table by digit: $w(0..7)=1,1,2,3,5,5,10,10$. The pairs 21, 12, 25, 26 are letters; 52 and 61 are not (above 26). So the answer is 10.",
+   "hint": "For the 4th digit (5), which pairs ending at it are valid letters?"
+  },
+  {
+   "id": "dl-05",
+   "family": "ex-dp-line",
+   "stage": "cued",
+   "kind": "number",
+   "prompt": "A frog stands on stone 1 of 9 stones. From stone $j$ it jumps to stone $j+1$ or $j+2$ and pays the cost of the stone it lands on. Costs of stones 1 to 9: 0, 3, 9, 1, 2, 7, 4, 6, 2 (the start stone is free). Let $d(i)$ be the cheapest cost to reach stone $i$: $d(i)=c_i+\\min(d(i-1),d(i-2))$. Known: $d(1)=0$, $d(2)=3$. What is the cheapest cost to reach stone 9?",
+   "answer": 12,
+   "verify": "c=[0,3,9,1,2,7,4,6,2]\nn=9\nbest=10**9\ndef rec(j,tot):\n    global best\n    if j==n-1:\n        best=min(best,tot); return\n    for s in (1,2):\n        if j+s<n: rec(j+s,tot+c[j+s])\nrec(0,0)\nresult=best",
+   "solution": "$d(3)=9+0=9$, $d(4)=1+\\min(9,3)=4$, $d(5)=2+\\min(4,9)=6$, $d(6)=7+\\min(6,4)=11$, $d(7)=4+\\min(11,6)=10$, $d(8)=6+\\min(10,11)=16$, $d(9)=2+\\min(16,10)=12$.",
+   "hint": "What is $d(4)$: arrive from stone 3 or from stone 2?"
+  },
+  {
+   "id": "dl-06",
+   "family": "ex-dp-line",
+   "stage": "uncued",
+   "kind": "number",
+   "prompt": "Take numbers from the row 5, 8, 3, 9, 4, 7, 6, 2, 8 so that any two chosen positions are at least 3 apart (positions $i<j$ need $j-i\\ge 3$). What is the largest possible sum?",
+   "answer": 23,
+   "verify": "a=[5,8,3,9,4,7,6,2,8]\nn=len(a)\nbest=0\nfor m in range(1<<n):\n    idx=[i for i in range(n) if m>>i&1]\n    if all(idx[k+1]-idx[k]>=3 for k in range(len(idx)-1)):\n        best=max(best,sum(a[i] for i in idx))\nresult=best",
+   "solution": "State: best sum over the first $i$ numbers. Taking number $i$ means the last other pick is at $i-3$ or earlier: $b(i)=\\max(b(i-1),\\,b(i-3)+a_i)$.",
+   "hint": "If you take the $i$-th number, which earlier prefix is still free to use?"
+  },
+  {
+   "id": "dl-07",
+   "family": "ex-dp-line",
+   "stage": "uncued",
+   "kind": "number",
+   "prompt": "How many binary strings of length 12 have no three 1s in a row (0s may repeat freely, and 11 is fine)?",
+   "answer": 1705,
+   "verify": "cnt=0\nfor m in range(1<<12):\n    s=format(m,'012b')\n    if '111' not in s: cnt+=1\nresult=cnt",
+   "solution": "State: how many 1s the string ends with (0, 1 or 2). A 0 resets it, a 1 raises it, and 2 cannot go to 3. Equivalent to $f(i)=f(i-1)+f(i-2)+f(i-3)$.",
+   "hint": "What must you know about the end of a string before you may append a 1?"
+  },
+  {
+   "id": "dl-08",
+   "family": "ex-dp-line",
+   "stage": "uncued",
+   "kind": "number",
+   "prompt": "A fence has 9 posts, each painted red, green or blue. Two neighbouring posts have different colours. Also a red post may never be directly followed (to its right) by a green post; green followed by red is fine. How many colourings are there?",
+   "answer": 144,
+   "verify": "from itertools import product\ncnt=0\nfor p in product('RGB',repeat=9):\n    ok=all(p[i]!=p[i+1] and not (p[i]=='R' and p[i+1]=='G') for i in range(8))\n    cnt+=ok\nresult=cnt",
+   "solution": "State: the colour of the last post. Allowed moves: R to B; G to R or B; B to R or G. Count by last colour at each step.",
+   "hint": "Which colours may follow a red post?"
+  },
+  {
+   "id": "dl-09",
+   "family": "ex-dp-line",
+   "stage": "uncued",
+   "kind": "number",
+   "prompt": "Letters are numbers A=1 ... Z=26, glued with no separator. A piece may not start with 0 (so 05 is not allowed, but 10 and 20 are). How many different letter strings can the digits 1010226110 have been written from?",
+   "answer": 3,
+   "verify": "s='1010226110'\ncount=0\ndef rec(i):\n    global count\n    if i==len(s):\n        count+=1; return\n    for L in (1,2):\n        p=s[i:i+L]\n        if len(p)==L and p[0]!='0' and 1<=int(p)<=26: rec(i+L)\nrec(0)\nresult=count",
+   "solution": "State: how many digits are already read. A one-digit piece needs a non-zero digit; a two-digit piece needs a number 10 to 26. A 0 can only be the second digit of 10 or 20.",
+   "hint": "Which digit may never be read alone?"
+  },
+  {
+   "id": "dl-10",
+   "family": "ex-dp-line",
+   "stage": "uncued",
+   "kind": "number",
+   "prompt": "A frog on stone 1 of 11 stones jumps to stone $j+1$, $j+2$ or $j+3$. It pays the cost of the stone it **leaves** (not the one it lands on); the last stone has no cost to pay. Costs of stones 1 to 11: 4, 2, 9, 3, 1, 7, 5, 8, 2, 6, 3. What is the least total cost from stone 1 to stone 11?",
+   "answer": 14,
+   "verify": "c=[4,2,9,3,1,7,5,8,2,6,3]\nn=11\nbest=10**9\ndef rec(j,tot):\n    global best\n    if j==n-1:\n        best=min(best,tot); return\n    for s in (1,2,3):\n        if j+s<n: rec(j+s,tot+c[j])\nrec(0,0)\nresult=best",
+   "solution": "State: the stone you are on; $d(i)=\\min(d(i-1),d(i-2),d(i-3))$ over stones you can leave from, adding the cost of that stone you left.",
+   "hint": "Who pays when you arrive at stone $i$: the stone you came from or stone $i$?"
+  },
+  {
+   "id": "dl-11",
+   "family": "ex-dp-line",
+   "stage": "hidden",
+   "kind": "number",
+   "prompt": "Boxes stand on a belt in a row with weights 4, 5, 4, 1, 9, 2, 3, 8. You take boxes one at a time in any order you like. Taking a box destroys the box directly before and the box directly after it (if they are still there); destroyed boxes cannot be taken. What is the largest total weight you can take?",
+   "answer": 25,
+   "verify": "from itertools import permutations\na=[4,5,4,1,9,2,3,8]\nn=len(a)\nbest=0\nfor order in permutations(range(n)):\n    gone=[False]*n\n    tot=0\n    for i in order:\n        if gone[i]: continue\n        tot+=a[i]\n        gone[i]=True\n        if i>0: gone[i-1]=True\n        if i<n-1: gone[i+1]=True\n    best=max(best,tot)\nresult=best",
+   "solution": "Taking boxes is the same as choosing a set with no two neighbours; the greedy 'always take the heaviest' gets 22, but 25 is possible. Small counterexample: 4, 5, 4 (greedy 5, best 4+4=8).",
+   "hint": "Which sets of boxes can survive being taken together?"
+  },
+  {
+   "id": "dl-12",
+   "family": "ex-dp-line",
+   "stage": "hidden",
+   "kind": "number",
+   "prompt": "How many binary strings of length 14 contain no three equal characters in a row (000 and 111 are both forbidden; 00 and 11 are fine)?",
+   "answer": 1220,
+   "verify": "cnt=0\nfor m in range(1<<14):\n    s=format(m,'014b')\n    if '000' not in s and '111' not in s: cnt+=1\nresult=cnt",
+   "solution": "Knowing only the last character is not enough: you must also know whether it has been repeated once or twice. State: (last character, run length 1 or 2).",
+   "hint": "If a string ends in 1, can you always append another 1?"
+  },
+  {
+   "id": "dl-13",
+   "family": "ex-dp-line",
+   "stage": "hidden",
+   "kind": "number",
+   "prompt": "A fence has 8 posts. Each is painted with one of 4 colours, and two neighbouring posts must have different colours. How many colourings are there?",
+   "answer": 8748,
+   "verify": "from itertools import product\ncnt=0\nfor p in product(range(4),repeat=8):\n    if all(p[i]!=p[i+1] for i in range(7)): cnt+=1\nresult=cnt",
+   "solution": "No table needed: the first post has 4 choices and every later post has 3 (anything except its left neighbour), whatever the earlier colours were. $4\\cdot 3^7$.",
+   "hint": "Does the number of options for post $i$ depend on more than the colour of post $i-1$?"
+  },
+  {
+   "id": "dl-14",
+   "family": "ex-dp-line",
+   "stage": "hidden",
+   "kind": "number",
+   "prompt": "Nine huts stand around a round lake; hut 9 is next to hut 1. The huts hold 9, 2, 3, 8, 1, 4, 2, 3, 9 coins. You may empty some huts, but never two huts that are next to each other (including 9 and 1). What is the largest number of coins?",
+   "answer": 24,
+   "verify": "a=[9,2,3,8,1,4,2,3,9]\nn=9\nbest=0\nfor m in range(1<<n):\n    if any((m>>i&1) and (m>>((i+1)%n)&1) for i in range(n)): continue\n    best=max(best,sum(a[i] for i in range(n) if m>>i&1))\nresult=best",
+   "solution": "On a straight row the best is 30 (both end huts). On the circle huts 1 and 9 clash. Solve twice: without hut 1, and without hut 9, and take the larger. The answer is 24.",
+   "hint": "Can huts 1 and 9 both be taken?"
+  },
+  {
+   "id": "dl-15",
+   "family": "ex-dp-line",
+   "stage": "hidden",
+   "kind": "number",
+   "prompt": "A record of ten digits was written by gluing together tag numbers, each a whole number from 1 to 31 written without leading zeros. The record is 1231123131. How many different lists of tag numbers could have produced it?",
+   "answer": 89,
+   "verify": "s='1231123131'\ncount=0\ndef rec(i):\n    global count\n    if i==len(s):\n        count+=1; return\n    for L in (1,2):\n        p=s[i:i+L]\n        if len(p)==L and p[0]!='0' and 1<=int(p)<=31: rec(i+L)\nrec(0)\nresult=count",
+   "solution": "State: number of digits already read. Piece lengths are 1 or 2, a two-digit piece needs value $\\le 31$ (so 32 is out). Add counts from the prefix before the piece.",
+   "hint": "What can the last tag number have been?"
+  },
+  {
+   "id": "dl-16",
+   "family": "ex-dp-line",
+   "stage": "hidden",
+   "kind": "number",
+   "prompt": "Daily profits (some negative): 3, -4, 5, -9, 6, 2, -1, 4, -8, 3. Pick a block of consecutive days (at least one day) and you may cancel one day inside it, and that day counts as 0. The block need not use the cancellation. What is the largest total?",
+   "answer": 16,
+   "verify": "a=[3,-4,5,-9,6,2,-1,4,-8,3]\nn=len(a)\nbest=-10**9\nfor i in range(n):\n    for j in range(i,n):\n        seg=a[i:j+1]\n        best=max(best,sum(seg))\n        for k in range(len(seg)):\n            best=max(best,sum(seg)-seg[k])\nresult=best",
+   "solution": "Best block ending here with no cancellation used, and with the cancellation already used. The extra field is the yes/no flag 'cancelled yet'.",
+   "hint": "Besides where you are, what must be remembered about the block so far?"
+  },
+  {
+   "id": "dl-17",
+   "family": "ex-dp-line",
+   "stage": "hidden",
+   "kind": "number",
+   "prompt": "Six houses in a row are painted red, green or blue; neighbouring houses must differ in colour. Painting cost of house $i$ in colours (red, green, blue): (5,6,9), (1,8,4), (1,3,2), (6,8,4), (7,9,2), (4,1,4). What is the least total cost?",
+   "answer": 18,
+   "verify": "from itertools import product\nC=[(5,6,9),(1,8,4),(1,3,2),(6,8,4),(7,9,2),(4,1,4)]\nbest=10**9\nfor p in product(range(3),repeat=6):\n    if all(p[i]!=p[i+1] for i in range(5)):\n        best=min(best,sum(C[i][p[i]] for i in range(6)))\nresult=best",
+   "solution": "State: the colour of the last house; keep the cheapest cost for each last colour. Greedy (cheapest allowed each time) is not safe: house 1 costing (1, 2, 9) and house 2 costing (1, 9, 9) cost 10 greedily but 3 optimally.",
+   "hint": "After house $i$, how many different cheapest costs must you remember?"
+  },
+  {
+   "id": "dl-18",
+   "family": "ex-dp-line",
+   "stage": "hidden",
+   "kind": "number",
+   "prompt": "Eleven identical lamps stand in a row. Each can be switched on, but two lamps next to each other must not both be on. What is the greatest number that can be on at once?",
+   "answer": 6,
+   "verify": "n=11\nbest=0\nfor m in range(1<<n):\n    if any((m>>i&1) and (m>>(i+1)&1) for i in range(n-1)): continue\n    best=max(best,bin(m).count('1'))\nresult=best",
+   "solution": "No table is needed: all lamps are worth the same, so every second lamp, starting at the first, is best. The answer is $\\lceil 11/2\\rceil=6$.",
+   "hint": "Do the lamps differ in value?"
+  },
+  {
+   "id": "dl-19",
+   "family": "ex-dp-line",
+   "stage": "combined",
+   "kind": "number",
+   "prompt": "Cards show the numbers 3, 4, 2, 3, 3, 4, 5, 2, 6, 3. Taking a card earns its number, but you may not take two cards whose numbers differ by exactly 1 (equal numbers are fine, any amount of them). What is the largest total?",
+   "answer": 18,
+   "verify": "a=[3,4,2,3,3,4,5,2,6,3]\nn=len(a)\nbest=0\nfor m in range(1<<n):\n    idx=[i for i in range(n) if m>>i&1]\n    if any(abs(a[i]-a[j])==1 for i in idx for j in idx): continue\n    best=max(best,sum(a[i] for i in idx))\nresult=best",
+   "solution": "Group the cards by value first: value $v$ is worth $v\\times$ (how many). Then it is the 'no two neighbours' row over values 2 to 6.",
+   "hint": "What happens if you add up all cards of equal value first?"
+  },
+  {
+   "id": "dl-20",
+   "family": "ex-dp-line",
+   "stage": "combined",
+   "kind": "number",
+   "prompt": "Let $c(n)$ be the number of binary strings of length $n$ with no three equal characters in a row. What is the smallest $n$ with $c(n)>1000$?",
+   "answer": 14,
+   "verify": "n=1\nwhile True:\n    cnt=0\n    for m in range(1<<n):\n        s=format(m,'0%db'%n)\n        if '000' not in s and '111' not in s: cnt+=1\n    if cnt>1000:\n        result=n; break\n    n+=1",
+   "solution": "State: (last character, run of 1 or 2). $c(n)=c(n-1)+c(n-2)$ with $c(1)=2$, $c(2)=4$. Since $c$ only grows, stop at the first $n$ above 1000.",
+   "hint": "How many strings of each length end in a run of exactly 1 or exactly 2?"
+  },
+  {
+   "id": "dl-21",
+   "family": "ex-dp-line",
+   "stage": "combined",
+   "kind": "number",
+   "prompt": "You climb 12 stairs taking 1, 2 or 3 stairs per move. You must stand on stair 5 at some time, and you must never stand on stair 8. How many different sequences of moves are there?",
+   "answer": 208,
+   "verify": "res=0\ndef rec(pos,seen5,seen8):\n    global res\n    if pos==12:\n        res+= (seen5 and not seen8); return\n    for s in (1,2,3):\n        q=pos+s\n        if q<=12: rec(q,seen5 or q==5,seen8 or q==8)\nrec(0,False,False)\nresult=res",
+   "solution": "Cut the staircase at stair 5: (ways 0 to 5) times (ways 5 to 12 that avoid 8). Count the second part as ways 5 to 12 minus ways through 8.",
+   "hint": "Into which two shorter journeys does standing on stair 5 split the climb?"
+  },
+  {
+   "id": "dl-22",
+   "family": "ex-dp-line",
+   "stage": "uncued",
+   "kind": "number",
+   "prompt": "Stairs have 3000 steps. A move goes up 1, 2 or 5 stairs. Count the sequences of moves that go from the ground (stair 0) exactly to stair 3000, modulo 1000000007. Write code.",
+   "answer": 466117171,
+   "verify": "import sys\nsys.setrecursionlimit(50000)\nimport random\nfrom functools import lru_cache\nfrom itertools import product\nP=1000000007\nrandom.seed(1)\ndef brute(n):\n    cnt=0\n    def rec(pos):\n        nonlocal cnt\n        if pos==n: cnt+=1; return\n        for s in (1,2,5):\n            if pos+s<=n: rec(pos+s)\n    rec(0); return cnt\ndef memo(n):\n    @lru_cache(None)\n    def g(rem):\n        if rem==0: return 1\n        return sum(g(rem-s) for s in (1,2,5) if rem-s>=0)\n    return g(n)\nfor n in range(1,14): assert brute(n)==memo(n)\nresult=memo(3000)%P",
+   "solution": "State: the stair you stand on. $f(i)=f(i-1)+f(i-2)+f(i-5)$ with $f(0)=1$, taken mod $10^9+7$ at every step; 3000 entries.",
+   "hint": "Which stairs can the last move have started from?"
+  },
+  {
+   "id": "dl-23",
+   "family": "ex-dp-line",
+   "stage": "uncued",
+   "kind": "number",
+   "prompt": "Let $a_i=(37i^2+11i)\\bmod 1000-300$ for $i=1,\\dots,3000$ (some are negative). Choose positions so that any two chosen positions differ by at least 4; maximise the sum of the chosen values (choosing nothing gives 0). Write code.",
+   "answer": 291006,
+   "verify": "import sys\nsys.setrecursionlimit(50000)\nimport random\nfrom functools import lru_cache\nfrom itertools import product\nP=1000000007\nrandom.seed(1)\ndef brute(a):\n    n=len(a); best=0\n    for m in range(1<<n):\n        idx=[i for i in range(n) if m>>i&1]\n        if all(idx[k+1]-idx[k]>=4 for k in range(len(idx)-1)):\n            best=max(best,sum(a[i] for i in idx))\n    return best\ndef memo(a):\n    n=len(a)\n    @lru_cache(None)\n    def g(i):\n        if i>=n: return 0\n        return max(g(i+1), a[i]+g(i+4))\n    return g(0)\nfor _ in range(30):\n    a=[random.randint(-5,9) for _ in range(random.randint(1,12))]\n    assert brute(a)==memo(a)\na=[(37*i*i+11*i)%1000-300 for i in range(1,3001)]\nresult=memo(a)",
+   "solution": "State: best sum from position $i$ onward. $g(i)=\\max(g(i+1),\\,a_i+g(i+4))$. Positions with negative value are simply skipped.",
+   "hint": "If you take position $i$, from which position may the next pick be?"
+  },
+  {
+   "id": "dl-24",
+   "family": "ex-dp-line",
+   "stage": "hidden",
+   "kind": "number",
+   "prompt": "Strings over the letters a, b, c of length 2000 are called calm if no letter appears three times in a row (aa is fine, aaa is not). How many calm strings are there, modulo 1000000007? Write code.",
+   "answer": 245583140,
+   "verify": "import sys\nsys.setrecursionlimit(50000)\nimport random\nfrom functools import lru_cache\nfrom itertools import product\nP=1000000007\nrandom.seed(1)\ndef brute(n):\n    cnt=0\n    for p in product('abc',repeat=n):\n        if all(not(p[i]==p[i+1]==p[i+2]) for i in range(n-2)): cnt+=1\n    return cnt\ndef memo(n):\n    @lru_cache(None)\n    def g(rem,last,run):\n        if rem==0: return 1\n        t=0\n        for ch in range(3):\n            if ch==last:\n                if run==2: continue\n                t+=g(rem-1,ch,run+1)\n            else:\n                t+=g(rem-1,ch,1)\n        return t\n    return g(n,-1,0)\nfor n in range(1,9): assert brute(n)==memo(n)\nresult=memo(2000)%P",
+   "solution": "Remember the last letter and whether it has been repeated once or twice: about 6 states per length. Each step either extends the run (if it is 1) or starts a new letter.",
+   "hint": "What must you know about the end of the string before you may append a letter?"
+  },
+  {
+   "id": "dl-25",
+   "family": "ex-dp-line",
+   "stage": "hidden",
+   "kind": "number",
+   "prompt": "A street has 2500 houses painted in one of three colours 0, 1, 2; neighbours must differ. Painting house $i$ (from 1) in colour $k$ costs $((7919\\,i\\,(k+3)+13\\,i^2)\\bmod 97)+1$. Find the least total cost. Write code.",
+   "answer": 74348,
+   "verify": "import sys\nsys.setrecursionlimit(50000)\nimport random\nfrom functools import lru_cache\nfrom itertools import product\nP=1000000007\nrandom.seed(1)\ndef cost(i,k): return ((7919*i*(k+3)+13*i*i)%97)+1\ndef brute(n):\n    best=10**18\n    for p in product(range(3),repeat=n):\n        if all(p[i]!=p[i+1] for i in range(n-1)):\n            best=min(best,sum(cost(i+1,p[i]) for i in range(n)))\n    return best\ndef memo(n):\n    @lru_cache(None)\n    def g(i,last):\n        if i>n: return 0\n        return min(cost(i,k)+g(i+1,k) for k in range(3) if k!=last)\n    return g(1,-1)\nfor n in range(1,10): assert brute(n)==memo(n)\nresult=memo(2500)",
+   "solution": "State: colour of the last house. For each last colour keep the cheapest cost so far, and for the next house take the cheaper of the two other colours' totals. Greedy by cheapest next colour can lose later.",
+   "hint": "After painting house $i$, how many different best costs are worth keeping?"
+  },
+  {
+   "id": "dl-26",
+   "family": "ex-dp-line",
+   "stage": "combined",
+   "kind": "number",
+   "prompt": "There are 100000 cards. Card $i$ shows the number $(7i^2+3i)\\bmod 2000+1$. Taking a card earns its number; you may not take two cards whose numbers differ by exactly 1 (equal numbers are fine). Find the largest total. Write code.",
+   "answer": 99800000,
+   "verify": "import sys\nsys.setrecursionlimit(50000)\nimport random\nfrom functools import lru_cache\nfrom itertools import product\nP=1000000007\nrandom.seed(1)\ndef brute(a):\n    n=len(a); best=0\n    for m in range(1<<n):\n        idx=[i for i in range(n) if m>>i&1]\n        if any(abs(a[i]-a[j])==1 for i in idx for j in idx): continue\n        best=max(best,sum(a[i] for i in idx))\n    return best\ndef memo(a):\n    cnt={}\n    for x in a: cnt[x]=cnt.get(x,0)+x\n    top=max(cnt)\n    @lru_cache(None)\n    def g(v):\n        if v>top: return 0\n        return max(g(v+1), cnt.get(v,0)+g(v+2))\n    return g(1)\nfor _ in range(30):\n    a=[random.randint(1,8) for _ in range(random.randint(1,10))]\n    assert brute(a)==memo(a)\na=[(7*i*i+3*i)%2000+1 for i in range(1,100001)]\nresult=memo(a)",
+   "solution": "Total value per number $v$ (count times $v$), then the 'no two neighbours' choice over values $1..2000$: $g(v)=\\max(g(v+1),\\,s_v+g(v+2))$. Sorting or counting first keeps the table at 2000 entries, not 100000.",
+   "hint": "Can all cards of one number be bundled into one item?"
+  },
+  {
+   "family": "ex-dp-grid",
+   "stage": "cued",
+   "kind": "number",
+   "prompt": "A robot starts at the top-left cell and walks to the bottom-right cell, one step **right or down** each time, never entering a `#` cell.\n```\n. . . . .\n. # . . .\n. . . # .\n. . . . .\n```\nLet $f(r,c)$ be the number of ways to reach cell $(r,c)$. A `#` cell has $f=0$; any other cell has $f$ = (ways to the cell above) + (ways to the cell to the left). Row 1 of $f$ is `1 1 1 1 1`, row 2 is `1 0 1 2 3`. How many routes reach the bottom-right cell?",
+   "answer": 7,
+   "verify": "def paths(R,C,blocked,moves):\n    cnt=0\n    st=[(0,0)]\n    while st:\n        i,j=st.pop()\n        if i>=R or j>=C or (i,j) in blocked: continue\n        if (i,j)==(R-1,C-1): cnt+=1; continue\n        for di,dj in moves: st.append((i+di,j+dj))\n    return cnt\nresult=paths(4,5,{(2, 3), (1, 1)},[(1,0),(0,1)])",
+   "solution": "Row 3: $f$ = `1 1 2 0 3` (the `#` gives 0). Row 4 starts `1 2` and continues the same way.\nThe last cell is $f(4,5)=7$.",
+   "hint": "Which two earlier cells feed a cell, and what does a blocked cell contribute?",
+   "id": "dg-01"
+  },
+  {
+   "family": "ex-dp-grid",
+   "stage": "cued",
+   "kind": "number",
+   "prompt": "Each cell has a toll. A walker goes from top-left to bottom-right moving right or down and pays the toll of every cell it stands on, both ends included.\n```\n3 1 4 2\n2 7 1 5\n6 1 2 1\n```\nLet $g(r,c)$ be the cheapest total to reach cell $(r,c)$: its toll plus the smaller of $g$ above and $g$ to the left. Row 1 of $g$ is `3 4 8 10` (only the left neighbour exists). What is the cheapest total to the bottom-right cell?",
+   "answer": 12,
+   "verify": "c=[[3, 1, 4, 2], [2, 7, 1, 5], [6, 1, 2, 1]]\nimport itertools\nR,C=3,4\nbest=10**9\nfor ds in itertools.combinations(range(R-1+C-1),R-1):\n    i=j=0;t=c[0][0]\n    for k in range(R-1+C-1):\n        if k in ds: i+=1\n        else: j+=1\n        t+=c[i][j]\n    best=min(best,t)\nresult=best",
+   "solution": "Row 2 of $g$: `5 11 9 14`. Row 3: `11 12 11 12`.\nThe answer is the last entry, $12$.",
+   "hint": "For the first cell of row 2, which neighbour exists?",
+   "id": "dg-02"
+  },
+  {
+   "family": "ex-dp-grid",
+   "stage": "cued",
+   "kind": "number",
+   "prompt": "Take $A$ = `TOMATO` and $B$ = `POTATO`. Find the length of their longest common subsequence (letters kept in order, some skipped).\nState: $L(i,j)$ = that length for the first $i$ letters of $A$ and the first $j$ of $B$. If $A_i=B_j$ then $L(i,j)=L(i-1,j-1)+1$, else $L(i,j)=\\max(L(i-1,j),L(i,j-1))$. Row $i=1$ (letter `T`), for $j=0..6$, is `0 0 0 1 1 1 1`. What is $L(6,6)$?",
+   "answer": 4,
+   "verify": "def issub(s,t):\n    it=iter(t)\n    return all(ch in it for ch in s)\na,b='TOMATO','POTATO'\nbest=0\nfor m in range(1<<len(a)):\n    s=''.join(a[k] for k in range(len(a)) if m>>k&1)\n    if len(s)>best and issub(s,b): best=len(s)\nresult=best",
+   "solution": "Row 2 (`O`): `0 0 1 1 1 1 2`. Row 3 (`M`): `0 0 1 1 1 1 2`.\nContinue to row 6: $L(6,6)=4$ (for example `TATO`, `OATO`).",
+   "hint": "When the two letters differ, which two neighbouring entries compete?",
+   "id": "dg-03"
+  },
+  {
+   "family": "ex-dp-grid",
+   "stage": "cued",
+   "kind": "number",
+   "prompt": "The fewest single-letter edits (insert, delete or replace a letter, each costs 1) that turn `PLANET` into `PLATE`.\nState: $E(i,j)$ = fewest edits turning the first $i$ letters of the first word into the first $j$ letters of the second. $E(i,0)=i$, $E(0,j)=j$, and $E(i,j)$ is the smallest of $E(i-1,j)+1$ (delete), $E(i,j-1)+1$ (insert), $E(i-1,j-1)$ plus 0 if the letters match, else 1. Row $i=1$ is `1 0 1 2 3 4`. What is $E(6,5)$?",
+   "answer": 2,
+   "verify": "import heapq\ndef edit(a,b,ci,cd,cr):\n    letters=set(a)|set(b)\n    cap=len(a)+len(b)\n    dist={a:0}; pq=[(0,a)]\n    while pq:\n        d,s=heapq.heappop(pq)\n        if d>dist[s]: continue\n        if s==b: return d\n        nxt=[]\n        for i in range(len(s)):\n            nxt.append((s[:i]+s[i+1:],cd))\n            for ch in letters:\n                if ch!=s[i]: nxt.append((s[:i]+ch+s[i+1:],cr))\n        if len(s)<cap:\n            for i in range(len(s)+1):\n                for ch in letters: nxt.append((s[:i]+ch+s[i:],ci))\n        for t,w in nxt:\n            if d+w<dist.get(t,10**9):\n                dist[t]=d+w; heapq.heappush(pq,(d+w,t))\nresult=edit('PLANET','PLATE',1,1,1)",
+   "solution": "Row 2: `2 1 0 1 2 3`. Row 3: `3 2 1 0 1 2`.\nContinue to row 6: $E(6,5)=2$ (for example replace `N` by `T`, then delete the last `T`).",
+   "hint": "Which of the three neighbours is the 'letters match' one?",
+   "id": "dg-04"
+  },
+  {
+   "family": "ex-dp-grid",
+   "stage": "cued",
+   "kind": "number",
+   "prompt": "In how many ways can you cross out letters of `ABABAB` so that exactly `ABB` is left? (Two ways differ if different positions are kept.)\nState: $W(i,j)$ = ways to read the first $j$ letters of `ABB` inside the first $i$ letters of `ABABAB`. $W(i,0)=1$. $W(i,j)=W(i-1,j)$ (letter $i$ unused), plus $W(i-1,j-1)$ if letter $i$ equals $j$-th letter of `ABB`. Row $i=1$ is `1 1 0 0`. What is $W(6,3)$?",
+   "answer": 4,
+   "verify": "import itertools\nS,T='ABABAB','ABB'\nresult=sum(1 for c in itertools.combinations(range(len(S)),len(T)) if ''.join(S[k] for k in c)==T)",
+   "solution": "Row 2: `1 1 1 0`. Row 3: `1 2 1 0`.\nContinue to row 6: $W(6,3)=4$.",
+   "hint": "If the new letter matches, which two earlier entries do you add?",
+   "id": "dg-05"
+  },
+  {
+   "family": "ex-dp-grid",
+   "stage": "uncued",
+   "kind": "number",
+   "prompt": "Walk from top-left to bottom-right, each step right or down, and add up the number in every cell you stand on (both ends included). Numbers can be negative. What is the **largest** total?\n```\n2 -3 4 1 -1\n5 -6 -2 8 2\n-1 3 7 -4 3\n2 -2 1 6 -5\n```",
+   "answer": 18,
+   "verify": "c=[[2, -3, 4, 1, -1], [5, -6, -2, 8, 2], [-1, 3, 7, -4, 3], [2, -2, 1, 6, -5]]\nimport itertools\nR,C=4,5\nbest=-10**9\nfor ds in itertools.combinations(range(R+C-2),R-1):\n    i=j=0;t=c[0][0]\n    for k in range(R+C-2):\n        if k in ds: i+=1\n        else: j+=1\n        t+=c[i][j]\n    best=max(best,t)\nresult=best",
+   "solution": "Best total to a cell = its number + the larger of the best totals above and to the left.\nFill row by row; the last cell holds 18.",
+   "id": "dg-06"
+  },
+  {
+   "family": "ex-dp-grid",
+   "stage": "uncued",
+   "kind": "number",
+   "prompt": "A token starts at the top-left cell and must reach the bottom-right cell. One step moves it **right, down, or diagonally down-right**. It may not enter a `#` cell. How many different routes are there?\n```\n. . . . .\n. . # . .\n. # . . .\n. . . # .\n. . . . .\n```",
+   "answer": 32,
+   "verify": "def paths(R,C,blocked,moves):\n    cnt=0\n    st=[(0,0)]\n    while st:\n        i,j=st.pop()\n        if i>=R or j>=C or (i,j) in blocked: continue\n        if (i,j)==(R-1,C-1): cnt+=1; continue\n        for di,dj in moves: st.append((i+di,j+dj))\n    return cnt\nresult=paths(5,5,{(3, 3), (1, 2), (2, 1)},[(1,0),(0,1),(1,1)])",
+   "solution": "Ways to a cell = ways above + ways left + ways diagonal (0 for `#`).\nFill row by row: the last cell is 32.",
+   "id": "dg-07"
+  },
+  {
+   "family": "ex-dp-grid",
+   "stage": "uncued",
+   "kind": "number",
+   "prompt": "Turn `LAMP` into `PLAN` with these prices: insert a letter 2, delete a letter 3, replace a letter 4. What is the cheapest total price?",
+   "answer": 9,
+   "verify": "import heapq\ndef edit(a,b,ci,cd,cr):\n    letters=set(a)|set(b)\n    cap=len(a)+len(b)\n    dist={a:0}; pq=[(0,a)]\n    while pq:\n        d,s=heapq.heappop(pq)\n        if d>dist[s]: continue\n        if s==b: return d\n        nxt=[]\n        for i in range(len(s)):\n            nxt.append((s[:i]+s[i+1:],cd))\n            for ch in letters:\n                if ch!=s[i]: nxt.append((s[:i]+ch+s[i+1:],cr))\n        if len(s)<cap:\n            for i in range(len(s)+1):\n                for ch in letters: nxt.append((s[:i]+ch+s[i:],ci))\n        for t,w in nxt:\n            if d+w<dist.get(t,10**9):\n                dist[t]=d+w; heapq.heappush(pq,(d+w,t))\nresult=edit('LAMP','PLAN',2,3,4)",
+   "solution": "Same table as the unit-cost one, but each move now adds its own price; a match costs 0.\nNote a replace (4) is cheaper than delete + insert (5) here. Answer 9.",
+   "id": "dg-08"
+  },
+  {
+   "family": "ex-dp-grid",
+   "stage": "uncued",
+   "kind": "number",
+   "prompt": "Two lists: $A=$[3, 1, 4, 1, 5, 9, 2, 6] and $B=$[1, 5, 3, 9, 2, 6, 4]. Pick numbers from $A$ and the same numbers from $B$ in the same order (skipping others is allowed). What is the greatest number you can pick?",
+   "answer": 5,
+   "verify": "A,B=[3, 1, 4, 1, 5, 9, 2, 6],[1, 5, 3, 9, 2, 6, 4]\ndef issub(s,t):\n    it=iter(t)\n    return all(ch in it for ch in s)\nbest=0\nfor m in range(1<<len(A)):\n    s=[A[k] for k in range(len(A)) if m>>k&1]\n    if len(s)>best and issub(s,B): best=len(s)\nresult=best",
+   "solution": "Common subsequence: $L(i,j)$ = best for the first $i$ of $A$ and first $j$ of $B$.\nEqual entries give $L(i-1,j-1)+1$, otherwise the larger of dropping the last of $A$ or of $B$. Answer 5.",
+   "id": "dg-09"
+  },
+  {
+   "family": "ex-dp-grid",
+   "stage": "uncued",
+   "kind": "number",
+   "prompt": "The string `aababbab` is made by merging `abab` and `aabb`: every letter of `aababbab` comes from exactly one of them, and each keeps its own order. In how many ways can you choose **which positions** of `aababbab` come from `abab` (the rest come from `aabb`)?",
+   "answer": 4,
+   "verify": "import itertools\ns1,s2,s3='abab','aabb','aababbab'\ncnt=0\nfor pos in itertools.combinations(range(len(s3)),len(s1)):\n    rest=[k for k in range(len(s3)) if k not in pos]\n    if ''.join(s3[k] for k in pos)==s1 and ''.join(s3[k] for k in rest)==s2: cnt+=1\nresult=cnt",
+   "solution": "State: $(i,j)$ = first $i$ letters of the first string and first $j$ of the second are already placed; the next letter of `aababbab` is number $i+j+1$.\nCount ways to reach $(i,j)$; the answer is the entry $(4,4)$: 4.",
+   "id": "dg-10"
+  },
+  {
+   "family": "ex-dp-grid",
+   "stage": "uncued",
+   "kind": "number",
+   "prompt": "A walker goes from the top-left to the bottom-right of a grid with 6 rows and 6 columns of cells, each step right or down (5 rights and 5 downs). It must **never make two right steps in a row**. How many routes?",
+   "answer": 6,
+   "verify": "import itertools\ncnt=0\nfor ds in itertools.combinations(range(10),5):\n    m=['D' if k in ds else 'R' for k in range(10)]\n    if 'RR' not in ''.join(m): cnt+=1\nresult=cnt",
+   "solution": "The cell alone is not enough: you must know whether the last step was right.\nState: (cell, last step was right or not). Count both kinds in every cell. Answer 6.",
+   "hint": "What must a partial route remember besides its cell?",
+   "id": "dg-11"
+  },
+  {
+   "family": "ex-dp-grid",
+   "stage": "uncued",
+   "kind": "number",
+   "prompt": "A grid has 400 rows and 400 columns (numbered from 0). Cell $(i,j)$ is blocked if $(i^2+3j+ij) \\bmod 11 = 5$, except that the top-left and bottom-right cells are always free. Starting at $(0,0)$ and moving right or down, how many routes reach $(399,399)$? Give the answer modulo $1000000007$.",
+   "answer": 690477615,
+   "verify": "import random,sys\nsys.setrecursionlimit(1000000)\nfrom functools import lru_cache\nMOD=10**9+7\ndef brute(R,C,bl):\n    cnt=0\n    st=[(0,0)]\n    while st:\n        i,j=st.pop()\n        if i>=R or j>=C or (i,j) in bl: continue\n        if (i,j)==(R-1,C-1): cnt+=1; continue\n        st.append((i+1,j)); st.append((i,j+1))\n    return cnt%MOD\ndef memo(R,C,bl):\n    @lru_cache(None)\n    def f(i,j):\n        if i<0 or j<0 or (i,j) in bl: return 0\n        if i==j==0: return 1\n        return (f(i-1,j)+f(i,j-1))%MOD\n    return f(R-1,C-1)\nrandom.seed(5)\nfor _ in range(30):\n    R=random.randint(1,6);C=random.randint(1,6)\n    bl={(i,j) for i in range(R) for j in range(C) if random.random()<0.25 and (i,j) not in ((0,0),(R-1,C-1))}\n    assert brute(R,C,bl)==memo(R,C,bl)\nn=400\nbl={(i,j) for i in range(n) for j in range(n) if (i*i+3*j+i*j)%11==5 and (i,j) not in ((0,0),(n-1,n-1))}\nresult=memo(n,n,frozenset(bl))\n",
+   "solution": "Compute ways to each cell in a table: $f(i,j)=f(i-1,j)+f(i,j-1)$ unless blocked, taking the remainder every time.\n160000 cells, a few lines of code. Answer 690477615.",
+   "id": "dg-12"
+  },
+  {
+   "family": "ex-dp-grid",
+   "stage": "hidden",
+   "kind": "number",
+   "prompt": "Two shelves hold books with ids, left to right: shelf 1: [4, 7, 1, 8, 2, 8, 5, 3]; shelf 2: [7, 8, 2, 4, 1, 8, 3, 9, 5]. You draw straight lines joining a book on shelf 1 to a book with the same id on shelf 2. Lines must not cross and each book gets at most one line. What is the largest number of lines?",
+   "answer": 5,
+   "verify": "A,B=[4, 7, 1, 8, 2, 8, 5, 3],[7, 8, 2, 4, 1, 8, 3, 9, 5]\ndef issub(s,t):\n    it=iter(t)\n    return all(ch in it for ch in s)\nbest=0\nfor m in range(1<<len(A)):\n    s=[A[k] for k in range(len(A)) if m>>k&1]\n    if len(s)>best and issub(s,B): best=len(s)\nresult=best",
+   "solution": "No crossing means the joined books appear in the same order on both shelves: a common subsequence.\nState: first $i$ books of shelf 1, first $j$ of shelf 2. Answer 5.",
+   "hint": "What does 'lines do not cross' say about the order of the joined books on both shelves?",
+   "id": "dg-13"
+  },
+  {
+   "family": "ex-dp-grid",
+   "stage": "hidden",
+   "kind": "number",
+   "prompt": "You may delete letters from either word, any number, until the two words are identical. Words: `LANTERN` and `INTERVAL`. What is the **fewest letters deleted in total** (counting both words)?",
+   "answer": 7,
+   "verify": "def issub(s,t):\n    it=iter(t)\n    return all(ch in it for ch in s)\na,b='LANTERN','INTERVAL'\nbest=10**9\nfor m in range(1<<len(a)):\n    s=''.join(a[k] for k in range(len(a)) if m>>k&1)\n    if issub(s,b):\n        # s is kept in a; need a subsequence of b equal to s, so b keeps len(s)\n        best=min(best,len(a)-len(s)+len(b)-len(s))\nresult=best",
+   "solution": "What is left must be a common subsequence, and the longest one deletes least: total deletions $=|a|+|b|-2L$.\nHere $L$ is the longest common subsequence, giving 7.",
+   "hint": "What do the two words look like once they are equal, compared with the originals?",
+   "id": "dg-14"
+  },
+  {
+   "family": "ex-dp-grid",
+   "stage": "hidden",
+   "kind": "number",
+   "prompt": "A robot enters the top-left cell of a 4 by 4 board and walks to the bottom-right cell, stepping right or down, and collects the coins in every cell it enters (the start too). Coins:\n```\n1 2 1 1\n1 1 1 1\n9 1 1 1\n1 1 1 1\n```\nMost coins it can collect?",
+   "answer": 15,
+   "verify": "c=[[1, 2, 1, 1], [1, 1, 1, 1], [9, 1, 1, 1], [1, 1, 1, 1]]\nimport itertools\nR=C=4\nbest=0\nfor ds in itertools.combinations(range(6),3):\n    i=j=0;t=c[0][0]\n    for k in range(6):\n        if k in ds: i+=1\n        else: j+=1\n        t+=c[i][j]\n    best=max(best,t)\nresult=best",
+   "solution": "Tempting: always step to the richer neighbour. That fails: from the start it prefers the 2 on the right and can never come back to column 1 for the 9.\nBest total to a cell = coins there + larger of best above and left. Answer 15.",
+   "id": "dg-15"
+  },
+  {
+   "family": "ex-dp-grid",
+   "stage": "hidden",
+   "kind": "number",
+   "prompt": "A ball is dropped into any cell of the top row of a board with 5 rows and 5 columns. Each move takes it one row down, into the cell straight below or diagonally below-left or below-right (staying on the board). It adds up the numbers of all cells it visits, and it stops at the bottom row. Largest possible sum?\n```\n3 8 2 5 4\n6 1 9 2 7\n4 5 3 8 1\n2 7 6 1 9\n8 3 4 5 2\n```",
+   "answer": 39,
+   "verify": "g=[[3, 8, 2, 5, 4], [6, 1, 9, 2, 7], [4, 5, 3, 8, 1], [2, 7, 6, 1, 9], [8, 3, 4, 5, 2]]\nimport itertools\nbest=0\nfor s in range(5):\n    for ms in itertools.product((-1,0,1),repeat=4):\n        j=s;t=g[0][j];ok=True\n        for r,m in enumerate(ms,1):\n            j+=m\n            if not 0<=j<5: ok=False;break\n            t+=g[r][j]\n        if ok: best=max(best,t)\nresult=best",
+   "solution": "A cell's best sum = its number + the largest best sum among up to three cells above it.\nStart row 1 with the numbers themselves and go down. Answer 39.",
+   "id": "dg-16"
+  },
+  {
+   "family": "ex-dp-grid",
+   "stage": "hidden",
+   "kind": "number",
+   "prompt": "A courier crosses a town of 6 east-west streets and 7 north-south streets (cells are the 6 by 7 blocks), from the north-west corner block to the south-east corner block, moving only east or south one block at a time. No block is closed. How many different routes?",
+   "answer": 462,
+   "verify": "def paths(R,C,blocked,moves):\n    cnt=0\n    st=[(0,0)]\n    while st:\n        i,j=st.pop()\n        if i>=R or j>=C or (i,j) in blocked: continue\n        if (i,j)==(R-1,C-1): cnt+=1; continue\n        for di,dj in moves: st.append((i+di,j+dj))\n    return cnt\nresult=paths(6,7,set(),[(1,0),(0,1)])",
+   "solution": "No table needed. Every route has exactly 5 south moves and 6 east moves in some order: $\\binom{11}{5}=462$ ways to choose the south moves.\nA formula, not a table: 462.",
+   "id": "dg-17"
+  },
+  {
+   "family": "ex-dp-grid",
+   "stage": "hidden",
+   "kind": "number",
+   "prompt": "A drone flies from the top-left cell to the bottom-right cell of a 5 by 6 map, one step right or down, avoiding `#` cells. To save battery it may **change direction (right to down or down to right) at most 2 times** in total. How many routes?\n```\n. . . . . .\n. # . . . .\n. . . # . .\n. . . . . #\n. . . . . .\n```",
+   "answer": 3,
+   "verify": "bad={(2, 3), (1, 1), (3, 5)}\nR,C=5,6\ncnt=0\nst=[(0,0,'',0)]\nwhile st:\n    i,j,last,t=st.pop()\n    if i>=R or j>=C or (i,j) in bad or t>2: continue\n    if (i,j)==(R-1,C-1): cnt+=1; continue\n    for mv,di,dj in (('D',1,0),('R',0,1)):\n        st.append((i+di,j+dj,mv,t+(1 if last and last!=mv else 0)))\nresult=cnt",
+   "solution": "The cell is not enough: a route also needs its last direction and the turns used so far.\nState: (cell, last direction, turns used 0..2). Answer 3.",
+   "hint": "Besides the cell, what must a half-finished route remember to know whether the next step is a turn?",
+   "id": "dg-18"
+  },
+  {
+   "family": "ex-dp-grid",
+   "stage": "hidden",
+   "kind": "number",
+   "prompt": "The word `aabbaab` is on a banner. A painter blanks out some letters so that the visible letters, read left to right, spell exactly `aab`. Two plans are different if different letters are blanked. How many plans?",
+   "answer": 8,
+   "verify": "import itertools\nS,T='aabbaab','aab'\nresult=sum(1 for c in itertools.combinations(range(len(S)),len(T)) if ''.join(S[k] for k in c)==T)",
+   "solution": "Each plan is a choice of positions that spell the target in order.\nState: first $i$ banner letters used up, first $j$ target letters spelled; a matching letter may be kept or blanked. Answer 8.",
+   "id": "dg-19"
+  },
+  {
+   "family": "ex-dp-grid",
+   "stage": "hidden",
+   "kind": "number",
+   "prompt": "Two DNA reads `ACGTAC` and `AGTTCA` are lined up keeping each read's order. A pair of aligned letters scores +3 if equal and -2 if different. A letter left with no partner scores -2. The best alignment has what total score?",
+   "answer": 6,
+   "verify": "import itertools\na,b='ACGTAC','AGTTCA'\nbest=-10**9\nfor k in range(min(len(a),len(b))+1):\n    for ia in itertools.combinations(range(len(a)),k):\n        for ib in itertools.combinations(range(len(b)),k):\n            s=sum(3 if a[x]==b[y] else -2 for x,y in zip(ia,ib))-2*((len(a)-k)+(len(b)-k))\n            best=max(best,s)\nresult=best",
+   "solution": "Same table as edit distance, but maximise: from $(i,j)$ either pair letters ($+3$ or $-2$) or leave one letter alone ($-2$).\nEmpty prefixes score $-2$ per letter. Answer 6.",
+   "hint": "What are the three things the last letters of the two prefixes can do?",
+   "id": "dg-20"
+  },
+  {
+   "family": "ex-dp-grid",
+   "stage": "hidden",
+   "kind": "number",
+   "prompt": "Two machines logged readings, each a number from 0 to 7. Machine 1 logged 500 readings: the $i$-th (from 0) is $(3i^2+\\lfloor i/3\\rfloor) \\bmod 8$. Machine 2 logged 450: the $j$-th is $(5j+\\lfloor j^2/4\\rfloor) \\bmod 8$. A *shared story* is a list of values that appears, in order but with gaps allowed, in both logs. How long is the longest shared story?",
+   "answer": 202,
+   "verify": "import random,sys\nsys.setrecursionlimit(1000000)\nfrom functools import lru_cache\ndef issub(s,t):\n    it=iter(t)\n    return all(ch in it for ch in s)\ndef brute(a,b):\n    best=0\n    for m in range(1<<len(a)):\n        s=[a[k] for k in range(len(a)) if m>>k&1]\n        if len(s)>best and issub(s,b): best=len(s)\n    return best\ndef memo(a,b):\n    @lru_cache(None)\n    def f(i,j):\n        if i==0 or j==0: return 0\n        if a[i-1]==b[j-1]: return f(i-1,j-1)+1\n        return max(f(i-1,j),f(i,j-1))\n    return f(len(a),len(b))\nrandom.seed(3)\nfor _ in range(30):\n    a=tuple(random.randint(0,3) for _ in range(random.randint(0,8)))\n    b=tuple(random.randint(0,3) for _ in range(random.randint(0,8)))\n    assert brute(a,b)==memo(a,b)\nA=tuple((i*i*3+i//3)%8 for i in range(500))\nB=tuple((j*5+j*j//4)%8 for j in range(450))\nresult=memo(A,B)\n",
+   "solution": "Longest common subsequence of the two logs: table over (prefix of log 1, prefix of log 2).\n$501 \\cdot 451$ entries; equal readings extend the diagonal. Answer 202.",
+   "id": "dg-21"
+  },
+  {
+   "family": "ex-dp-grid",
+   "stage": "hidden",
+   "kind": "number",
+   "prompt": "A tape has 600 symbols: symbol $i$ (from 0) is `abc`[$(i^2+\\lfloor i/7\\rfloor) \\bmod 3$]. How many ways are there to choose 8 positions, left to right, whose symbols read exactly `abcabcab`? Different position sets count as different ways. Give the answer modulo $1000000007$.",
+   "answer": 658783852,
+   "verify": "import random,sys,itertools\nsys.setrecursionlimit(1000000)\nfrom functools import lru_cache\nMOD=10**9+7\ndef brute(S,T):\n    return sum(1 for c in itertools.combinations(range(len(S)),len(T)) if ''.join(S[k] for k in c)==T)%MOD\ndef memo(S,T):\n    @lru_cache(None)\n    def f(i,j):\n        if j==0: return 1\n        if i==0: return 0\n        r=f(i-1,j)\n        if S[i-1]==T[j-1]: r+=f(i-1,j-1)\n        return r%MOD\n    return f(len(S),len(T))\nrandom.seed(4)\nfor _ in range(30):\n    S=''.join(random.choice('ab') for _ in range(random.randint(0,10)))\n    T=''.join(random.choice('ab') for _ in range(random.randint(0,4)))\n    assert brute(S,T)==memo(S,T)\nS=''.join('abc'[(i*i+i//7)%3] for i in range(600))\nT='abcabcab'\nresult=memo(S,T)\n",
+   "solution": "Table: ways to read the first $j$ target symbols using the first $i$ tape symbols; a matching symbol may be used or skipped.\n$601 \\cdot 9$ entries, remainder at each step. Answer 658783852.",
+   "id": "dg-22"
+  },
+  {
+   "family": "ex-dp-grid",
+   "stage": "uncued",
+   "kind": "number",
+   "prompt": "Word $X$ has 320 letters: letter $i$ (from 0) is `abcd`[$(i^2+\\lfloor i/3\\rfloor) \\bmod 4$]. Word $Y$ has 300 letters: letter $j$ is `abcd`[$(3j+\\lfloor j^2/5\\rfloor) \\bmod 4$]. Turning $X$ into $Y$: inserting a letter costs 2, deleting 3, replacing 4. What is the cheapest total cost?",
+   "answer": 500,
+   "verify": "import random,sys,heapq\nsys.setrecursionlimit(1000000)\nfrom functools import lru_cache\ndef edit(a,b,ci,cd,cr):\n    letters=set(a)|set(b)\n    cap=len(a)+len(b)\n    dist={a:0}; pq=[(0,a)]\n    while pq:\n        d,s=heapq.heappop(pq)\n        if d>dist[s]: continue\n        if s==b: return d\n        nxt=[]\n        for i in range(len(s)):\n            nxt.append((s[:i]+s[i+1:],cd))\n            for ch in letters:\n                if ch!=s[i]: nxt.append((s[:i]+ch+s[i+1:],cr))\n        if len(s)<cap:\n            for i in range(len(s)+1):\n                for ch in letters: nxt.append((s[:i]+ch+s[i:],ci))\n        for t,w in nxt:\n            if d+w<dist.get(t,10**9):\n                dist[t]=d+w; heapq.heappush(pq,(d+w,t))\n\ndef memo(a,b,ci,cd,cr):\n    @lru_cache(None)\n    def f(i,j):\n        if i==0: return j*ci\n        if j==0: return i*cd\n        return min(f(i-1,j)+cd,f(i,j-1)+ci,f(i-1,j-1)+(0 if a[i-1]==b[j-1] else cr))\n    return f(len(a),len(b))\nrandom.seed(9)\nfor _ in range(30):\n    a=''.join(random.choice('abc') for _ in range(random.randint(0,4)))\n    b=''.join(random.choice('abc') for _ in range(random.randint(0,4)))\n    assert edit(a,b,2,3,4)==memo(a,b,2,3,4),(a,b)\nA=''.join('abcd'[(i*i+i//3)%4] for i in range(320))\nB=''.join('abcd'[(i*3+i*i//5)%4] for i in range(300))\nresult=memo(A,B,2,3,4)\n",
+   "solution": "Table over (prefix of $X$, prefix of $Y$), each entry the smallest of delete, insert and replace-or-match.\n$321 \\cdot 301$ entries, a double loop. Answer 500.",
+   "id": "dg-23"
+  },
+  {
+   "family": "ex-dp-grid",
+   "stage": "combined",
+   "kind": "number",
+   "prompt": "Walking right or down from top-left to bottom-right, you pay every cell's toll (both ends included). Count the routes whose total is the **smallest possible**.\n```\n1 2 2 1 3\n2 1 1 2 1\n2 2 1 1 2\n3 1 2 1 1\n```",
+   "answer": 2,
+   "verify": "c=[[1, 2, 2, 1, 3], [2, 1, 1, 2, 1], [2, 2, 1, 1, 2], [3, 1, 2, 1, 1]]\nimport itertools\nR,C=4,5\ntots=[]\nfor ds in itertools.combinations(range(R+C-2),R-1):\n    i=j=0;t=c[0][0]\n    for k in range(R+C-2):\n        if k in ds: i+=1\n        else: j+=1\n        t+=c[i][j]\n    tots.append(t)\nresult=tots.count(min(tots))",
+   "solution": "Each cell keeps two numbers: cheapest toll to reach it, and how many routes achieve it.\nFrom the two predecessors, keep the cheaper (or add the counts when tied). Answer 2.",
+   "id": "dg-24"
+  },
+  {
+   "family": "ex-dp-grid",
+   "stage": "combined",
+   "kind": "number",
+   "prompt": "From the word `RACECARTEN` you cross out some letters; what remains reads the same forwards and backwards. What is the largest number of letters that can remain?",
+   "answer": 7,
+   "verify": "w='RACECARTEN'\nbest=0\nfor m in range(1<<len(w)):\n    s=''.join(w[k] for k in range(len(w)) if m>>k&1)\n    if s==s[::-1] and len(s)>best: best=len(s)\nresult=best",
+   "solution": "A palindrome kept from the word is a common subsequence of the word and its reverse.\nSo compute the longest common subsequence of `RACECARTEN` and `NETRACECAR`. Answer 7.",
+   "hint": "What do the kept letters have in common with the reversed word?",
+   "id": "dg-25"
+  },
+  {
+   "family": "ex-dp-grid",
+   "stage": "combined",
+   "kind": "number",
+   "prompt": "The numbers [5, 2, 8, 6, 3, 7, 1] (all different) stand in a row. One move: take any one number out and put it back anywhere in the row. What is the fewest moves to get them into increasing order?",
+   "answer": 4,
+   "verify": "from collections import deque\narr=tuple([5, 2, 8, 6, 3, 7, 1])\ngoal=tuple(sorted(arr))\ndist={arr:0};q=deque([arr])\nwhile q:\n    s=q.popleft()\n    if s==goal: break\n    for i in range(len(s)):\n        r=s[:i]+s[i+1:]\n        for j in range(len(s)):\n            t=r[:j]+(s[i],)+r[j:]\n            if t not in dist: dist[t]=dist[s]+1;q.append(t)\nresult=dist[goal]",
+   "solution": "Numbers you never move keep their order, so they form a sorted subsequence: the longest one is a common subsequence of the row and the sorted row.\nMoves $=n-L$. Answer 4.",
+   "id": "dg-26"
+  },
+  {
+   "id": "ds-01",
+   "family": "ex-dp-sum",
+   "stage": "cued",
+   "kind": "number",
+   "prompt": "Items $3, 5, 7$, each used at most once. Let $R$ be the set of totals that some choice of the items so far can make. Start $R=\\{0\\}$. After item $3$: $\\{0,3\\}$. After item $5$: $\\{0,3,5,8\\}$. Add item $7$: how many totals (counting $0$) are in $R$ now?",
+   "answer": 8,
+   "verify": "from itertools import combinations, product\nA=[3,5,7]\nresult=len({sum(c) for r in range(4) for c in combinations(A,r)})",
+   "solution": "New $R$ = old $R$ together with old $R$ shifted by $7$.\nShifted: $7,10,12,15$. Old: $0,3,5,8$.\nEight different totals.",
+   "hint": "Which totals appear when every old total gets $7$ added?"
+  },
+  {
+   "id": "ds-02",
+   "family": "ex-dp-sum",
+   "stage": "cued",
+   "kind": "number",
+   "prompt": "Parcels (weight, value): $(4,5),(3,4),(5,7),(2,2)$, each taken at most once. Let $best[c]$ be the largest value whose total weight is at most $c$, using the parcels so far. After parcel $(4,5)$: $best[c]=0$ for $c<4$ and $5$ for $c\\ge4$. Process the other three parcels. What is $best[9]$ at the end?",
+   "answer": 12,
+   "verify": "from itertools import combinations, product\nP=[(4,5),(3,4),(5,7),(2,2)]\nresult=max(sum(v for w,v in c) for r in range(5) for c in combinations(P,r) if sum(w for w,v in c)<=9)",
+   "solution": "Taking parcel $(w,v)$ gives $best_{new}[c]=\\max(best[c],\\ best[c-w]+v)$, read from the old row.\nThe best choice is $(4,5)+(5,7)$, weight $9$, value $12$.\nTaking by value per weight gives only $11$.",
+   "hint": "For $c=9$ and the parcel $(5,7)$, which old entry do you add $7$ to?"
+  },
+  {
+   "id": "ds-03",
+   "family": "ex-dp-sum",
+   "stage": "cued",
+   "kind": "number",
+   "prompt": "Unlimited coins of values $2, 5, 7$. Let $f[s]$ be the fewest coins that make exactly $s$, with $f[s]=1+\\min f[s-c]$ over coins $c\\le s$ (and $f[0]=0$). Fewest coins for $s=16$?",
+   "answer": 3,
+   "verify": "result=min(a+b+c for a in range(9) for b in range(4) for c in range(3) if 2*a+5*b+7*c==16)",
+   "solution": "$f[16]=1+\\min(f[14],f[11],f[9])$, using coins $2,5,7$.\n$f[14]=2$, $f[11]=3$ ($7+2+2$), $f[9]=2$ ($7+2$).\nSo $f[16]=1+2=3$, for example $7+7+2$.",
+   "hint": "Which total do you look at after removing one coin $7$ from $16$?"
+  },
+  {
+   "id": "ds-04",
+   "family": "ex-dp-sum",
+   "stage": "cued",
+   "kind": "number",
+   "prompt": "Unlimited coins $1,2,5$; order does not matter ($1+2$ and $2+1$ are one way). Loop over the coins on the outside and over the totals $s=c,\\dots,7$ on the inside, with $ways[s]\\mathrel{+}=ways[s-c]$. After coins $1$ and $2$ the row is $ways[s]=\\lfloor s/2\\rfloor+1$. Now add coin $5$. What is $ways[7]$?",
+   "answer": 6,
+   "verify": "result=sum(1 for c5 in range(2) for c2 in range(4) if 5*c5+2*c2<=7)",
+   "solution": "$ways[7]\\mathrel{+}=ways[2]$ and $ways[2]=2$ (from the row so far, $\\lfloor 2/2\\rfloor+1$).\nBefore coin $5$: $ways[7]=\\lfloor 7/2\\rfloor+1=4$. So $4+2=6$.",
+   "hint": "Which old entry is added to $ways[7]$ when coin $5$ is processed?"
+  },
+  {
+   "id": "ds-05",
+   "family": "ex-dp-sum",
+   "stage": "cued",
+   "kind": "number",
+   "prompt": "Unlimited coins $1,3,4$; now order matters ($1+3$ and $3+1$ are different). Use $ways[s]=ways[s-1]+ways[s-3]+ways[s-4]$ (terms only when the index is $\\ge0$), with $ways[0..4]=1,1,1,2,4$. How many ordered ways make $6$?",
+   "answer": 9,
+   "verify": "from itertools import combinations, product\nresult=sum(1 for L in range(1,7) for t in product((1,3,4),repeat=L) if sum(t)==6)",
+   "solution": "$ways[5]=ways[4]+ways[2]+ways[1]=4+1+1=6$.\n$ways[6]=ways[5]+ways[3]+ways[2]=6+2+1=9$.\nHere the totals are the outer loop: the last coin is what the sum splits on.",
+   "hint": "What is $ways[5]$ first?"
+  },
+  {
+   "id": "ds-06",
+   "family": "ex-dp-sum",
+   "stage": "uncued",
+   "kind": "number",
+   "prompt": "Numbers $4,6,9,10,13$. How many different totals can be made by a non-empty choice of some of them (each used at most once)?",
+   "answer": 23,
+   "verify": "from itertools import combinations, product\nA=[4,6,9,10,13]\nresult=len({sum(c) for r in range(1,6) for c in combinations(A,r)})",
+   "solution": "State: the set of totals reachable so far; each number adds a shifted copy of the set.\nGrowing it over $4,6,9,10,13$ gives the totals $4,6,9,10,13,14,15,\\ldots,42$.\nThere are $23$ different ones."
+  },
+  {
+   "id": "ds-07",
+   "family": "ex-dp-sum",
+   "stage": "uncued",
+   "kind": "number",
+   "prompt": "Numbers $2,3,3,5,7,8$ at positions $1$ to $6$. In how many ways can you choose some of the positions (possibly none) so that the chosen numbers add up to exactly $10$? Equal numbers at different positions are different choices.",
+   "answer": 5,
+   "verify": "from itertools import combinations, product\nA=[2,3,3,5,7,8]\nresult=sum(1 for r in range(7) for c in combinations(range(6),r) if sum(A[i] for i in c)==10)",
+   "solution": "State: $cnt[s]$ = ways to make total $s$ from the numbers so far.\nFor each number $a$, with $s$ going from high to low: $cnt[s]\\mathrel{+}=cnt[s-a]$.\nThe five choices are $2+8$, $3+7$, $3+7$ (other $3$), $2+3+5$, $2+3+5$ (other $3$), so $5$."
+  },
+  {
+   "id": "ds-08",
+   "family": "ex-dp-sum",
+   "stage": "uncued",
+   "kind": "number",
+   "prompt": "Offers (points, cost): $(5,4),(4,3),(7,6),(3,1),(6,5)$, each bought at most once. You need at least $12$ points in total. What is the least total cost?",
+   "answer": 8,
+   "verify": "from itertools import combinations, product\nP=[(5,4),(4,3),(7,6),(3,1),(6,5)]\nresult=min(sum(c for p,c in s) for r in range(6) for s in combinations(P,r) if sum(p for p,c in s)>=12)",
+   "solution": "State: points collected so far, capped at $12$; value kept: least cost.\n$cost[\\min(12,s+p)]=\\min(cost[\\min(12,s+p)],\\ cost[s]+c)$.\nThe cap is the new idea: any total above $12$ counts as $12$. Least cost is $8$ (offers $(5,4),(4,3),(3,1)$)."
+  },
+  {
+   "id": "ds-09",
+   "family": "ex-dp-sum",
+   "stage": "uncued",
+   "kind": "list",
+   "prompt": "Unlimited coins of values $4$ and $7$. For each total $17, 18, 25$ give the fewest coins that make it exactly, or $-1$ if it cannot be made. Answer as three numbers in that order.",
+   "answer": [
+    -1,
+    3,
+    4
+   ],
+   "verify": "res=[]\nfor s in (17,18,25):\n    best=-1\n    for a in range(s//4+1):\n        for b in range(s//7+1):\n            if 4*a+7*b==s and (best==-1 or a+b<best): best=a+b\n    res.append(best)\nresult=res",
+   "solution": "State: the total so far; value: fewest coins, or impossible.\n$17$ is impossible. $18=4+7+7$ gives $3$. $25=7+7+7+4$ gives $4$.\nImpossible totals must not be used as a base for others.",
+   "ordered": true
+  },
+  {
+   "id": "ds-10",
+   "family": "ex-dp-sum",
+   "stage": "uncued",
+   "kind": "list",
+   "prompt": "Unlimited coins $1,2,3$. Give two numbers: first the number of ordered ways (sequences) to make $6$, then the number of unordered ways (the same coins in another order count once).",
+   "answer": [
+    24,
+    7
+   ],
+   "verify": "from itertools import combinations, product\nseq=sum(1 for L in range(1,7) for t in product((1,2,3),repeat=L) if sum(t)==6)\nun=sum(1 for a in range(7) for b in range(4) for c in range(3) if a+2*b+3*c==6)\nresult=[seq,un]",
+   "solution": "Ordered: totals outside, coins inside: $1,1,2,4,7,13,24$, so $24$.\nUnordered: coins outside, totals inside: $7$.\nThe two loop orders give two different answers.",
+   "ordered": true
+  },
+  {
+   "id": "ds-11",
+   "family": "ex-dp-sum",
+   "stage": "uncued",
+   "kind": "choice",
+   "prompt": "Unlimited coins. You must count each combination of coins once, however the coins are ordered. Which loop nesting in the table fill does that?",
+   "answer": 0,
+   "verify": "def coins_outer(C,T):\n    w=[1]+[0]*T\n    for c in C:\n        for s in range(c,T+1): w[s]+=w[s-c]\n    return w[T]\ndef totals_outer(C,T):\n    w=[1]+[0]*T\n    for s in range(1,T+1):\n        for c in C:\n            if s>=c: w[s]+=w[s-c]\n    return w[T]\nC=[1,2];T=4\nun=sum(1 for b in range(T//2+1) if T-2*b>=0)\nresult=0 if coins_outer(C,T)==un and totals_outer(C,T)!=un else 1",
+   "solution": "Coins outside: each coin kind is finished before the next, so a combination is built in one fixed kind order.\nTotals outside counts every sequence: for coins $1,2$ and total $4$ it gives $5$, not $3$.",
+   "options": [
+    "coins on the outside, totals on the inside",
+    "totals on the outside, coins on the inside",
+    "either nesting gives the same count",
+    "coins on the outside, totals on the inside going downward"
+   ]
+  },
+  {
+   "id": "ds-12",
+   "family": "ex-dp-sum",
+   "stage": "uncued",
+   "kind": "number",
+   "prompt": "Numbers $3,1,4,1,5,9,2,6$ at eight positions. How many choices of positions, counting the empty choice, give a total divisible by $4$?",
+   "answer": 64,
+   "verify": "from itertools import combinations, product\nA=[3,1,4,1,5,9,2,6]\nresult=sum(1 for r in range(9) for c in combinations(range(8),r) if sum(A[i] for i in c)%4==0)",
+   "solution": "State: the total modulo $4$, not the total.\nFour counters; each number $a$ sends counter $r$ to counter $(r+a)\\bmod 4$ as well as keeping it.\nCounter $0$ at the end is the answer."
+  },
+  {
+   "id": "ds-13",
+   "family": "ex-dp-sum",
+   "stage": "uncued",
+   "kind": "number",
+   "prompt": "Numbers $a_i=30+4\\,(7i \\bmod 23)$ for $i=1,\\dots,120$. How many different totals can be made by non-empty choices of some of these numbers (each position at most once)? Write code.",
+   "answer": 4406,
+   "verify": "import random, itertools\ndef brute(a):\n    return len({sum(c) for r in range(1,len(a)+1) for c in itertools.combinations(a,r)})\ndef grow(a):\n    s={0}\n    for x in a: s|={t+x for t in s}\n    return len(s)-1\nrg=random.Random(5)\nfor _ in range(30):\n    a=[rg.randint(1,12) for _ in range(rg.randint(1,10))]\n    assert brute(a)==grow(a)\nresult=grow([30+4*(7*i%23) for i in range(1,121)])",
+   "solution": "State: the set of totals reachable so far; a bitset with one bit per total, shifted and OR-ed once per number.\nThe largest total is under $9000$, so about $120\\cdot9000$ steps.\nCount the set bits except total $0$."
+  },
+  {
+   "id": "ds-14",
+   "family": "ex-dp-sum",
+   "stage": "hidden",
+   "kind": "number",
+   "prompt": "Eight stones weigh $12,7,9,14,5,8,11,6$. Every stone must go on one of two shelves. What is the smallest possible difference between the two shelf weights?",
+   "answer": 0,
+   "verify": "from itertools import combinations, product\nA=[12,7,9,14,5,8,11,6]\nS=sum(A)\nresult=min(abs(S-2*sum(c)) for r in range(9) for c in combinations(A,r))",
+   "solution": "Sum is $72$. If one shelf weighs $x$, the other weighs $72-x$, so the difference is $|72-2x|$.\nState: the set of weights one shelf can reach. $x=36$ is reachable ($12+7+9+8$).\nSo the difference is $0$. In general we want the reachable $x$ nearest $S/2$.",
+   "hint": "Whenever one shelf weighs $x$, what does the other weigh?"
+  },
+  {
+   "id": "ds-15",
+   "family": "ex-dp-sum",
+   "stage": "hidden",
+   "kind": "list",
+   "prompt": "Stones of $1,2,\\dots,n$ grams, one of each, all put on two pans. For each $n=10,11,12,13$, what is the smallest possible difference between the two pans? Give four numbers in that order.",
+   "answer": [
+    1,
+    0,
+    0,
+    1
+   ],
+   "verify": "from itertools import combinations, product\nres=[]\nfor n in (10,11,12,13):\n    S=n*(n+1)//2\n    best=S\n    for mask in range(1<<n):\n        x=sum(i+1 for i in range(n) if mask>>i&1)\n        best=min(best,abs(S-2*x))\n    res.append(best)\nresult=res",
+   "solution": "No table is needed here: the total $n(n+1)/2$ is odd for $n=10,13$ (difference $1$) and even for $n=11,12$.\nWhen the total is even, $1..n$ can always be split evenly.\nAnswer $1,0,0,1$.",
+   "ordered": true
+  },
+  {
+   "id": "ds-16",
+   "family": "ex-dp-sum",
+   "stage": "hidden",
+   "kind": "number",
+   "prompt": "Stamps worth $1, 15$ and $25$ paise, as many of each as you like. What is the fewest stamps that make exactly $30$ paise?",
+   "answer": 2,
+   "verify": "result=min(a+b+c for a in range(31) for b in range(3) for c in range(2) if a+15*b+25*c==30)",
+   "solution": "Greedy takes $25$ and then five $1$s: $6$ stamps. But $15+15$ is $2$ stamps.\nState: the total so far; $f[s]=1+\\min(f[s-1],f[s-15],f[s-25])$.\nGreedy fails for such a coin system."
+  },
+  {
+   "id": "ds-17",
+   "family": "ex-dp-sum",
+   "stage": "hidden",
+   "kind": "number",
+   "prompt": "Eight crates (weight in grams, worth) are $(700000000, 6),(999999937, 8),(600000000, 5),(400000000, 4),(400000001, 3),(900000000, 7),(300000000, 2),(850000000, 5)$. The cart carries at most $2500000000$ grams, and each crate once. What is the greatest total worth?",
+   "answer": 21,
+   "verify": "from itertools import combinations, product\nP=[(700000000,6),(999999937,8),(600000000,5),(400000000,4),(400000001,3),(900000000,7),(300000000,2),(850000000,5)]\nresult=max(sum(v for w,v in c) for r in range(9) for c in combinations(P,r) if sum(w for w,v in c)<=2500000000)",
+   "solution": "Weights are huge but worths are tiny, so index the table by worth: $g[v]$ = least weight that gives worth $v$.\nThen the answer is the largest $v$ with $g[v]\\le 2.5\\cdot10^9$.\nBy weight, the table would have $2.5\\cdot10^9$ entries. The best choice has worth $21$."
+  },
+  {
+   "id": "ds-18",
+   "family": "ex-dp-sum",
+   "stage": "hidden",
+   "kind": "number",
+   "prompt": "Cards numbered $2,3,4,5,6,7,8,9,10,11,12$. How many different sets of at most $3$ cards have numbers adding to exactly $15$? (A set has at least one card.)",
+   "answer": 12,
+   "verify": "from itertools import combinations, product\nA=list(range(2,13))\nresult=sum(1 for r in range(1,4) for c in combinations(A,r) if sum(c)==15)",
+   "solution": "The total alone is not enough: the limit of $3$ cards must be remembered.\nState: (cards used so far, total).\nSize $2$: $4+11,\\ 5+10,\\ 6+9,\\ 7+8$ and $3+12$ is $5$ pairs. Size $3$: $7$ triples. Total $12$.",
+   "hint": "Besides the total, what else must a partial choice remember?"
+  },
+  {
+   "id": "ds-19",
+   "family": "ex-dp-sum",
+   "stage": "hidden",
+   "kind": "number",
+   "prompt": "Parcels (weight, value): $(7,15),(5,10),(5,10),(4,7)$. A bag holds weight $10$ at most, and each parcel is taken once. What is the greatest value?",
+   "answer": 20,
+   "verify": "from itertools import combinations, product\nP=[(7,15),(5,10),(5,10),(4,7)]\nresult=max(sum(v for w,v in c) for r in range(5) for c in combinations(P,r) if sum(w for w,v in c)<=10)",
+   "solution": "The best value per weight is the first parcel ($15/7$), and it blocks the rest: $15$ only.\nTwo parcels of $(5,10)$ fit exactly: value $20$.\nGreedy by ratio is wrong; the table over the weight limit gets it."
+  },
+  {
+   "id": "ds-20",
+   "family": "ex-dp-sum",
+   "stage": "hidden",
+   "kind": "number",
+   "prompt": "Coin values $3,7,11,19,23$, unlimited of each. In how many ways can you pay exactly $5000$, if the order of the coins does not matter? Print the answer modulo $1000000007$. Write code.",
+   "answer": 264530700,
+   "verify": "import random, itertools, sys\nfrom functools import lru_cache\nsys.setrecursionlimit(50000)\nM=10**9+7\ndef brute(C,T):\n    cnt=0\n    def rec(i,rem):\n        nonlocal cnt\n        if i==len(C):\n            cnt+= rem==0; return\n        k=0\n        while k*C[i]<=rem:\n            rec(i+1,rem-k*C[i]); k+=1\n    rec(0,T)\n    return cnt%M\ndef memo(C,T):\n    @lru_cache(None)\n    def go(i,rem):\n        if i==len(C): return 1 if rem==0 else 0\n        return (go(i+1,rem)+(go(i,rem-C[i]) if rem>=C[i] else 0))%M\n    return go(0,T)\nrg=random.Random(3)\nfor _ in range(30):\n    C=sorted(rg.sample(range(1,9),rg.randint(1,4)))\n    T=rg.randint(0,25)\n    assert brute(C,T)==memo(C,T)\nresult=memo((3,7,11,19,23),5000)",
+   "solution": "State: the total paid so far; coins on the outside, totals on the inside, upward: $ways[s]\\mathrel{+}=ways[s-c]$.\n$5\\cdot5000$ steps, take each sum modulo $10^9+7$.\nTotals outside would count ordered sequences instead."
+  },
+  {
+   "id": "ds-21",
+   "family": "ex-dp-sum",
+   "stage": "hidden",
+   "kind": "number",
+   "prompt": "There are $60$ crates, $i=1,\\dots,60$. Crate $i$ weighs $w_i=10^9-(7919\\,i \\bmod 1000003)$ and is worth $v_i=(37\\,i \\bmod 9)+1$. A cart carries total weight at most $25\\cdot10^9$, each crate at most once. What is the greatest total worth? Write code.",
+   "answer": 187,
+   "verify": "import random, itertools\nfrom functools import lru_cache\nINF=float('inf')\ndef brute(W,V,cap):\n    n=len(W)\n    return max(sum(V[i] for i in c) for r in range(n+1) for c in itertools.combinations(range(n),r) if sum(W[i] for i in c)<=cap)\ndef memo(W,V,cap):\n    n=len(W)\n    @lru_cache(None)\n    def go(i,need):\n        if need<=0: return 0\n        if i==n: return INF\n        return min(go(i+1,need), W[i]+go(i+1,need-V[i]))\n    best=0\n    for need in range(1,sum(V)+1):\n        if go(0,need)<=cap: best=need\n    return best\nrg=random.Random(11)\nfor _ in range(30):\n    n=rg.randint(1,9)\n    W=[rg.randint(1,10**9) for _ in range(n)]\n    V=[rg.randint(1,9) for _ in range(n)]\n    cap=rg.randint(1,3*10**9)\n    assert brute(W,V,cap)==memo(W,V,cap)\nW=[10**9-(7919*i%1000003) for i in range(1,61)]\nV=[(37*i%9)+1 for i in range(1,61)]\nresult=memo(W,V,25*10**9)",
+   "solution": "Weights go to $10^9$, so a table over weight is hopeless. The total worth is at most $540$.\nState: worth gained so far; value kept: least weight, $g[v]=\\min(g[v],g[v-v_i]+w_i)$.\nAnswer: largest $v$ with $g[v]\\le25\\cdot10^9$."
+  },
+  {
+   "id": "ds-22",
+   "family": "ex-dp-sum",
+   "stage": "combined",
+   "kind": "list",
+   "prompt": "Prices $4,9,7,12,5,8,15,3$; you have $30$ and buy each item at most once. Buy as many items as possible; among the choices with that most items, spend as much as possible. Give the number of items, then the money spent.",
+   "answer": [
+    5,
+    29
+   ],
+   "verify": "from itertools import combinations, product\nP=[4,9,7,12,5,8,15,3]\nbest=(0,0)\nfor r in range(9):\n    for c in combinations(P,r):\n        if sum(c)<=30: best=max(best,(r,sum(c)))\nresult=list(best)",
+   "solution": "Count: the cheapest five cost $3+4+5+7+8=27$ and the cheapest six cost $36>30$, so $5$ items.\nSpend: state (items taken so far, total spent), kept as reachable pairs; we want $5$ items and the largest total up to $30$.\nNo five items add to $30$, so the best is $29$. Cheapest-first gives the count; the table gives the spend.",
+   "ordered": true
+  },
+  {
+   "id": "ds-23",
+   "family": "ex-dp-sum",
+   "stage": "combined",
+   "kind": "number",
+   "prompt": "Eight numbers $14,3,22,9,17,5,11,8$ are split into two groups of exactly $4$ numbers each. What is the smallest possible difference between the two group totals?",
+   "answer": 1,
+   "verify": "from itertools import combinations, product\nA=[14,3,22,9,17,5,11,8]\nS=sum(A)\nresult=min(abs(S-2*sum(c)) for c in combinations(A,4))",
+   "solution": "State: (how many numbers are in the first group, its total).\nWith $S=89$, look at total $x$ for exactly $4$ numbers, and take $|89-2x|$ as small as possible.\nThe best is $1$, for example $14+3+22+5=44$. Without the size field a $3$ and $5$ split could look better and is not allowed.",
+   "hint": "Besides the total of the first group, what must you track?"
+  },
+  {
+   "id": "ds-24",
+   "family": "ex-dp-sum",
+   "stage": "combined",
+   "kind": "number",
+   "prompt": "Numbers $a_i=(13\\,i^2 \\bmod 97)+1$ for $i=1,\\dots,100$ are split into two groups, every number in one group. What is the smallest possible difference between the group totals? Write code.",
+   "answer": 1,
+   "verify": "import random, itertools\nfrom functools import lru_cache\ndef brute(a):\n    S=sum(a)\n    return min(abs(S-2*sum(c)) for r in range(len(a)+1) for c in itertools.combinations(a,r))\ndef memo(a):\n    n=len(a);S=sum(a)\n    @lru_cache(None)\n    def go(i,s):\n        if i==n: return abs(S-2*s)\n        return min(go(i+1,s),go(i+1,s+a[i]))\n    return go(0,0)\nrg=random.Random(2)\nfor _ in range(30):\n    a=[rg.randint(1,30) for _ in range(rg.randint(1,10))]\n    assert brute(a)==memo(a)\nresult=memo([(13*i*i%97)+1 for i in range(1,101)])",
+   "solution": "State: the total of one group; reachable totals up to $S/2$ with a bitset.\nThe difference is $S-2x$ for the largest reachable $x\\le S/2$.\nTotal $S\\approx4800$, so about $100\\cdot2400$ steps."
+  },
+  {
+   "id": "ds-25",
+   "family": "ex-dp-sum",
+   "stage": "combined",
+   "kind": "number",
+   "prompt": "Numbers $a_i=(i^2+3i) \\bmod 1000$ for $i=1,\\dots,600$. Count the choices of positions, including the empty choice, whose total is divisible by $13$. Print the count modulo $1000000007$. Write code.",
+   "answer": 42956535,
+   "verify": "import random, itertools, sys\nfrom functools import lru_cache\nsys.setrecursionlimit(50000)\nM=10**9+7\ndef brute(a):\n    return sum(1 for r in range(len(a)+1) for c in itertools.combinations(a,r) if sum(c)%13==0)%M\ndef memo(a):\n    n=len(a)\n    @lru_cache(None)\n    def go(i,r):\n        if i==n: return 1 if r==0 else 0\n        return (go(i+1,r)+go(i+1,(r+a[i])%13))%M\n    return go(0,0)\nrg=random.Random(9)\nfor _ in range(30):\n    a=[rg.randint(0,50) for _ in range(rg.randint(0,10))]\n    assert brute(a)==memo(a)\nresult=memo([(i*i+3*i)%1000 for i in range(1,601)])",
+   "solution": "State: the total modulo $13$ (thirteen counters), never the total itself.\nEach number maps counter $r$ to $(r+a_i)\\bmod 13$ and keeps it as well; sum modulo $10^9+7$.\nCounter $0$ at the end."
+  },
+  {
+   "id": "dr-01",
+   "family": "ex-dp-range",
+   "stage": "cued",
+   "kind": "number",
+   "prompt": "Alma and Ben alternately take a number from the left or right end of a row; each wants own total as large as possible; Alma moves first. Let $f(l,r)$ be the best (mover's total minus other's total) on the stretch $l..r$, with $f(l,l)=a_l$ and $f(l,r)=\\max(a_l-f(l+1,r),\\ a_r-f(l,r-1))$. Row $4,1,7,5$ (positions 0 to 3). Already known: $f(0,1)=3$, $f(1,2)=6$, $f(2,3)=2$. Find $f(0,3)$.",
+   "answer": 5,
+   "verify": "\ndef best(t):\n    if not t: return 0\n    return max(t[0] - best(t[1:]), t[-1] - best(t[:-1]))\nresult = best((4, 1, 7, 5))",
+   "solution": "Length 3: $f(0,2)=\\max(4-6,\\ 7-3)=4$ and $f(1,3)=\\max(1-2,\\ 5-6)=-1$.\nWhole row: $f(0,3)=\\max(4-f(1,3),\\ 5-f(0,2))=\\max(5,\\ 1)=5$.",
+   "hint": "Which two stretches of length 3 does the whole row's recurrence need?"
+  },
+  {
+   "id": "dr-02",
+   "family": "ex-dp-range",
+   "stage": "cued",
+   "kind": "number",
+   "prompt": "Piles $3,2,5,4$ in a row. One step merges two neighbouring piles and costs the size of the new pile. Let $m(l,r)$ be the least cost of merging piles $l..r$ into one, with $m(l,l)=0$ and $m(l,r)=\\min_k\\big(m(l,k)+m(k+1,r)\\big)+(\\text{sum of piles } l..r)$ over $l\\le k<r$. Known: $m(0,1)=5$, $m(1,2)=7$, $m(2,3)=9$. Find $m(0,3)$.",
+   "answer": 28,
+   "verify": "\ndef merge(t):\n    if len(t) == 1: return 0\n    return min(t[i] + t[i+1] + merge(t[:i] + (t[i] + t[i+1],) + t[i+2:]) for i in range(len(t) - 1))\nresult = merge((3, 2, 5, 4))",
+   "solution": "Length 3: $m(0,2)=\\min(0+7,\\ 5+0)+10=15$ and $m(1,3)=\\min(0+9,\\ 7+0)+11=18$.\nWhole row, cut after pile 0, 1 or 2: $\\min(0+18,\\ 5+9,\\ 15+0)+14=14+14=28$.",
+   "hint": "For the whole row, where can the last cut fall, and what does each choice cost?"
+  },
+  {
+   "id": "dr-03",
+   "family": "ex-dp-range",
+   "stage": "cued",
+   "kind": "number",
+   "prompt": "A stick of length 12 is cut at the marks 3, 5 and 9 (in any order you like). A cut costs the length of the piece being cut. Let $g(i,j)$ be the least cost to finish all cuts inside the piece between positions $p_i$ and $p_j$, where the positions are $0,3,5,9,12$; $g=0$ if no mark lies strictly between, else $g(i,j)=(p_j-p_i)+\\min_k\\big(g(i,k)+g(k,j)\\big)$ over marks $k$ strictly between. Find the least total cost.",
+   "answer": 24,
+   "verify": "\nimport itertools\ndef cutcost(L, marks):\n    best = None\n    for order in itertools.permutations(marks):\n        pieces = [(0, L)]\n        total = 0\n        for m in order:\n            for k, (a, b) in enumerate(pieces):\n                if a < m < b:\n                    total += b - a\n                    pieces[k:k+1] = [(a, m), (m, b)]\n                    break\n        best = total if best is None else min(best, total)\n    return best\nresult = cutcost(12, [3, 5, 9])",
+   "solution": "Positions 0,3,5,9,12 are indices 0..4. One mark inside costs the piece length: $g(0,2)=5$, $g(1,3)=6$, $g(2,4)=7$.\n$g(0,3)=9+\\min(6,5)=14$ and $g(1,4)=9+\\min(7,6)=15$.\nWhole stick: $12+\\min(15,\\ 5+7,\\ 14)=24$, the middle choice (first cut at 5).",
+   "hint": "If the first cut is at 5, what two sticks remain and what must you add for each?"
+  },
+  {
+   "id": "dr-04",
+   "family": "ex-dp-range",
+   "stage": "cued",
+   "kind": "number",
+   "prompt": "Longest palindromic subsequence (letters kept in order, not necessarily side by side) of $s=$ bcadbcab. Let $p(l,r)$ be its length inside $s_l..s_r$: $p(l,l)=1$; if $s_l=s_r$ then $p(l,r)=2+p(l+1,r-1)$ (with $p=0$ for an empty stretch); else $p(l,r)=\\max(p(l+1,r),\\ p(l,r-1))$. Find $p(0,7)$.",
+   "answer": 5,
+   "verify": "\ndef lps_brute(s):\n    n = len(s); best = 0\n    for mask in range(1 << n):\n        t = [s[i] for i in range(n) if mask >> i & 1]\n        if t == t[::-1]: best = max(best, len(t))\n    return best\nresult = lps_brute('bcadbcab')",
+   "solution": "Ends $b,b$ match: $p(0,7)=2+p(1,6)$ for $s_1..s_6=$ cadbca.\nEnds $c,a$ differ: $p(1,6)=\\max(p(2,6),p(1,5))$. adbca gives $2+p(dbc)=3$; cadbc gives $2+p(adb)=3$.\nSo $p(0,7)=2+3=5$ (for instance bcacb).",
+   "hint": "Do the two end letters match, and what does that leave inside?"
+  },
+  {
+   "id": "dr-05",
+   "family": "ex-dp-range",
+   "stage": "cued",
+   "kind": "number",
+   "prompt": "A pile of $n$ stones; a move takes 2, 3 or 7 stones; a player who cannot move loses. A position is winning if some move reaches a losing position, and losing otherwise (a position with no move is losing). So $0$ and $1$ lose, $2,3,4$ win (each reaches 0 or 1), and $5$ loses (its moves reach 3 and 2, both winning). How many of the positions $n=0,1,\\dots,25$ are losing?",
+   "answer": 11,
+   "verify": "\nimport functools\n@functools.lru_cache(None)\ndef wins(n):\n    return any(n >= m and not wins(n - m) for m in (2, 3, 7))\nresult = sum(1 for n in range(26) if not wins(n))",
+   "solution": "Fill the table up from 0: each position wins if one of $n-2,n-3,n-7$ is losing.\nThe losing positions are 0, 1, 5, 6, 10, 11, 15, 16, 20, 21, 25.\nThat is 11 of them.",
+   "hint": "For n = 6, which positions do the three moves reach, and is one of them losing?"
+  },
+  {
+   "id": "dr-06",
+   "family": "ex-dp-range",
+   "stage": "cued",
+   "kind": "choice",
+   "prompt": "A table $f[l][r]$ for stretches $l\\le r$ is computed with $f[l][r]$ needing $f[l+1][r]$, $f[l][r-1]$ and $f[l][k]$, $f[k+1][r]$ for every $k$ in between. Which order of filling always has every needed entry ready?",
+   "answer": 0,
+   "verify": "\nn = 6\ndef ok(order):\n    done = set()\n    for (l, r) in order:\n        need = [(l + 1, r), (l, r - 1)] + [(l, k) for k in range(l, r)] + [(k + 1, r) for k in range(l, r)]\n        if any(x[0] <= x[1] and x not in done for x in need): return False\n        done.add((l, r))\n    return True\ncells = [(l, r) for l in range(n) for r in range(l, n)]\norders = [\n    sorted(cells, key=lambda c: (c[1] - c[0], c[0])),\n    sorted(cells, key=lambda c: (c[0], c[1])),\n    sorted(cells, key=lambda c: (-(c[1] - c[0]), c[0])),\n    sorted(cells, key=lambda c: (c[1], c[0])),\n]\nresult = [i for i, o in enumerate(orders) if ok(o)][0]\nassert [i for i, o in enumerate(orders) if ok(o)] == [0]",
+   "solution": "Every dependency is a strictly shorter stretch, so fill all stretches of length 1, then length 2, and so on.\nRows from the top $l=0$ down fails: $f[0][r]$ needs $f[1][r]$, which comes later.",
+   "hint": "How long are the stretches that $f[l][r]$ depends on, compared with $r-l+1$?",
+   "options": [
+    "By increasing length: all stretches of length 1, then 2, then 3, ...",
+    "By start: $l=0$ with $r=0..n-1$, then $l=1$, and so on",
+    "By decreasing length: the whole row first, then the stretches of length $n-1$",
+    "By end: $r=0$ with $l=0..r$, then $r=1$, and so on"
+   ]
+  },
+  {
+   "id": "dr-07",
+   "family": "ex-dp-range",
+   "stage": "uncued",
+   "kind": "number",
+   "prompt": "Alma and Ben alternately take a number from either end of the row $4,7,2,6,3$; each wants the largest own total; Alma starts. What total does Alma end with?",
+   "answer": 9,
+   "verify": "\ndef best(t):\n    if not t: return 0\n    return max(t[0] - best(t[1:]), t[-1] - best(t[:-1]))\nt = (4, 7, 2, 6, 3)\nresult = (sum(t) + best(t)) // 2",
+   "solution": "State: a stretch $l..r$; value = mover's total minus the other's, $f=\\max(a_l-f(l+1,r),\\ a_r-f(l,r-1))$.\nWhole row gives $f=-4$, and the totals add to 22.\nAlma gets $(22-4)/2=9$.",
+   "hint": "What single number about a stretch lets you recover both players' totals?"
+  },
+  {
+   "id": "dr-08",
+   "family": "ex-dp-range",
+   "stage": "uncued",
+   "kind": "number",
+   "prompt": "Four matrices of sizes $10\\times3$, $3\\times8$, $8\\times2$, $2\\times6$ are multiplied in this order. Multiplying an $a\\times b$ by a $b\\times c$ costs $abc$. You may bracket the product any way. Least total cost?",
+   "answer": 228,
+   "verify": "\ndef ways(d):\n    if len(d) == 2: return {0}\n    out = set()\n    for k in range(1, len(d) - 1):\n        for x in ways(d[:k+1]):\n            for y in ways(d[k:]):\n                out.add(x + y + d[0] * d[k] * d[-1])\n    return out\nresult = min(ways((10, 3, 8, 2, 6)))",
+   "solution": "Sizes $d=10,3,8,2,6$; matrices $i..j$ have outer sizes $d_{i-1}$ and $d_j$, and $m(i,j)=\\min_k\\big(m(i,k)+m(k+1,j)+d_{i-1}d_kd_j\\big)$.\nLength 2: $240, 48, 96$. Length 3: $m(1,3)=\\min(48+60,\\ 240+160)=108$, $m(2,4)=\\min(96+144,\\ 48+36)=84$.\nWhole: $\\min(84+180,\\ 240+96+480,\\ 108+120)=228$, bracketing $(M_1(M_2M_3))M_4$.",
+   "hint": "Whatever bracketing you use, the last multiplication splits the row of matrices into two stretches. At which place?"
+  },
+  {
+   "id": "dr-09",
+   "family": "ex-dp-range",
+   "stage": "uncued",
+   "kind": "number",
+   "prompt": "Balloons in a row carry the numbers $2,4,3,5$. Bursting a balloon scores (its number) times (the numbers of the balloons now next to it on the left and right); a missing neighbour counts as 1. After a burst the neighbours close up. You burst all four in the best order. Largest total score?",
+   "answer": 115,
+   "verify": "\nimport itertools\ndef play(order, a):\n    a = list(a); total = 0\n    for i in order:\n        x = a[i]\n        left = a[i-1] if i > 0 else 1\n        right = a[i+1] if i + 1 < len(a) else 1\n        total += left * x * right\n        del a[i]\n    return total\ndef allorders(n):\n    if n == 0:\n        yield ()\n        return\n    for i in range(n):\n        for rest in allorders(n - 1):\n            yield (i,) + rest\nresult = max(play(o, (2, 4, 3, 5)) for o in allorders(4))",
+   "solution": "Think of the LAST balloon $k$ burst in a stretch: its neighbours are then the stretch's outside neighbours, so $f(l,r)=\\max_k\\big(a_{l-1}a_ka_{r+1}+f(l,k-1)+f(k+1,r)\\big)$.\nFor the whole row ($a_0=a_5=1$) the four choices of last balloon give 112, 92, 48, 115.\nBest: 115.",
+   "hint": "If you pick which balloon bursts first, the rest does not split. What if you pick which bursts last?"
+  },
+  {
+   "id": "dr-10",
+   "family": "ex-dp-range",
+   "stage": "uncued",
+   "kind": "number",
+   "prompt": "Delete as few letters as possible from the string abcdbaxc so that what is left reads the same forwards and backwards. How many letters are deleted?",
+   "answer": 3,
+   "verify": "\ns = 'abcdbaxc'\nn = len(s); best = 0\nfor mask in range(1 << n):\n    t = [s[i] for i in range(n) if mask >> i & 1]\n    if t == t[::-1]: best = max(best, len(t))\nresult = n - best",
+   "solution": "Keep the longest palindromic subsequence: $p(l,r)=2+p(l+1,r-1)$ if ends match, else $\\max(p(l+1,r),p(l,r-1))$.\nFor abcdbaxc the longest keeps 5 letters, for instance abcba.\nDeleted: $8-5=3$.",
+   "hint": "Which part of the string do you keep, and what do the deleted letters have to do with it?"
+  },
+  {
+   "id": "dr-11",
+   "family": "ex-dp-range",
+   "stage": "uncued",
+   "kind": "number",
+   "prompt": "A pile of $n$ stones; a move takes 1, 3 or 4 stones; the player who takes the LAST stone loses. For how many $n$ from 1 to 40 does the player to move lose with best play?",
+   "answer": 12,
+   "verify": "\nimport functools\n@functools.lru_cache(None)\ndef wins(n):\n    if n == 0: return True\n    return any(n >= m and not wins(n - m) for m in (1, 3, 4))\nresult = sum(1 for n in range(1, 41) if not wins(n))",
+   "solution": "Taking the last stone loses, so the player facing 0 stones has WON (the other just took the last): $win(0)$ = true.\nThen $win(n)$ = some move reaches a position with $win$ false.\nLosing $n$: 1, 3, 8, 10, 15, 17, 22, 24, 29, 31, 36, 38. That is 12 values.",
+   "hint": "What is the table's first entry, for 0 stones, when taking the last stone loses?"
+  },
+  {
+   "id": "dr-12",
+   "family": "ex-dp-range",
+   "stage": "uncued",
+   "kind": "number",
+   "prompt": "A string of length 1500 over the letters a,b,c,d is made by: $x=12345$; repeat 1500 times: $x\\leftarrow(1103515245\\,x+12345)\\bmod 2^{31}$ and append the letter 'abcd'[$(x\\gg16)\\bmod 4$]. What is the length of its longest palindromic subsequence?",
+   "answer": 976,
+   "verify": "\nimport random\ndef gen(n):\n    x = 12345; s = []\n    for _ in range(n):\n        x = (x * 1103515245 + 12345) % 2**31\n        s.append('abcd'[(x >> 16) % 4])\n    return ''.join(s)\ndef brute(s):\n    n = len(s); best = 0\n    for mask in range(1 << n):\n        t = [s[i] for i in range(n) if mask >> i & 1]\n        if t == t[::-1]: best = max(best, len(t))\n    return best\ndef table(s):\n    n = len(s)\n    p = [[0] * (n + 1) for _ in range(n + 1)]\n    for i in range(n - 1, -1, -1):\n        p[i][i] = 1\n        for j in range(i + 1, n):\n            if s[i] == s[j]: p[i][j] = 2 + (p[i+1][j-1] if i + 1 <= j - 1 else 0)\n            else: p[i][j] = max(p[i+1][j], p[i][j-1])\n    return p[0][n-1]\nrandom.seed(5)\nfor _ in range(30):\n    t = ''.join(random.choice('abcd') for _ in range(random.randint(1, 11)))\n    assert brute(t) == table(t), t\nresult = table(gen(1500))",
+   "solution": "State: stretch $l..r$. $p(l,r)=2+p(l+1,r-1)$ if $s_l=s_r$, else $\\max(p(l+1,r),p(l,r-1))$, $p(l,l)=1$.\nThat is $1500^2/2$ cells, filled by increasing length (or $l$ downwards).\nAnswer: the table entry $p(0,1499)$.",
+   "hint": "How many stretches $l..r$ are there, and is that small enough to store?"
+  },
+  {
+   "id": "dr-13",
+   "family": "ex-dp-range",
+   "stage": "hidden",
+   "kind": "number",
+   "prompt": "Tokens in a row: $2,1,2,3,2,1$. A move deletes any block of equal tokens that sit side by side (one token or more), and scores (block size)$^2$. The neighbours then close up. You keep deleting until the row is empty. What is the largest total score?",
+   "answer": 12,
+   "verify": "\nimport functools\n@functools.lru_cache(None)\ndef go(t):\n    if not t: return 0\n    best = 0\n    for i in range(len(t)):\n        for j in range(i, len(t)):\n            if len(set(t[i:j+1])) == 1:\n                best = max(best, (j - i + 1) ** 2 + go(t[:i] + t[j+1:]))\n    return best\nresult = go((2, 1, 2, 3, 2, 1))",
+   "solution": "Deleting only the blocks you see gives $6$. Better: delete the middle 1 and the 3 first, so the three 2s meet.\nOrder: 1 (1), 3 (1), then $2,2,2$ (9), then $1$ (1): total 12.\nThe stretch alone is not enough: the state also needs how many equal tokens are already stuck to the left end, $f(l,r,k)$.",
+   "hint": "What decides how big a block of 2s can become, beyond which stretch is left?"
+  },
+  {
+   "id": "dr-14",
+   "family": "ex-dp-range",
+   "stage": "hidden",
+   "kind": "number",
+   "prompt": "Alma and Ben alternately take a number from either end of the row $3,9,1,2$; Alma starts; each wants the largest own total, and Ben plays perfectly. What is the largest total Alma can guarantee?",
+   "answer": 11,
+   "verify": "\ndef best(t):\n    if not t: return 0\n    return max(t[0] - best(t[1:]), t[-1] - best(t[:-1]))\nt = (3, 9, 1, 2)\nresult = (sum(t) + best(t)) // 2",
+   "solution": "Taking the bigger end (3) looks right but is wrong: Ben takes 9, and Alma ends with $3+2=5$.\nTaking 2 first leaves $3,9,1$: Ben takes 3 or 1, and Alma then takes the 9.\nBest difference is 7, so Alma gets $(15+7)/2=11$.",
+   "hint": "After Alma's first move, what does Ben face, and what is his best reply worth to him?"
+  },
+  {
+   "id": "dr-15",
+   "family": "ex-dp-range",
+   "stage": "hidden",
+   "kind": "number",
+   "prompt": "A pile has $n$ stones. Alma and Ben alternately remove 1 to 6 stones; whoever removes the last stone wins; Alma starts and both play perfectly. How many $n$ from 1 to $10^9$ are wins for Alma?",
+   "answer": 857142858,
+   "verify": "\nimport functools\n@functools.lru_cache(None)\ndef wins(n):\n    return any(n >= m and not wins(n - m) for m in range(1, 7))\nfor n in range(1, 400):\n    assert wins(n) == (n % 7 != 0)\nN = 10**9\nresult = N - N // 7",
+   "solution": "A table over $n$ would be far too long, but its first rows show the pattern: $n=7,14,21,\\dots$ lose (whatever Alma takes, Ben tops it up to 7).\nSo Alma wins unless $7\\mid n$.\nCount: $10^9-\\lfloor10^9/7\\rfloor=857142858$.",
+   "hint": "Fill the table for n = 1 to 14 by hand: which n lose?"
+  },
+  {
+   "id": "dr-16",
+   "family": "ex-dp-range",
+   "stage": "hidden",
+   "kind": "number",
+   "prompt": "You may add letters only at the FRONT of the string abaxbab (any letters you like). What is the fewest letters to add so that the string reads the same forwards and backwards?",
+   "answer": 4,
+   "verify": "\ns = 'abaxbab'\nalphabet = sorted(set(s))\nimport itertools\nresult = None\nfor k in range(0, 8):\n    if any((lambda p: p == p[::-1])(''.join(x) + s) for x in itertools.product(alphabet, repeat=k)):\n        result = k\n        break",
+   "solution": "Adding anywhere would need $7-5=2$ (longest palindromic subsequence ababa), but here only the front may grow.\nThe kept part is a prefix: the longest palindromic prefix is aba (3 letters). Everything after it must be mirrored at the front.\nAnswer $7-3=4$. One pass, no table.",
+   "hint": "Which part of the original string is guaranteed to stay in the middle?"
+  },
+  {
+   "id": "dr-17",
+   "family": "ex-dp-range",
+   "stage": "hidden",
+   "kind": "number",
+   "prompt": "Two players start with the number $n$. A move replaces $n$ by $n-d$ where $d$ is a divisor of $n$ with $d<n$ (so $d=1$ is always allowed while $n>1$). A player who cannot move (at $n=1$) loses. For how many $n$ from 1 to 100 does the player to move lose?",
+   "answer": 50,
+   "verify": "\nimport functools\n@functools.lru_cache(None)\ndef wins(n):\n    return any(n % d == 0 and not wins(n - d) for d in range(1, n))\nresult = sum(1 for n in range(1, 101) if not wins(n))",
+   "solution": "Table: $n=1$ loses; $2$ wins (reach 1); $3$ loses (only reaches 2); $4$ wins (reach 3); $5$ loses.\nOdd $n$ has only odd divisors, so every move gives an even $n$; even $n$ can subtract 1 to reach an odd one.\nSo exactly the odd $n$ lose: 50 of them.",
+   "hint": "Fill the table for n = 1 to 8: which lose?"
+  },
+  {
+   "id": "dr-18",
+   "family": "ex-dp-range",
+   "stage": "hidden",
+   "kind": "number",
+   "prompt": "A convex polygon has six corners in order, with numbers $3,1,4,2,5,2$. Cut it into four triangles with three non-crossing diagonals. A triangle costs the product of its three corner numbers. Least total cost?",
+   "answer": 34,
+   "verify": "\nimport itertools\nv = (3, 1, 4, 2, 5, 2)\nn = len(v)\ndef cross(p, q):\n    (a, b), (c, d) = p, q\n    return a < c < b < d or c < a < d < b\ndiags = [(i, j) for i in range(n) for j in range(i + 2, n) if not (i == 0 and j == n - 1)]\nedges = {(i, i + 1) for i in range(n - 1)} | {(0, n - 1)}\nbest = None\nfor chosen in itertools.combinations(diags, n - 3):\n    if any(cross(p, q) for p, q in itertools.combinations(chosen, 2)): continue\n    ok = edges | set(chosen)\n    cost = sum(v[i] * v[j] * v[k] for i, j, k in itertools.combinations(range(n), 3)\n               if (i, j) in ok and (j, k) in ok and (i, k) in ok)\n    best = cost if best is None else min(best, cost)\nresult = best",
+   "solution": "Every triangulation has one triangle on the side between corners 0 and 5; its third corner $k$ splits the corners into two shorter stretches.\n$t(i,j)=\\min_k\\big(t(i,k)+t(k,j)+v_iv_kv_j\\big)$ for $i<k<j$, and $t=0$ when $j=i+1$. This is the matrix-chain table.\nThe least total is 34.",
+   "hint": "The side from corner 0 to corner 5 belongs to exactly one triangle. What decides it?"
+  },
+  {
+   "id": "dr-19",
+   "family": "ex-dp-range",
+   "stage": "hidden",
+   "kind": "number",
+   "prompt": "Coins in a row: $5,1,1,9,2,3$. Alma and Ben alternate; a move takes ONE or TWO coins from the LEFT end of the row. Each wants the larger own total; Alma starts. What total does Alma get?",
+   "answer": 15,
+   "verify": "\ndef best(t):\n    if not t: return 0\n    return max(sum(t[:k]) - best(t[k:]) for k in (1, 2) if k <= len(t))\nt = (5, 1, 1, 9, 2, 3)\nresult = (sum(t) + best(t)) // 2",
+   "solution": "Only the left end changes, so the row left is always a suffix: the state is just how many coins remain, not a stretch $l..r$.\n$f(i)=\\max(a_i-f(i+1),\\ a_i+a_{i+1}-f(i+2))$, $f(6)=0$.\nBest difference $9$ on total $21$, so Alma gets $(21+9)/2=15$.",
+   "hint": "After any number of moves, how many different rows can be left?"
+  },
+  {
+   "id": "dr-20",
+   "family": "ex-dp-range",
+   "stage": "hidden",
+   "kind": "number",
+   "prompt": "A pile has $n$ stones. A move removes a Fibonacci number of stones ($1,2,3,5,8,13,\\dots$), at most the pile. A player who cannot move loses. For how many $n$ from 0 to 200000 does the player to move lose?",
+   "answer": 36089,
+   "verify": "\nimport functools, sys\nsys.setrecursionlimit(10000)\ndef fibs(limit):\n    f = [1, 2]\n    while f[-1] + f[-2] <= limit: f.append(f[-1] + f[-2])\n    return f\ndef table(N):\n    F = fibs(N)\n    w = [False] * (N + 1)\n    for n in range(N + 1):\n        w[n] = any(f <= n and not w[n - f] for f in F)\n    return w\n@functools.lru_cache(None)\ndef brute(n):\n    f = [1, 2]\n    while f[-1] <= n: f.append(f[-1] + f[-2])\n    return any(x <= n and not brute(n - x) for x in f)\nw = table(400)\nfor n in range(401):\n    assert w[n] == brute(n)\nresult = sum(1 for x in table(200000) if not x)",
+   "solution": "State: the pile size $n$ only. $win(n)$ is true if some Fibonacci $f\\le n$ has $win(n-f)$ false; $win(0)$ is false.\nThat is about 26 moves per $n$, so $200000\\times26$ steps: fill the table upward and count the false entries.",
+   "hint": "How many different pile sizes can occur, and how many moves does each have?"
+  },
+  {
+   "id": "dr-21",
+   "family": "ex-dp-range",
+   "stage": "combined",
+   "kind": "number",
+   "prompt": "A stick of length 20 must be cut at the marks 14, 3, 9 and 6, in an order of your choice. A cut costs the length of the piece being cut. What is the least total cost?",
+   "answer": 46,
+   "verify": "\nimport itertools\ndef cutcost(L, marks):\n    best = None\n    for order in itertools.permutations(marks):\n        pieces = [(0, L)]\n        total = 0\n        for m in order:\n            for k, (a, b) in enumerate(pieces):\n                if a < m < b:\n                    total += b - a\n                    pieces[k:k+1] = [(a, m), (m, b)]\n                    break\n        best = total if best is None else min(best, total)\n    return best\nresult = cutcost(20, [14, 3, 9, 6])",
+   "solution": "First sort the marks and add the ends: positions $0,3,6,9,14,20$.\n$g(i,j)=(p_j-p_i)+\\min_k\\big(g(i,k)+g(k,j)\\big)$, $g=0$ with no mark inside.\nFirst cut at 3, 6, 9 or 14 gives totals 54, 48, 46, 48; least 46.",
+   "hint": "What must you do to the list of marks before the table makes sense?"
+  },
+  {
+   "id": "dr-22",
+   "family": "ex-dp-range",
+   "stage": "combined",
+   "kind": "number",
+   "prompt": "There are 300 piles in a row, pile $i$ having $a_i=(37i^2+11)\\bmod 50+1$ stones for $i=1..300$. A step merges two neighbouring piles into one and costs the size of the new pile. What is the least total cost of merging everything into one pile?",
+   "answer": 64762,
+   "verify": "\nimport random\ndef brute(t):\n    if len(t) == 1: return 0\n    return min(t[i] + t[i+1] + brute(t[:i] + (t[i] + t[i+1],) + t[i+2:]) for i in range(len(t) - 1))\ndef table(a):\n    n = len(a); P = [0]\n    for x in a: P.append(P[-1] + x)\n    m = [[0] * n for _ in range(n)]\n    for L in range(2, n + 1):\n        for l in range(n - L + 1):\n            r = l + L - 1\n            m[l][r] = min(m[l][k] + m[k+1][r] for k in range(l, r)) + P[r+1] - P[l]\n    return m[0][n-1]\nrandom.seed(2)\nfor _ in range(30):\n    t = tuple(random.randint(1, 9) for _ in range(random.randint(1, 6)))\n    assert brute(t) == table(list(t)), t\nresult = table([(37 * i * i + 11) % 50 + 1 for i in range(1, 301)])",
+   "solution": "State: stretch $l..r$ merged into one pile; the last merge joins a left part and a right part.\n$m(l,r)=\\min_{l\\le k<r}\\big(m(l,k)+m(k+1,r)\\big)+(P_{r+1}-P_l)$ with prefix sums $P$.\nAbout $300^3/6=4.5$ million steps, fine; answer is $m(1,300)$.",
+   "hint": "How can you get the sum of any stretch in one step?"
+  },
+  {
+   "id": "dr-23",
+   "family": "ex-dp-range",
+   "stage": "combined",
+   "kind": "number",
+   "prompt": "A string of length 1500 over a,b,c is made by: $x=777$; repeat 1500 times: $x\\leftarrow(1103515245\\,x+12345)\\bmod 2^{31}$, append 'abc'[$(x\\gg16)\\bmod 3$]. Count the non-empty palindromic subsequences, where two are different if they use different sets of positions. Give the count modulo 1000000007.",
+   "answer": 892592941,
+   "verify": "\nimport random\nMOD = 10**9 + 7\ndef gen(n):\n    x = 777; s = []\n    for _ in range(n):\n        x = (x * 1103515245 + 12345) % 2**31\n        s.append('abc'[(x >> 16) % 3])\n    return ''.join(s)\ndef brute(s):\n    n = len(s); c = 0\n    for mask in range(1, 1 << n):\n        t = [s[i] for i in range(n) if mask >> i & 1]\n        if t == t[::-1]: c += 1\n    return c % MOD\ndef table(s):\n    n = len(s)\n    c = [[0] * (n + 2) for _ in range(n + 2)]\n    get = lambda l, r: c[l][r] if l <= r else 0\n    for i in range(n - 1, -1, -1):\n        for j in range(i, n):\n            if i == j: c[i][j] = 1; continue\n            v = get(i+1, j) + get(i, j-1) - get(i+1, j-1)\n            if s[i] == s[j]: v += get(i+1, j-1) + 1\n            c[i][j] = v % MOD\n    return c[0][n-1]\nrandom.seed(9)\nfor _ in range(30):\n    t = ''.join(random.choice('abc') for _ in range(random.randint(1, 12)))\n    assert brute(t) == table(t), t\nresult = table(gen(1500))",
+   "solution": "State: stretch $l..r$; $c(l,r)$ = palindromic subsequences inside it.\nUse inclusion-exclusion: $c=c(l+1,r)+c(l,r-1)-c(l+1,r-1)$, and if $s_l=s_r$ add $c(l+1,r-1)+1$ (the pair wrapped round each inner one, plus the pair alone).\nTake everything mod $10^9+7$; with the minus, add the modulus back before reducing.",
+   "hint": "Subsequences inside l+1..r and inside l..r-1 both contain those inside l+1..r-1. How do you count the union?"
+  },
+  {
+   "id": "dr-24",
+   "family": "ex-dp-range",
+   "stage": "combined",
+   "kind": "number",
+   "prompt": "Take the 250 numbers $a_i=(17i^2+5i)\\bmod 41$ for $i=1..250$. For a stretch $a_l..a_r$ (consecutive, $l\\le r$), two players alternately take a number from either end of it, the mover first, each wanting the larger own total. Count the stretches where the first player ends with at least as much as the second.",
+   "answer": 19716,
+   "verify": "\nimport random\ndef best(t):\n    if not t: return 0\n    return max(t[0] - best(t[1:]), t[-1] - best(t[:-1]))\ndef count_brute(a):\n    n = len(a)\n    return sum(1 for l in range(n) for r in range(l, n) if best(tuple(a[l:r+1])) >= 0)\ndef count_table(a):\n    n = len(a); f = [[0] * n for _ in range(n)]\n    c = 0\n    for l in range(n): f[l][l] = a[l]\n    for L in range(2, n + 1):\n        for l in range(n - L + 1):\n            r = l + L - 1\n            f[l][r] = max(a[l] - f[l+1][r], a[r] - f[l][r-1])\n    return sum(1 for l in range(n) for r in range(l, n) if f[l][r] >= 0)\nrandom.seed(4)\nfor _ in range(30):\n    a = [random.randint(0, 9) for _ in range(random.randint(1, 8))]\n    assert count_brute(a) == count_table(a), a\nresult = count_table([(17 * i * i + 5 * i) % 41 for i in range(1, 251)])",
+   "solution": "The table $f(l,r)$ (mover's total minus the other's, $f=\\max(a_l-f(l+1,r),\\ a_r-f(l,r-1))$) already holds the answer for EVERY stretch.\nFill it by increasing length, then count entries with $f\\ge0$.\n$250^2/2\\approx31000$ cells.",
+   "hint": "Does the table for the whole array already contain the result for each of its stretches?"
+  },
+  {
+   "id": "dx-01",
+   "family": "ex-dp-state",
+   "stage": "cued",
+   "kind": "list",
+   "prompt": "Count subsets of items (possibly empty) by the remainder of their sum modulo 3. After the items $2, 4$ the table is $f = [2, 1, 1]$ (entries for remainders 0, 1, 2). Now add the item $5$. Give the new table $[f_0, f_1, f_2]$.",
+   "answer": [
+    3,
+    2,
+    3
+   ],
+   "verify": "from itertools import combinations\nit = [2, 4, 5]\nf = [0, 0, 0]\nfor k in range(4):\n    for c in combinations(it, k):\n        f[sum(c) % 3] += 1\nresult = f",
+   "solution": "Item $5$ has remainder 2. Every old subset either stays or gets $5$ added: new $f_r$ = old $f_r$ + old $f_{r-2}$.\n$f_0 = 2 + 1 = 3$, $f_1 = 1 + 1 = 2$, $f_2 = 1 + 2 = 3$.\nTable $[3, 2, 3]$ (total 8 subsets).",
+   "hint": "If a subset has remainder $r$ now, what remainder does it have after adding the item?",
+   "ordered": true
+  },
+  {
+   "id": "dx-02",
+   "family": "ex-dp-state",
+   "stage": "cued",
+   "kind": "number",
+   "prompt": "Take a stretch of consecutive numbers of $4, -5, 3, -2, 6, -8, 2$ and delete **at most one** number inside it (the stretch must keep at least one number). Maximise the sum of what is left. State: $a_i$ = best stretch ending at $i$ with nothing deleted, $b_i$ = best ending at $i$ with one deleted.",
+   "answer": 11,
+   "verify": "x = [4, -5, 3, -2, 6, -8, 2]\nn = len(x)\nbest = -10**9\nfor l in range(n):\n    for r in range(l, n):\n        s = sum(x[l:r + 1])\n        best = max(best, s)\n        if r > l:\n            for d in range(l, r + 1):\n                best = max(best, s - x[d])\nresult = best",
+   "solution": "Nothing deleted: $a_i = x_i + \\max(a_{i-1}, 0)$ gives $4, -1, 3, 1, 7, -1, 2$.\nOne deleted: $b_i = \\max(b_{i-1} + x_i,\\ a_{i-1})$ (the second option deletes $x_i$ itself) gives $-, 4, 7, 5, 11, 7, 9$.\nBest value in either row is $11$: the stretch $4, -5, 3, -2, 6$ with $-5$ deleted.",
+   "hint": "At position $i$, what two things must you know about the stretch so far?"
+  },
+  {
+   "id": "dx-03",
+   "family": "ex-dp-state",
+   "stage": "cued",
+   "kind": "number",
+   "prompt": "Count strings of length 4 over the digits $1, 2, 3, 4$ where neighbouring digits differ by at most 1 (equal digits are allowed). State: $f_i[v]$ = strings of length $i$ ending in digit $v$. Here $f_2 = [2, 3, 3, 2]$ for $v = 1, 2, 3, 4$. How many strings of length 4 are there?",
+   "answer": 68,
+   "verify": "import itertools\nresult = sum(1 for s in itertools.product(range(1, 5), repeat=4) if all(abs(s[i] - s[i + 1]) <= 1 for i in range(3)))",
+   "solution": "$f_3[v] = f_2[v-1] + f_2[v] + f_2[v+1]$: $[5, 8, 8, 5]$.\n$f_4$: $[13, 21, 21, 13]$.\nTotal $13 + 21 + 21 + 13 = 68$."
+  },
+  {
+   "id": "dx-04",
+   "family": "ex-dp-state",
+   "stage": "cued",
+   "kind": "number",
+   "prompt": "Count the whole numbers from 1 to 250 whose digits never decrease from left to right (like 7, 59, 112). Plan: numbers with fewer digits than 250 are free; for 3-digit numbers walk the digits of 250 keeping a flag 'still equal to the limit', plus the last digit. How many numbers?",
+   "answer": 120,
+   "verify": "result = sum(1 for n in range(1, 251) if all(a <= b for a, b in zip(str(n), str(n)[1:])))",
+   "solution": "1 digit: 9. 2 digits: $\\sum_{a=1}^{9}(10-a) = 45$.\n3 digits, first digit 1 (below the limit, so free): 45. First digit 2 (tight): the second digit $b$ is at least 2 and at most 5; for $b = 2, 3, 4$ the number is already below 250 and the third digit is free (at least $b$): $8 + 7 + 6 = 21$. For $b = 5$ the third digit must be $\\ge 5$ yet $\\le 0$: none.\nTotal $9 + 45 + 45 + 21 = 120$."
+  },
+  {
+   "id": "dx-05",
+   "family": "ex-dp-state",
+   "stage": "cued",
+   "kind": "number",
+   "prompt": "Four workers do four jobs, one job each, all jobs different. Cost of worker $i$ on job $j$: rows are workers, columns are jobs: $[[9,2,7,8],[6,4,3,7],[5,8,1,8],[7,6,9,4]]$. State: $dp[\\text{mask}]$ = cheapest way to give the first $|\\text{mask}|$ workers exactly the jobs in the mask. For worker 1 (first row) the masks of one job hold $9, 2, 7, 8$. What is the cheapest total?",
+   "answer": 13,
+   "verify": "import itertools\nc = [[9,2,7,8],[6,4,3,7],[5,8,1,8],[7,6,9,4]]\nresult = min(sum(c[i][p[i]] for i in range(4)) for p in itertools.permutations(range(4)))",
+   "solution": "Worker 2 extends each one-job mask by an unused job: e.g. $dp[\\{0,1\\}] = \\min(9 + 4,\\ 2 + 6) = 8$.\nThe size of the mask says which worker is next; the mask itself says which jobs are gone.\nCheapest total $13$: job 2 for worker 1 (2), job 1 for worker 2 (6), job 3 for worker 3 (1), job 4 for worker 4 (4).",
+   "hint": "How many workers are already placed once the mask has two jobs in it?"
+  },
+  {
+   "id": "dx-06",
+   "family": "ex-dp-state",
+   "stage": "cued",
+   "kind": "number",
+   "prompt": "Villages 1 to 7 form a tree rooted at 1: 2 and 3 are children of 1; 4 and 5 are children of 2; 6 and 7 are children of 3. Village $i$ has value $3, 2, 4, 5, 1, 2, 6$. Choose villages so that no village is chosen together with its parent; maximise the total value. State: $in_v$ (best in the subtree of $v$ when $v$ is chosen) and $out_v$ (when not chosen). What is the best total?",
+   "answer": 17,
+   "verify": "par = {2: 1, 3: 1, 4: 2, 5: 2, 6: 3, 7: 3}\nw = [0, 3, 2, 4, 5, 1, 2, 6]\nbest = 0\nfor m in range(1 << 7):\n    ch = [i + 1 for i in range(7) if m >> i & 1]\n    if all(not (v in par and par[v] in ch) for v in ch):\n        best = max(best, sum(w[v] for v in ch))\nresult = best",
+   "solution": "Leaves: $in = $ own value, $out = 0$. Village 2: $in = 2$, $out = 5 + 1 = 6$. Village 3: $in = 4$, $out = 2 + 6 = 8$.\nRoot: $in = 3 + 6 + 8 = 17$ (children out), $out = \\max(2,6) + \\max(4,8) = 14$.\nAnswer $17$.",
+   "hint": "If a village is chosen, what are you allowed to say about each of its children?"
+  },
+  {
+   "id": "dx-07",
+   "family": "ex-dp-state",
+   "stage": "uncued",
+   "kind": "number",
+   "prompt": "Count the non-empty sets of positions of $4, 7, 1, 9, 5, 6, 8$ whose chosen numbers add up to a multiple of 5.",
+   "answer": 27,
+   "verify": "from itertools import combinations\na = [4, 7, 1, 9, 5, 6, 8]\nresult = sum(1 for k in range(1, 8) for c in combinations(a, k) if sum(c) % 5 == 0)",
+   "solution": "State: how many subsets so far have each remainder mod 5 (a table of 5 numbers); each new item adds its remainder to every old subset or leaves it.\nSubtract the empty subset from $f_0$ at the end.",
+   "hint": "After some items, what is the one thing about a subset that decides whether the next item can finish a multiple of 5?"
+  },
+  {
+   "id": "dx-08",
+   "family": "ex-dp-state",
+   "stage": "uncued",
+   "kind": "number",
+   "prompt": "Take a stretch of consecutive numbers of $2, -3, 4, -1, -6, 5, 3, -2$. You may change the sign of **at most one** number inside the stretch (the stretch is non-empty). Maximise the sum. What is the best sum?",
+   "answer": 17,
+   "verify": "x = [2, -3, 4, -1, -6, 5, 3, -2]\nn = len(x)\nbest = -10**9\nfor l in range(n):\n    for r in range(l, n):\n        s = sum(x[l:r + 1])\n        best = max(best, s)\n        for d in range(l, r + 1):\n            best = max(best, s - 2 * x[d])\nresult = best",
+   "solution": "Ends-here with nothing flipped $a_i$ and with one flip done $b_i$.\n$a_i = x_i + \\max(a_{i-1}, 0)$, $b_i = \\max(b_{i-1}, 0) + x_i$ or start fresh with $-x_i$: $b_i = \\max(b_{i-1} + x_i,\\ a_{i-1} - x_i,\\ -x_i)$.\nTake the best over all $a_i$ and $b_i$.",
+   "hint": "Does the best stretch ending here depend on whether the flip has been used?"
+  },
+  {
+   "id": "dx-09",
+   "family": "ex-dp-state",
+   "stage": "uncued",
+   "kind": "number",
+   "prompt": "How many whole numbers from 1 to 730 have a digit sum divisible by 4?",
+   "answer": 181,
+   "verify": "result = sum(1 for n in range(1, 731) if sum(map(int, str(n))) % 4 == 0)",
+   "solution": "Digit by digit: state (digit sum mod 4, still equal to 730's prefix?).\nCount all numbers shorter than 730 first (free), then the 3-digit ones with the limit flag.\nLeading zeros are harmless for the sum, but 0 itself must not be counted."
+  },
+  {
+   "id": "dx-10",
+   "family": "ex-dp-state",
+   "stage": "uncued",
+   "kind": "number",
+   "prompt": "Six people each do exactly one of six tasks, every task done by exactly one person. Person $0$ can do tasks $\\{0, 1\\}$, person 1 $\\{0, 2, 3\\}$, person 2 $\\{1, 2\\}$, person 3 $\\{3, 4\\}$, person 4 $\\{2, 4, 5\\}$, person 5 $\\{0, 5\\}$. How many complete assignments exist?",
+   "answer": 4,
+   "verify": "import itertools\nok = [{0,1},{0,2,3},{1,2},{3,4},{2,4,5},{0,5}]\nresult = sum(1 for p in itertools.permutations(range(6)) if all(p[i] in ok[i] for i in range(6)))",
+   "solution": "State: the set of tasks already taken (a mask of 6 bits); the number of taken tasks says which person is next.\n$f[\\text{mask}]$ = ways to have given the first $|\\text{mask}|$ people exactly those tasks."
+  },
+  {
+   "id": "dx-11",
+   "family": "ex-dp-state",
+   "stage": "uncued",
+   "kind": "number",
+   "prompt": "A tree of 8 nodes is rooted at 1. Parents of nodes 2 to 8 are $1, 1, 2, 2, 3, 3, 5$. Node costs $1$ to $8$ are $4, 3, 5, 2, 6, 1, 2, 3$. Choose nodes so that every edge has at least one end chosen; minimise the total cost. What is the minimum?",
+   "answer": 11,
+   "verify": "par = [0, 0, 1, 1, 2, 2, 3, 3, 5]\nc = [0, 4, 3, 5, 2, 6, 1, 2, 3]\nbest = 10**9\nfor m in range(1 << 8):\n    ch = {i + 1 for i in range(8) if m >> i & 1}\n    if all(v in ch or par[v] in ch for v in range(2, 9)):\n        best = min(best, sum(c[v] for v in ch))\nresult = best",
+   "solution": "Per node two numbers: cheapest cover of its subtree if the node is chosen, and if it is not.\nIf not chosen, every child must be chosen; if chosen, each child is free.\nCombine from the leaves upward.",
+   "hint": "If a node is left out, what is forced for its children?"
+  },
+  {
+   "id": "dx-12",
+   "family": "ex-dp-state",
+   "stage": "uncued",
+   "kind": "number",
+   "prompt": "Count the strings of 6 digits (0 to 9, leading zeros allowed) in which no two neighbouring digits are equal and the digit sum is even.",
+   "answer": 294840,
+   "verify": "import itertools\nresult = sum(1 for s in itertools.product(range(10), repeat=6) if all(s[i] != s[i + 1] for i in range(5)) and sum(s) % 2 == 0)",
+   "solution": "Last digit alone is not enough (you must know the sum's parity), and parity alone is not enough (you must know the last digit).\nState: (last digit, parity of the sum so far): 20 states.",
+   "hint": "To place the next digit and still know the parity, what do you need to remember?"
+  },
+  {
+   "id": "dx-13",
+   "family": "ex-dp-state",
+   "stage": "uncued",
+   "kind": "number",
+   "prompt": "Let $a_i = (i^2 + 3) \\bmod 17 + 1$ for $i = 1, \\dots, 1000$. Count the non-empty sets of positions whose chosen $a_i$ add up to a multiple of 7. Give the answer modulo $1000000007$. (Code pad.)",
+   "answer": 741401038,
+   "verify": "import sys, random\nfrom functools import lru_cache\nsys.setrecursionlimit(10000)\nM = 10**9 + 7\ndef brute(a, m):\n    c = 0\n    for mask in range(1, 1 << len(a)):\n        if sum(a[i] for i in range(len(a)) if mask >> i & 1) % m == 0:\n            c += 1\n    return c % M\ndef memo(a, m):\n    n = len(a)\n    @lru_cache(None)\n    def go(i, r):\n        if i == n:\n            return 1 if r == 0 else 0\n        return (go(i + 1, r) + go(i + 1, (r + a[i]) % m)) % M\n    return (go(0, 0) - 1) % M\nrnd = random.Random(1)\nfor _ in range(30):\n    a = [rnd.randint(1, 20) for _ in range(rnd.randint(1, 10))]\n    m = rnd.randint(1, 8)\n    assert brute(a, m) == memo(a, m)\na = [(i * i + 3) % 17 + 1 for i in range(1, 1001)]\nresult = memo(a, 7)",
+   "solution": "Table of 7 counts, one per remainder; process the items one at a time: $f'_r = f_r + f_{(r - a) \\bmod 7}$. That is $1000 \\times 7$ steps.\nSubtract the empty set at the end."
+  },
+  {
+   "id": "dx-14",
+   "family": "ex-dp-state",
+   "stage": "hidden",
+   "kind": "number",
+   "prompt": "How many strings of 6 digits, each digit one of $1, 3, 7$, read as a six-digit number are divisible by 7?",
+   "answer": 111,
+   "verify": "import itertools\nresult = sum(1 for s in itertools.product('137', repeat=6) if int(''.join(s)) % 7 == 0)",
+   "solution": "Tempting: remember only the last digit. But whether the whole number is divisible depends on the earlier digits through one thing: the number so far modulo 7.\nAppending digit $d$ turns remainder $r$ into $(10 r + d) \\bmod 7$. State: remainder after each length (7 counts).",
+   "hint": "When you append a digit, what do you need from the number so far to know its new remainder?"
+  },
+  {
+   "id": "dx-15",
+   "family": "ex-dp-state",
+   "stage": "hidden",
+   "kind": "number",
+   "prompt": "Stepping stones 1 to 10 cost $1, 9, 9, 2, 6, 7, 2, 6, 1, 4$ to stand on. You start on stone 1 and must finish on stone 10; every move goes forward 1 or 2 stones, and you pay for every stone you land on (including 1 and 10). You may make a move of 2 **at most twice**. Minimise what you pay.",
+   "answer": 31,
+   "verify": "c = [1, 9, 9, 2, 6, 7, 2, 6, 1, 4]\nn = len(c)\nbest = 10**9\ndef rec(i, j, cost):\n    global best\n    if i == n - 1:\n        best = min(best, cost)\n        return\n    if i + 1 < n:\n        rec(i + 1, j, cost + c[i + 1])\n    if i + 2 < n and j < 2:\n        rec(i + 2, j + 1, cost + c[i + 2])\nrec(0, 0, c[0])\nresult = best",
+   "solution": "Tempting: just skip the two most expensive stones. Those are stones 2 and 3, next to each other, and a move of 2 cannot skip both: that plan is not allowed and the best real cost 31 is higher than the 29 it would give.\nState: (stone, number of 2-moves used). $f[i][j]$ = cheapest way to stand on $i$ having used $j$ 2-moves.",
+   "hint": "Is knowing the stone enough to know which moves are still allowed?"
+  },
+  {
+   "id": "dx-16",
+   "family": "ex-dp-state",
+   "stage": "hidden",
+   "kind": "number",
+   "prompt": "How many whole numbers from 1 to 200000 have a digit sum that is a multiple of 3?",
+   "answer": 66666,
+   "verify": "result = sum(1 for n in range(1, 200001) if sum(map(int, str(n))) % 3 == 0)",
+   "solution": "No table needed: a number and its digit sum leave the same remainder modulo 3 (since $10 \\equiv 1$).\nSo we count multiples of 3 up to 200000: $\\lfloor 200000 / 3 \\rfloor = 66666$."
+  },
+  {
+   "id": "dx-17",
+   "family": "ex-dp-state",
+   "stage": "hidden",
+   "kind": "number",
+   "prompt": "Six stops 0 to 5. The time from stop $i$ to stop $j$ is row $i$, column $j$ of $[[0,2,3,3,7,4],[12,0,6,6,11,5],[11,2,0,11,12,4],[8,12,8,0,10,7],[10,9,10,6,0,2],[2,7,9,7,8,0]]$ (not symmetric). A van starts at stop 0, visits every stop exactly once and does not return. Minimise the total time.",
+   "answer": 23,
+   "verify": "import itertools\nd = [[0,2,3,3,7,4],[12,0,6,6,11,5],[11,2,0,11,12,4],[8,12,8,0,10,7],[10,9,10,6,0,2],[2,7,9,7,8,0]]\nresult = min(sum(d[p[i]][p[i + 1]] for i in range(5)) for p in ([0] + list(q) for q in itertools.permutations(range(1, 6))))",
+   "solution": "Tempting: go to the nearest unvisited stop each time. That route costs 34, the best is 23.\nThe set of visited stops (a mask) is not enough: the cost of the next hop depends on where the van is now. State: (mask, last stop).",
+   "hint": "Does knowing which stops are done tell you the cost of the next hop?"
+  },
+  {
+   "id": "dx-18",
+   "family": "ex-dp-state",
+   "stage": "hidden",
+   "kind": "number",
+   "prompt": "A company has 8 people. Reporting lines (employee: boss) are $2{:}1, 3{:}1, 4{:}1, 5{:}2, 6{:}3, 7{:}4, 8{:}7$. Fun values of people 1 to 8 are $10, 6, 6, 6, 1, 1, 1, 7$. Invite a group so nobody is invited together with their direct boss; maximise the total fun.",
+   "answer": 25,
+   "verify": "par = [0, 0, 1, 1, 1, 2, 3, 4, 7]\nw = [0, 10, 6, 6, 6, 1, 1, 1, 7]\nbest = 0\nfor m in range(1 << 8):\n    ch = {i + 1 for i in range(8) if m >> i & 1}\n    if all(not (v in ch and par[v] in ch) for v in range(2, 9)):\n        best = max(best, sum(w[v] for v in ch))\nresult = best",
+   "solution": "Tempting: take the funniest person (10), then the best of the rest. That gives $10 + 1 + 1 + 7 = 19$. Tiny counterexample to the same idea: a boss worth 10 with three reports worth 6 each (18 beats 10).\nHere the best is $6 + 6 + 6 + 7 = 25$: people 2, 3, 4 and 8.\nState per person: best fun in their subtree if invited, if not invited."
+  },
+  {
+   "id": "dx-19",
+   "family": "ex-dp-state",
+   "stage": "hidden",
+   "kind": "number",
+   "prompt": "A tree of 10 villages has roads $1\\text{-}2, 1\\text{-}3, 2\\text{-}4, 2\\text{-}5, 3\\text{-}6, 3\\text{-}7, 5\\text{-}8, 5\\text{-}9, 7\\text{-}10$. Close as many roads as possible so that every remaining group of connected villages has an **even** number of villages. How many roads can be closed?",
+   "answer": 2,
+   "verify": "edges = [(1,2),(1,3),(2,4),(2,5),(3,6),(3,7),(5,8),(5,9),(7,10)]\nn = 10\nbest = -1\nfor m in range(1 << len(edges)):\n    keep = [e for i, e in enumerate(edges) if not m >> i & 1]\n    p = list(range(n + 1))\n    def f(x):\n        while p[x] != x:\n            x = p[x]\n        return x\n    for a, b in keep:\n        p[f(a)] = f(b)\n    sz = {}\n    for v in range(1, n + 1):\n        sz[f(v)] = sz.get(f(v), 0) + 1\n    if all(s % 2 == 0 for s in sz.values()):\n        best = max(best, bin(m).count('1'))\nresult = best",
+   "solution": "No table needed: closing the road above village $v$ is allowed exactly when the subtree of $v$ has even size (then both sides stay even).\nRoot at 1 and count villages other than the root whose subtree has an even number of villages."
+  },
+  {
+   "id": "dx-20",
+   "family": "ex-dp-state",
+   "stage": "hidden",
+   "kind": "number",
+   "prompt": "Count the whole numbers from 1 to $N = 874913056218374$ that contain no digit 0 and whose digit sum is a multiple of 8. Give the answer modulo $1000000007$. (Code pad.)",
+   "answer": 30522282,
+   "verify": "import sys, random\nfrom functools import lru_cache\nsys.setrecursionlimit(10000)\nM = 10**9 + 7\ndef brute(N, m):\n    return sum(1 for n in range(1, N + 1) if '0' not in str(n) and sum(map(int, str(n))) % m == 0)\ndef memo(N, m):\n    s = str(N)\n    @lru_cache(None)\n    def go(i, tight, r, started):\n        if i == len(s):\n            return 1 if started and r == 0 else 0\n        lim = int(s[i]) if tight else 9\n        t = 0\n        for d in range(lim + 1):\n            nt = tight and d == lim\n            if d == 0:\n                if started:\n                    continue\n                t += go(i + 1, nt, r, False)\n            else:\n                t += go(i + 1, nt, (r + d) % m, True)\n        return t\n    return go(0, True, 0, False) % M\nrnd = random.Random(2)\nfor _ in range(30):\n    N = rnd.randint(1, 5000)\n    m = rnd.randint(1, 9)\n    assert brute(N, m) % M == memo(N, m)\nresult = memo(874913056218374, 8)",
+   "solution": "Tempting: only the digit sum mod 8 as state. Two more things matter: whether we are still equal to $N$'s prefix (so the next digit is capped) and whether the number has started (a leading position is not a 0 digit).\nState: (position, remainder, still tight, started)."
+  },
+  {
+   "id": "dx-21",
+   "family": "ex-dp-state",
+   "stage": "hidden",
+   "kind": "number",
+   "prompt": "Stepping stones $1, \\dots, 1500$ cost $c_i = (7i^2 + i) \\bmod 31 + 1$ to stand on. Start on stone 1 and end on stone 1500; each move goes forward 1 or 2 stones; you pay for every stone you land on (including the first and last). You may make a move of 2 at most 200 times. Minimise the total paid. (Code pad.)",
+   "answer": 20932,
+   "verify": "import sys, random\nfrom functools import lru_cache\nsys.setrecursionlimit(20000)\ndef brute(c, k):\n    n = len(c)\n    best = 10**9\n    def rec(i, j, cost):\n        nonlocal best\n        if i == n - 1:\n            best = min(best, cost)\n            return\n        if i + 1 < n:\n            rec(i + 1, j, cost + c[i + 1])\n        if i + 2 < n and j < k:\n            rec(i + 2, j + 1, cost + c[i + 2])\n    rec(0, 0, c[0])\n    return best\ndef memo(c, k):\n    n = len(c)\n    @lru_cache(None)\n    def go(i, j):\n        if i == n - 1:\n            return c[i]\n        b = c[i] + go(i + 1, j) if i + 1 < n else 10**9\n        if i + 2 < n and j < k:\n            b = min(b, c[i] + go(i + 2, j + 1))\n        return b\n    return go(0, 0)\nrnd = random.Random(3)\nfor _ in range(30):\n    n = rnd.randint(2, 12)\n    c = [rnd.randint(1, 9) for _ in range(n)]\n    k = rnd.randint(0, 4)\n    assert brute(c, k) == memo(c, k)\nc = [(7 * i * i + i) % 31 + 1 for i in range(1, 1501)]\nresult = memo(c, 200)",
+   "solution": "Tempting: stone number alone is the state, and jump whenever the next stone is expensive. The limit of 200 makes the choice global: where to spend them matters.\nState: (stone, jumps used): $1500 \\times 201$ values. Each depends on two earlier ones."
+  },
+  {
+   "id": "dx-22",
+   "family": "ex-dp-state",
+   "stage": "hidden",
+   "kind": "number",
+   "prompt": "Twelve stops $0, \\dots, 11$. The time from stop $i$ to stop $j$ ($i \\ne j$) is $((i+1)(j+2) \\cdot 7 + 3i + 5j) \\bmod 23 + 1$. A van starts at stop 0, visits every stop exactly once, and does not return. Minimise the total time. (Code pad.)",
+   "answer": 28,
+   "verify": "import itertools, random\nfrom functools import lru_cache\ndef brute(d):\n    n = len(d)\n    return min(sum(d[p[i]][p[i + 1]] for i in range(n - 1)) for p in ([0] + list(q) for q in itertools.permutations(range(1, n))))\ndef memo(d):\n    n = len(d)\n    full = (1 << n) - 1\n    @lru_cache(None)\n    def go(mask, last):\n        if mask == full:\n            return 0\n        return min(d[last][j] + go(mask | 1 << j, j) for j in range(n) if not mask >> j & 1)\n    return go(1, 0)\nrnd = random.Random(4)\nfor _ in range(30):\n    n = rnd.randint(2, 7)\n    d = [[0 if i == j else rnd.randint(1, 20) for j in range(n)] for i in range(n)]\n    assert brute(d) == memo(d)\nn = 12\nd = [[0 if i == j else ((i + 1) * (j + 2) * 7 + 3 * i + 5 * j) % 23 + 1 for j in range(n)] for i in range(n)]\nresult = memo(d)",
+   "solution": "Tempting: the set of visited stops alone. The next hop's cost depends on where the van stands, so the state is (mask, last stop): $4096 \\times 12$ entries, 12 moves each."
+  },
+  {
+   "id": "dx-23",
+   "family": "ex-dp-state",
+   "stage": "combined",
+   "kind": "number",
+   "prompt": "Count the non-empty sets of positions of $3, 7, 2, 8, 5, 10, 1, 4$ whose total is a multiple of 5 **and** that contain at least one even number.",
+   "answer": 52,
+   "verify": "from itertools import combinations\na = [3, 7, 2, 8, 5, 10, 1, 4]\nresult = sum(1 for k in range(1, 9) for c in combinations(a, k) if sum(c) % 5 == 0 and any(x % 2 == 0 for x in c))",
+   "solution": "Counting complement: (all non-empty sets with sum divisible by 5) minus (those using only odd numbers $3, 7, 5, 1$).\nBoth counts come from the same remainder table, run once over all items and once over the odd ones."
+  },
+  {
+   "id": "dx-24",
+   "family": "ex-dp-state",
+   "stage": "combined",
+   "kind": "number",
+   "prompt": "Cut the row $3, 1, 4, 4, 2, 1, 2, 6, 3, 2$ into consecutive non-empty pieces so that **every** piece has a sum divisible by 4. In how many ways can it be cut (cutting into one piece counts)?",
+   "answer": 8,
+   "verify": "a = [3, 1, 4, 4, 2, 1, 2, 6, 3, 2]\nn = len(a)\ncnt = 0\nfor m in range(1 << (n - 1)):\n    cuts = [i + 1 for i in range(n - 1) if m >> i & 1]\n    b = [0] + cuts + [n]\n    if all(sum(a[b[i]:b[i + 1]]) % 4 == 0 for i in range(len(b) - 1)):\n        cnt += 1\nresult = cnt",
+   "solution": "A cut after position $i$ is allowed to be the end of a valid piece only if the running total there is $\\equiv 0 \\pmod 4$ (all pieces are multiples, so all earlier cuts have it too).\nSo the answer is $0$ if the total is not a multiple of 4, else $2^{c-1}$ with $c$ the number of positions $\\le n$ whose running total is a multiple of 4. No table needed."
+  },
+  {
+   "id": "dx-25",
+   "family": "ex-dp-state",
+   "stage": "combined",
+   "kind": "number",
+   "prompt": "A tree of 9 nodes is rooted at 1; parents of nodes 2 to 9 are $1, 1, 2, 2, 3, 3, 4, 7$ and values of nodes 1 to 9 are $5, 9, 8, 6, 2, 7, 10, 3, 4$. Choose **at most 2 nodes**, no chosen node being the parent of another chosen node. Maximise the total value.",
+   "answer": 19,
+   "verify": "from itertools import combinations\npar = [0, 0, 1, 1, 2, 2, 3, 3, 4, 7]\nw = [0, 5, 9, 8, 6, 2, 7, 10, 3, 4]\nbest = 0\nfor k in range(0, 3):\n    for c in combinations(range(1, 10), k):\n        if all(not (v in c and par[v] in c) for v in range(2, 10)):\n            best = max(best, sum(w[v] for v in c))\nresult = best",
+   "solution": "The 'chosen or not' flag per node is not enough: you also need how many nodes are chosen in its subtree (0, 1 or 2).\nState: (node, chosen?, count used): combine children by adding counts, keep counts at most 2.\nA greedy 'two largest values' can fail when they are parent and child."
+  },
+  {
+   "id": "dx-26",
+   "family": "ex-dp-state",
+   "stage": "combined",
+   "kind": "number",
+   "prompt": "Fourteen parcels have weights $w_i = (37 i + 11) \\bmod 55 + 10$ for $i = 0, \\dots, 13$. A truck holds at most 100. What is the fewest trucks that carry every parcel (parcels may not be split)? (Code pad.)",
+   "answer": 7,
+   "verify": "import random\nfrom functools import lru_cache\ndef brute(w, cap):\n    n = len(w)\n    best = n\n    def rec(i, loads):\n        nonlocal best\n        if len(loads) >= best:\n            return\n        if i == n:\n            best = len(loads)\n            return\n        for j in range(len(loads)):\n            if loads[j] + w[i] <= cap:\n                loads[j] += w[i]\n                rec(i + 1, loads)\n                loads[j] -= w[i]\n        loads.append(w[i])\n        rec(i + 1, loads)\n        loads.pop()\n    rec(0, [])\n    return best\ndef memo(w, cap):\n    n = len(w)\n    @lru_cache(None)\n    def go(mask):\n        if mask == 0:\n            return 0\n        low = mask & -mask\n        rest = mask ^ low\n        best = 10**9\n        s = rest\n        while True:\n            grp = s | low\n            if sum(w[i] for i in range(n) if grp >> i & 1) <= cap:\n                best = min(best, 1 + go(mask ^ grp))\n            if s == 0:\n                break\n            s = (s - 1) & rest\n        return best\n    return go((1 << n) - 1)\nrnd = random.Random(6)\nfor _ in range(30):\n    n = rnd.randint(1, 8)\n    w = [rnd.randint(1, 60) for _ in range(n)]\n    assert brute(w, 100) == memo(w, 100)\nw = [(37 * i + 11) % 55 + 10 for i in range(14)]\nresult = memo(w, 100)",
+   "solution": "Tempting: greedy first-fit by weight; it can use an extra truck. Another tempting state is the set of parcels alone, which cannot tell how full the last truck is.\nState per set of parcels: (fewest trucks, load of the last truck), smallest pair wins; or pick which set rides in the truck holding the lowest-numbered parcel left."
   }
  ]
 }

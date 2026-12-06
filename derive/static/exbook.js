@@ -29,7 +29,7 @@ async function codeBox(ctx, host, owner) {
       <label><span class="sr-only">Language</span><select data-language><option value="cpp" ${language === 'cpp' ? 'selected' : ''}>C++20</option><option value="python" ${language === 'python' ? 'selected' : ''}>Python</option></select></label></div></div>
     <div class="editor-host" data-editor></div>
     <label class="field">Input <span class="muted small">(optional)</span><textarea data-input rows="2" spellcheck="false"></textarea></label>
-    <p class="step-actions"><button class="btn btn-secondary btn-sm" type="button" data-run>Run (Ctrl or Cmd + Enter)</button></p>
+    <p class="step-actions"><button class="btn btn-secondary btn-sm" type="button" data-run>Run (Ctrl or Cmd + Enter)</button><button class="btn btn-ghost btn-sm" type="button" data-cph title="Needs VS Code open with the Competitive Programming Helper extension">Send to CPH</button></p>
     <pre class="codepad-out" data-out aria-live="polite">Output appears here.</pre></section>`;
   const $ = s => host.querySelector(s);
   let timer = null, busy = false;
@@ -51,6 +51,10 @@ async function codeBox(ctx, host, owner) {
   const editor = await makeEditor($('[data-editor]'), {value: files.main, language, fontSize: ctx.boot.settings.font_size, tabSize: 4, onRun: run,
     onChange: value => { files.main = value; $('[data-save]').textContent = 'Editing…'; clearTimeout(timer); timer = setTimeout(save, 800); }});
   $('[data-run]').addEventListener('click', run);
+  // open this exercise in VS Code through Competitive Programming Helper, to write the code there instead
+  $('[data-cph]').addEventListener('click', async () => {
+    try { await post('/task/cph', {id: owner, page: location.href}); ctx.toast('Sent to CPH. Look in VS Code.'); } catch (error) { ctx.toast(error.message, 'error'); }
+  });
   $('[data-language]').addEventListener('change', async event => {
     files.main = editor.getValue(); await save();
     language = event.target.value;

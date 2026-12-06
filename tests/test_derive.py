@@ -1261,6 +1261,15 @@ class App(unittest.TestCase):
         self.assertEqual(sent['timeLimit'], int(task.get('seconds', 1.0) * 1000))
         self.assertEqual((sent['input'], sent['output'], sent['batch']['size']), ({'type': 'stdin'}, {'type': 'stdout'}, 1))
         self.assertTrue(sent['url'].endswith('#/task/' + task['id']))
+        # an exercise of the exercise book goes too, named by its family and number, with no answer in its test
+        cph2 = HTTPServer(('127.0.0.1', 0), Catch)
+        threading.Thread(target=cph2.handle_request, daemon=True).start()
+        ex = self.service.content.exercises['exercises'][0]
+        with mock.patch.dict(os.environ, {'DERIVE_CPH_PORT': str(cph2.server_address[1])}):
+            self.assertEqual(self.post('/task/cph', {'id': ex['id']})[0], 200)
+        cph2.server_close()
+        self.assertEqual(got[1]['tests'], [{'input': '', 'output': ''}])
+        self.assertTrue(got[1]['name'].endswith(' 1'))
         # an interactive task is refused, and nobody listening gives a plain message
         talking = next(t for t in self.service.content.tasks.values() if t.get('interactive'))
         self.assertEqual(self.post('/task/cph', {'id': talking['id']})[0], 400)

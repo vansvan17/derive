@@ -691,6 +691,12 @@ class Service:
         browser extension does: one JSON message to CPH's local port, holding the name, the time limit and the examples
         as test cases. CPH then makes a source file and fills in its test cases. The hidden tests stay in derive."""
         task = self.content.tasks.get(data.get('id')) if isinstance(data.get('id'), str) else None
+        exercise = next((e for e in self.content.exercises.get('exercises', []) if e['id'] == data.get('id')), None)
+        if exercise and not task:
+            # an exercise of the exercise book: its data is in the question, so it goes with one empty test (no answer given away)
+            fam = next(f for f in self.content.exercises['families'] if f['id'] == exercise['family'])
+            number = [e['id'] for e in self.content.exercises['exercises'] if e['family'] == fam['id']].index(exercise['id']) + 1
+            task = {'id': exercise['id'], 'title': f'{fam["title"].split(":")[0]} {number}', 'samples': [['', '']], 'seconds': 2.0}
         if not task:
             raise ApiError('No such task.', 404)
         # An interactive task has no fixed output to compare with, so CPH cannot test it.

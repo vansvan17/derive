@@ -1,191 +1,251 @@
 {
-  "idea": "pat-last",
-  "opening": "A screen with two buttons, and a question about how it got where it is.",
-  "steps": [
-    {
-      "id": "start",
-      "kind": "number",
-      "leap": true,
-      "prompt": "A screen shows the number 1. One **move** is one of two things: double the number, or add 1 to it. What is the fewest number of moves that makes the screen show 1000?",
-      "verify": "from collections import deque\ndef fewest(start, target, ops, limit):\n    dist = {start: 0}; q = deque([start])\n    while q:\n        x = q.popleft()\n        for y in ops(x):\n            if 1 <= y <= limit and y not in dist:\n                dist[y] = dist[x] + 1; q.append(y)\n    return dist[target]\nresult = fewest(1, 1000, lambda x: [2 * x, x + 1], 2000)",
-      "showed": "Keep in mind how you found it. The next questions look at the way you worked.",
-      "answer": 14
-    },
-    {
-      "id": "branch",
-      "kind": "number",
-      "prompt": "The screen shows 1 and you make exactly 6 moves (each one doubling or adding 1). How many different numbers can the screen show at the end?",
-      "verify": "s = {1}\nfor _ in range(6):\n    s = {y for x in s for y in (2 * x, x + 1)}\nresult = len(s)",
-      "nudges": [
-        "Write every number the screen can show after 1 move, then after 2 moves, then after 3. How many numbers is that each time?"
-      ],
-      "showed": "Going forwards, the possibilities pile up: each position has two followers, and the lists grow.",
-      "answer": 27
-    },
-    {
-      "id": "before37",
-      "kind": "number",
-      "prompt": "The screen shows 37, and it was changed by one move a moment ago (double, or add 1). What did it show before that move?",
-      "verify": "result = [x for x in range(1, 100) if 37 in (2 * x, x + 1)]\nassert len(result) == 1\nresult = result[0]",
-      "nudges": [
-        "Which number, doubled, gives 37? Which number, with 1 added, gives 37?"
-      ],
-      "showed": "36. Only one of the two moves could have made 37, so nothing was left to choose.",
-      "answer": 36
-    },
-    {
-      "id": "before36",
-      "kind": "list",
-      "ordered": false,
-      "prompt": "The screen shows 36, and it was changed by one move a moment ago (double, or add 1). List every number it could have shown before that move.",
-      "verify": "result = [x for x in range(1, 100) if 36 in (2 * x, x + 1)]",
-      "nudges": [
-        "Which number, doubled, gives 36? Which number, with 1 added, gives 36?"
-      ],
-      "showed": "18 and 35. This time both moves fit, so a choice remains.",
-      "answer": [
-        18,
-        35
-      ]
-    },
-    {
-      "id": "forced",
-      "kind": "list",
-      "ordered": false,
-      "prompt": "Take the screens 3, 4, 5, ..., 20. For which of them is there only one number the screen could have shown just before the latest move? (Count different numbers, not different moves.)",
-      "verify": "result = [n for n in range(3, 21) if len({x for x in range(1, 40) if n in (2 * x, x + 1)}) == 1]",
-      "nudges": [
-        "List the possible earlier numbers for 4, 5, 6 and 7. How many does each have?"
-      ],
-      "showed": "3, 5, 7, ..., 19: the odd screens. For the even ones you still have a choice to make.",
-      "answer": [
-        3,
-        5,
-        7,
-        9,
-        11,
-        13,
-        15,
-        17,
-        19
-      ]
-    },
-    {
-      "id": "adding",
-      "kind": "choice",
-      "answer": 0,
-      "prompt": "A different machine starts at 0 and each move adds 2 or adds 3. Your friend wants the fewest moves to reach 31 and says: \"Look at 31. The move that made it is certain, so I will take certain steps backwards.\" Is the friend right?",
-      "options": [
-        "No: 31 could have come from 29 or from 28, so the move is not certain",
-        "Yes: 31 is odd, so the move must have added 3",
-        "Yes: adding 3 is always the better final move to make",
-        "No: nobody can use the end of an adding machine"
-      ],
-      "nudges": [
-        "Which numbers could the machine have shown just before 31? And just before 29?"
-      ],
-      "showed": "Both moves can make 31. Looking at the end still gives a smaller question, but when the step before is not forced, you have to follow every possible earlier number."
-    },
-    {
-      "id": "row5",
-      "kind": "list",
-      "ordered": true,
-      "prompt": "A row of numbers starts empty. For $i = 1, 2, 3, 4, 5$ in turn: put $i$ at the right end of the row, then reverse the whole row. What is the row after step 5?",
-      "verify": "def step_rows(xs, rev_at):\n    row = []\n    for i, x in enumerate(xs, 1):\n        row.append(x)\n        if rev_at(i): row.reverse()\n    return row\nresult = step_rows([1, 2, 3, 4, 5], lambda i: True)",
-      "nudges": [
-        "Write the row after step 1, after step 2 and after step 3. Where does the newest number stand each time?"
-      ],
-      "showed": "5, 3, 1, 2, 4. The newest number always ends up at the front.",
-      "answer": [
-        5,
-        3,
-        1,
-        2,
-        4
-      ]
-    },
-    {
-      "id": "unknown",
-      "kind": "number",
-      "prompt": "A row starts empty. In each of 6 steps a number is put at the right end of the row and then the whole row is reversed. The six numbers put in are all different, and you do not know them. After the 6 steps the row reads 4 9 2 7 1 5. Which number was put in at step 1?",
-      "verify": "import itertools\ndef step_rows(xs, rev_at):\n    row = []\n    for i, x in enumerate(xs, 1):\n        row.append(x)\n        if rev_at(i): row.reverse()\n    return row\nrow = [4, 9, 2, 7, 1, 5]\nfirsts = set()\nfor xs in itertools.permutations(row):\n    if step_rows(list(xs), lambda i: True) == row: firsts.add(xs[0])\nassert len(firsts) == 1\nresult = firsts.pop()",
-      "nudges": [
-        "The row you are given is the row after step 6. Which of its numbers was put in during step 6, and what did the row look like just before step 6?"
-      ],
-      "showed": "7. Each step can be taken back, one at a time, starting from the row you are given.",
-      "answer": 7
-    },
-    {
-      "id": "h-minus",
-      "kind": "number",
-      "tier": "hard",
-      "prompt": "A new machine. The screen shows 5. One **move** is: double the number, or subtract 1. Every number on the screen must stay positive. What is the fewest number of moves that makes the screen show 99?",
-      "verify": "from collections import deque\ndef fewest(start, target, ops, limit):\n    dist = {start: 0}; q = deque([start])\n    while q:\n        x = q.popleft()\n        for y in ops(x):\n            if 1 <= y <= limit and y not in dist:\n                dist[y] = dist[x] + 1; q.append(y)\n    return dist[target]\nresult = fewest(5, 99, lambda x: [2 * x, x - 1], 1000)",
-      "nudges": [
-        "Which number could the screen have shown just before 99? And before that number? Where do you have a choice, and where not?",
-        "Try to count the moves from 5 to 99 by two different routes and compare them. Where do the routes part?"
-      ],
-      "showed": "Some steps back are forced and some are free. In this machine the free ones are the ones to compare.",
-      "answer": 10
-    },
-    {
-      "id": "h-paint",
-      "kind": "list",
-      "ordered": true,
-      "tier": "hard",
-      "prompt": "A strip of 9 cells is blank. Four colours, numbered 1 to 4, are each used for exactly one stroke. A stroke paints a block of neighbouring cells in its colour and covers whatever was there. After the four strokes the strip reads (cell 1 first) 3 1 1 4 2 2 4 1 3. In which order were the colours painted? Write the four colours, the first painted first.",
-      "verify": "import itertools\nstrip = [3, 1, 1, 4, 2, 2, 4, 1, 3]\nn = len(strip)\n# a stroke must at least cover every cell that ends up in its colour\nseg = {c: [(l, r) for l in range(strip.index(c) + 1) for r in range(n - strip[::-1].index(c) - 1, n)] for c in (1, 2, 3, 4)}\ndef can(perm):\n    def rec(i, board):\n        if i == 4: return board == strip\n        for l, r in seg[perm[i]]:\n            b = board[:]\n            b[l:r + 1] = [perm[i]] * (r - l + 1)\n            if rec(i + 1, b): return True\n        return False\n    return rec(0, [0] * n)\ngood = [list(p) for p in itertools.permutations([1, 2, 3, 4]) if can(p)]\nassert len(good) == 1\nresult = good[0]",
-      "nudges": [
-        "Which colour has a block that nothing was painted over? Could it have been painted early?",
-        "Take that colour away from the strip, as if its cells were still blank. Which colour stands out now?"
-      ],
-      "showed": "3, 1, 4, 2. Colour 2 is whole and uncovered, so it came last. With its cells set aside, colour 4 is whole, and so on back to colour 3.",
-      "answer": [
-        3,
-        1,
-        4,
-        2
-      ]
-    },
-    {
-      "id": "h-third",
-      "kind": "number",
-      "tier": "hard",
-      "prompt": "A row starts empty. In each step $i$ from 1 to 8 a number is put at the right end of the row; then, only if $i$ is a multiple of 3, the whole row is reversed. The eight numbers put in are all different and unknown. After step 8 the row reads 3 8 1 5 2 7 6 4. Which number was put in at step 2?",
-      "verify": "import itertools\nrow = [3, 8, 1, 5, 2, 7, 6, 4]\ndef run(xs):\n    r = []\n    for i, x in enumerate(xs, 1):\n        r.append(x)\n        if i % 3 == 0: r.reverse()\n    return r\nhits = {xs[1] for xs in itertools.permutations(row) if run(xs) == row}\nassert len(hits) == 1\nresult = hits.pop()",
-      "nudges": [
-        "Steps 7 and 8 did not reverse anything. Where in the row do the numbers put in at steps 8 and 7 stand? What did step 6 do to the row?",
-        "Take back one step at a time starting from step 8. For each step ask: was the row reversed, and where does the number just put in stand?"
-      ],
-      "showed": "Taking back a step depends on whether that step reversed the row; the step number decides which of the two it is.",
-      "answer": 2
-    },
-    {
-      "id": "h-cards",
-      "kind": "list",
-      "ordered": true,
-      "tier": "hard",
-      "prompt": "Seven cards numbered 1 to 7 stand in a row in an unknown order. In step $i$ (for $i = 1, \\dots, 7$) the card numbered $i$ is taken out, and you are told its place counted from the left among the cards still in the row. The places for steps 1 to 7 are 2, 5, 3, 1, 3, 1, 1. Write the original row, from left to right.",
-      "verify": "import itertools\nplaces = [2, 5, 3, 1, 3, 1, 1]\ndef places_of(row):\n    row = list(row); out = []\n    for i in range(1, 8):\n        out.append(row.index(i) + 1); row.remove(i)\n    return out\ngood = [list(p) for p in itertools.permutations(range(1, 8)) if places_of(p) == places]\nassert len(good) == 1\nresult = good[0]",
-      "nudges": [
-        "How many cards are in the row at step 7, and what does its place tell you? And at step 6?",
-        "After step 5 two cards are left: 6 and 7. Where do they stand? What does step 5 tell you about card 5?"
-      ],
-      "showed": "Start from the one card left at the end and put the cards back in the reverse order of taking them out.",
-      "answer": [
-        4,
-        1,
-        6,
-        3,
-        7,
-        2,
-        5
-      ]
-    }
-  ],
-  "reveal": {
-    "name": "Start from the last move",
-    "statement": "When a process is hard to follow forwards, look at its end. Ask what the last move must have been, or what the final position must look like just before it; that leaves a smaller instance of the same question. Operations that are awkward forwards (halving, deleting, merging) are often simple backwards.",
-    "remark": ""
+ "idea": "pat-last",
+ "opening": "A screen with two buttons, and a question about how it got where it is.",
+ "steps": [
+  {
+   "id": "start",
+   "kind": "number",
+   "leap": true,
+   "prompt": "A screen shows the number 1. One **move** is one of two things: double the number, or add 1 to it. What is the fewest number of moves that makes the screen show 1000?",
+   "verify": "from collections import deque\ndef fewest(start, target, ops, limit):\n    dist = {start: 0}; q = deque([start])\n    while q:\n        x = q.popleft()\n        for y in ops(x):\n            if 1 <= y <= limit and y not in dist:\n                dist[y] = dist[x] + 1; q.append(y)\n    return dist[target]\nresult = fewest(1, 1000, lambda x: [2 * x, x + 1], 2000)",
+   "showed": "Keep in mind how you found it. The next questions look at the way you worked.",
+   "answer": 14
+  },
+  {
+   "id": "branch",
+   "kind": "number",
+   "prompt": "The screen shows 1 and you make exactly 6 moves (each one doubling or adding 1). How many different numbers can the screen show at the end?",
+   "verify": "s = {1}\nfor _ in range(6):\n    s = {y for x in s for y in (2 * x, x + 1)}\nresult = len(s)",
+   "nudges": [
+    "Write every number the screen can show after 1 move, then after 2 moves, then after 3. How many numbers is that each time?"
+   ],
+   "showed": "Going forwards, the possibilities pile up: each position has two followers, and the lists grow.",
+   "answer": 27
+  },
+  {
+   "id": "before37",
+   "kind": "number",
+   "prompt": "The screen shows 37, and it was changed by one move a moment ago (double, or add 1). What did it show before that move?",
+   "verify": "result = [x for x in range(1, 100) if 37 in (2 * x, x + 1)]\nassert len(result) == 1\nresult = result[0]",
+   "nudges": [
+    "Which number, doubled, gives 37? Which number, with 1 added, gives 37?"
+   ],
+   "showed": "36. Only one of the two moves could have made 37, so nothing was left to choose.",
+   "answer": 36
+  },
+  {
+   "id": "before36",
+   "kind": "list",
+   "ordered": false,
+   "prompt": "The screen shows 36, and it was changed by one move a moment ago (double, or add 1). List every number it could have shown before that move.",
+   "verify": "result = [x for x in range(1, 100) if 36 in (2 * x, x + 1)]",
+   "nudges": [
+    "Which number, doubled, gives 36? Which number, with 1 added, gives 36?"
+   ],
+   "showed": "18 and 35. This time both moves fit, so a choice remains.",
+   "answer": [
+    18,
+    35
+   ]
+  },
+  {
+   "id": "forced",
+   "kind": "list",
+   "ordered": false,
+   "prompt": "Take the screens 3, 4, 5, ..., 20. For which of them is there only one number the screen could have shown just before the latest move? (Count different numbers, not different moves.)",
+   "verify": "result = [n for n in range(3, 21) if len({x for x in range(1, 40) if n in (2 * x, x + 1)}) == 1]",
+   "nudges": [
+    "List the possible earlier numbers for 4, 5, 6 and 7. How many does each have?"
+   ],
+   "showed": "3, 5, 7, ..., 19: the odd screens. For the even ones you still have a choice to make.",
+   "answer": [
+    3,
+    5,
+    7,
+    9,
+    11,
+    13,
+    15,
+    17,
+    19
+   ]
+  },
+  {
+   "id": "adding",
+   "kind": "choice",
+   "answer": 0,
+   "prompt": "A different machine starts at 0 and each move adds 2 or adds 3. Your friend wants the fewest moves to reach 31 and says: \"Look at 31. The move that made it is certain, so I will take certain steps backwards.\" Is the friend right?",
+   "options": [
+    "No: 31 could have come from 29 or from 28, so the move is not certain",
+    "Yes: 31 is odd, so the move must have added 3",
+    "Yes: adding 3 is always the better final move to make",
+    "No: nobody can use the end of an adding machine"
+   ],
+   "nudges": [
+    "Which numbers could the machine have shown just before 31? And just before 29?"
+   ],
+   "showed": "Both moves can make 31. Looking at the end still gives a smaller question, but when the step before is not forced, you have to follow every possible earlier number."
+  },
+  {
+   "id": "row5",
+   "kind": "list",
+   "ordered": true,
+   "prompt": "A row of numbers starts empty. For $i = 1, 2, 3, 4, 5$ in turn: put $i$ at the right end of the row, then reverse the whole row. What is the row after step 5?",
+   "verify": "def step_rows(xs, rev_at):\n    row = []\n    for i, x in enumerate(xs, 1):\n        row.append(x)\n        if rev_at(i): row.reverse()\n    return row\nresult = step_rows([1, 2, 3, 4, 5], lambda i: True)",
+   "nudges": [
+    "Write the row after step 1, after step 2 and after step 3. Where does the newest number stand each time?"
+   ],
+   "showed": "5, 3, 1, 2, 4. The newest number always ends up at the front.",
+   "answer": [
+    5,
+    3,
+    1,
+    2,
+    4
+   ]
+  },
+  {
+   "id": "unknown",
+   "kind": "number",
+   "prompt": "A row starts empty. In each of 6 steps a number is put at the right end of the row and then the whole row is reversed. The six numbers put in are all different, and you do not know them. After the 6 steps the row reads 4 9 2 7 1 5. Which number was put in at step 1?",
+   "verify": "import itertools\ndef step_rows(xs, rev_at):\n    row = []\n    for i, x in enumerate(xs, 1):\n        row.append(x)\n        if rev_at(i): row.reverse()\n    return row\nrow = [4, 9, 2, 7, 1, 5]\nfirsts = set()\nfor xs in itertools.permutations(row):\n    if step_rows(list(xs), lambda i: True) == row: firsts.add(xs[0])\nassert len(firsts) == 1\nresult = firsts.pop()",
+   "nudges": [
+    "The row you are given is the row after step 6. Which of its numbers was put in during step 6, and what did the row look like just before step 6?"
+   ],
+   "showed": "7. Each step can be taken back, one at a time, starting from the row you are given.",
+   "answer": 7
+  },
+  {
+   "id": "b-sub",
+   "kind": "number",
+   "prompt": "The screen shows 2. One **move** is: double the number, or subtract 1. Every number on the screen must stay positive. What is the fewest number of moves that makes the screen show 21?",
+   "answer": 7,
+   "verify": "from collections import deque\nseen = {2: 0}\nq = deque([2])\nwhile q:\n    x = q.popleft()\n    for y in (2 * x, x - 1):\n        if 0 < y < 1000 and y not in seen:\n            seen[y] = seen[x] + 1\n            q.append(y)\nresult = seen[21]",
+   "nudges": [
+    "Doubling cannot make an odd number. Which number could the screen have shown just before 21?",
+    "Before 22 it could have shown 11 or 23. Which of the two keeps the question smaller?"
+   ],
+   "showed": "Backwards: 21 was made by subtracting from 22; 22 comes from 11; 11 from 12; 12 from 6; 6 from 3; 3 from 4; 4 from 2. That is 7 moves. Undoing a subtraction is adding 1, undoing a doubling is halving, and halving whenever you can gets you down to the start fastest."
+  },
+  {
+   "id": "b-poster",
+   "kind": "list",
+   "ordered": true,
+   "prompt": "A noticeboard strip has 6 cells. Three sheets of paper, numbered 1, 2 and 3, are pinned on one after the other. Each sheet covers a block of neighbouring cells (as wide as you like) and hides whatever was under it. At the end the cells show (cell 1 first) 2 1 3 3 1 2. In which order were the sheets pinned? Write the three numbers, the first pinned first.",
+   "answer": [
+    2,
+    1,
+    3
+   ],
+   "verify": "from itertools import permutations, product\nblocks = [(i, j) for i in range(6) for j in range(i, 6)]\ngoal = [2, 1, 3, 3, 1, 2]\nfound = set()\nfor order in permutations([1, 2, 3]):\n    for b in product(blocks, repeat=3):\n        strip = [0] * 6\n        for colour, (i, j) in zip(order, b):\n            for k in range(i, j + 1):\n                strip[k] = colour\n        if strip == goal:\n            found.add(order)\nassert len(found) == 1\nresult = list(found.pop())",
+   "nudges": [
+    "Which sheet can be seen as one unbroken block, with nothing pinned over it?",
+    "If you take that sheet away, which cells can now hold anything? Which sheet is unbroken now?"
+   ],
+   "showed": "Sheet 3 shows as one block (cells 3 and 4), so nothing went over it: it was pinned last. Take it away and its cells could hold anything; now sheet 1 is one block (cells 2 to 5), so it came before. Sheet 2 was first. The order is 2, 1, 3. Find what was done last, undo it, and repeat."
+  },
+  {
+   "id": "b-evenrev",
+   "kind": "number",
+   "prompt": "A row starts empty. In each of 4 steps $i = 1, 2, 3, 4$ a number is put at the right end of the row; then, only if $i$ is even, the whole row is reversed. The four numbers put in are all different and unknown. After step 4 the row reads 4 9 5 2. Which number was put in at step 1?",
+   "answer": 5,
+   "verify": "from itertools import permutations\nresult = None\nfor seq in permutations([4, 9, 5, 2]):\n    row = []\n    for i, a in enumerate(seq, 1):\n        row.append(a)\n        if i % 2 == 0:\n            row.reverse()\n    if row == [4, 9, 5, 2]:\n        result = seq[0]",
+   "nudges": [
+    "Look at step 4. Was the row reversed at its end? What does that tell you about the row just before the reversal?",
+    "After undoing step 4, what is the row after step 3, and was step 3 followed by a reversal?"
+   ],
+   "showed": "Step 4 ended with a reversal, so before it the row read 2 5 9 4 and the last number put in was 4; that leaves 2 5 9. Step 3 had no reversal, so the last number put in was 9; that leaves 2 5. Step 2 ended with a reversal, so before it the row read 5 2, the last number put in was 2, and 5 is what step 1 put in. Undo the steps from the end, and undo a reversal only where there was one."
+  },
+  {
+   "id": "b-lamps",
+   "kind": "list",
+   "ordered": true,
+   "prompt": "Five lamps numbered 1 to 5 stand in a row in an unknown order. In step $i$ (for $i = 1, \\dots, 5$) the lamp numbered $i$ is taken away, and you are told its place counted from the left among the lamps still standing at that moment. The places for steps 1 to 5 are 3, 4, 1, 2, 1. Write the original row of lamps, from left to right.",
+   "answer": [
+    3,
+    5,
+    1,
+    4,
+    2
+   ],
+   "verify": "from itertools import permutations\nresult = None\nfor order in permutations(range(1, 6)):\n    row = list(order)\n    told = []\n    for i in range(1, 6):\n        told.append(row.index(i) + 1)\n        row.remove(i)\n    if told == [3, 4, 1, 2, 1]:\n        result = list(order)",
+   "nudges": [
+    "After step 4 only one lamp is left. Which lamp is it, and what was its place at step 5?",
+    "Put lamp 4 back where it stood when it was taken away. What does the row look like now?"
+   ],
+   "showed": "Going backwards: lamp 5 stands alone (place 1). Lamp 4 was at place 2 among two lamps: 5 4. Lamp 3 was at place 1: 3 5 4. Lamp 2 was at place 4: 3 5 4 2. Lamp 1 was at place 3 among five: 3 5 1 4 2. Undoing a removal means putting the lamp back at the place you were told."
+  },
+  {
+   "id": "h-minus",
+   "kind": "number",
+   "tier": "hard",
+   "prompt": "A new machine. The screen shows 5. One **move** is: double the number, or subtract 1. Every number on the screen must stay positive. What is the fewest number of moves that makes the screen show 99?",
+   "verify": "from collections import deque\ndef fewest(start, target, ops, limit):\n    dist = {start: 0}; q = deque([start])\n    while q:\n        x = q.popleft()\n        for y in ops(x):\n            if 1 <= y <= limit and y not in dist:\n                dist[y] = dist[x] + 1; q.append(y)\n    return dist[target]\nresult = fewest(5, 99, lambda x: [2 * x, x - 1], 1000)",
+   "nudges": [
+    "Which number could the screen have shown just before 99? And before that number? Where do you have a choice, and where not?",
+    "Try to count the moves from 5 to 99 by two different routes and compare them. Where do the routes part?"
+   ],
+   "showed": "Some steps back are forced and some are free. In this machine the free ones are the ones to compare.",
+   "answer": 10
+  },
+  {
+   "id": "h-paint",
+   "kind": "list",
+   "ordered": true,
+   "tier": "hard",
+   "prompt": "A strip of 9 cells is blank. Four colours, numbered 1 to 4, are each used for exactly one stroke. A stroke paints a block of neighbouring cells in its colour and covers whatever was there. After the four strokes the strip reads (cell 1 first) 3 1 1 4 2 2 4 1 3. In which order were the colours painted? Write the four colours, the first painted first.",
+   "verify": "import itertools\nstrip = [3, 1, 1, 4, 2, 2, 4, 1, 3]\nn = len(strip)\n# a stroke must at least cover every cell that ends up in its colour\nseg = {c: [(l, r) for l in range(strip.index(c) + 1) for r in range(n - strip[::-1].index(c) - 1, n)] for c in (1, 2, 3, 4)}\ndef can(perm):\n    def rec(i, board):\n        if i == 4: return board == strip\n        for l, r in seg[perm[i]]:\n            b = board[:]\n            b[l:r + 1] = [perm[i]] * (r - l + 1)\n            if rec(i + 1, b): return True\n        return False\n    return rec(0, [0] * n)\ngood = [list(p) for p in itertools.permutations([1, 2, 3, 4]) if can(p)]\nassert len(good) == 1\nresult = good[0]",
+   "nudges": [
+    "Which colour has a block that nothing was painted over? Could it have been painted early?",
+    "Take that colour away from the strip, as if its cells were still blank. Which colour stands out now?"
+   ],
+   "showed": "3, 1, 4, 2. Colour 2 is whole and uncovered, so it came last. With its cells set aside, colour 4 is whole, and so on back to colour 3.",
+   "answer": [
+    3,
+    1,
+    4,
+    2
+   ]
+  },
+  {
+   "id": "h-third",
+   "kind": "number",
+   "tier": "hard",
+   "prompt": "A row starts empty. In each step $i$ from 1 to 8 a number is put at the right end of the row; then, only if $i$ is a multiple of 3, the whole row is reversed. The eight numbers put in are all different and unknown. After step 8 the row reads 3 8 1 5 2 7 6 4. Which number was put in at step 2?",
+   "verify": "import itertools\nrow = [3, 8, 1, 5, 2, 7, 6, 4]\ndef run(xs):\n    r = []\n    for i, x in enumerate(xs, 1):\n        r.append(x)\n        if i % 3 == 0: r.reverse()\n    return r\nhits = {xs[1] for xs in itertools.permutations(row) if run(xs) == row}\nassert len(hits) == 1\nresult = hits.pop()",
+   "nudges": [
+    "Steps 7 and 8 did not reverse anything. Where in the row do the numbers put in at steps 8 and 7 stand? What did step 6 do to the row?",
+    "Take back one step at a time starting from step 8. For each step ask: was the row reversed, and where does the number just put in stand?"
+   ],
+   "showed": "Taking back a step depends on whether that step reversed the row; the step number decides which of the two it is.",
+   "answer": 2
+  },
+  {
+   "id": "h-cards",
+   "kind": "list",
+   "ordered": true,
+   "tier": "hard",
+   "prompt": "Seven cards numbered 1 to 7 stand in a row in an unknown order. In step $i$ (for $i = 1, \\dots, 7$) the card numbered $i$ is taken out, and you are told its place counted from the left among the cards still in the row. The places for steps 1 to 7 are 2, 5, 3, 1, 3, 1, 1. Write the original row, from left to right.",
+   "verify": "import itertools\nplaces = [2, 5, 3, 1, 3, 1, 1]\ndef places_of(row):\n    row = list(row); out = []\n    for i in range(1, 8):\n        out.append(row.index(i) + 1); row.remove(i)\n    return out\ngood = [list(p) for p in itertools.permutations(range(1, 8)) if places_of(p) == places]\nassert len(good) == 1\nresult = good[0]",
+   "nudges": [
+    "How many cards are in the row at step 7, and what does its place tell you? And at step 6?",
+    "After step 5 two cards are left: 6 and 7. Where do they stand? What does step 5 tell you about card 5?"
+   ],
+   "showed": "Start from the one card left at the end and put the cards back in the reverse order of taking them out.",
+   "answer": [
+    4,
+    1,
+    6,
+    3,
+    7,
+    2,
+    5
+   ]
   }
+ ],
+ "reveal": {
+  "name": "Start from the last move",
+  "statement": "When a process is hard to follow forwards, look at its end. Ask what the last move must have been, or what the final position must look like just before it; that leaves a smaller instance of the same question. Operations that are awkward forwards (halving, deleting, merging) are often simple backwards.",
+  "remark": ""
+ }
 }

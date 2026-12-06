@@ -89,6 +89,53 @@
    "showed": "A bound from the pairs, and a choice that reaches it."
   },
   {
+   "id": "b-lamps-pairs",
+   "kind": "number",
+   "prompt": "Eight lamps are numbered 1 to 8. The pairs (1, 5), (2, 6), (3, 7) and (4, 8) are wired so that the two lamps of a pair are never on together. A pattern says which lamps are on; all lamps off is a pattern. How many patterns are allowed?",
+   "answer": 81,
+   "verify": "pairs = [(0, 4), (1, 5), (2, 6), (3, 7)]\nresult = sum(1 for s in range(256) if all(not (s >> a & 1 and s >> b & 1) for a, b in pairs))",
+   "nudges": [
+    "For the pair (1, 5) alone, which patterns of those two lamps are allowed?"
+   ],
+   "showed": "81. Each pair has 3 allowed settings: both off, only the first on, only the second on. The four pairs do not affect each other, so $3^4 = 81$. The move: when the exclusions split into independent pairs, count the settings of one pair, including taking neither, and multiply."
+  },
+  {
+   "id": "b-mod3",
+   "kind": "number",
+   "prompt": "What is the largest number of numbers you can choose from 1, 2, ..., 10 so that no two of the chosen numbers add up to a multiple of 3?",
+   "answer": 5,
+   "verify": "best = 0\nfor s in range(1 << 10):\n    chosen = [i + 1 for i in range(10) if s >> i & 1]\n    if all((a + b) % 3 != 0 for a in chosen for b in chosen if a < b):\n        best = max(best, len(chosen))\nresult = best",
+   "nudges": [
+    "Can two numbers that both leave remainder 0 when divided by 3 be chosen together?",
+    "A number with remainder 1 and one with remainder 2: can they be chosen together?"
+   ],
+   "showed": "5. The numbers 3, 6, 9 (remainder 0) can contribute at most one. The numbers with remainder 1 (1, 4, 7, 10) and those with remainder 2 (2, 5, 8) exclude each other, so take the bigger group, 4 numbers. Total 4 + 1 = 5. The move: group the numbers by remainder; two groups can be partners, and a group can also exclude itself."
+  },
+  {
+   "id": "b-mod4",
+   "kind": "number",
+   "prompt": "What is the largest number of numbers you can choose from 1, 2, ..., 11 so that no two of the chosen numbers add up to a multiple of 4?",
+   "answer": 5,
+   "verify": "best = 0\nfor s in range(1 << 11):\n    chosen = [i + 1 for i in range(11) if s >> i & 1]\n    if all((a + b) % 4 != 0 for a in chosen for b in chosen if a < b):\n        best = max(best, len(chosen))\nresult = best",
+   "nudges": [
+    "Which remainders when divided by 4 can be chosen at most once?",
+    "Which two remainders exclude each other?"
+   ],
+   "showed": "5. Remainder 0 (4, 8) allows at most one number, and so does remainder 2 (2, 6, 10), since 2 + 2 is a multiple of 4. Remainders 1 (1, 5, 9) and 3 (3, 7, 11) exclude each other, so take one group of 3. Total 1 + 1 + 3 = 5. The move: a group whose members pair up with each other allows one number; a pair of groups allows the bigger group."
+  },
+  {
+   "id": "b-triple-chain",
+   "kind": "number",
+   "prompt": "What is the largest number of numbers you can choose from 1, 2, ..., 18 so that none of the chosen numbers is exactly three times another chosen number?",
+   "answer": 14,
+   "verify": "best = 0\nfor s in range(1 << 18):\n    if all(not (s >> (x - 1) & 1 and s >> (3 * x - 1) & 1) for x in range(1, 7)):\n        best = max(best, bin(s).count('1'))\nresult = best",
+   "nudges": [
+    "Which numbers are linked to 9, going up and down by factors of 3?",
+    "In the group 1, 3, 9, which numbers can be chosen together?"
+   ],
+   "showed": "14. The numbers form groups linked by tripling: 1-3-9, 2-6-18, 4-12, 5-15, and the single numbers 7, 8, 10, 11, 13, 14, 16, 17. In a group of 3 you can take 2 (the ends), in a group of 2 you can take 1, a single number is always taken: $2 + 2 + 1 + 1 + 8 = 14$. The move: when links form a chain longer than 2, take every other number of the chain."
+  },
+  {
    "id": "h-count",
    "kind": "number",
    "prompt": "How many of the 4096 subsets of {1, 2, ..., 12} contain no two numbers that add up to 13? (The empty set counts.)",

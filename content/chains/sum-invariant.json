@@ -154,6 +154,42 @@
    "showed": "A remainder that no meeting can change rules the target out."
   },
   {
+   "id": "b-triples",
+   "kind": "number",
+   "prompt": "Count the ordered triples $(a, b, c)$ of whole numbers $\\ge 0$ with $a + b + c = 9$ in which $a$, $b$, $c$ leave three different remainders mod 3: one leaves 0, one leaves 1, one leaves 2. For example $(1, 2, 6)$ counts, but $(3, 3, 3)$ does not.",
+   "answer": 36,
+   "verify": "result = sum(1 for a in range(10) for b in range(10 - a) if len({a % 3, b % 3, (9 - a - b) % 3}) == 3)",
+   "nudges": [
+    "How many triples add up to 9 in all? Start with $a = 0$: which $b$ make the triple count?",
+    "Once $a$ and $b$ are chosen, what is $c$?"
+   ],
+   "showed": "36 of the 55 triples. To count a family of triples, loop over $a$ and $b$, let $c$ be what remains, and test the remainders mod 3."
+  },
+  {
+   "id": "b-token",
+   "kind": "number",
+   "prompt": "A token starts at (0, 0). A move adds (2, 1) or (-1, 1), in any order and as often as you like (the token may leave the grid on the way). How many of the 25 points with both coordinates from 0 to 4 can it reach?",
+   "answer": 7,
+   "verify": "from collections import deque\nseen = {(0, 0)}\nqueue = deque([(0, 0)])\nwhile queue:\n    x, y = queue.popleft()\n    for dx, dy in [(2, 1), (-1, 1)]:\n        p = (x + dx, y + dy)\n        if abs(p[0]) <= 40 and abs(p[1]) <= 40 and p not in seen:\n            seen.add(p)\n            queue.append(p)\nresult = sum(1 for x in range(5) for y in range(5) if (x, y) in seen)",
+   "nudges": [
+    "By how much does each move change $x + y$?",
+    "So what stays the same about $x + y$ after any number of moves, and which of the 25 points have it?"
+   ],
+   "showed": "7: the points (0,0), (0,3), (1,2), (2,1), (2,4), (3,3), (4,2). Both moves change $x + y$ by 0 or 3, so its remainder mod 3 never changes. With two coordinates, look for a combination of them that every move changes by a multiple of some $m$."
+  },
+  {
+   "id": "b-minus",
+   "kind": "number",
+   "prompt": "The numbers 2, 3, 4 are on a board. A move erases two numbers $a$ and $b$ and writes $a + b - ab$. After two moves one number is left. What is it?",
+   "answer": 7,
+   "verify": "def final(nums):\n    if len(nums) == 1:\n        return {nums[0]}\n    out = set()\n    for i in range(len(nums)):\n        for j in range(i):\n            rest = [nums[k] for k in range(len(nums)) if k not in (i, j)] + [nums[i] + nums[j] - nums[i] * nums[j]]\n            out |= final(rest)\n    return out\nres = final([2, 3, 4])\nassert len(res) == 1\nresult = res.pop()",
+   "nudges": [
+    "Try erasing 2 and 3 first, and then try 3 and 4 first. Do you get the same last number?",
+    "Compare $1 - a$ and $1 - b$ before a move with $1 - (a + b - ab)$ after it. What do you see?"
+   ],
+   "showed": "7. Whatever the order, $(1 - a)(1 - b) = 1 - (a + b - ab)$, so the product of all the $(1 - x)$ never changes: $(-1)(-2)(-3) = -6 = 1 - 7$. The quantity that stays fixed need not be a sum, and the shift (here 1 minus the number) depends on the move."
+  },
+  {
    "id": "h-cham",
    "kind": "number",
    "prompt": "An island has red, green and blue chameleons, 12 in all. When two of different colours meet, both turn into the third colour. For how many ordered triples (red, green, blue) of non-negative numbers adding up to 12 can the whole island end up one colour (triples that already are one colour count)?",

@@ -139,6 +139,63 @@
    "showed": "Plank by plank, shorter pieces never give fewer."
   },
   {
+   "id": "b-parts",
+   "kind": "number",
+   "prompt": "An array is 5, 2, 4, 1, 6, 3, 2. Cut it into pieces of consecutive elements so that every piece has sum at most 9. What is the smallest number of pieces needed?",
+   "answer": 4,
+   "verify": "import itertools\na = [5, 2, 4, 1, 6, 3, 2]; n = len(a)\nresult = None\nfor k in range(1, n + 1):\n    if any(all(sum(a[x:y]) <= 9 for x, y in zip((0,) + cuts, cuts + (n,))) for cuts in itertools.combinations(range(1, n), k - 1)):\n        result = k; break",
+   "nudges": [
+    "Start a first piece at the first element. How far can it grow before its sum would pass 9?",
+    "Then start the next piece where the first had to stop. Why can you never do better by stopping a piece early?"
+   ],
+   "showed": "4: 5+2, 4+1, 6+3, 2. Grow each piece as long as it fits, then start a new one. Stopping early can only leave more to cover later, so this quick greedy rule gives the fewest pieces for a fixed limit."
+  },
+  {
+   "id": "b-flip",
+   "kind": "list",
+   "ordered": true,
+   "prompt": "Same array 5, 2, 4, 1, 6, 3, 2. For each limit $x$ = 6, 8, 10, 12, 14, 16, 18 write 1 if the array can be cut into at most 3 pieces of consecutive elements, each with sum at most $x$, and 0 if not. Give the seven numbers in order.",
+   "answer": [
+    0,
+    0,
+    0,
+    1,
+    1,
+    1,
+    1
+   ],
+   "verify": "import itertools\na = [5, 2, 4, 1, 6, 3, 2]; n = len(a)\ndef can(x):\n    return any(all(sum(a[p:q]) <= x for p, q in zip((0,) + cuts, cuts + (n,))) for k in (1, 2, 3) for cuts in itertools.combinations(range(1, n), k - 1))\nresult = [int(can(x)) for x in (6, 8, 10, 12, 14, 16, 18)]",
+   "nudges": [
+    "For a large limit such as 18, is cutting easy or hard? What happens to the cutting as the limit gets smaller?",
+    "If a limit works, does a bigger limit work too?"
+   ],
+   "showed": "0, 0, 0, 1, 1, 1, 1. A bigger limit is always at least as easy, so the yes answers form a block at the top end. Here the switch goes from no to yes, the other way round from the planks: the question is now the smallest limit that works."
+  },
+  {
+   "id": "b-count-table",
+   "kind": "number",
+   "prompt": "A 7 by 7 table has the entry $i + j$ in row $i$, column $j$ (both from 1 to 7). How many of its 49 entries are at most 9?",
+   "answer": 34,
+   "verify": "result = sum(1 for i in range(1, 8) for j in range(1, 8) if i + j <= 9)",
+   "nudges": [
+    "In row 1, how many entries are at most 9? In row 5? In row 7?",
+    "In a row $i$, which columns $j$ give $i + j \\le 9$?"
+   ],
+   "showed": "34. Row by row the counts are 7, 7, 6, 5, 4, 3, 2. Counting per row, with a cap of 7 where the row is full, is much cheaper than writing out the table."
+  },
+  {
+   "id": "b-kth-table",
+   "kind": "number",
+   "prompt": "Take the same 7 by 7 table with the entry $i + j$ in row $i$, column $j$. What is the 20th smallest entry, counting repeats? (The entries 2, 3, 3, 4, 4, 4, ... sorted from small to large.)",
+   "answer": 7,
+   "verify": "result = sorted(i + j for i in range(1, 8) for j in range(1, 8))[19]",
+   "nudges": [
+    "For a value $x$, how many entries are at most $x$? Is the 20th smallest entry the smallest $x$ for which that count reaches 20?",
+    "Does the count only grow as $x$ grows?"
+   ],
+   "showed": "7. The 20th smallest entry is the first value $x$ at which the number of entries at most $x$ reaches 20. That count can be found row by row without writing the table, and it never decreases as $x$ grows, so the value can be searched for."
+  },
+  {
    "id": "h-split",
    "kind": "number",
    "prompt": "Cut the array 7, 2, 5, 10, 8, 1, 4, 9 into three contiguous parts so that the largest part-sum is as small as possible. What is that largest sum?",

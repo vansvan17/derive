@@ -1,158 +1,218 @@
 {
-  "idea": "prefix-pigeonhole",
-  "opening": "A row of numbers, the totals of its beginnings, and something that is forced to happen.",
-  "steps": [
-    {
-      "id": "run",
-      "kind": "list",
-      "prompt": "Take the row 3, 1, 4, 1, 5. Write the running totals of its beginnings: of nothing (0), of the first number, of the first two, and so on, each reduced to its remainder when divided by 5. Give the six remainders in order.",
-      "answer": [
-        0,
-        3,
-        4,
-        3,
-        4,
-        4
-      ],
-      "verify": "import itertools\nresult = [t % 5 for t in itertools.accumulate([0, 3, 1, 4, 1, 5])]",
-      "nudges": [
-        "What are the running totals before taking remainders?"
-      ],
-      "showed": "0, 3, 4, 3, 4, 4. Look at which of these repeat, and which stretches of the row sit between the repeats.",
-      "ordered": true
-    },
-    {
-      "id": "equal",
-      "kind": "choice",
-      "prompt": "Two beginnings of a row have totals with the same remainder when divided by 5. What does that say about the numbers that are in the longer beginning but not in the shorter one?",
-      "options": [
-        "Their sum is divisible by 5",
-        "Their sum is 5",
-        "They are all divisible by 5"
-      ],
-      "answer": 0,
-      "nudges": [
-        "What is the difference of the two totals, and what is its remainder?"
-      ],
-      "showed": "The numbers in between form a stretch of consecutive numbers whose sum is a multiple of 5."
-    },
-    {
-      "id": "how",
-      "kind": "number",
-      "prompt": "How many stretches of consecutive numbers of 3, 1, 4, 1, 5 have a sum divisible by 5?",
-      "answer": 4,
-      "verify": "a = [3, 1, 4, 1, 5]\nresult = sum(1 for l in range(5) for r in range(l, 5) if sum(a[l:r + 1]) % 5 == 0)",
-      "nudges": [
-        "Which pairs of the six remainders are equal?"
-      ],
-      "showed": "One stretch for every pair of equal remainders.",
-      "keep": "Row: 3, 1, 4, 1, 5. The six remainders modulo 5, from the empty beginning on, were 0, 3, 4, 3, 4, 4.\n\nTwo beginnings with equal remainders mean the numbers between them have a sum divisible by 5."
-    },
-    {
-      "id": "boxes",
-      "kind": "number",
-      "prompt": "A row of 7 whole numbers has how many beginnings, counting the empty one?",
-      "answer": 8,
-      "verify": "result = len([[0] * k for k in range(8)])",
-      "nudges": [
-        "Is the whole row a beginning of itself?"
-      ],
-      "showed": "Eight beginnings, and only seven possible remainders when dividing by 7."
-    },
-    {
-      "id": "none",
-      "kind": "number",
-      "prompt": "Consider all rows of 4 numbers, each number from 1 to 4 (there are 256 rows). How many of them have no stretch of consecutive numbers with sum divisible by 4?",
-      "answer": 0,
-      "verify": "import itertools\nresult = sum(1 for a in itertools.product(range(1, 5), repeat=4) if not any(sum(a[l:r + 1]) % 4 == 0 for l in range(4) for r in range(l, 4)))",
-      "nudges": [
-        "How many beginnings does a row of 4 have, and how many remainders are there?"
-      ],
-      "showed": "Not one. With as many numbers as the divisor, a stretch is forced."
-    },
-    {
-      "id": "short",
-      "kind": "number",
-      "prompt": "One number fewer: rows of 3 numbers, each from 1 to 3 (27 rows). How many have no stretch with sum divisible by 4?",
-      "answer": 6,
-      "verify": "import itertools\nresult = sum(1 for a in itertools.product(range(1, 4), repeat=3) if not any(sum(a[l:r + 1]) % 4 == 0 for l in range(3) for r in range(l, 3)))",
-      "nudges": [
-        "Try 1, 1, 1. What are its stretch sums?"
-      ],
-      "showed": "With fewer numbers than the divisor the remainders can all be different, and nothing is forced."
-    },
-    {
-      "id": "why",
-      "kind": "proof",
-      "prompt": "Prove that any row of $n$ integers contains a non-empty stretch of consecutive numbers whose sum is divisible by $n$.",
-      "claims": [
-        "Consider the n + 1 running totals S_0 = 0, S_1, ..., S_n of the beginnings of the row.",
-        "There are only n possible remainders modulo n, so two of the n + 1 totals, say S_i and S_j with i < j, have the same remainder.",
-        "S_j - S_i is the sum of the numbers in positions i + 1 to j, a non-empty stretch, and it is divisible by n."
-      ],
-      "nudges": [
-        "How many running totals are there, counting the empty beginning?",
-        "What is the difference of two running totals?"
-      ],
-      "showed": "More totals than remainders, and a difference of totals is a stretch."
-    },
-    {
-      "id": "h-ones",
-      "kind": "number",
-      "prompt": "The numbers 1, 11, 111, 1111, ... are written with ones only. How many digits has the smallest of them that is divisible by 17?",
-      "answer": 16,
-      "verify": "k = 1\nwhile int(\"1\" * k) % 17: k += 1\nresult = k",
-      "nudges": [
-        "Work out 1, 11, 111, 1111 modulo 17 and keep going. How many terms could you list before two of them must share a remainder?",
-        "If two of the first 18 such numbers leave the same remainder modulo 17, what does their difference look like?"
-      ],
-      "showed": "Two of the first 18 share a remainder; their difference is ones followed by zeros, and since 17 has no common factor with 10 the zeros can be dropped.",
-      "tier": "hard"
-    },
-    {
-      "id": "h-twins",
-      "kind": "choice",
-      "prompt": "Ten different numbers are chosen from 1 to 100. Must there be two different groups of them with the same total?",
-      "options": [
-        "Yes, always",
-        "No, some choices avoid it",
-        "Only if two chosen numbers are consecutive"
-      ],
-      "answer": 0,
-      "nudges": [
-        "How many non-empty groups can be formed from ten numbers?",
-        "What are the smallest and the largest total a group of these numbers can have, and so how many different totals can there be at most?"
-      ],
-      "showed": "1023 non-empty groups, at most 955 totals: two groups share a total. Removing what they have in common even makes them disjoint.",
-      "tier": "hard"
-    },
-    {
-      "id": "h-force",
-      "kind": "number",
-      "prompt": "A row has 100 whole numbers. What is the largest $m$ for which you can be sure, without seeing the numbers, that some non-empty stretch of consecutive numbers has a sum divisible by $m$?",
-      "answer": 100,
-      "verify": "import itertools\ndef forced(n, m): return all(any(sum(a[l:r + 1]) % m == 0 for l in range(n) for r in range(l, n)) for a in itertools.product(range(m), repeat=n))\nassert forced(3, 3) and not forced(3, 4) and forced(2, 2) and not forced(2, 3)\nresult = 100",
-      "nudges": [
-        "For $m = 100$, how many running totals and how many remainders are there?",
-        "For $m = 101$, can you write a row where nothing works?"
-      ],
-      "showed": "Up to $m = 100$ it is forced; for $m = 101$ a row of all ones has stretch sums 1 to 100 only.",
-      "tier": "hard"
-    },
-    {
-      "id": "c-run",
-      "kind": "code",
-      "task": "cx-prefix-pigeonhole",
-      "prompt": "Now make it run. Write a program for the task below; it is judged on large inputs, so the idea has to be in the code.",
-      "nudges": [],
-      "showed": "A correct program kept the remainders of all running totals, including the empty one, and stopped at the first remainder it had seen before. The pieces between the two equal remainders add up to a multiple of m.",
-      "tier": "hard"
-    }
-  ],
-  "reveal": {
-    "name": "Two equal prefix remainders",
-    "statement": "Among the $n + 1$ running totals of a row of $n$ numbers, two have the same remainder modulo $n$. The numbers between them are a stretch of consecutive elements whose sum is divisible by $n$.",
-    "remark": "Whenever a statement says \"there is always a block with sum divisible by ...\", look at prefix sums and count them against the possible remainders. The same trick with groups instead of beginnings gives equal subset sums."
+ "idea": "prefix-pigeonhole",
+ "opening": "A row of numbers, the totals of its beginnings, and something that is forced to happen.",
+ "steps": [
+  {
+   "id": "run",
+   "kind": "list",
+   "prompt": "Take the row 3, 1, 4, 1, 5. Write the running totals of its beginnings: of nothing (0), of the first number, of the first two, and so on, each reduced to its remainder when divided by 5. Give the six remainders in order.",
+   "answer": [
+    0,
+    3,
+    4,
+    3,
+    4,
+    4
+   ],
+   "verify": "import itertools\nresult = [t % 5 for t in itertools.accumulate([0, 3, 1, 4, 1, 5])]",
+   "nudges": [
+    "What are the running totals before taking remainders?"
+   ],
+   "showed": "0, 3, 4, 3, 4, 4. Look at which of these repeat, and which stretches of the row sit between the repeats.",
+   "ordered": true
   },
-  "cold": "h-ones"
+  {
+   "id": "equal",
+   "kind": "choice",
+   "prompt": "Two beginnings of a row have totals with the same remainder when divided by 5. What does that say about the numbers that are in the longer beginning but not in the shorter one?",
+   "options": [
+    "Their sum is divisible by 5",
+    "Their sum is 5",
+    "They are all divisible by 5"
+   ],
+   "answer": 0,
+   "nudges": [
+    "What is the difference of the two totals, and what is its remainder?"
+   ],
+   "showed": "The numbers in between form a stretch of consecutive numbers whose sum is a multiple of 5."
+  },
+  {
+   "id": "how",
+   "kind": "number",
+   "prompt": "How many stretches of consecutive numbers of 3, 1, 4, 1, 5 have a sum divisible by 5?",
+   "answer": 4,
+   "verify": "a = [3, 1, 4, 1, 5]\nresult = sum(1 for l in range(5) for r in range(l, 5) if sum(a[l:r + 1]) % 5 == 0)",
+   "nudges": [
+    "Which pairs of the six remainders are equal?"
+   ],
+   "showed": "One stretch for every pair of equal remainders.",
+   "keep": "Row: 3, 1, 4, 1, 5. The six remainders modulo 5, from the empty beginning on, were 0, 3, 4, 3, 4, 4.\n\nTwo beginnings with equal remainders mean the numbers between them have a sum divisible by 5."
+  },
+  {
+   "id": "boxes",
+   "kind": "number",
+   "prompt": "A row of 7 whole numbers has how many beginnings, counting the empty one?",
+   "answer": 8,
+   "verify": "result = len([[0] * k for k in range(8)])",
+   "nudges": [
+    "Is the whole row a beginning of itself?"
+   ],
+   "showed": "Eight beginnings, and only seven possible remainders when dividing by 7."
+  },
+  {
+   "id": "none",
+   "kind": "number",
+   "prompt": "Consider all rows of 4 numbers, each number from 1 to 4 (there are 256 rows). How many of them have no stretch of consecutive numbers with sum divisible by 4?",
+   "answer": 0,
+   "verify": "import itertools\nresult = sum(1 for a in itertools.product(range(1, 5), repeat=4) if not any(sum(a[l:r + 1]) % 4 == 0 for l in range(4) for r in range(l, 4)))",
+   "nudges": [
+    "How many beginnings does a row of 4 have, and how many remainders are there?"
+   ],
+   "showed": "Not one. With as many numbers as the divisor, a stretch is forced."
+  },
+  {
+   "id": "short",
+   "kind": "number",
+   "prompt": "One number fewer: rows of 3 numbers, each from 1 to 3 (27 rows). How many have no stretch with sum divisible by 4?",
+   "answer": 6,
+   "verify": "import itertools\nresult = sum(1 for a in itertools.product(range(1, 4), repeat=3) if not any(sum(a[l:r + 1]) % 4 == 0 for l in range(3) for r in range(l, 3)))",
+   "nudges": [
+    "Try 1, 1, 1. What are its stretch sums?"
+   ],
+   "showed": "With fewer numbers than the divisor the remainders can all be different, and nothing is forced."
+  },
+  {
+   "id": "why",
+   "kind": "proof",
+   "prompt": "Prove that any row of $n$ integers contains a non-empty stretch of consecutive numbers whose sum is divisible by $n$.",
+   "claims": [
+    "Consider the n + 1 running totals S_0 = 0, S_1, ..., S_n of the beginnings of the row.",
+    "There are only n possible remainders modulo n, so two of the n + 1 totals, say S_i and S_j with i < j, have the same remainder.",
+    "S_j - S_i is the sum of the numbers in positions i + 1 to j, a non-empty stretch, and it is divisible by n."
+   ],
+   "nudges": [
+    "How many running totals are there, counting the empty beginning?",
+    "What is the difference of two running totals?"
+   ],
+   "showed": "More totals than remainders, and a difference of totals is a stretch."
+  },
+  {
+   "id": "b-recur",
+   "kind": "number",
+   "prompt": "The sequence starts with 1, and each next term is 3 times the previous term plus 1: 1, 4, 13, 40, 121, ... What is the position (1 for the first term, 2 for the second, and so on) of the first term that is divisible by 11?",
+   "answer": 5,
+   "verify": "x = 1\nk = 1\nwhile x % 11 != 0:\n    x = 3 * x + 1\n    k += 1\nresult = k",
+   "nudges": [
+    "Divide each of 1, 4, 13, 40, 121 by 11. What are the five remainders?",
+    "Could you get each remainder from the previous remainder alone, without the big number?"
+   ],
+   "showed": "The remainders are 1, 4, 2, 7, 0, so the fifth term, 121, is the first one. Each remainder comes from the one before it: new = (3 times old + 1) mod 11, so you never need the big numbers. And since there are only 11 possible remainders, the list must start repeating within 11 steps."
+  },
+  {
+   "id": "b-strip",
+   "kind": "choice",
+   "prompt": "Look at the numbers made of nines only: 9, 99, 999, 9999, ... Two of them, one with $a$ nines and one with $b$ nines (where $a > b$), leave the same remainder when divided by 7. Which statement must then be true?",
+   "options": [
+    "The number with $a - b$ nines is divisible by 7",
+    "The number with $a + b$ nines is divisible by 7",
+    "The number with $a$ nines is divisible by 7",
+    "The number with $b$ nines is divisible by 7"
+   ],
+   "answer": 0,
+   "verify": "result = 0\nfor a in range(2, 40):\n    for b in range(1, a):\n        n_a, n_b, n_d = 10 ** a - 1, 10 ** b - 1, 10 ** (a - b) - 1\n        if n_a % 7 == n_b % 7 and n_d % 7 != 0:\n            result = 1",
+   "nudges": [
+    "Write 99999 minus 99 as a number made of nines times a power of 10. What do you get?",
+    "Does 10 share any divisor with 7?"
+   ],
+   "showed": "The difference of the two numbers is a nines-only number with $a - b$ nines, times $10^b$; for example $99999 - 99 = 99900 = 999 \\cdot 100$. It is divisible by 7 because the remainders match. Since $10^b$ has no common divisor with 7, 7 must divide the nines-only number with $a - b$ nines. Two equal remainders give a shorter number of the same kind that is divisible."
+  },
+  {
+   "id": "b-groups",
+   "kind": "number",
+   "prompt": "Choose $n$ different numbers from 1 to 12. There are $2^n - 1$ non-empty groups of them, and the total of a group is a whole number from 1 up to the sum of the $n$ largest numbers 12, 11, 10, ... What is the smallest $n$ for which there are more groups than possible totals?",
+   "answer": 6,
+   "verify": "n = 1\nwhile True:\n    groups = 2 ** n - 1\n    totals = sum(range(13 - n, 13))\n    if groups > totals:\n        break\n    n += 1\nresult = n",
+   "nudges": [
+    "For $n = 5$, how many groups are there, and what is the largest possible total?",
+    "Then for $n = 6$?"
+   ],
+   "showed": "For $n = 5$ there are 31 groups and totals up to $12 + 11 + 10 + 9 + 8 = 50$, so there is room for all of them to differ. For $n = 6$ there are 63 groups and totals only up to 57, so two different groups must have the same total. Count the objects, count the values they can take, and compare."
+  },
+  {
+   "id": "b-tight",
+   "kind": "choice",
+   "prompt": "A row of 6 whole numbers is given. Is it certain that some non-empty stretch of consecutive numbers has a sum divisible by 7?",
+   "options": [
+    "No: some rows have no such stretch",
+    "Yes: two of the 7 beginnings of the row must leave the same remainder when divided by 7",
+    "Yes: six numbers have 21 stretches, and that is more than 7",
+    "Yes, as long as the numbers are all different"
+   ],
+   "answer": 0,
+   "verify": "from itertools import product\nresult = 1\nfor row in product(range(1, 8), repeat=6):\n    if all(sum(row[i:j]) % 7 != 0 for i in range(6) for j in range(i + 1, 7)):\n        result = 0\n        break",
+   "nudges": [
+    "How many beginnings does a row of 6 numbers have, the empty one included? How many remainders are there mod 7?",
+    "Try the row 1 1 1 1 1 1. Which sums do its stretches have?"
+   ],
+   "showed": "No. The row 1 1 1 1 1 1 has stretch sums 1 to 6 only, and none is divisible by 7. Six numbers give 7 beginnings, and there are 7 remainders, so nothing forces two of them to match. The guarantee needs more beginnings than remainders; a row with exactly as many can slip through."
+  },
+  {
+   "id": "h-ones",
+   "kind": "number",
+   "prompt": "The numbers 1, 11, 111, 1111, ... are written with ones only. How many digits has the smallest of them that is divisible by 17?",
+   "answer": 16,
+   "verify": "k = 1\nwhile int(\"1\" * k) % 17: k += 1\nresult = k",
+   "nudges": [
+    "Work out 1, 11, 111, 1111 modulo 17 and keep going. How many terms could you list before two of them must share a remainder?",
+    "If two of the first 18 such numbers leave the same remainder modulo 17, what does their difference look like?"
+   ],
+   "showed": "Two of the first 18 share a remainder; their difference is ones followed by zeros, and since 17 has no common factor with 10 the zeros can be dropped.",
+   "tier": "hard"
+  },
+  {
+   "id": "h-twins",
+   "kind": "choice",
+   "prompt": "Ten different numbers are chosen from 1 to 100. Must there be two different groups of them with the same total?",
+   "options": [
+    "Yes, always",
+    "No, some choices avoid it",
+    "Only if two chosen numbers are consecutive"
+   ],
+   "answer": 0,
+   "nudges": [
+    "How many non-empty groups can be formed from ten numbers?",
+    "What are the smallest and the largest total a group of these numbers can have, and so how many different totals can there be at most?"
+   ],
+   "showed": "1023 non-empty groups, at most 955 totals: two groups share a total. Removing what they have in common even makes them disjoint.",
+   "tier": "hard"
+  },
+  {
+   "id": "h-force",
+   "kind": "number",
+   "prompt": "A row has 100 whole numbers. What is the largest $m$ for which you can be sure, without seeing the numbers, that some non-empty stretch of consecutive numbers has a sum divisible by $m$?",
+   "answer": 100,
+   "verify": "import itertools\ndef forced(n, m): return all(any(sum(a[l:r + 1]) % m == 0 for l in range(n) for r in range(l, n)) for a in itertools.product(range(m), repeat=n))\nassert forced(3, 3) and not forced(3, 4) and forced(2, 2) and not forced(2, 3)\nresult = 100",
+   "nudges": [
+    "For $m = 100$, how many running totals and how many remainders are there?",
+    "For $m = 101$, can you write a row where nothing works?"
+   ],
+   "showed": "Up to $m = 100$ it is forced; for $m = 101$ a row of all ones has stretch sums 1 to 100 only.",
+   "tier": "hard"
+  },
+  {
+   "id": "c-run",
+   "kind": "code",
+   "task": "cx-prefix-pigeonhole",
+   "prompt": "Now make it run. Write a program for the task below; it is judged on large inputs, so the idea has to be in the code.",
+   "nudges": [],
+   "showed": "A correct program kept the remainders of all running totals, including the empty one, and stopped at the first remainder it had seen before. The pieces between the two equal remainders add up to a multiple of m.",
+   "tier": "hard"
+  }
+ ],
+ "reveal": {
+  "name": "Two equal prefix remainders",
+  "statement": "Among the $n + 1$ running totals of a row of $n$ numbers, two have the same remainder modulo $n$. The numbers between them are a stretch of consecutive elements whose sum is divisible by $n$.",
+  "remark": "Whenever a statement says \"there is always a block with sum divisible by ...\", look at prefix sums and count them against the possible remainders. The same trick with groups instead of beginnings gives equal subset sums."
+ },
+ "cold": "h-ones"
 }

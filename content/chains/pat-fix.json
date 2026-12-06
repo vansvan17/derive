@@ -66,6 +66,65 @@
    "example": "A smaller task: pairs $a < b$ from 1 to 10 with $a + b$ divisible by 4.\n\nNumbers by remainder mod 4: remainder 0: 4, 8. Remainder 1: 1, 5, 9. Remainder 2: 2, 6, 10. Remainder 3: 3, 7.\n\n- Remainder 0 with 0: 1 pair.\n- Remainder 2 with 2: 3 pairs.\n- Remainder 1 with 3: $3 \\cdot 2 = 6$ pairs.\n\nTotal 10."
   },
   {
+   "id": "b-coprime",
+   "kind": "number",
+   "prompt": "Two numbers are **coprime** if the only whole number dividing both is 1. How many pairs $a < b$ of numbers from 1 to 8 are coprime?",
+   "answer": 21,
+   "verify": "from math import gcd\nresult = sum(1 for b in range(1, 9) for a in range(1, b) if gcd(a, b) == 1)",
+   "nudges": [
+    "Fix the larger number $b = 6$. Which of the numbers 1 to 5 are coprime to 6?",
+    "How many partners does each $b$ from 2 to 8 have?"
+   ],
+   "showed": "For $b = 2, 3, \\dots, 8$ the number of smaller partners coprime to $b$ is 1, 2, 2, 4, 2, 6, 4, and the total is 21. Fixing the larger number turned one big count into seven short ones."
+  },
+  {
+   "id": "b-scale",
+   "kind": "number",
+   "prompt": "Look at the fractions $a/b$ with $1 \\le a < b \\le 10$ (so 2/4 and 1/2 are different fractions here). How many of them, written in lowest terms, have denominator exactly 5?",
+   "answer": 8,
+   "verify": "from fractions import Fraction\nresult = sum(1 for b in range(2, 11) for a in range(1, b) if Fraction(a, b).denominator == 5)",
+   "nudges": [
+    "If $a/b$ reduces to denominator 5, what is $b$ divided by the common factor of $a$ and $b$? Which $b$ can that be?"
+   ],
+   "showed": "8: $b = 5$ with $a = 1, 2, 3, 4$, and $b = 10$ with $a = 2, 4, 6, 8$. Write $a = gx$ and $b = gy$ with $g$ the common factor: after dividing it out, $x/y$ is in lowest terms. Dividing out what two numbers share leaves a smaller, cleaner count."
+  },
+  {
+   "id": "b-tie",
+   "kind": "number",
+   "prompt": "In the row 3, 1, 3, 2, 3 (cells 1 to 5), look at the stretches of neighbouring cells in which cell 3 holds the largest value **and** is the leftmost cell holding it. How many stretches are there?\n\nEach stretch has exactly one such cell, so a count like this adds up without double counting.",
+   "answer": 6,
+   "verify": "row = [3, 1, 3, 2, 3]\nresult = 0\nfor i in range(3):\n    for j in range(2, 5):\n        part = row[i:j + 1]\n        if row[2] == max(part) and part.index(row[2]) == 2 - i:\n            result += 1",
+   "nudges": [
+    "How far to the left can a stretch start without containing another 3?",
+    "How far to the right can it end while no cell is bigger than 3?"
+   ],
+   "showed": "A stretch cannot reach cell 1, which holds another 3, so it starts at cell 2 or 3. It can end at cell 3, 4 or 5, since nothing is bigger than 3. That gives $2 \\cdot 3 = 6$. When values tie, be strict on one side and allow ties on the other, so each stretch belongs to exactly one cell."
+  },
+  {
+   "id": "b-same",
+   "kind": "number",
+   "prompt": "The numbers are 1, 2, 3, 4, 5. In how many ways can you choose two different pairs of them with the same difference? (The difference of a pair is the larger number minus the smaller; the order of the two pairs does not matter.)",
+   "answer": 10,
+   "verify": "from itertools import combinations\npairs = list(combinations(range(1, 6), 2))\nresult = sum(1 for p, q in combinations(pairs, 2) if p[1] - p[0] == q[1] - q[0])",
+   "nudges": [
+    "How many pairs have difference 1? In how many ways can you pick two of them?",
+    "How many pairs have difference 2? Difference 3? Difference 4?"
+   ],
+   "showed": "Difference 1 has 4 pairs, which gives 6 ways to pick two. Difference 2 has 3 pairs (3 ways), difference 3 has 2 pairs (1 way), difference 4 has 1 pair (0 ways). Total 10. Fix the value the two pairs share, count the pairs that have it, then choose two of them."
+  },
+  {
+   "id": "b-cand",
+   "kind": "number",
+   "prompt": "The numbers are 8, 12, 18, 24, 36, 40. What is the largest $d$ such that at least three of the numbers are divisible by $d$?",
+   "answer": 12,
+   "verify": "nums = [8, 12, 18, 24, 36, 40]\nresult = max(d for d in range(1, 41) if sum(1 for x in nums if x % d == 0) >= 3)",
+   "nudges": [
+    "How many of the numbers are divisible by 6? By 12?",
+    "Could a $d$ bigger than 12 work?"
+   ],
+   "showed": "For $d = 12$ the multiples are 12, 24, 36, which is three. Every bigger $d$ has fewer than three multiples among these numbers, so the answer is 12. Fix the answer itself, count what it needs, and keep the largest $d$ that passes."
+  },
+  {
    "id": "h-gcd",
    "kind": "number",
    "prompt": "How many pairs $a < b$ of numbers from 1 to 30 have greatest common divisor exactly 3?",

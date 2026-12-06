@@ -96,6 +96,66 @@
    "showed": "Right: placing a large place first is never regretted. Placing a small place first may be."
   },
   {
+   "id": "b-limit",
+   "kind": "number",
+   "prompt": "A lock opens with a whole number code $x$ from 0 to 53. The code is valid only if its binary form has a 0 in the 2-place and a 0 in the 4-place (in other words, $x$ AND 6 is 0). What is the largest valid code?",
+   "answer": 49,
+   "verify": "result = max(x for x in range(54) if x & 6 == 0)",
+   "nudges": [
+    "In binary 53 is 110101. Can the 32-place of $x$ be 1? And then the 16-place as well?",
+    "With 32 and 16 both set, would the 8-place still keep $x$ at most 53?"
+   ],
+   "showed": "49, which is 110001 in binary. From the top: 32 and 16 fit under 53, 8 would make 56 which is too big, the 4-place and 2-place are forbidden, and 1 fits. The move is to build $x$ place by place from the top and keep a place only if the limit still holds."
+  },
+  {
+   "id": "b-xorlimit",
+   "kind": "number",
+   "prompt": "Find the largest whole number $x$ with $0 \\le x \\le 50$ such that $x$ XOR 9 is at most 20. (XOR is the bitwise exclusive or.)",
+   "answer": 29,
+   "verify": "result = max(x for x in range(51) if x ^ 9 <= 20)",
+   "nudges": [
+    "In binary 20 is 10100. Can $x$ XOR 9 have a 1 in the 32-place? What does that tell you about the 32-place of $x$?",
+    "Can $x$ XOR 9 have a 1 in the 16-place? Then what must the 8-place of $x$ XOR 9 be, and what does $x$ need there, since 9 has a 1 in the 8-place?"
+   ],
+   "showed": "29, because 29 XOR 9 = 20. The limit is on $x$ XOR 9 and not on $x$, so at each place you ask what $x$ has to hold for the result to stay under 20. You also keep $x$ under 50. The move is still to go from the top, now watching the XOR."
+  },
+  {
+   "id": "b-cuts",
+   "kind": "number",
+   "prompt": "The row 7, 13, 6, 10, 3, 12 is cut once into two non-empty blocks, a left block and a right block. Add up each block. The **score** of the cut is the bitwise AND of the two sums. What is the largest score a cut can have?",
+   "answer": 24,
+   "verify": "a = [7, 13, 6, 10, 3, 12]\nresult = max(sum(a[:i]) & sum(a[i:]) for i in range(1, len(a)))",
+   "nudges": [
+    "There are 5 cuts. Which of them give two sums that both have the 16-place set?",
+    "Among those cuts, do both sums also have the 8-place set?"
+   ],
+   "showed": "24: the cut after the third number gives sums 26 and 25, and 26 AND 25 = 24. For each place from the top, ask whether some cut gives both sums that place. The move is to turn the question 'can this place be kept?' into a check over all cuts, using the running totals."
+  },
+  {
+   "id": "b-xmax",
+   "kind": "number",
+   "prompt": "Four numbers: 21, 9, 12, 5. Choose any of them (at least one) and take the XOR of the chosen numbers. What is the largest value this can have?",
+   "answer": 28,
+   "verify": "from itertools import combinations\na = [21, 9, 12, 5]\nbest = 0\nfor r in range(1, 5):\n    for c in combinations(a, r):\n        v = 0\n        for x in c:\n            v ^= x\n        best = max(best, v)\nresult = best",
+   "nudges": [
+    "Which of the four numbers have the 16-place set? What is the largest XOR you can get without any of them?",
+    "Suppose you choose 21. Which of the other numbers can you add to get the 8-place as well, and which of those helps the 4-place?"
+   ],
+   "showed": "28, which is 21 XOR 9. Only 21 has the 16-place, so it must be chosen. Then 9 and 12 both set the 8-place, and 9 also sets the 4-place. Choosing a number flips its places in the result, so you decide the result from the top by picking numbers that set each place."
+  },
+  {
+   "id": "b-minmax",
+   "kind": "number",
+   "prompt": "Four numbers: 37, 41, 38, 44. Choose a whole number $x$ from 0 to 63. The **cost** of $x$ is the largest of the four values $x$ XOR $a$, one for each number $a$. What is the smallest possible cost?",
+   "answer": 10,
+   "verify": "a = [37, 41, 38, 44]\nresult = min(max(x ^ v for v in a) for x in range(64))",
+   "nudges": [
+    "All four numbers have the 32-place set and none has the 16-place. What should $x$ hold at those two places so that every $x$ XOR $a$ has 0 there?",
+    "At the 8-place, 37 and 38 have 0 and 41 and 44 have 1. Whatever $x$ holds there, what is true for some of the numbers?"
+   ],
+   "showed": "10, for example with $x = 44$: the four values are 9, 5, 10 and 0. Where all numbers agree, $x$ copies them. Where they split, some number always gets a 1 there in the cost, so $x$ can only choose which side to stay close to."
+  },
+  {
    "id": "h-four",
    "kind": "number",
    "tier": "hard",

@@ -155,6 +155,50 @@
    "showed": "Three base cases and a step of 3."
   },
   {
+   "id": "b-distinct",
+   "kind": "number",
+   "prompt": "Seven runners finish with all-different whole numbers of laps, each between 0 and 6. How many laps did the seven run in total?",
+   "answer": 21,
+   "verify": "result = next(sum(c) for c in __import__('itertools').combinations(range(7), 7))",
+   "nudges": [
+    "How many different values are there between 0 and 6? How many runners are there?"
+   ],
+   "showed": "21. Seven different values from a list of seven values must be all of them, 0 to 6, and $0+1+\\dots+6=21$. When as many different numbers as there are slots all lie in a short range, you know the list exactly."
+  },
+  {
+   "id": "b-parity",
+   "kind": "number",
+   "prompt": "Write the numbers 1 to 6 in a row in any order, $p_1,\\dots,p_6$, and add up $|p_i - i|$ over the six places. Over all 720 rows, this total always leaves the same remainder when divided by 2. What is it?",
+   "answer": 0,
+   "verify": "import itertools\nresult = {sum(abs(p[i] - i - 1) for i in range(6)) % 2 for p in itertools.permutations(range(1, 7))}\nassert len(result) == 1\nresult = result.pop()",
+   "nudges": [
+    "Without the bars, what is $\\sum (p_i - i)$ for any row? And does removing the bars from one term change whether it is even or odd?"
+   ],
+   "showed": "0, always even. Without the bars the sum is $(1+\\dots+6)-(1+\\dots+6)=0$, and putting back a bar changes a term only by its sign, which never changes odd or even. A sum can be fixed in parity even when every single term is free."
+  },
+  {
+   "id": "b-run",
+   "kind": "number",
+   "prompt": "A frog starts at mark 0 on a ruler and jumps 4, 6 or 9 cm forward at a time, landing only on whole marks. What is the largest mark it can never land on?",
+   "answer": 11,
+   "verify": "ok = [True] + [False] * 200\nfor s in range(1, 201): ok[s] = any(s >= c and ok[s - c] for c in (4, 6, 9))\nresult = max(s for s in range(201) if not ok[s])",
+   "nudges": [
+    "Mark off the reachable marks from 0 to 20. Where do you first see 4 reachable marks in a row, and why can nothing be missed after that?"
+   ],
+   "showed": "11. The marks 12, 13, 14, 15 are reachable, four in a row, and four is the shortest jump, so adding 4 to each reaches every later mark. Find a run as long as the smallest step, and you have the construction."
+  },
+  {
+   "id": "b-flips",
+   "kind": "number",
+   "prompt": "Fourteen coins lie tails up. A move turns over exactly three coins of your choice. What is the smallest number of moves that leaves all fourteen heads up?",
+   "answer": 6,
+   "verify": "from collections import deque\nn, m = 14, 3\nseen = {0: 0}\nq = deque([0])\nwhile q:\n    h = q.popleft()\n    for a in range(m + 1):\n        if a <= h and m - a <= n - h:\n            t = h - a + m - a\n            if t not in seen: seen[t] = seen[h] + 1; q.append(t)\nresult = seen[n]",
+   "nudges": [
+    "Every coin must be turned an odd number of times. Is the total number of turns after $k$ moves even or odd, and does that depend on $k$?"
+   ],
+   "showed": "6. Fourteen coins turned an odd number of times each is an even total, and $3k$ is even only for even $k$. Five moves give 15 turns, enough in size but odd, so $k$ must be even, and the smallest even number that is at least $14/3$ is 6; six moves can be arranged. First a counting bound with a parity catch, then a way to meet it."
+  },
+  {
    "id": "h-perm",
    "kind": "list",
    "prompt": "For which n from 1 to 9 can the numbers 1..n be written in a row p_1, ..., p_n so that the n differences |p_i - i| are all different?",

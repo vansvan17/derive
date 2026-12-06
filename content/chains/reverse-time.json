@@ -115,6 +115,77 @@
    "showed": "The same states, visited in the opposite order, by the operation that is easy."
   },
   {
+   "id": "b-first-join",
+   "kind": "number",
+   "prompt": "Five villages are joined by six roads: 1-2, 2-3, 3-4, 4-5, 1-4 and 3-5. The roads are closed one per day in the order 2-3, 1-2, 3-4, 4-5, 1-4, 3-5. After how many closures are villages 1 and 5 cut off from each other for the first time?",
+   "answer": 4,
+   "verify": "R = [(2, 3), (1, 2), (3, 4), (4, 5), (1, 4), (3, 5)]\ndef joined(edges):\n    seen = {1}; todo = [1]\n    for x in todo:\n        for a, b in edges:\n            for u, v in ((a, b), (b, a)):\n                if u == x and v not in seen: seen.add(v); todo.append(v)\n    return 5 in seen\nresult = next(k for k in range(1, 7) if not joined(R[k:]))",
+   "nudges": [
+    "After the last closure no roads are left. Build the roads back in the opposite order: after which road does village 1 first reach village 5?",
+    "If it takes the last $j$ roads closed to join 1 and 5, how many closures had happened when they were still cut off?"
+   ],
+   "showed": "4. Building back from nothing, the roads return as 3-5, 1-4, 4-5, ... and the route 1-4-5 exists only once 4-5 is back, the third road added. With only the last two roads left, after 4 closures, they are cut off. The first moment in time becomes the first road that joins them when the roads return."
+  },
+  {
+   "id": "b-last-writer",
+   "kind": "number",
+   "prompt": "A wall has 10 tiles in a row. Four stamping jobs run in this order, and job $k$ colours tiles $l$ to $r$ with colour $k$, covering any colour already there: job 1 tiles 1 to 6, job 2 tiles 4 to 9, job 3 tiles 2 to 3, job 4 tiles 8 to 8. After all jobs, which colour does tile 5 show?",
+   "answer": 2,
+   "verify": "jobs = [(1, 6), (4, 9), (2, 3), (8, 8)]\nwall = [0] * 11\nfor k, (l, r) in enumerate(jobs, 1):\n    for t in range(l, r + 1): wall[t] = k\nresult = wall[5]",
+   "nudges": [
+    "Which jobs touch tile 5 at all?",
+    "Of those jobs, which one runs last?"
+   ],
+   "showed": "2. Jobs 1 and 2 both touch tile 5, and job 2 runs later, so its colour is the one left. Only the last job that touches a tile matters for that tile."
+  },
+  {
+   "id": "b-settle",
+   "kind": "list",
+   "ordered": true,
+   "prompt": "Same wall and jobs: job 1 tiles 1 to 6, job 2 tiles 4 to 9, job 3 tiles 2 to 3, job 4 tile 8. Go through the jobs from the last to the first. Each job colours only the tiles that no later job has touched. How many tiles does each job end up showing? Give the counts for jobs 1, 2, 3, 4 in order.",
+   "answer": [
+    1,
+    5,
+    2,
+    1
+   ],
+   "verify": "jobs = [(1, 6), (4, 9), (2, 3), (8, 8)]\nwall = [0] * 11\nfor k, (l, r) in enumerate(jobs, 1):\n    for t in range(l, r + 1): wall[t] = k\nresult = [wall.count(k) for k in (1, 2, 3, 4)]",
+   "nudges": [
+    "Job 4 comes first in this order. How many tiles does it settle? Which tiles are then taken?",
+    "Job 3 comes next. How many of its tiles are still free?"
+   ],
+   "showed": "1, 5, 2, 1: tile 10 is never painted at all. Going backwards, a tile is settled by the first job that reaches it, and settled tiles are never touched again. Overwriting becomes claiming."
+  },
+  {
+   "id": "b-undo-choices",
+   "kind": "list",
+   "ordered": true,
+   "prompt": "Start from 1. One move adds 1 or doubles the number. Look at a number $n$ that has just been reached. The number before it could have been $n - 1$ (if the move added 1) or $n/2$ (if the move doubled it, which needs $n$ to be even). For each of 13, 14, 15, 16, how many different numbers could have come just before? Give four numbers in order.",
+   "answer": [
+    1,
+    2,
+    1,
+    2
+   ],
+   "verify": "result = [len([m for m in range(1, n) if n in (m + 1, 2 * m)]) for n in (13, 14, 15, 16)]",
+   "nudges": [
+    "Is 13 twice some whole number? What is the only number that could come before 13?",
+    "Which of 14, 15, 16 are even?"
+   ],
+   "showed": "1, 2, 1, 2. An odd number can only have come from adding 1. An even number can have come either way. So going backwards the odd numbers leave no choice at all."
+  },
+  {
+   "id": "b-undo-count",
+   "kind": "number",
+   "prompt": "A word starts as **a**. One move either adds a **b** at the end, or doubles the whole word (ab becomes abab). What is the smallest number of moves that makes the word **abbbabbbabbbabbb**?",
+   "answer": 5,
+   "verify": "from collections import deque\ntarget = 'abbbabbbabbbabbb'\nq = deque([('a', 0)])\nseen = {'a'}\nwhile q:\n    w, d = q.popleft()\n    if w == target:\n        result = d\n        break\n    for x in (w + 'b', w + w):\n        if len(x) <= len(target) and x not in seen:\n            seen.add(x)\n            q.append((x, d + 1))",
+   "nudges": [
+    "Look at the last move. Could the final word have been made by adding a b? By doubling? Which way back is forced?"
+   ],
+   "showed": "5: undo by halving the word whenever it is two equal halves, and by removing a final b otherwise: abbbabbbabbbabbb, abbbabbb, abbb, abb, ab, a. Forwards there are many choices; backwards there is almost never one."
+  },
+  {
    "id": "h-cut",
    "kind": "number",
    "prompt": "Eight towns and the roads 1-2, 2-3, 3-4, 4-8, 1-5, 5-6, 6-7, 7-8, 2-6, 3-7 are closed one per day in exactly this order. After how many closures are towns 1 and 8 cut off from each other for the first time?",

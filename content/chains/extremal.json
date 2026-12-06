@@ -158,6 +158,62 @@
    "showed": "Take a longest path and look at its end: it has nowhere new to go."
   },
   {
+   "id": "b-gap2",
+   "kind": "number",
+   "prompt": "What is the largest number of numbers you can choose from 1, 2, ..., 9 so that no two chosen numbers differ by exactly 2?",
+   "answer": 5,
+   "verify": "best = 0\nfor s in range(1 << 9):\n    chosen = [i + 1 for i in range(9) if s >> i & 1]\n    if all(b - a != 2 for a in chosen for b in chosen):\n        best = max(best, len(chosen))\nresult = best",
+   "nudges": [
+    "Which numbers cannot be chosen together with 5?",
+    "If you list 1, 3, 5, 7, 9 in a row, which neighbours in the row cannot both be chosen?"
+   ],
+   "showed": "5, for example 1, 2, 5, 6, 9. The numbers fall into two chains, 1-3-5-7-9 and 2-4-6-8, where neighbours in a chain cannot both be chosen. In a chain you take every other number, 3 from the first and 2 from the second. The move: split the numbers into chains of conflicts and solve each chain on its own."
+  },
+  {
+   "id": "b-reach-list",
+   "kind": "list",
+   "ordered": true,
+   "prompt": "You have one coin each of the values 1, 2 and 5. List every amount from 1 to 9 that you can pay exactly with some of these coins, smallest first.",
+   "answer": [
+    1,
+    2,
+    3,
+    5,
+    6,
+    7,
+    8
+   ],
+   "verify": "from itertools import combinations\nsums = set()\nfor k in range(1, 4):\n    for c in combinations((1, 2, 5), k):\n        sums.add(sum(c))\nresult = sorted(s for s in sums if s <= 9)",
+   "nudges": [
+    "Which amounts can you pay with the coins 1 and 2 alone?",
+    "What is the smallest amount you cannot pay?"
+   ],
+   "showed": "1, 2, 3, 5, 6, 7, 8. The amount 4 is missing: the coins 1 and 2 reach only up to 3, and the next coin, 5, is too big to help with 4. The move: the smallest amount you cannot pay is where the coins so far stop reaching and the next coin does not start low enough."
+  },
+  {
+   "id": "b-reach-next",
+   "kind": "number",
+   "prompt": "You have one coin each of the values 1, 2 and 3, so you can pay every amount from 0 to 6 exactly. You are given one more coin, of value $v$. For how many values of $v$ from 1 to 20 can you then pay every amount from 0 up to $6+v$?",
+   "answer": 7,
+   "verify": "from itertools import combinations\ncount = 0\nfor v in range(1, 21):\n    coins = (1, 2, 3, v)\n    sums = {sum(c) for k in range(5) for c in combinations(coins, k)}\n    if all(x in sums for x in range(0, 6 + v + 1)):\n        count += 1\nresult = count",
+   "nudges": [
+    "Take $v = 8$. Which amount just above 6 cannot be paid?"
+   ],
+   "showed": "7. For $v$ from 1 to 7 the new coin starts at or below 7, so the amounts 0 to 6 plus the amounts $v$ to $6+v$ join up. For $v = 8$ the amount 7 cannot be paid. The move: a new coin extends the range of payable amounts only if it is at most one more than the top of the range."
+  },
+  {
+   "id": "b-lamps",
+   "kind": "number",
+   "prompt": "Fourteen positions stand in a row. A lamp placed on a position lights that position and the one on each side of it (an end position has only one neighbour). What is the smallest number of lamps that light all 14 positions?",
+   "answer": 5,
+   "verify": "from itertools import combinations\nn = 14\nresult = None\nfor k in range(1, n + 1):\n    for c in combinations(range(n), k):\n        lit = {x + d for x in c for d in (-1, 0, 1) if 0 <= x + d < n}\n        if len(lit) == n:\n            result = k\n            break\n    if result: break",
+   "nudges": [
+    "How many positions can one lamp light at most?",
+    "Could 4 lamps be enough?"
+   ],
+   "showed": "5. One lamp lights at most 3 positions, so 4 lamps light at most 12, not enough for 14. And 5 lamps on positions 2, 5, 8, 11 and 13 light all 14. The move: if one thing can handle at most $k$ of $n$, you need at least $n/k$ of them, and then you show a way with that many."
+  },
+  {
    "id": "h-gap3",
    "kind": "number",
    "prompt": "What is the largest number of elements you can choose from {1, 2, ..., 20} so that no two chosen numbers differ by exactly 3?",

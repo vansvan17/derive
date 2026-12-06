@@ -193,6 +193,85 @@
    "showed": "Counts of two symbols become one walk; equal counts become equal heights."
   },
   {
+   "id": "b-rotate",
+   "kind": "list",
+   "ordered": true,
+   "prompt": "Earlier you found the heights of ())(() : 1, 0, -1, 0, 1, 0. Now move its first two characters to the back, which gives a new string. Give the six heights of the new string, in order.",
+   "answer": [
+    -1,
+    0,
+    1,
+    0,
+    1,
+    0
+   ],
+   "verify": "s = '())(()'\nt = s[2:] + s[:2]\nh = 0\nresult = []\nfor ch in t:\n    h += 1 if ch == '(' else -1\n    result.append(h)",
+   "nudges": [
+    "Write out the new string first. Which character comes first now?",
+    "Compare its heights with the old ones. Where does the new walk start, and what happens to the old heights after position 2?"
+   ],
+   "showed": "-1, 0, 1, 0, 1, 0. The new walk is the old one read from a different starting point: the old heights from position 3 on, lowered by the old height at position 2. A cyclic shift just changes where you start reading the walk."
+  },
+  {
+   "id": "b-ring",
+   "kind": "list",
+   "ordered": true,
+   "prompt": "A car drives round a ring road with six stops. At the stops, in order from 1 to 6, its fuel changes by +2, -1, -2, +3, -3, +1 (these add up to 0). The car starts empty at some stop, takes that stop's change first, and then drives on round in order through all six stops. The fuel level must never go below 0, counting after each stop. List the stops where it can start.",
+   "answer": [
+    4,
+    6
+   ],
+   "verify": "v = [2, -1, -2, 3, -3, 1]\nresult = []\nfor s in range(6):\n    fuel = 0\n    good = True\n    for k in range(6):\n        fuel += v[(s + k) % 6]\n        if fuel < 0:\n            good = False\n    if good:\n        result.append(s + 1)",
+   "nudges": [
+    "Start at stop 1. What are the six running totals, and where is the lowest one?",
+    "If you start right after the lowest total, what is the first running total you meet?"
+   ],
+   "showed": "Stops 4 and 6. From stop 1 the running totals are 2, 1, -1, 2, -1, 0. The lowest value -1 is reached after stops 3 and 5, and the good starts are the stops right after a lowest point."
+  },
+  {
+   "id": "b-swapeffect",
+   "kind": "list",
+   "ordered": true,
+   "prompt": "The string )))((( has heights -1, -2, -3, -2, -1, 0. Swap its first and last characters. Give the six heights of the new string, in order.",
+   "answer": [
+    1,
+    0,
+    -1,
+    0,
+    1,
+    0
+   ],
+   "verify": "s = list(')))(((')\ns[0], s[5] = s[5], s[0]\nh = 0\nresult = []\nfor ch in s:\n    h += 1 if ch == '(' else -1\n    result.append(h)",
+   "nudges": [
+    "Write the new string. Which two positions changed?",
+    "Compare each new height with the old one at the same position. Which ones changed, and by how much?"
+   ],
+   "showed": "1, 0, -1, 0, 1, 0. A swap of a \")\" in front with a \"(\" behind it raises every height from the first position up to just before the second by 2, and nothing else changes."
+  },
+  {
+   "id": "b-swaps",
+   "kind": "number",
+   "prompt": "This time you may **insert** characters anywhere, as many as you like, but no swaps. What is the fewest characters to insert so that `)))(()` becomes correctly nested?",
+   "answer": 4,
+   "verify": "def walk(s):\n    h = lo = 0\n    for ch in s:\n        h += 1 if ch == '(' else -1\n        lo = min(lo, h)\n    return lo, h\nfrontier = {')))(()'}\nfor k in range(7):\n    if any(walk(x) == (0, 0) for x in frontier):\n        result = k\n        break\n    frontier = {x[:i] + c + x[i:] for x in frontier for i in range(len(x) + 1) for c in '()'}",
+   "nudges": [
+    "Draw the height as you read left to right, +1 for ( and -1 for ). How low does it go, and where does it end?"
+   ],
+   "showed": "4. The height goes down to $-3$ and ends at $-2$. Three ( at the front lift the lowest point to 0; the walk then ends at 1, so one ) goes at the end. The lowest point and the end height of the walk decide everything."
+  },
+  {
+   "id": "b-nest",
+   "kind": "number",
+   "prompt": "How many non-empty substrings of (()))(() are correctly nested? Substrings at different places count separately.",
+   "answer": 3,
+   "verify": "def nested(s):\n    h = 0\n    for ch in s:\n        h += 1 if ch == '(' else -1\n        if h < 0:\n            return False\n    return h == 0\ns = '(()))(()'\nresult = sum(1 for i in range(len(s)) for j in range(i + 1, len(s) + 1) if nested(s[i:j]))",
+   "nudges": [
+    "Which substring near the middle has equally many \"(\" and \")\" but is not nested?",
+    "For a nested substring, how do the heights at its two ends compare, and what must the walk do in between?"
+   ],
+   "showed": "3: the substrings \"()\" at positions 2 to 3, \"(())\" at positions 1 to 4, and \"()\" at positions 7 to 8. A substring is nested when the heights at its two ends are equal and the walk between never goes below them. Equal ends alone are not enough."
+  },
+  {
    "id": "h-shifts",
    "kind": "number",
    "prompt": "A string of brackets is **correctly nested** when every \")\" closes an earlier \"(\" and every \"(\" gets closed, like ()(()) but not ())(. Take the string )(()())( of length 8. Moving some characters from its front to its back (keeping their order) gives a cyclic shift; there are 8 shifts, the string itself included. How many of them are correctly nested?",

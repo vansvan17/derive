@@ -103,6 +103,54 @@
    "showed": "The downward steps come for free as the right ends of the stretches. Lower bound and construction meet."
   },
   {
+   "id": "b-jars",
+   "kind": "number",
+   "prompt": "Five jars stand in a row and hold 0, 6, 1, 0 and 3 litres. In one **day** you pour one litre from any jar into any other jar (the jar you pour from must hold at least one litre). Every jar must end with exactly 2 litres. What is the smallest number of days?",
+   "answer": 5,
+   "verify": "from collections import deque\ndef bfs(start, target, moves):\n    dist, todo = {start: 0}, deque([start])\n    while todo:\n        s = todo.popleft()\n        if s == target:\n            return dist[s]\n        for t in moves(s):\n            if t not in dist:\n                dist[t] = dist[s] + 1; todo.append(t)\n    return None\ndef moves(s):\n    for i in range(5):\n        for j in range(5):\n            if i != j and s[i] > 0:\n                t = list(s); t[i] -= 1; t[j] += 1\n                yield tuple(t)\nresult = bfs((0, 6, 1, 0, 3), (2, 2, 2, 2, 2), moves)",
+   "nudges": [
+    "Which jars hold too much, and by how many litres in total?",
+    "How much of that surplus can one day remove?"
+   ],
+   "showed": "5. Jar 2 holds 4 litres too many and jar 5 holds 1 too many, 5 in all, and each day takes one litre of surplus to a place that is short. When a day adds 1 in one place and takes 1 away in another, the smallest number of days is the total surplus."
+  },
+  {
+   "id": "b-suffix",
+   "kind": "number",
+   "prompt": "Four rooms stand in a corridor, each with a heater, and all four are at temperature 0. A switch at room $i$ changes the temperature of room $i$ **and of every room after it** by 1 degree, up or down as you choose. The rooms must end at temperatures 3, 1, 4, 4. What is the smallest number of switch moves?",
+   "answer": 8,
+   "verify": "from collections import deque\ndef bfs(start, target, moves):\n    dist, todo = {start: 0}, deque([start])\n    while todo:\n        s = todo.popleft()\n        if s == target:\n            return dist[s]\n        for t in moves(s):\n            if t not in dist:\n                dist[t] = dist[s] + 1; todo.append(t)\n    return None\ndef moves(s):\n    for i in range(4):\n        for d in (1, -1):\n            yield tuple(x + d if k >= i else x for k, x in enumerate(s))\nresult = bfs((0, 0, 0, 0), (3, 1, 4, 4), moves)",
+   "nudges": [
+    "Which switch moves change the temperature of room 2 but not of room 1? What do they do to the difference between room 2 and room 1?",
+    "How different must neighbouring rooms be at the end, one pair after another?"
+   ],
+   "showed": "8. A switch at room $i$ changes only the difference between room $i$ and the room before it (for room 1, the difference from 0), and only by 1. The differences needed are 3, -2, 3, 0, so $3 + 2 + 3 + 0 = 8$ moves. When a move changes a whole tail, look at the differences between neighbours: it touches only one of them."
+  },
+  {
+   "id": "b-totals",
+   "kind": "number",
+   "prompt": "Five jars stand in a row and hold 0, 6, 1, 0 and 3 litres. In one **day** you pour one litre from a jar into a jar **right next to it**, on its left or on its right (the jar you pour from must hold at least one litre). Every jar must end with exactly 2 litres. What is the smallest number of days?",
+   "answer": 6,
+   "verify": "from collections import deque\ndef bfs(start, target, moves):\n    dist, todo = {start: 0}, deque([start])\n    while todo:\n        s = todo.popleft()\n        if s == target:\n            return dist[s]\n        for t in moves(s):\n            if t not in dist:\n                dist[t] = dist[s] + 1; todo.append(t)\n    return None\ndef moves(s):\n    for i in range(4):\n        if s[i] > 0:\n            t = list(s); t[i] -= 1; t[i + 1] += 1\n            yield tuple(t)\n        if s[i + 1] > 0:\n            t = list(s); t[i + 1] -= 1; t[i] += 1\n            yield tuple(t)\nresult = bfs((0, 6, 1, 0, 3), (2, 2, 2, 2, 2), moves)",
+   "nudges": [
+    "Jars 1 and 2 together hold 6 litres and should end with 4. How many litres must cross the gap between jar 2 and jar 3?",
+    "Do the same for each of the four gaps. How many litres cross each, and how many can one day carry across?"
+   ],
+   "showed": "6. The litres that must cross the four gaps are 2, 2, 1 and 1, found from what the jars to the left of a gap hold now and should hold at the end. One day carries one litre across one gap. When a move passes one unit between neighbours, it changes one running total, so count what each running total needs."
+  },
+  {
+   "id": "b-oneway",
+   "kind": "number",
+   "prompt": "Five jars hold 2, 3, 0, 1 and 0 litres. In one day you pour one litre from a jar into the jar **right next to it on its right**, never to the left (the jar you pour from must hold at least one litre). Here are six target rows:\n\n(1, 2, 2, 1, 0)\n(0, 2, 2, 2, 0)\n(2, 2, 1, 1, 0)\n(1, 1, 1, 2, 1)\n(3, 1, 1, 1, 0)\n(0, 3, 0, 1, 2)\n\nHow many of these can be reached?",
+   "answer": 5,
+   "verify": "def moves(s):\n    for i in range(4):\n        if s[i] > 0:\n            t = list(s); t[i] -= 1; t[i + 1] += 1\n            yield tuple(t)\nseen, todo = {(2, 3, 0, 1, 0)}, [(2, 3, 0, 1, 0)]\nwhile todo:\n    s = todo.pop()\n    for t in moves(s):\n        if t not in seen:\n            seen.add(t); todo.append(t)\ntargets = [(1, 2, 2, 1, 0), (0, 2, 2, 2, 0), (2, 2, 1, 1, 0), (1, 1, 1, 2, 1), (3, 1, 1, 1, 0), (0, 3, 0, 1, 2)]\nresult = sum(t in seen for t in targets)",
+   "nudges": [
+    "Litres only travel right. Compare the first jar of each target with the 2 litres it holds now: which target asks too much?",
+    "Now compare the first two jars together with the 5 litres they hold now, in each target. Does any other target ask for more?"
+   ],
+   "showed": "5. Only (3, 1, 1, 1, 0) fails, because litres never move left and the first jar holds 2. In general a target can be reached when, at every gap, the litres to the left of it are at most what they are now. So the running totals decide it, not only the totals."
+  },
+  {
    "id": "h-both",
    "kind": "number",
    "prompt": "Now a day may either **raise** a stretch by 1 or **lower** a stretch by 1, and heights may go below 0. Starting from all zeros, the targets are 3, -2, 4, -1. What is the smallest number of days?",

@@ -122,6 +122,60 @@
    "showed": "The evenness of the count flips with every single swap, whatever is swapped."
   },
   {
+   "id": "b-rot",
+   "kind": "number",
+   "prompt": "A **rotation** of three neighbours turns $a\\,b\\,c$ into $b\\,c\\,a$, so 1 2 3 becomes 2 3 1. What is the fewest number of swaps (each swapping any two numbers) that turn 1 2 3 into 2 3 1?",
+   "answer": 2,
+   "verify": "from collections import deque\nfrom itertools import combinations\nstart, goal = (1, 2, 3), (2, 3, 1)\nseen = {start: 0}\nq = deque([start])\nwhile q:\n    x = q.popleft()\n    for i, j in combinations(range(3), 2):\n        y = list(x)\n        y[i], y[j] = y[j], y[i]\n        y = tuple(y)\n        if y not in seen:\n            seen[y] = seen[x] + 1\n            q.append(y)\nresult = seen[goal]",
+   "nudges": [
+    "Can one swap turn 1 2 3 into 2 3 1? Which rows can one swap make from 1 2 3?",
+    "Swap the first two numbers of 1 2 3, then the last two. What row do you get?"
+   ],
+   "showed": "One swap makes only 2 1 3, 3 2 1 or 1 3 2, so one is not enough. Swapping the first two and then the last two gives 2 1 3 and then 2 3 1. So a rotation of three is two swaps, and two is the fewest."
+  },
+  {
+   "id": "b-block",
+   "kind": "choice",
+   "prompt": "A move reverses a block of four neighbouring numbers. For example, reversing the first four numbers of 2 1 3 4 5 6 gives 4 3 1 2 5 6. Can 2 1 3 4 5 6 be turned into 1 2 3 4 5 6 with such moves?",
+   "options": [
+    "No, never, however many moves you use",
+    "Yes, in 2 moves",
+    "Yes, in 3 moves",
+    "Yes, but it takes at least 4 moves"
+   ],
+   "answer": 0,
+   "verify": "from collections import deque\nstart, goal = (2, 1, 3, 4, 5, 6), (1, 2, 3, 4, 5, 6)\nseen = {start}\nq = deque([start])\nwhile q:\n    x = q.popleft()\n    for i in range(3):\n        y = x[:i] + x[i:i + 4][::-1] + x[i + 4:]\n        if y not in seen:\n            seen.add(y)\n            q.append(y)\nresult = 0 if goal not in seen else 1",
+   "nudges": [
+    "Reversing four neighbours $p\\,q\\,r\\,s$ gives $s\\,r\\,q\\,p$. How many swaps of two numbers does that equal?",
+    "How many swaps does it take to sort 2 1 3 4 5 6, and is that number even or odd?"
+   ],
+   "showed": "No. Reversing four neighbours is two swaps: swap the outer pair, then the inner pair. So every move is an even number of swaps. Sorting 2 1 3 4 5 6 takes one swap, which is odd, and no even number of swaps can do the same. Before trying moves, ask whether the start and the goal are even or odd swaps apart."
+  },
+  {
+   "id": "b-half",
+   "kind": "number",
+   "prompt": "Of the 24 arrangements of 1 2 3 4, how many have an even number of out-of-order pairs? (A pair is out of order if the larger number stands to the left of the smaller.)",
+   "answer": 12,
+   "verify": "from itertools import permutations\nresult = sum(1 for p in permutations(range(1, 5)) if sum(1 for i in range(4) for j in range(i + 1, 4) if p[i] > p[j]) % 2 == 0)",
+   "nudges": [
+    "Take 3 1 4 2 and swap its first two numbers. Does the evenness of its number of out-of-order pairs change?",
+    "If you do that to every arrangement, which arrangement does each one get matched with?"
+   ],
+   "showed": "Swapping the first two numbers changes the count by exactly 1, so every arrangement is matched with a partner of the other evenness, and the matching covers all 24. Exactly half have an even count: 12."
+  },
+  {
+   "id": "b-twin",
+   "kind": "number",
+   "prompt": "Two rows each hold an arrangement of 1 2 3. One move swaps any two numbers in the top row and, at the same time, any two numbers in the bottom row. The top row starts as 2 1 3. For how many of the 6 possible bottom rows can the two rows be made equal (after any number of moves, possibly none)?",
+   "answer": 3,
+   "verify": "from collections import deque\nfrom itertools import permutations, combinations\ndef swaps(r):\n    out = []\n    for i, j in combinations(range(3), 2):\n        y = list(r)\n        y[i], y[j] = y[j], y[i]\n        out.append(tuple(y))\n    return out\nresult = 0\nfor bottom in permutations((1, 2, 3)):\n    start = ((2, 1, 3), bottom)\n    seen = {start}\n    q = deque([start])\n    ok = False\n    while q:\n        t, b = q.popleft()\n        if t == b:\n            ok = True\n            break\n        for t2 in swaps(t):\n            for b2 in swaps(b):\n                if (t2, b2) not in seen:\n                    seen.add((t2, b2))\n                    q.append((t2, b2))\n    result += ok",
+   "nudges": [
+    "After one move, what has happened to the evenness of the number of swaps needed to sort the top row? And the bottom row?",
+    "If the two rows are equal at the end, what do they have in common?"
+   ],
+   "showed": "Each move changes the top row by one swap and the bottom row by one swap, so both flip between even and odd together, and whether they agree never changes. Equal rows agree, so they must agree from the start. The top row 2 1 3 is one swap from sorted, which is odd, so the bottom row must be odd too: 2 1 3, 1 3 2 and 3 2 1. That is 3."
+  },
+  {
    "id": "h-rotate",
    "kind": "list",
    "prompt": "A move: choose three numbers standing next to each other and rotate them (a b c becomes b c a or c a b). Which of these can be sorted into 1 2 3 4 5 with such moves? Give their labels. (1) 2 1 3 4 5   (2) 2 3 1 4 5   (3) 5 4 3 2 1   (4) 1 2 3 5 4   (5) 2 1 4 3 5",

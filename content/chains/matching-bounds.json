@@ -117,6 +117,28 @@
    "showed": "Only 1. After one move only the pile of 9 has stones, and a move needs three different piles."
   },
   {
+   "id": "b-drops",
+   "kind": "number",
+   "prompt": "One move picks a stretch of consecutive positions and **subtracts** 1 from every number in it (the numbers stay at least 0). What is the smallest number of moves that turns 3, 1, 4, 2 into 0, 0, 0, 0?",
+   "answer": 6,
+   "verify": "from collections import deque\nstart = (3, 1, 4, 2)\nseen = {start: 0}\nq = deque([start])\nwhile q:\n    t = q.popleft()\n    for i in range(4):\n        for j in range(i, 4):\n            if all(t[k] > 0 for k in range(i, j + 1)):\n                u = tuple(t[k] - 1 if i <= k <= j else t[k] for k in range(4))\n                if u not in seen: seen[u] = seen[t] + 1; q.append(u)\nresult = seen[(0, 0, 0, 0)]",
+   "nudges": [
+    "Look at each place where a number is bigger than the number to its left (or where the row starts). Can one move lower the 'step up' at two of those places at once?"
+   ],
+   "showed": "6. Count the steps up when you read left to right from a 0 before the row: 0 to 3 is a rise of 3, 3 to 1 none, 1 to 4 a rise of 3, 4 to 2 none, total 6. A move lowers the total rise by at most 1, so 6 is needed, and 6 is enough. A bound that every move obeys, then a way that meets it."
+  },
+  {
+   "id": "b-lines",
+   "kind": "number",
+   "prompt": "A grid has 4 rows and 7 columns of squares. You may paint whole rows and whole columns, and a square stays painted once painted. What is the smallest number of lines (rows and columns together) you must paint so that every square is painted?",
+   "answer": 4,
+   "verify": "best = None\nfor mask in range(1 << 11):\n    rows = [r for r in range(4) if mask >> r & 1]\n    cols = [c for c in range(7) if mask >> (4 + c) & 1]\n    if all(r in rows or c in cols for r in range(4) for c in range(7)):\n        k = len(rows) + len(cols)\n        if best is None or k < best: best = k\nresult = best",
+   "nudges": [
+    "Suppose some row is not painted. What must be true of every square in that row?"
+   ],
+   "showed": "4. If one row is left unpainted, each of its 7 squares must be painted by its column, so all 7 columns are painted. So either every row is painted (4 lines) or every column is (7 lines), and the smaller is 4. A covering problem often forces 'all of one kind or all of the other'."
+  },
+  {
    "id": "h-triple",
    "kind": "number",
    "tier": "hard",

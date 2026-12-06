@@ -1,151 +1,217 @@
 {
-  "idea": "pat-end",
-  "opening": "A string of bits, a move that deletes two of them, and the question of where it all ends.",
-  "steps": [
-    {
-      "id": "cold",
-      "kind": "number",
-      "prompt": "A string of twelve bits: 011000101100. One **move**: delete two neighbouring bits that are **equal** (00 or 11); the string closes up. What is the smallest length the string can end with?",
-      "answer": 2,
-      "verify": "from functools import lru_cache\n@lru_cache(None)\ndef play(s, rule):\n    \"\"\"The smallest final length. rule: 'diff' deletes two different neighbours, 'same' two equal ones, 'ab' an a followed by a b.\"\"\"\n    out = len(s)\n    for i in range(len(s) - 1):\n        if (rule == 'diff' and s[i] != s[i + 1]) or (rule == 'same' and s[i] == s[i + 1]) or (rule == 'ab' and s[i] == 'a' and s[i + 1] == 'b'):\n            out = min(out, play(s[:i] + s[i + 2:], rule))\n    return out\nresult = play('011000101100', 'same')",
-      "nudges": [],
-      "showed": "The order of the moves does not matter, and the answer can be read off the string without playing at all. The chain gets you to how.",
-      "leap": true
-    },
-    {
-      "id": "diff",
-      "kind": "number",
-      "prompt": "A string of bits: 0110100. One **move**: delete two neighbouring bits that are **different**; the string closes up. What is the smallest length the string can end with?",
-      "answer": 1,
-      "verify": "from functools import lru_cache\n@lru_cache(None)\ndef play(s, rule):\n    \"\"\"The smallest final length. rule: 'diff' deletes two different neighbours, 'same' two equal ones, 'ab' an a followed by a b.\"\"\"\n    out = len(s)\n    for i in range(len(s) - 1):\n        if (rule == 'diff' and s[i] != s[i + 1]) or (rule == 'same' and s[i] == s[i + 1]) or (rule == 'ab' and s[i] == 'a' and s[i + 1] == 'b'):\n            out = min(out, play(s[:i] + s[i + 2:], rule))\n    return out\nresult = play('0110100', 'diff')",
-      "nudges": [
-        "Try it once by hand. When did you have to stop?"
-      ],
-      "showed": "1. Whatever you do, you stop only when no two neighbours differ."
-    },
-    {
-      "id": "stuck",
-      "kind": "choice",
-      "prompt": "Same move. When no move is possible any more, what does the string look like?",
-      "options": [
-        "All its bits are equal (or it is empty)",
-        "It alternates: 0101...",
-        "It has length at most 1",
-        "It is sorted: zeros, then ones"
-      ],
-      "answer": 0,
-      "nudges": [
-        "If the string still contains a 0 and a 1, is there a place where a 0 stands next to a 1?"
-      ],
-      "showed": "Describe the end before thinking about the moves: the end is \"only one kind of bit\". Every move removes one 0 and one 1, so the end is decided by the counts alone."
-    },
-    {
-      "id": "counts",
-      "kind": "number",
-      "prompt": "Same move. A string has 13 zeros and 8 ones, in some order you are not told. What is the smallest length it can end with?",
-      "answer": 5,
-      "verify": "result = abs(13 - 8)",
-      "nudges": [
-        "Each move removes one zero and one one. Which kind runs out first, and what is left?"
-      ],
-      "showed": "5. The ones run out after 8 moves and 5 zeros remain. You did not need the order: once the end state is known, only the counts matter."
-    },
-    {
-      "id": "same",
-      "kind": "number",
-      "prompt": "A new move: delete two neighbouring bits that are **equal** (00 or 11). The string is 0110. What is the smallest length it can end with?",
-      "answer": 0,
-      "verify": "from functools import lru_cache\n@lru_cache(None)\ndef play(s, rule):\n    \"\"\"The smallest final length. rule: 'diff' deletes two different neighbours, 'same' two equal ones, 'ab' an a followed by a b.\"\"\"\n    out = len(s)\n    for i in range(len(s) - 1):\n        if (rule == 'diff' and s[i] != s[i + 1]) or (rule == 'same' and s[i] == s[i + 1]) or (rule == 'ab' and s[i] == 'a' and s[i + 1] == 'b'):\n            out = min(out, play(s[:i] + s[i + 2:], rule))\n    return out\nresult = play('0110', 'same')",
-      "nudges": [
-        "Which pair can you delete first, and what is left then?"
-      ],
-      "showed": "0: delete the 11, and 00 remains, which goes too."
-    },
-    {
-      "id": "stuck2",
-      "kind": "choice",
-      "prompt": "With the move \"delete two equal neighbours\", what does a string look like when no move is possible?",
-      "options": [
-        "It alternates: 0101... or 1010... (or is empty)",
-        "All its bits are equal",
-        "It has the same number of zeros and ones",
-        "It is a palindrome"
-      ],
-      "answer": 0,
-      "nudges": [
-        "No two neighbours may be equal. What is forced once you know the first bit?"
-      ],
-      "showed": "The end is an alternating string. That is harder to count towards than \"all equal\", so the next questions change the description."
-    },
-    {
-      "id": "h-flip",
-      "kind": "number",
-      "prompt": "Move: delete two equal neighbours. The string is 0010010101 (ten bits). What is the smallest length it can end with?",
-      "answer": 4,
-      "verify": "from functools import lru_cache\n@lru_cache(None)\ndef play(s, rule):\n    \"\"\"The smallest final length. rule: 'diff' deletes two different neighbours, 'same' two equal ones, 'ab' an a followed by a b.\"\"\"\n    out = len(s)\n    for i in range(len(s) - 1):\n        if (rule == 'diff' and s[i] != s[i + 1]) or (rule == 'same' and s[i] == s[i + 1]) or (rule == 'ab' and s[i] == 'a' and s[i + 1] == 'b'):\n            out = min(out, play(s[:i] + s[i + 2:], rule))\n    return out\nresult = play('0010010101', 'same')",
-      "nudges": [
-        "Under this move the end is an alternating string, which is awkward to count towards. Which simple change, made to every string in the same fixed way, turns an alternating string like 010101 into an all-equal one? What does that change do to a pair of equal neighbours?",
-        "In the second string the move is \"delete two different neighbours\". How many zeros and ones does it have?"
-      ],
-      "showed": "4. Flip every second bit: 0010010101 becomes 0111000000. Equal neighbours become different neighbours, and an alternating end becomes an all-equal end. Deleting two neighbours keeps every other bit on a position of the same parity, so the flipped picture stays valid. It has 7 zeros and 3 ones: 4 remain.",
-      "tier": "hard"
-    },
-    {
-      "id": "h-numbers",
-      "kind": "number",
-      "prompt": "Numbers on a board. One move: pick two **different** numbers and replace the larger one by (larger minus smaller). Keep going until no move is possible. Take three different numbers $a < b < c$, all from 1 to 12, on the board. For how many such triples is the **sum of the three numbers at the end** equal to 3?",
-      "answer": 196,
-      "verify": "import itertools\ndef final(t):\n    t = list(t)\n    while len(set(t)) > 1:\n        i = t.index(max(t))\n        j = next(k for k in range(3) if t[k] != t[i])\n        t[i] -= t[j]\n    return sum(t)\nresult = sum(1 for t in itertools.combinations(range(1, 13), 3) if final(t) == 3)",
-      "nudges": [
-        "Play the move by hand on 4, 6, 10 and on 3, 6, 10. What does the board look like when you stop, each time?",
-        "Which triples end with the numbers 1, 1, 1? What do the two triples you played tell you about them?"
-      ],
-      "showed": "196. The end is always three equal numbers, and each of them is the greatest common divisor of the triple, so a final sum of 3 means gcd 1. Counting such triples is then a counting problem, not a game.",
-      "tier": "hard"
-    },
-    {
-      "id": "h-ab",
-      "kind": "number",
-      "prompt": "A string of letters a and b: bababaabbbaaab (7 of each). One move: delete two neighbouring letters that read **ab** (an a immediately followed by a b, both letters go); the string closes up. What is the smallest length it can end with?",
-      "answer": 4,
-      "verify": "from functools import lru_cache\n@lru_cache(None)\ndef best(s):\n    out = len(s)\n    for i in range(len(s) - 1):\n        if s[i] == 'a' and s[i + 1] == 'b': out = min(out, best(s[:i] + s[i + 2:]))\n    return out\nresult = best('bababaabbbaaab')",
-      "nudges": [
-        "When no move is possible, no a is followed directly by a b. What must the whole string look like then?",
-        "Play the move on aabb, on abab and on baab by hand. What is left each time, and does the order of your moves change it?"
-      ],
-      "showed": "4. At the end all the b's come first and then all the a's. The counts are equal (7 and 7), yet 4 letters remain, so here the positions decide, not just the counts.",
-      "tier": "hard"
-    },
-    {
-      "id": "h-abc",
-      "kind": "number",
-      "tier": "hard",
-      "prompt": "A string of letters a, b and c: abcbcbaabcb. One move: choose two neighbouring letters that are **different** and replace the two of them by the **third** letter (ab becomes c, ac becomes b, bc becomes a). The string gets one letter shorter. What is the smallest length it can end with?",
-      "answer": 2,
-      "verify": "from functools import lru_cache\ndef other(x, y): return ({'a', 'b', 'c'} - {x, y}).pop()\n@lru_cache(None)\ndef best(s):\n    out = len(s)\n    for i in range(len(s) - 1):\n        if s[i] != s[i + 1]: out = min(out, best(s[:i] + other(s[i], s[i + 1]) + s[i + 2:]))\n    return out\nresult = best('abcbcbaabcb')",
-      "nudges": [
-        "Play the move on abc in two different ways. What strings can you end with, and could you go on?",
-        "Count the a's, b's and c's before and after one move. Which of the three counts change, and how?"
-      ],
-      "showed": "2. The string shrinks a long way but not to one letter, although it has an odd length. Something about this particular string blocks length 1; the next question asks how often that happens."
-    },
-    {
-      "id": "h-abc-count",
-      "kind": "number",
-      "tier": "hard",
-      "prompt": "Same move (replace two different neighbouring letters by the third letter). Among all $3^6 = 729$ strings of six letters a, b, c, for how many is the smallest possible final length exactly 2?",
-      "answer": 180,
-      "verify": "from functools import lru_cache\ndef other(x, y): return ({'a', 'b', 'c'} - {x, y}).pop()\n@lru_cache(None)\ndef best(s):\n    out = len(s)\n    for i in range(len(s) - 1):\n        if s[i] != s[i + 1]: out = min(out, best(s[:i] + other(s[i], s[i + 1]) + s[i + 2:]))\n    return out\nimport itertools\nresult = sum(1 for t in itertools.product('abc', repeat=6) if best(''.join(t)) == 2)",
-      "nudges": [
-        "A string of six equal letters has no move at all. What is its smallest length?",
-        "For which counts of a, b and c (adding to 6) does the final length come out as 2, and how many strings have those counts?"
-      ],
-      "showed": "180. Length 2 needs all three counts to have the same parity: with a total of 6 that means all even, and not all six letters equal."
-    }
-  ],
-  "reveal": {
-    "name": "Describe the end before the moves",
-    "statement": "When a move is repeated until nothing can move, first say exactly what a stuck position looks like (all equal, alternating, sorted, all the same number). Then ask what every move keeps: a count, a difference of counts, a divisor. Usually the end is decided by that alone and the order of moves does not matter. If the end state is awkward, change the description (flip every second item, read letters as brackets) until it is simple.",
-    "remark": ""
+ "idea": "pat-end",
+ "opening": "A string of bits, a move that deletes two of them, and the question of where it all ends.",
+ "steps": [
+  {
+   "id": "cold",
+   "kind": "number",
+   "prompt": "A string of twelve bits: 011000101100. One **move**: delete two neighbouring bits that are **equal** (00 or 11); the string closes up. What is the smallest length the string can end with?",
+   "answer": 2,
+   "verify": "from functools import lru_cache\n@lru_cache(None)\ndef play(s, rule):\n    \"\"\"The smallest final length. rule: 'diff' deletes two different neighbours, 'same' two equal ones, 'ab' an a followed by a b.\"\"\"\n    out = len(s)\n    for i in range(len(s) - 1):\n        if (rule == 'diff' and s[i] != s[i + 1]) or (rule == 'same' and s[i] == s[i + 1]) or (rule == 'ab' and s[i] == 'a' and s[i + 1] == 'b'):\n            out = min(out, play(s[:i] + s[i + 2:], rule))\n    return out\nresult = play('011000101100', 'same')",
+   "nudges": [],
+   "showed": "The order of the moves does not matter, and the answer can be read off the string without playing at all. The chain gets you to how.",
+   "leap": true
+  },
+  {
+   "id": "diff",
+   "kind": "number",
+   "prompt": "A string of bits: 0110100. One **move**: delete two neighbouring bits that are **different**; the string closes up. What is the smallest length the string can end with?",
+   "answer": 1,
+   "verify": "from functools import lru_cache\n@lru_cache(None)\ndef play(s, rule):\n    \"\"\"The smallest final length. rule: 'diff' deletes two different neighbours, 'same' two equal ones, 'ab' an a followed by a b.\"\"\"\n    out = len(s)\n    for i in range(len(s) - 1):\n        if (rule == 'diff' and s[i] != s[i + 1]) or (rule == 'same' and s[i] == s[i + 1]) or (rule == 'ab' and s[i] == 'a' and s[i + 1] == 'b'):\n            out = min(out, play(s[:i] + s[i + 2:], rule))\n    return out\nresult = play('0110100', 'diff')",
+   "nudges": [
+    "Try it once by hand. When did you have to stop?"
+   ],
+   "showed": "1. Whatever you do, you stop only when no two neighbours differ."
+  },
+  {
+   "id": "stuck",
+   "kind": "choice",
+   "prompt": "Same move. When no move is possible any more, what does the string look like?",
+   "options": [
+    "All its bits are equal (or it is empty)",
+    "It alternates: 0101...",
+    "It has length at most 1",
+    "It is sorted: zeros, then ones"
+   ],
+   "answer": 0,
+   "nudges": [
+    "If the string still contains a 0 and a 1, is there a place where a 0 stands next to a 1?"
+   ],
+   "showed": "Describe the end before thinking about the moves: the end is \"only one kind of bit\". Every move removes one 0 and one 1, so the end is decided by the counts alone."
+  },
+  {
+   "id": "counts",
+   "kind": "number",
+   "prompt": "Same move. A string has 13 zeros and 8 ones, in some order you are not told. What is the smallest length it can end with?",
+   "answer": 5,
+   "verify": "result = abs(13 - 8)",
+   "nudges": [
+    "Each move removes one zero and one one. Which kind runs out first, and what is left?"
+   ],
+   "showed": "5. The ones run out after 8 moves and 5 zeros remain. You did not need the order: once the end state is known, only the counts matter."
+  },
+  {
+   "id": "same",
+   "kind": "number",
+   "prompt": "A new move: delete two neighbouring bits that are **equal** (00 or 11). The string is 0110. What is the smallest length it can end with?",
+   "answer": 0,
+   "verify": "from functools import lru_cache\n@lru_cache(None)\ndef play(s, rule):\n    \"\"\"The smallest final length. rule: 'diff' deletes two different neighbours, 'same' two equal ones, 'ab' an a followed by a b.\"\"\"\n    out = len(s)\n    for i in range(len(s) - 1):\n        if (rule == 'diff' and s[i] != s[i + 1]) or (rule == 'same' and s[i] == s[i + 1]) or (rule == 'ab' and s[i] == 'a' and s[i + 1] == 'b'):\n            out = min(out, play(s[:i] + s[i + 2:], rule))\n    return out\nresult = play('0110', 'same')",
+   "nudges": [
+    "Which pair can you delete first, and what is left then?"
+   ],
+   "showed": "0: delete the 11, and 00 remains, which goes too."
+  },
+  {
+   "id": "stuck2",
+   "kind": "choice",
+   "prompt": "With the move \"delete two equal neighbours\", what does a string look like when no move is possible?",
+   "options": [
+    "It alternates: 0101... or 1010... (or is empty)",
+    "All its bits are equal",
+    "It has the same number of zeros and ones",
+    "It is a palindrome"
+   ],
+   "answer": 0,
+   "nudges": [
+    "No two neighbours may be equal. What is forced once you know the first bit?"
+   ],
+   "showed": "The end is an alternating string. That is harder to count towards than \"all equal\", so the next questions change the description."
+  },
+  {
+   "id": "b-flipcount",
+   "kind": "number",
+   "prompt": "A string of bits: 1101001. Make a new string by flipping every second bit (the bits in places 2, 4 and 6: a 0 becomes 1 and a 1 becomes 0). In the new string, how many pairs of neighbouring bits are equal?",
+   "answer": 4,
+   "verify": "s = [1, 1, 0, 1, 0, 0, 1]\ny = [b ^ (i % 2) for i, b in enumerate(s)]\nresult = sum(y[i] == y[i + 1] for i in range(6))",
+   "nudges": [
+    "Write the new string. How many of its six neighbouring pairs are equal?",
+    "Now look at the old string at the same six pairs. In how many are the two bits different?"
+   ],
+   "showed": "4: the new string is 1000011, which has equal neighbours at 4 places. In the old string exactly those 4 places had different neighbours. Flipping every second bit swaps 'equal' and 'different' for every pair of neighbours, and deleting two neighbours moves the bits after them by two places, so it keeps the odd and even places."
+  },
+  {
+   "id": "b-gcd",
+   "kind": "number",
+   "prompt": "Two different numbers $a < b$ from 1 to 12 stand on a board. One move: replace the larger one by (larger minus smaller). Keep going until the two numbers are equal. For how many pairs $a < b$ do the two numbers end up equal to 3?",
+   "answer": 5,
+   "verify": "def end(a, b):\n    while a != b:\n        if a > b:\n            a -= b\n        else:\n            b -= a\n    return a\nresult = sum(end(a, b) == 3 for a in range(1, 13) for b in range(a + 1, 13))",
+   "nudges": [
+    "Start with 6 and 9 and play until the two are equal. What number do they end at?",
+    "If 3 divides both numbers now, does it divide their difference? What does that say about the end?"
+   ],
+   "showed": "5: the pairs (3, 6), (3, 9), (3, 12), (6, 9) and (9, 12). A number that divides both numbers still divides them after a move, since it divides the difference too, and the end value is such a number. What every move keeps tells you the end without playing."
+  },
+  {
+   "id": "b-walk",
+   "kind": "list",
+   "ordered": true,
+   "prompt": "A snail starts at position 0 on a ruler and reads a string of letters. The letter R moves it 1 to the right and the letter L moves it 1 to the left. For the string LRRLLRRRLRLLLR, what is the smallest position it ever stands on (counting the start), and where does it end? Give the two numbers in this order.",
+   "answer": [
+    -1,
+    0
+   ],
+   "verify": "pos, low = 0, 0\nfor c in 'LRRLLRRRLRLLLR':\n    pos += 1 if c == 'R' else -1\n    low = min(low, pos)\nresult = [low, pos]",
+   "nudges": [
+    "Write the position after each letter, one after another. Which is the lowest?"
+   ],
+   "showed": "-1 and 0. The positions after the letters are -1, 0, 1, 0, -1, 0, 1, 2, 1, 2, 1, 0, -1, 0. Writing each letter as +1 or -1 and keeping a running total shows how far a string dips below its start and where it ends."
+  },
+  {
+   "id": "b-bags",
+   "kind": "list",
+   "prompt": "Four bags hold marbles of three colours (red, green, blue):\n\nbag 1: 4 red, 2 green, 1 blue\nbag 2: 3 red, 1 green, 1 blue\nbag 3: 3 red, 2 green, 2 blue\nbag 4: 5 red, 3 green, 1 blue\n\nOne move takes two marbles of different colours out of a bag and puts one marble of the third colour back in. For which bags can you end with exactly one marble? List the bag numbers.",
+   "answer": [
+    1,
+    3
+   ],
+   "verify": "from functools import lru_cache\n@lru_cache(None)\ndef fewest(c):\n    best = sum(c)\n    for i in range(3):\n        for j in range(i + 1, 3):\n            if c[i] and c[j]:\n                k = 3 - i - j\n                d = list(c); d[i] -= 1; d[j] -= 1; d[k] += 1\n                best = min(best, fewest(tuple(d)))\n    return best\nbags = [(4, 2, 1), (3, 1, 1), (3, 2, 2), (5, 3, 1)]\nresult = [i + 1 for i, b in enumerate(bags) if fewest(b) == 1]",
+   "nudges": [
+    "Bag 2 has an odd number of marbles of every colour. After one move, which colour counts are odd?",
+    "A bag with exactly one marble has counts like 1, 0, 0. How many of the three counts are odd there?"
+   ],
+   "showed": "Bags 1 and 3. A move changes each of the three counts by 1, so every count switches between odd and even. Bags 2 and 4 start with all three counts odd, so afterwards all three are even, and so on, never one odd and two even, which is what one marble looks like. Look for what stays the same when every move changes every count."
+  },
+  {
+   "id": "b-countstr",
+   "kind": "number",
+   "prompt": "There are 32 strings of five bits. One move: delete two neighbouring bits that are **equal**. For how many of the 32 strings is it possible to end with exactly 1 bit?",
+   "answer": 20,
+   "verify": "from functools import lru_cache\nfrom itertools import product\n@lru_cache(None)\ndef fewest(s):\n    best = len(s)\n    for i in range(len(s) - 1):\n        if s[i] == s[i + 1]:\n            best = min(best, fewest(s[:i] + s[i + 2:]))\n    return best\nresult = sum(fewest(''.join(s)) == 1 for s in product('01', repeat=5))",
+   "nudges": [
+    "Which strings of five bits allow no move at all?",
+    "Take 01011. Can you get down to 1 bit? What about 01010?"
+   ],
+   "showed": "20. The other 12 strings cannot get below length 3 or 5: for example 01010 and 10101 allow no move. To count, let a program find the shortest end for every string, then count how many reach the value you want."
+  },
+  {
+   "id": "h-flip",
+   "kind": "number",
+   "prompt": "Move: delete two equal neighbours. The string is 0010010101 (ten bits). What is the smallest length it can end with?",
+   "answer": 4,
+   "verify": "from functools import lru_cache\n@lru_cache(None)\ndef play(s, rule):\n    \"\"\"The smallest final length. rule: 'diff' deletes two different neighbours, 'same' two equal ones, 'ab' an a followed by a b.\"\"\"\n    out = len(s)\n    for i in range(len(s) - 1):\n        if (rule == 'diff' and s[i] != s[i + 1]) or (rule == 'same' and s[i] == s[i + 1]) or (rule == 'ab' and s[i] == 'a' and s[i + 1] == 'b'):\n            out = min(out, play(s[:i] + s[i + 2:], rule))\n    return out\nresult = play('0010010101', 'same')",
+   "nudges": [
+    "Under this move the end is an alternating string, which is awkward to count towards. Which simple change, made to every string in the same fixed way, turns an alternating string like 010101 into an all-equal one? What does that change do to a pair of equal neighbours?",
+    "In the second string the move is \"delete two different neighbours\". How many zeros and ones does it have?"
+   ],
+   "showed": "4. Flip every second bit: 0010010101 becomes 0111000000. Equal neighbours become different neighbours, and an alternating end becomes an all-equal end. Deleting two neighbours keeps every other bit on a position of the same parity, so the flipped picture stays valid. It has 7 zeros and 3 ones: 4 remain.",
+   "tier": "hard"
+  },
+  {
+   "id": "h-numbers",
+   "kind": "number",
+   "prompt": "Numbers on a board. One move: pick two **different** numbers and replace the larger one by (larger minus smaller). Keep going until no move is possible. Take three different numbers $a < b < c$, all from 1 to 12, on the board. For how many such triples is the **sum of the three numbers at the end** equal to 3?",
+   "answer": 196,
+   "verify": "import itertools\ndef final(t):\n    t = list(t)\n    while len(set(t)) > 1:\n        i = t.index(max(t))\n        j = next(k for k in range(3) if t[k] != t[i])\n        t[i] -= t[j]\n    return sum(t)\nresult = sum(1 for t in itertools.combinations(range(1, 13), 3) if final(t) == 3)",
+   "nudges": [
+    "Play the move by hand on 4, 6, 10 and on 3, 6, 10. What does the board look like when you stop, each time?",
+    "Which triples end with the numbers 1, 1, 1? What do the two triples you played tell you about them?"
+   ],
+   "showed": "196. The end is always three equal numbers, and each of them is the greatest common divisor of the triple, so a final sum of 3 means gcd 1. Counting such triples is then a counting problem, not a game.",
+   "tier": "hard"
+  },
+  {
+   "id": "h-ab",
+   "kind": "number",
+   "prompt": "A string of letters a and b: bababaabbbaaab (7 of each). One move: delete two neighbouring letters that read **ab** (an a immediately followed by a b, both letters go); the string closes up. What is the smallest length it can end with?",
+   "answer": 4,
+   "verify": "from functools import lru_cache\n@lru_cache(None)\ndef best(s):\n    out = len(s)\n    for i in range(len(s) - 1):\n        if s[i] == 'a' and s[i + 1] == 'b': out = min(out, best(s[:i] + s[i + 2:]))\n    return out\nresult = best('bababaabbbaaab')",
+   "nudges": [
+    "When no move is possible, no a is followed directly by a b. What must the whole string look like then?",
+    "Play the move on aabb, on abab and on baab by hand. What is left each time, and does the order of your moves change it?"
+   ],
+   "showed": "4. At the end all the b's come first and then all the a's. The counts are equal (7 and 7), yet 4 letters remain, so here the positions decide, not just the counts.",
+   "tier": "hard"
+  },
+  {
+   "id": "h-abc",
+   "kind": "number",
+   "tier": "hard",
+   "prompt": "A string of letters a, b and c: abcbcbaabcb. One move: choose two neighbouring letters that are **different** and replace the two of them by the **third** letter (ab becomes c, ac becomes b, bc becomes a). The string gets one letter shorter. What is the smallest length it can end with?",
+   "answer": 2,
+   "verify": "from functools import lru_cache\ndef other(x, y): return ({'a', 'b', 'c'} - {x, y}).pop()\n@lru_cache(None)\ndef best(s):\n    out = len(s)\n    for i in range(len(s) - 1):\n        if s[i] != s[i + 1]: out = min(out, best(s[:i] + other(s[i], s[i + 1]) + s[i + 2:]))\n    return out\nresult = best('abcbcbaabcb')",
+   "nudges": [
+    "Play the move on abc in two different ways. What strings can you end with, and could you go on?",
+    "Count the a's, b's and c's before and after one move. Which of the three counts change, and how?"
+   ],
+   "showed": "2. The string shrinks a long way but not to one letter, although it has an odd length. Something about this particular string blocks length 1; the next question asks how often that happens."
+  },
+  {
+   "id": "h-abc-count",
+   "kind": "number",
+   "tier": "hard",
+   "prompt": "Same move (replace two different neighbouring letters by the third letter). Among all $3^6 = 729$ strings of six letters a, b, c, for how many is the smallest possible final length exactly 2?",
+   "answer": 180,
+   "verify": "from functools import lru_cache\ndef other(x, y): return ({'a', 'b', 'c'} - {x, y}).pop()\n@lru_cache(None)\ndef best(s):\n    out = len(s)\n    for i in range(len(s) - 1):\n        if s[i] != s[i + 1]: out = min(out, best(s[:i] + other(s[i], s[i + 1]) + s[i + 2:]))\n    return out\nimport itertools\nresult = sum(1 for t in itertools.product('abc', repeat=6) if best(''.join(t)) == 2)",
+   "nudges": [
+    "A string of six equal letters has no move at all. What is its smallest length?",
+    "For which counts of a, b and c (adding to 6) does the final length come out as 2, and how many strings have those counts?"
+   ],
+   "showed": "180. Length 2 needs all three counts to have the same parity: with a total of 6 that means all even, and not all six letters equal."
   }
+ ],
+ "reveal": {
+  "name": "Describe the end before the moves",
+  "statement": "When a move is repeated until nothing can move, first say exactly what a stuck position looks like (all equal, alternating, sorted, all the same number). Then ask what every move keeps: a count, a difference of counts, a divisor. Usually the end is decided by that alone and the order of moves does not matter. If the end state is awkward, change the description (flip every second item, read letters as brackets) until it is simple.",
+  "remark": ""
+ }
 }

@@ -125,6 +125,74 @@
    "showed": "A quantity whose oddness cannot change separates the reachable from the unreachable."
   },
   {
+   "id": "b-classes",
+   "kind": "choice",
+   "prompt": "A row of 10 lamps, numbered 1 to 10, all off. One move switches four lamps that stand next to one another (lamps $i$, $i+1$, $i+2$, $i+3$). Can you reach the pattern in which only lamp 3 and lamp 4 are on?",
+   "options": [
+    "No, however you play",
+    "Yes, after a few moves",
+    "Yes, but it takes more than ten moves"
+   ],
+   "answer": 0,
+   "nudges": [
+    "Four lamps in a row: how many of them have an odd number, and how many an even number?",
+    "After any number of moves, is the count of lit lamps with an odd number even or odd?"
+   ],
+   "showed": "No. Every move switches two odd-numbered and two even-numbered lamps, so the count of lit odd-numbered lamps stays even. The target has one lit odd-numbered lamp (lamp 3). The move is to count only a part of the lamps, here the odd places, instead of all of them."
+  },
+  {
+   "id": "b-lines",
+   "kind": "list",
+   "ordered": true,
+   "prompt": "Lamps stand at the whole-number points $(x, y)$ of a big sheet. All are off except one lamp at a point $(s, t)$ that you are not told. One move picks a point $(x, y)$ and switches the four lamps at $(x, y)$, $(x, y+1)$, $(x+1, y)$ and $(x+1, y+1)$.\n\nAfter some moves, exactly these lamps are on: $(1,1)$, $(1,2)$, $(1,3)$, $(1,4)$, $(2,1)$, $(2,2)$, $(3,2)$, $(4,2)$, $(4,3)$. Find $s$ and $t$. Answer as $s$, $t$.",
+   "answer": [
+    3,
+    4
+   ],
+   "verify": "from itertools import product\nlit = {(1,1),(1,2),(1,3),(1,4),(2,1),(2,2),(3,2),(4,2),(4,3)}\ncells = [(x, y) for x in range(1, 6) for y in range(1, 6)]\nbit = {c: 1 << i for i, c in enumerate(cells)}\nblocks = [bit[(x, y)] | bit[(x, y + 1)] | bit[(x + 1, y)] | bit[(x + 1, y + 1)] for x in range(1, 5) for y in range(1, 5)]\nreach = {0}\nfor b in blocks:\n    reach |= {m ^ b for m in reach}\nmask = sum(bit[c] for c in lit)\nresult = [c for c in cells if mask ^ bit[c] in reach]\nassert len(result) == 1\nresult = list(result[0])",
+   "nudges": [
+    "Look at column $x = 1$: how many lit lamps does it hold? Does one move ever change that count by an odd number?",
+    "Which column holds an odd number of lit lamps? And which row?"
+   ],
+   "showed": "$s = 3$ and $t = 4$. A move puts exactly two lamps in each column and two in each row it touches, so the number of lit lamps in every column and in every row keeps its odd or even character. Only column 3 and row 4 show an odd count. The move is to count lit lamps line by line, not only in total."
+  },
+  {
+   "id": "b-reach",
+   "kind": "number",
+   "prompt": "Six lamps stand in a circle, numbered 1 to 6 (lamp 6 is next to lamp 1), all off. One move switches two lamps that are next to each other. How many different on/off patterns can be reached, counting the start? (There are 64 patterns in all.)",
+   "answer": 32,
+   "verify": "seen, todo = {0}, [0]\nwhile todo:\n    m = todo.pop()\n    for i in range(6):\n        t = m ^ (1 << i) ^ (1 << ((i + 1) % 6))\n        if t not in seen:\n            seen.add(t); todo.append(t)\nresult = len(seen)",
+   "nudges": [
+    "Can a pattern with exactly one lamp on be reached?",
+    "Take a pattern with two lamps on far apart. Can you walk one of them next to the other, using only neighbour moves?"
+   ],
+   "showed": "32: exactly the patterns with an even number of lamps on. Every move changes the count of lit lamps by 0 or by 2, so odd counts never appear, and neighbour moves can carry a lit lamp around the circle, so every even count appears. To count what can be reached, find what never changes, then check that nothing else stops you."
+  },
+  {
+   "id": "b-tile",
+   "kind": "number",
+   "prompt": "A floor has 3 rows and 4 columns of square slots. Two different slots are left empty and the other 10 are to be covered exactly by tiles of size 1 by 2 (each tile covers two slots that share a side). There are 66 ways to choose the two empty slots. For how many of them can the 10 slots be covered?",
+   "answer": 36,
+   "verify": "from functools import lru_cache\ncells = [(r, c) for r in range(3) for c in range(4)]\ndef coverable(empty):\n    @lru_cache(None)\n    def go(left):\n        if not left:\n            return True\n        r, c = min(left)\n        return any(b in left and go(left - {(r, c), b}) for b in ((r, c + 1), (r + 1, c)))\n    return go(frozenset(cells) - set(empty))\nresult = sum(coverable((a, b)) for i, a in enumerate(cells) for b in cells[i + 1:])",
+   "nudges": [
+    "Colour the slots like a chessboard. How many slots of each colour does the floor have, and how many does one tile cover of each?",
+    "Pick two empty slots of different colours that are far apart, for instance two opposite corners of the floor that differ in colour. Can you place the tiles?"
+   ],
+   "showed": "36. Colour the slots like a chessboard: 6 of each colour, and a tile covers one of each, so the two empty slots must differ in colour, which gives $6 \\cdot 6 = 36$ pairs. Trying the placements shows that every one of those 36 pairs works. A colour count only tells you what cannot be done; to be sure the rest can, you must find the tiling, by hand or by program."
+  },
+  {
+   "id": "b-fewest",
+   "kind": "number",
+   "prompt": "Six cards lie face up. One move turns over exactly 5 of the 6 cards (you choose which five). What is the smallest number of moves after which all six cards are face down?",
+   "answer": 6,
+   "verify": "from itertools import combinations\nfrom collections import deque\ndist, todo = {0: 0}, deque([0])\nwhile todo:\n    m = todo.popleft()\n    for c in combinations(range(6), 5):\n        t = m\n        for i in c:\n            t ^= 1 << i\n        if t not in dist:\n            dist[t] = dist[m] + 1; todo.append(t)\nresult = dist[63]",
+   "nudges": [
+    "Each card has to be turned an odd number of times. After $m$ moves, how many turns have been made in all?",
+    "Could $m = 2$ work? How many turns does each of the six cards get then, at most?"
+   ],
+   "showed": "6. Each card must be turned an odd number of times, so the total $5m$ must be even, which needs $m$ even. Also no card is turned more than $m$ times. Checking $m = 2$ and $m = 4$ shows the turns do not fit, and $m = 6$ does. When you ask for the fewest moves, count the turns the goal needs and compare with what the moves can supply."
+  },
+  {
    "tier": "hard",
    "id": "h-lamps",
    "kind": "list",

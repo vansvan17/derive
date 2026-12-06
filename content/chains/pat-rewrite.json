@@ -1,0 +1,230 @@
+{
+ "idea": "pat-rewrite",
+ "opening": "An array, three pieces, and a condition on their sums that looks like it needs every pair of cuts.",
+ "cold": "h-split",
+ "reveal": {
+  "name": "Rewrite the condition until it falls apart",
+  "statement": "Before searching, rewrite the condition. Use what is fixed (a total) to remove a variable; move everything to one side and add the constant that makes it a product, $(x + 1)(y + 1)$ or $(x - y)(x + y)$; or put each index on its own side so a pair condition becomes equal keys. Then the product has few factorizations, a key can be counted with a table, and a small product leaves each number few partners.",
+  "remark": ""
+ },
+ "steps": [
+  {
+   "id": "last",
+   "kind": "formula",
+   "vars": {
+    "x": [
+     1,
+     10
+    ],
+    "y": [
+     1,
+     10
+    ]
+   },
+   "prompt": "The array 2, 7, 1, 8, 2, 8 adds up to 28. It is cut into three non-empty parts that follow each other: a first part, a middle part and a last part. Call the sum of the first part $x$ and the sum of the middle part $y$.\n\nWrite the sum of the last part as a formula in $x$ and $y$.",
+   "answer": "28 - x - y",
+   "verify": "result = 28 - x - y",
+   "nudges": [
+    "The three sums together make the whole array. What is the whole array's sum?"
+   ],
+   "showed": "$28 - x - y$. The total never changes, so once two of the three sums are named, the third is not a new unknown. A fixed total removes one variable."
+  },
+  {
+   "id": "factor",
+   "kind": "number",
+   "prompt": "Now the condition: (first sum) times (middle sum) equals (last sum). With the last step that is $x \\cdot y = 28 - x - y$.\n\nMove everything with $x$ or $y$ to the left: $xy + x + y = 28$. Add 1 to both sides. The left side $xy + x + y + 1$ is now a product of two brackets, $(x + 1)(y + 1)$; check it by multiplying out.\n\nSo $(x + 1)(y + 1)$ equals which number?",
+   "answer": 29,
+   "verify": "result = 28 + 1",
+   "nudges": [
+    "Multiply out $(x + 1)(y + 1)$. Which four terms do you get, and which of them is the 1 you added?"
+   ],
+   "showed": "29. Adding 1 to both sides turned a sum of three terms into a product. That is the whole trick: $xy + x + y + 1 = (x + 1)(y + 1)$."
+  },
+  {
+   "id": "prime",
+   "kind": "number",
+   "prompt": "$(x + 1)(y + 1) = 29$, and $x$ and $y$ are sums of non-empty parts of an array of positive numbers, so $x \\ge 1$ and $y \\ge 1$. In how many ways can the array 2, 7, 1, 8, 2, 8 be cut so that first times middle equals last?",
+   "answer": 0,
+   "verify": "a = [2, 7, 1, 8, 2, 8]\nn = len(a)\nresult = sum(1 for i in range(1, n - 1) for j in range(i + 1, n) if sum(a[:i]) * sum(a[i:j]) == sum(a[j:]))",
+   "nudges": [
+    "Both brackets are at least 2. Can 29 be written as a product of two whole numbers that are both at least 2?"
+   ],
+   "showed": "0, without trying a single cut: 29 is prime, so it is never a product of two numbers that are both at least 2. The rewritten condition answered the question before any search."
+  },
+  {
+   "id": "divisors",
+   "kind": "number",
+   "prompt": "Same rule on a different total: how many pairs of positive whole numbers $(x, y)$ satisfy $x \\cdot y = 35 - x - y$? ($(1, 17)$ and $(17, 1)$ count as two pairs.)",
+   "answer": 7,
+   "verify": "result = sum(1 for x in range(1, 40) for y in range(1, 40) if x * y == 35 - x - y)",
+   "nudges": [
+    "Rewrite it as $(x + 1)(y + 1) = 36$. Which divisors of 36 can $x + 1$ be, if $y + 1$ must be at least 2 too?"
+   ],
+   "showed": "7: $x + 1$ is a divisor $d$ of 36 with $2 \\le d \\le 18$, so $d = 2, 3, 4, 6, 9, 12, 18$, and each fixes $y$. Counting solutions became counting divisors."
+  },
+  {
+   "id": "separate",
+   "kind": "number",
+   "prompt": "The array $a$ = 5, 4, 7, 6, 9, 8, 11 at positions 1 to 7. Count the pairs of positions $i < j$ with $a_j - a_i = j - i$.\n\nPut everything about $j$ on one side and everything about $i$ on the other first.",
+   "answer": 9,
+   "verify": "a = [5, 4, 7, 6, 9, 8, 11]\nresult = sum(1 for i in range(7) for j in range(i + 1, 7) if a[j] - a[i] == j - i)",
+   "nudges": [
+    "The condition is the same as $a_j - j = a_i - i$. Write $a_k - k$ for every position. Which values repeat?"
+   ],
+   "showed": "9. As $a_j - j = a_i - i$, each side looks at one position only. The values $a_k - k$ are 4, 2, 4, 2, 4, 2, 4: four 4s give 6 pairs and three 2s give 3. A condition on a pair became equal keys."
+  },
+  {
+   "id": "ratio",
+   "kind": "number",
+   "prompt": "Positions 1 to 8 hold $a$ = 2, 3, 6, 8, 5, 12, 14, 4. Count the pairs $i < j$ with $a_i \\cdot j = a_j \\cdot i$.",
+   "answer": 10,
+   "verify": "a = [2, 3, 6, 8, 5, 12, 14, 4]\nresult = sum(1 for i in range(8) for j in range(i + 1, 8) if a[i] * (j + 1) == a[j] * (i + 1))",
+   "nudges": [
+    "Divide both sides by $i \\cdot j$. What is left on each side?"
+   ],
+   "showed": "10. Dividing by $ij$ gives $a_i / i = a_j / j$: one key per position. The keys are 2, 1.5, 2, 2, 1, 2, 2, 0.5; five of them are 2, which gives 10 pairs. (In code, keep the key as a reduced fraction, never as a decimal.)"
+  },
+  {
+   "id": "complement",
+   "kind": "number",
+   "prompt": "Positions 1 to 8 hold $a$ = 5, 2, 7, 4, 1, 6, 3, 8. Count the pairs $i < j$ with $a_i + a_j = i + j$.\n\nThe last two questions made equal keys. Does that work here?",
+   "answer": 10,
+   "verify": "a = [5, 2, 7, 4, 1, 6, 3, 8]\nresult = sum(1 for i in range(8) for j in range(i + 1, 8) if a[i] + a[j] == (i + 1) + (j + 1))",
+   "nudges": [
+    "Move the indices across: $(a_i - i) + (a_j - j) = 0$. If one position has label $L$, which label must its partner have?"
+   ],
+   "showed": "10. The labels $a_k - k$ are 4, 0, 4, 0, -4, 0, -4, 0, and the condition says the two labels **add to zero**: a 4 pairs with a -4 (2 times 2 = 4 pairs) and a 0 with a 0 (6 pairs). Not equal keys this time: complementary ones. For each position, look up how many earlier positions have the label $-L$."
+  },
+  {
+   "id": "scaled",
+   "kind": "number",
+   "prompt": "Positions 1 to 8 hold $a$ = 4, 7, 2, 13, 8, 19, 22, 14. Count the pairs $i < j$ with $a_j - a_i = 3(j - i)$.",
+   "answer": 11,
+   "verify": "a = [4, 7, 2, 13, 8, 19, 22, 14]\nresult = sum(1 for i in range(8) for j in range(i + 1, 8) if a[j] - a[i] == 3 * ((j + 1) - (i + 1)))",
+   "nudges": [
+    "Multiply out the right side and move each index to its own side. What label does each position get?"
+   ],
+   "showed": "11. $a_j - 3j = a_i - 3i$: the label is $a_k - 3k$, here 1, 1, -7, 1, -7, 1, 1, -10. Five 1s give 10 pairs and two -7s give 1. The rewrite is the same as before, but the label carries the 3."
+  },
+  {
+   "id": "partner",
+   "kind": "number",
+   "prompt": "The array 2, 3, 6, 4, 12, 1, 8, 3, 24. Count the pairs of positions $i < j$ with $a_i \\cdot a_j = 24$.",
+   "answer": 5,
+   "verify": "a = [2, 3, 6, 4, 12, 1, 8, 3, 24]\nresult = sum(1 for i in range(9) for j in range(i + 1, 9) if a[i] * a[j] == 24)",
+   "nudges": [
+    "For a value $v$, which partner value is needed? Which values cannot have a partner at all?"
+   ],
+   "showed": "5: (2, 12), (3, 8) twice, (6, 4), (1, 24). A value $v$ needs exactly $24 / v$, and only if $v$ divides 24. Not equal keys, not opposite keys: a **required partner**, found by looking it up."
+  },
+  {
+   "id": "few",
+   "kind": "number",
+   "prompt": "How many pairs of positive whole numbers $(p, q)$ have $p \\cdot q \\le 20$? ($(1, 2)$ and $(2, 1)$ count as two.)",
+   "answer": 66,
+   "verify": "result = sum(1 for p in range(1, 21) for q in range(1, 21) if p * q <= 20)",
+   "nudges": [
+    "Fix $p$. Which $q$ are allowed? How many is that for $p = 1, 2, 3, \\dots$?"
+   ],
+   "showed": "66: for each $p$ there are $\\lfloor 20 / p \\rfloor$ choices of $q$, which adds to $20 + 10 + 6 + 5 + 4 + 3 + 2 + 2 + 2 + 2 + 1 \\cdot 10$. A product that must stay small leaves each first number only a few partners, and those few add up to a small total."
+  },
+  {
+   "id": "both-sides",
+   "kind": "number",
+   "prompt": "Positions 1 to 7 hold $a$ = 2, 3, 2, 0, 2, 1, 0. Count the pairs $i < j$ with $a_i + a_j = a_i \\cdot a_j$.",
+   "answer": 4,
+   "verify": "a = [2, 3, 2, 0, 2, 1, 0]\nresult = sum(1 for i in range(7) for j in range(i + 1, 7) if a[i] + a[j] == a[i] * a[j])",
+   "nudges": [
+    "Move everything to one side: $ab - a - b = 0$. What do you add to both sides to make the left a product?"
+   ],
+   "showed": "4. $ab - a - b + 1 = 1$ is $(a - 1)(b - 1) = 1$, so $a - 1 = b - 1 = 1$ or $a - 1 = b - 1 = -1$: both values are 2, or both are 0. Three 2s give 3 pairs and two 0s give 1."
+  },
+  {
+   "id": "squares",
+   "kind": "number",
+   "prompt": "How many pairs of positive whole numbers $x > y$ have $x^2 - y^2 = 45$?",
+   "answer": 3,
+   "verify": "result = sum(1 for x in range(1, 50) for y in range(1, x) if x * x - y * y == 45)",
+   "nudges": [
+    "Write $x^2 - y^2$ as a product of two brackets. What do you know about those two brackets?"
+   ],
+   "showed": "3. $(x - y)(x + y) = 45$ with $x - y < x + y$ and both brackets of the same parity (their sum $2x$ is even): $1 \\cdot 45$, $3 \\cdot 15$, $5 \\cdot 9$. Each gives one $(x, y)$: $(23, 22)$, $(9, 6)$, $(7, 2)$."
+  },
+  {
+   "id": "h-split",
+   "kind": "number",
+   "tier": "hard",
+   "prompt": "The array has 30 numbers: $a_i = (i^2 \\bmod 6) + 1$ for $i = 1, \\dots, 30$ (it starts 2, 5, 4, 5, 2, 1, ...). Cut it into three non-empty parts that follow each other. In how many ways is (sum of the first part) times (sum of the middle part) equal to (sum of the last part)?",
+   "answer": 2,
+   "verify": "a = [(i * i) % 6 + 1 for i in range(1, 31)]\nn = len(a)\nresult = sum(1 for i in range(1, n - 1) for j in range(i + 1, n) if sum(a[:i]) * sum(a[i:j]) == sum(a[j:]))",
+   "nudges": [
+    "The total is fixed. If the first two sums are $x$ and $y$, what is the last one, and can you rewrite the condition as a product equal to a number?",
+    "Which values can the first sum $x$ take, as the first cut moves? For each, is $y$ forced, and is there a cut that gives it?"
+   ],
+   "showed": "2. The total is 95, so $xy = 95 - x - y$, which is $(x + 1)(y + 1) = 96$. The first sum is a running total: for each cut, $x + 1$ must divide 96, which fixes $y$, and then you only check whether some second cut gives exactly that middle sum. One pass instead of trying all pairs of cuts."
+  },
+  {
+   "id": "h-pleasant",
+   "kind": "number",
+   "tier": "hard",
+   "prompt": "Positions 1 to 250 hold $a_i = 3i \\bmod 251$ (all different, between 1 and 250). Count the pairs $i < j$ with $a_i \\cdot a_j = i + j$.",
+   "answer": 6,
+   "verify": "n = 250\na = [(3 * i) % 251 for i in range(1, n + 1)]\nresult = sum(1 for i in range(n) for j in range(i + 1, n) if a[i] * a[j] == (i + 1) + (j + 1))",
+   "nudges": [
+    "How big can $i + j$ be? So how big can $a_i \\cdot a_j$ be, and what does that say about $a_j$ once $a_i$ is known?",
+    "For a fixed $i$, $i + j$ must be a multiple of $a_i$. Which $j$ are left to check?"
+   ],
+   "showed": "6. $i + j \\le 499$, so $a_i a_j \\le 499$: for a given $a_i$ the partner value is at most $499 / a_i$, and $j$ must make $i + j$ a multiple of $a_i$. Checking only those $j$ is about $n \\log n$ work in all, not $n^2$."
+  },
+  {
+   "id": "h-recip",
+   "kind": "number",
+   "tier": "hard",
+   "prompt": "How many pairs of positive whole numbers $(x, y)$ satisfy $\\frac{1}{x} + \\frac{1}{y} = \\frac{1}{12}$? ($(13, 156)$ and $(156, 13)$ count as two pairs.)",
+   "answer": 15,
+   "verify": "result = sum(1 for x in range(1, 200) for y in range(1, 200) if 12 * (x + y) == x * y)",
+   "nudges": [
+    "Clear the fractions. Then move everything to one side: what do you add to both sides to make a product?"
+   ],
+   "showed": "15. Clearing fractions gives $xy - 12x - 12y = 0$, and adding 144 gives $(x - 12)(y - 12) = 144$. Both brackets must be positive (if both were negative, $x$ and $y$ could not both be positive and below 12 with that product), so it is one pair per divisor of 144: 15."
+  },
+  {
+   "id": "h-sqdiff",
+   "kind": "number",
+   "tier": "hard",
+   "prompt": "How many pairs of positive whole numbers $x > y$ have $x^2 - y^2 = 2024$?",
+   "answer": 4,
+   "verify": "result = sum(1 for x in range(1, 1100) for y in range(1, x) if x * x - y * y == 2024)",
+   "nudges": [
+    "Factor the left side. Both factors must have the same parity: here, can they be odd?"
+   ],
+   "showed": "4. $(x - y)(x + y) = 2024$ with both factors even, since 2024 is even and the factors share a parity. Write them as $2u$ and $2v$ with $uv = 506 = 2 \\cdot 11 \\cdot 23$ and $u < v$: 4 choices."
+  },
+  {
+   "id": "h-ratio",
+   "kind": "number",
+   "tier": "hard",
+   "prompt": "Positions 1 to 300 hold $a_i = (7i^2 + 3) \\bmod 50 + 1$. Count the pairs $i < j$ with $a_i \\cdot j = a_j \\cdot i$.",
+   "answer": 21,
+   "verify": "a = [(7 * i * i + 3) % 50 + 1 for i in range(1, 301)]\nresult = sum(1 for i in range(300) for j in range(i + 1, 300) if a[i] * (j + 1) == a[j] * (i + 1))",
+   "nudges": [
+    "Give each position one key that depends on it alone. Which pairs then count?",
+    "How do you store a fraction as a key exactly, with no rounding?"
+   ],
+   "showed": "21. The key of position $k$ is $a_k / k$, stored as the reduced pair $(a_k / g, k / g)$ with $g = \\gcd(a_k, k)$; pairs with equal keys count. Positions with equal keys are counted with a table of how often each key was seen."
+  },
+  {
+   "id": "h-complement",
+   "kind": "number",
+   "tier": "hard",
+   "prompt": "Positions 1 to 400 hold $a_i = (5i^2 + 1) \\bmod 23$. Count the pairs $i < j$ with $a_i + a_j = i + j$.",
+   "answer": 9,
+   "verify": "n = 400\na = [(5 * i * i + 1) % 23 for i in range(1, n + 1)]\nresult = sum(1 for i in range(n) for j in range(i + 1, n) if a[i] + a[j] == (i + 1) + (j + 1))",
+   "nudges": [
+    "Give each position a label from $a_k$ and $k$ alone. Does a pair need equal labels, or something else?",
+    "Going left to right, what do you look up in the table of earlier labels for the current position?"
+   ],
+   "showed": "9. The labels are $a_k - k$, and a pair needs labels that add to zero. Going left to right, add the count of earlier positions with label $-(a_j - j)$, then record $a_j - j$. A table of labels seen, but the lookup is the complement."
+  }
+ ]
+}

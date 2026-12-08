@@ -1244,7 +1244,7 @@ class App(unittest.TestCase):
         from derive import exbook
         content = self.service.content
         page = self.get('/exbook/today')
-        self.assertEqual(page['of'], exbook.TODAY_SIZE)
+        self.assertEqual(page['number'], 1)
         with self.service.store() as store:
             ids = store.get('exbook_today')['ids']
         fams = [exbook._ex(content)[i]['family'] for i in ids]
@@ -1262,6 +1262,14 @@ class App(unittest.TestCase):
         self.assertEqual(nxt['done'], 1)
         self.assertNotEqual(nxt['exercise']['id'], e['id'])
         self.assertEqual(self.get('/exbook')['cut'], exbook.BEFORE_REGIONAL)
+        # the sitting has no end point: when the day's list is used up, another stretch is added
+        with self.service.store() as store:
+            plan = store.get('exbook_today')
+            for ex_id in plan['ids']:
+                store.run("INSERT INTO exercise_tries(at, ex, family, mode, right, hinted, shown) VALUES(?,?,?,'practice',0,0,1)", ('2026-12-08T00:00:00+00:00', ex_id, exbook._ex(content)[ex_id]['family']))
+        more = self.get('/exbook/today')
+        self.assertIsNotNone(more['exercise'])
+        self.assertGreater(more['number'], len(plan['ids']))
 
     def test_held_back_exercises_and_numbers_are_fixed_and_a_modelling_exercise_feeds_solve(self):
         from derive import exbook

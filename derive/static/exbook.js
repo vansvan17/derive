@@ -16,7 +16,7 @@ export async function renderExbook(ctx) {
     <p class="muted">Short exercises that make the small moves automatic, between the chains and real problems. Each family starts with a cue and takes it away step by step. Families you are good at come back later in a mixed review, with nothing saying which move it is.</p><p class="muted small">Sort for: <button class="btn btn-sm ${sortBy === 'cf' ? 'btn-primary' : 'btn-secondary'}" data-sort="cf">Codeforces</button> <button class="btn btn-sm ${sortBy === 'regional' ? 'btn-primary' : 'btn-secondary'}" data-sort="regional">ICPC regional</button><br>${sortBy === 'cf' ? 'Ideas that are common in Codeforces 1600–2000 problems and weak for you come first.' : 'Ideas that decided problems in past Indian regionals come first (six sets, 2020–2022: a rough guide).'} Families you have finished move to the end.</p></div></header>
     <section class="surface ${page.review_due ? 'notice' : ''}"><p><strong>Mixed review:</strong> ${page.review_due ? `${page.review_due} exercise${page.review_due === 1 ? '' : 's'} due.` : 'nothing due today.'}</p>
       ${page.review_due ? '<p><a class="btn btn-primary" href="#/exbook/review">Start the review</a></p>' : '<p class="muted small">A family joins the review once you have solved three of its “find it yourself” or “with another move” exercises, or finished its practice.</p>'}</section>
-    <section class="surface notice"><p><strong>Today's 30:</strong> a mixed sitting from the families before the regional, a couple from each in turn. It counts as ordinary practice.</p><p><a class="btn btn-primary" href="#/exbook/today">Start today's 30</a></p></section>
+    <section class="surface notice"><p><strong>Mixed sitting:</strong> a couple from each family before the regional, in turn, with no end point: it keeps going for as long as you do. It counts as ordinary practice.</p><p><a class="btn btn-primary" href="#/exbook/today">Start the mixed sitting</a></p></section>
     <h2>Before the regional</h2><p class="muted small">The ${page.cut} families that decided the most regional problems. About 11 sittings of 30 if you skip the easy stages when they are easy.</p>
     ${table(page.families.filter(f => f.regional <= page.cut))}
     <details class="surface"><summary><strong>After the regional</strong> <span class="muted small">· ${page.families.filter(f => f.regional > page.cut).length} families, still open any time</span></summary>${table(page.families.filter(f => f.regional > page.cut))}</details>`;
@@ -156,7 +156,9 @@ export async function renderExFamily(ctx, family, at = null) {
     });
     const host = root.querySelector('[data-ex]');
     if (!page.exercise) {
-      host.innerHTML = `<section class="surface"><h2>Practice done</h2><p>The rest of this family comes back in the mixed review on later days, unlabelled. That is where picking the move without being told is measured.</p><p><a class="btn btn-primary" href="#/exbook">Back to the book</a></p></section>`;
+      // no finish screen: the family's practice is done, so the next question comes from the mixed sitting
+      ctx.toast('This family is done; it comes back in the review on later days. Carrying on with the mixed sitting.');
+      ctx.navigate('#/exbook/today');
       return;
     }
     exercise(ctx, host, page.exercise, 'practice', () => { if (at) ctx.navigate('#/exbook/' + family + (page.next ? '/' + page.next : '')); else load(); });
@@ -170,10 +172,11 @@ export async function renderExToday(ctx) {
   async function load() {
     const page = await api('/exbook/today');
     if (!alive()) return;
-    root.innerHTML = `<header class="page-head"><div><p class="eyebrow"><a href="#/exbook">Exercise book</a> · today's 30 · ${page.done} of ${page.of} done</p><h1>Today's 30</h1>
-      <p class="muted">A couple from each family before the regional, in turn. The family is named after you answer.</p>${page.exercise ? `<p class="muted small">Question ${page.number} of ${page.of}</p>` : ''}</div></header><div data-ex></div>`;
+    // no "of N" and no finish line: the sitting keeps adding questions for as long as she works
+    root.innerHTML = `<header class="page-head"><div><p class="eyebrow"><a href="#/exbook">Exercise book</a> · mixed sitting · ${page.done} done so far</p><h1>Keep going</h1>
+      <p class="muted">A couple from each family before the regional, in turn, for as long as you like. The family is named after you answer.</p></div></header><div data-ex></div>`;
     const host = root.querySelector('[data-ex]');
-    if (!page.exercise) { host.innerHTML = `<section class="surface"><h2>Done for today</h2><p>${page.done} of ${page.of} done. A new mixed sitting is made tomorrow.</p><p><a class="btn btn-primary" href="#/exbook">Back to the book</a></p></section>`; return; }
+    if (!page.exercise) { host.innerHTML = `<section class="surface"><h2>Every family is done</h2><p>There is nothing left to practise in the book. The mixed review brings exercises back on their days.</p><p><a class="btn btn-primary" href="#/exbook">Back to the book</a></p></section>`; return; }
     exercise(ctx, host, page.exercise, 'practice', load);
   }
   await load();
@@ -188,7 +191,7 @@ export async function renderExReview(ctx) {
     root.innerHTML = `<header class="page-head"><div><p class="eyebrow"><a href="#/exbook">Exercise book</a> · mixed review${page.left ? ` · ${page.left} left today` : ''}</p><h1>Which move is it?</h1>
       <p class="muted">Exercises from different families, with nothing saying which. Some need none of the usual moves.</p></div></header><div data-ex></div>`;
     const host = root.querySelector('[data-ex]');
-    if (!page.exercise) { host.innerHTML = '<section class="surface"><p>Nothing left in today\'s review. Families come back on their own days.</p><p><a class="btn btn-primary" href="#/exbook">Back to the book</a></p></section>'; return; }
+    if (!page.exercise) { ctx.toast('Today\'s review is done. Carrying on with the mixed sitting.'); ctx.navigate('#/exbook/today'); return; }
     exercise(ctx, host, page.exercise, 'mixed', load);
   }
   await load();

@@ -167,47 +167,63 @@ TODAY_SIZE = 30           # her usual sitting
 TODAY_CHUNK = 2           # questions taken from one family before moving to the next, so each family keeps some flow
 
 
+def _batch(content, store, exclude):
+    """The next stretch of the mixed sitting: the families before the cut line with practice left, in regional order,
+    take turns giving their next exercises (two at a time). When those families are all finished, the ones after the
+    cut line join, so the sitting never runs dry."""
+    def queues(limit):
+        out = []
+        for f in sorted(content.exercises.get('families', []), key=lambda f: f.get('regional', 1000)):
+            if f.get('regional', 1000) > limit:
+                continue
+            practice, _ = split(content, f['id'])
+            todo = [e['id'] for e in _path(store, f['id'], practice) if not _solved(store, e['id'], 'practice') and e['id'] not in exclude]
+            if todo:
+                out.append(todo)
+        return out
+    qs = queues(BEFORE_REGIONAL) or queues(10 ** 6)
+    ids = []
+    while len(ids) < TODAY_SIZE and any(qs):              # take turns, a couple from each family
+        for q in qs:
+            ids += q[:TODAY_CHUNK]
+            del q[:TODAY_CHUNK]
+    return ids[:TODAY_SIZE]
+
+
 def today_next(service, store):
-    """Today's 30: a mixed sitting from the families before the regional cut line. The list is made once a day: the
-    families with practice left, in regional order, take turns giving their next exercises (two at a time), so the
-    sitting mixes families. Answers count as ordinary practice. An exercise that has been done or skipped since the
-    list was made is passed over."""
+    """The mixed sitting: made once a day from the families before the regional cut line, and it does not end. When
+    the day's list runs out, another stretch is added at once, so there is no "finished" screen in the middle of a
+    sitting (she asked for none: stopping points make her get up). Answers count as ordinary practice. An exercise
+    done or skipped since the list was made is passed over."""
     content = service.content
     day = date.today().isoformat()
     plan = store.get('exbook_today')
     if not plan or plan.get('day') != day:
-        queues = []
-        for f in sorted(content.exercises.get('families', []), key=lambda f: f.get('regional', 1000)):
-            if f.get('regional', 1000) > BEFORE_REGIONAL:
-                continue
-            practice, _ = split(content, f['id'])
-            todo = [e['id'] for e in _path(store, f['id'], practice) if not _solved(store, e['id'], 'practice')]
-            if todo:
-                queues.append(todo)
-        ids = []
-        while len(ids) < TODAY_SIZE and any(queues):          # take turns, a couple from each family
-            for q in queues:
-                ids += q[:TODAY_CHUNK]
-                del q[:TODAY_CHUNK]
-        plan = {'day': day, 'ids': ids[:TODAY_SIZE]}
+        plan = {'day': day, 'ids': _batch(content, store, set())}
         store.set('exbook_today', plan)
     exs = _ex(content)
     fams = _fams(content)
-    done = 0
-    for k, ex_id in enumerate(plan['ids']):
-        e = exs.get(ex_id)
-        if not e:
-            continue
-        if _solved(store, ex_id, 'practice'):
-            done += 1
-            continue
-        practice, _ = split(content, e['family'])
-        if e not in _path(store, e['family'], practice):    # its stage was skipped since this morning
-            continue
-        item = _public(e)
-        item['reveal'] = fams[e['family']]['title']         # shown only after she answers
-        return {'exercise': item, 'number': k + 1, 'of': len(plan['ids']), 'done': done}
-    return {'exercise': None, 'number': None, 'of': len(plan['ids']), 'done': done}
+    for _ in range(3):                                    # at most a couple of extensions per request
+        done = 0
+        for k, ex_id in enumerate(plan['ids']):
+            e = exs.get(ex_id)
+            if not e:
+                continue
+            if _solved(store, ex_id, 'practice'):
+                done += 1
+                continue
+            practice, _ = split(content, e['family'])
+            if e not in _path(store, e['family'], practice):  # its stage was skipped since the list was made
+                continue
+            item = _public(e)
+            item['reveal'] = fams[e['family']]['title']     # shown only after she answers
+            return {'exercise': item, 'number': k + 1, 'done': done}
+        more = _batch(content, store, set(plan['ids']))
+        if not more:
+            break
+        plan['ids'] += more
+        store.set('exbook_today', plan)
+    return {'exercise': None, 'number': None, 'done': len(plan['ids'])}
 
 
 def review_pool(service, store):

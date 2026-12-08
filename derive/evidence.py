@@ -117,7 +117,8 @@ def schedule_returns(content, store, problem, reason):
     for idea in problem['ideas']:
         if store.one('SELECT 1 FROM returns WHERE idea=? AND done_at IS NULL', (idea,)):
             continue                                         # one is already owed: a hint followed by giving up is one debt, not two
-        earlier = store.one('SELECT COUNT(*) FROM returns WHERE idea=?', (idea,))[0]
+        # earlier misses on this idea set the gap; a return from the exercise book is practice, not a miss
+        earlier = store.one("SELECT COUNT(*) FROM returns WHERE idea=? AND reason NOT LIKE 'exbook:%'", (idea,))[0]
         days = RETURN_DAYS[min(earlier, len(RETURN_DAYS) - 1)]
         due = (datetime.now(timezone.utc) + timedelta(days=days)).isoformat()
         store.run('INSERT INTO returns(idea,due,reason,created) VALUES(?,?,?,?)', (idea, due, reason, now()))

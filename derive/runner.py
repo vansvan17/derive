@@ -134,7 +134,7 @@ def run_bounded(command, text, scratch, seconds=2.0,memory_mb=256):
     if 'sandbox_apply' in diagnostic or 'bwrap:' in diagnostic:
         return Result('SANDBOX',elapsed,detail='OS sandbox unavailable in this host context. Run see from a normal local terminal. '+diagnostic[:300])
     if out.stat().st_size>=OUTPUT_LIMIT or err.stat().st_size>=OUTPUT_LIMIT:
-        return Result('OLE',elapsed,detail='Output exceeded 1 MiB',memory_kb=memory)
+        return Result('OLE',elapsed,detail=f'Output exceeded {OUTPUT_LIMIT // 1048576} MiB',memory_kb=memory)
     if memory>memory_mb*1024:
         return Result('MLE',elapsed,detail=f'Peak RSS {memory//1024} MiB exceeds {memory_mb} MiB',memory_kb=memory)
     if proc.returncode:

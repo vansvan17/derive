@@ -66,8 +66,10 @@ def faults_of(data, tasks, ideas=None):
             faults.append(f'{tag}: no such family')
         if e.get('stage') not in STAGES:
             faults.append(f'{tag}: stage must be one of {STAGES}')
-        if e.get('kind') not in ('number', 'list', 'choice', 'formula'):
-            faults.append(f'{tag}: kind must be number, list, choice or formula')
+        if e.get('kind') not in ('number', 'list', 'choice', 'formula', 'build'):
+            faults.append(f'{tag}: kind must be number, list, choice, formula or build')
+        if e.get('kind') == 'build' and 'accept' not in e:
+            faults.append(f'{tag}: a build exercise needs accept code defining ok(values)')
         if e.get('hint') and not e['hint'].rstrip().endswith('?'):
             faults.append(f'{tag}: the hint must be a question')
         for text in (e.get('prompt', ''), e.get('solution', ''), e.get('hint', '')):
@@ -93,14 +95,21 @@ def faults_of(data, tasks, ideas=None):
             continue
         got = scope.get('result')
         want = e.get('answer')
-        if e.get('kind') == 'list':
+        if e.get('kind') == 'build':
+            # many answers are right: verify builds one by brute force or construction, and the accept test must take it
+            try:
+                if not check(e, ' '.join(map(str, got or [])))[0]:
+                    faults.append(f'{tag}: the accept test refuses what verify built')
+            except CheckError as exc:
+                faults.append(f'{tag}: {exc}')
+        elif e.get('kind') == 'list':
             g, w = list(got or []), list(want or [])
             if (g if e.get('ordered') else sorted(g)) != (w if e.get('ordered') else sorted(w)):
                 faults.append(f'{tag}: stored {w} but verify gives {g}')
         elif got != want:
             faults.append(f'{tag}: stored {want!r} but verify gives {got!r}')
         try:
-            raw = ' '.join(map(str, want)) if e.get('kind') == 'list' else str(want)
+            raw = ' '.join(map(str, want)) if e.get('kind') in ('list', 'build') else str(want)
             if not check(e, raw)[0]:
                 faults.append(f'{tag}: the checker refuses the stored answer')
         except CheckError as exc:

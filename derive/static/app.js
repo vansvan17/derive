@@ -165,7 +165,7 @@ const NAV = [
 const section = () => {
   const [name = '', id = ''] = location.hash.replace(/^#\/?/, '').split('/');
   if (name === 'task') return /^(t\d+|tr|tw)-/.test(id) ? 'think' : /^p\d+-/.test(id) ? 'predictions' : 'code';
-  return name === 'chain' ? (id.startsWith('pat-') ? 'think' : 'derive') : name === 'problem' ? 'solve' : name === 'tool' || name === 'notebook' ? 'tools' : name;
+  return name === 'chain' ? (id.startsWith('pat-') ? 'think' : 'derive') : name === 'problem' ? 'solve' : name === 'tool' || name === 'notebook' ? 'tools' : name === 'section' ? 'sections' : name;
 };
 function paintNav() {
   const host = document.querySelector('[data-nav-host]');

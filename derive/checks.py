@@ -171,7 +171,10 @@ def evaluate(text, names, logic=False, prepared=False):
 
 
 def _numbers(raw):
-    """Whole numbers typed in any reasonable way: '1, 2, 3', '1 2 3', '{1,2,3}', 'a=2, p=4'."""
+    """Whole numbers typed in any reasonable way: '1, 2, 3', '1 2 3', '{1,2,3}', 'a=2, p=4'. A decimal is refused rather
+    than quietly cut to its whole part."""
+    if re.search(r'\d\.\d', str(raw)):
+        raise CheckError('Use whole numbers only (no decimal points).')
     return [int(x) for x in re.findall(r'(?<![\w.])-?\d+', str(raw))]
 
 
@@ -185,15 +188,24 @@ def _fraction(raw):
         raise CheckError('A fraction cannot have zero underneath.') from exc
 
 
-def sample_points(variables, count=40, seed=20261124):
-    """Small values first (where wrong formulas usually differ), then random ones in range."""
+def sample_points(variables, count=40, seed=20261124, where=None):
+    """Small values first (where wrong formulas usually differ), then random ones in range. `where` is the question's
+    own condition on the variables (e.g. "i <= j and j <= n"): points outside it are never used, since a formula only
+    has to be right where the question says it applies."""
     rng = random.Random(seed)
     names = list(variables)
+    fits = (lambda p: True) if not where else (lambda p: bool(evaluate(where, p, logic=True)))
     points = []
     for offset in range(4):
-        points.append({n: min(variables[n][1], variables[n][0] + offset) for n in names})
-    while len(points) < count:
-        points.append({n: rng.randint(*variables[n]) for n in names})
+        point = {n: min(variables[n][1], variables[n][0] + offset) for n in names}
+        if fits(point):
+            points.append(point)
+    tries = 0
+    while len(points) < count and tries < count * 200:
+        tries += 1
+        point = {n: rng.randint(*variables[n]) for n in names}
+        if fits(point):
+            points.append(point)
     return points
 
 
@@ -242,11 +254,14 @@ def check(step, raw):
             raise CheckError('Pick one of the options.') from exc
         return index == step['answer'], ''
     if kind == 'formula':
+        if step.get('ops_only') and (re.search(r'[A-Za-z_]\w*\s*\(', str(raw)) or re.search(r'(?<!/)/(?!/)', str(raw))):
+            # the question asks for the formula with plain operators and whole-number division only
+            raise CheckError('Use only + - * and whole-number division //, no functions and no ordinary division /.')
         # 'y = 3x + 1' is read as '3x + 1': a leading name and a single = are the way people write a formula
         raw = re.sub(r'^\s*[A-Za-z_]\w*\s*=(?!=)', '', str(raw))
         prepared = _prepare(str(raw))
         reference = _prepare(step['answer'])
-        for point in sample_points(step['vars']):
+        for point in sample_points(step['vars'], where=step.get('where')):
             expected = evaluate(reference, point, prepared=True)
             try:
                 got = evaluate(prepared, point, prepared=True)

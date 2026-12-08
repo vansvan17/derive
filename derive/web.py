@@ -902,8 +902,9 @@ class Service:
     def work_judge(self, store, payload):
         task = self.content.tasks[payload['task']]
         result = tasks.judge(task, payload['language'], payload['main'])
-        store.run('INSERT INTO task_tries(at,task,verdict,language) VALUES(?,?,?,?)', (now(), task['id'], result['verdict'], payload['language']))
-        if result['verdict'] == 'AC':
+        with self.lock:                                       # the judging runs unlocked; the writes take the lock like the other jobs
+          store.run('INSERT INTO task_tries(at,task,verdict,language) VALUES(?,?,?,?)', (now(), task['id'], result['verdict'], payload['language']))
+          if result['verdict'] == 'AC':
             tries = store.one('SELECT COUNT(*) FROM task_tries WHERE task=?', (task['id'],))[0]
             store.run('INSERT OR IGNORE INTO tasks_done VALUES(?,?,?)', (task['id'], now(), tries))
             store.run('INSERT OR REPLACE INTO accepted_code VALUES(?,?,?,?)', (task['id'], payload['language'], payload['main'], now()))
@@ -1474,8 +1475,9 @@ class Service:
                 return self.proof_prompt(store, path[7:])
             if path == '/mastery':
                 return self.mastery(store)
-            if path == '/training':
-                return training.status(self, store)
+            if path == '/training':                          # it can write the day's rollover, so it takes the writer's lock too
+                with self.lock:
+                    return training.status(self, store)
             if path == '/advanced':
                 return self.advanced_page(store)
             if path == '/atlas':

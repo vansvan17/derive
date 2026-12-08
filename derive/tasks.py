@@ -157,10 +157,10 @@ def judge(task, language, source):
                     verdict = 'WA' if wrong else got.verdict
                     out = {'verdict': verdict, 'passed': number - 1, 'of': len(cases), 'test': number, 'seconds': round(got.seconds, 2), 'limit': seconds,
                            'detail': {'WA': 'Wrong answer', 'TLE': f'Too slow: over {seconds:g} s', 'RE': 'Your program crashed', 'MLE': 'Too much memory'}.get(verdict, verdict) + f' on test {number} of {len(cases)}.'}
+                    if check and wrong:                      # a task with many right outputs says why this one was refused
+                        out['detail'] += ' ' + reason + ' (Any correct output is accepted; the one shown as expected is just one of them.)'
                     if len(text) <= 600:                     # a small failing test is shown in full; a large one would not help
                         out.update({'input': text, 'expected': expected[:2000], 'output': got.output[:2000]})
-                    if check and wrong:
-                        out['detail'] += ' ' + reason + ' (Any correct output is accepted; the one shown as expected is just one of them.)'
                     else:
                         out['detail'] += ' The test is a large one, so it is not shown: try your own large input, or stress against a brute force.'
                     return out

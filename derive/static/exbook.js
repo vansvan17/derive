@@ -8,15 +8,24 @@ export async function renderExbook(ctx) {
   const root = ctx.root, alive = () => ctx.root === root;
   const page = await api('/exbook');
   if (!alive()) return;
+  // two orders: Codeforces 1600-2000 (the content's order) or the ICPC regional; finished families stay at the end
+  const sortBy = localStorage.getItem('exbook-sort') === 'regional' ? 'regional' : 'cf';
+  page.families.sort((a, b) => (!a.practice_left - !b.practice_left) || (sortBy === 'regional' ? a.regional - b.regional : a.rank - b.rank));
+  const whyOf = f => sortBy === 'regional' && f.why_regional ? f.why_regional : f.why;
   root.innerHTML = `<header class="page-head"><div><p class="eyebrow">Practise until it is easy</p><h1>Exercise book</h1>
-    <p class="muted">Short exercises that make the small moves automatic, between the chains and real problems. Each family starts with a cue and takes it away step by step. Families you are good at come back later in a mixed review, with nothing saying which move it is.</p><p class="muted small">Sorted by importance: ideas that are common in Codeforces 1600–2000 problems and weak for you come first; families you have finished move to the end.</p></div></header>
+    <p class="muted">Short exercises that make the small moves automatic, between the chains and real problems. Each family starts with a cue and takes it away step by step. Families you are good at come back later in a mixed review, with nothing saying which move it is.</p><p class="muted small">Sort for: <button class="btn btn-sm ${sortBy === 'cf' ? 'btn-primary' : 'btn-secondary'}" data-sort="cf">Codeforces</button> <button class="btn btn-sm ${sortBy === 'regional' ? 'btn-primary' : 'btn-secondary'}" data-sort="regional">ICPC regional</button><br>${sortBy === 'cf' ? 'Ideas that are common in Codeforces 1600–2000 problems and weak for you come first.' : 'Ideas that decided problems in past Indian regionals come first (six sets, 2020–2022: a rough guide).'} Families you have finished move to the end.</p></div></header>
     <section class="surface ${page.review_due ? 'notice' : ''}"><p><strong>Mixed review:</strong> ${page.review_due ? `${page.review_due} exercise${page.review_due === 1 ? '' : 's'} due.` : 'nothing due today.'}</p>
       ${page.review_due ? '<p><a class="btn btn-primary" href="#/exbook/review">Start the review</a></p>' : '<p class="muted small">A family joins the review once you have solved three of its “find it yourself” or “with another move” exercises, or finished its practice.</p>'}</section>
     <section class="surface"><table class="prose-table"><thead><tr><th>Family</th><th>Practice</th><th title="right on the first try, no hint, during practice">Right first try in practice</th><th title="right on the first try in the mixed review, with no family named">Right first try in the mixed review</th><th title="judged tasks accepted">Judged tasks accepted</th><th></th></tr></thead><tbody>
-      ${page.families.map(f => `<tr><td><strong>${e(f.title)}</strong><br><span class="muted small">${inline(f.move)}</span>${f.why && f.practice_left ? `<br><span class="small"><em>Why here:</em> ${inline(f.why)}</span>` : ''}</td><td>${f.practice_total - f.practice_left} of ${f.practice_total}</td>
+      ${page.families.map(f => `<tr><td><strong>${e(f.title)}</strong><br><span class="muted small">${inline(f.move)}</span>${whyOf(f) && f.practice_left ? `<br><span class="small"><em>Why here:</em> ${inline(whyOf(f))}</span>` : ''}</td><td>${f.practice_total - f.practice_left} of ${f.practice_total}</td>
         <td>${pct(f.measures.execution)}</td><td>${pct(f.measures.recognition)}${f.in_review ? `<br><span class="muted small">next review ${e(f.next_review)}</span>` : ''}</td>
         <td>${pct(f.measures.application)}${f.tasks.length ? `<br>${f.tasks.map(t => `<a class="small" href="#/task/${e(t.id)}">${e(t.title)}</a>`).join(', ')}` : ''}</td>
         <td><a class="btn btn-secondary btn-sm" href="#/exbook/${e(f.id)}">${f.practice_left === f.practice_total ? 'Start' : f.practice_left ? 'Carry on' : 'Look again'}</a></td></tr>`).join('')}</tbody></table></section>`;
+  // the sort buttons: remember the choice on this computer and draw the page again
+  root.querySelectorAll('[data-sort]').forEach(b => b.addEventListener('click', () => {
+    localStorage.setItem('exbook-sort', b.dataset.sort);
+    renderExbook(ctx);
+  }));
 }
 
 /* A code editor beside every exercise, for working it out or brute-forcing a large one. Code is kept per exercise. */
@@ -64,6 +73,8 @@ async function codeBox(ctx, host, owner) {
   return {destroy: () => { clearTimeout(timer); try { files.main = editor.getValue(); save(); editor.destroy(); } catch { /* gone */ } }};
 }
 
+let liveBox = null;                 // the editor of the exercise on screen; closed (and saved) when the next one is drawn
+
 /* One exercise on screen: the prompt, an answer box (or options), check, a hint if there is one, and the solution. */
 function exercise(ctx, host, item, mode, onNext) {
   const {post, escape: e, inline, markdown, toast} = ctx;
@@ -72,11 +83,17 @@ function exercise(ctx, host, item, mode, onNext) {
   let after = item.done || null, hintText = null, message = '';
   host.innerHTML = '<div data-q></div><div data-code></div>';
   const qHost = host.querySelector('[data-q]');
-  codeBox(ctx, host.querySelector('[data-code]'), item.id).then(box => { if (box) ctx.onCleanup(box.destroy); });
+  if (liveBox) { liveBox.destroy(); liveBox = null; }
+  codeBox(ctx, host.querySelector('[data-code]'), item.id).then(box => {
+    if (!box) return;
+    liveBox = box;
+    ctx.onCleanup(() => { if (liveBox === box) { box.destroy(); liveBox = null; } });
+  });
+  let typed = '';                     // what she typed, kept when a wrong answer redraws the box
   function paint() {
     qHost.innerHTML = `<section class="surface">${item.stage ? `<p class="eyebrow">${e(item.stage)}</p>` : ''}<div class="prose">${markdown(item.prompt)}</div>
       ${item.kind === 'choice' ? `<ul class="plain-list">${order.map(k => `<li><label class="choice"><input type="radio" name="pick" value="${k}" ${after ? 'disabled' : ''}><span>${inline(item.options[k])}</span></label></li>`).join('')}</ul>`
-        : `<label class="field">${item.kind === 'list' ? 'Your answer (numbers separated by spaces)' : item.kind === 'formula' ? 'Your answer (a formula)' : 'Your answer'}<input type="text" data-answer autocomplete="off" spellcheck="false" ${after ? 'disabled' : ''}></label>`}
+        : `<label class="field">${item.kind === 'list' ? 'Your answer (numbers separated by spaces)' : item.kind === 'build' ? 'Your construction (numbers separated by spaces; any correct one is accepted)' : item.kind === 'formula' ? 'Your answer (a formula)' : 'Your answer'}<input type="text" data-answer autocomplete="off" spellcheck="false" ${after ? 'disabled' : ''}></label>`}
       ${after ? '' : `<p class="step-actions"><button class="btn btn-primary" type="button" data-check>Check</button>${item.has_hint && !hintText ? '<button class="btn btn-ghost btn-sm" type="button" data-hint>A hint</button>' : ''}<button class="btn btn-ghost btn-sm" type="button" data-show>Show the solution</button></p>`}
       ${message ? `<p class="inline-error" role="status">${e(message)}</p>` : ''}
       ${hintText ? `<p class="muted">${inline(hintText)}</p>` : ''}
@@ -84,9 +101,11 @@ function exercise(ctx, host, item, mode, onNext) {
         ${after.family ? `<p class="muted small">This one was: <strong>${e(after.family)}</strong>.</p>` : ''}<div class="prose">${markdown(after.solution)}</div>
         <p><button class="btn btn-primary" type="button" data-next>Next</button></p></div>` : ''}</section>`;
     const $ = s => qHost.querySelector(s);
+    if ($('[data-answer]') && !after) { $('[data-answer]').value = typed; if (typed) $('[data-answer]').focus(); }
     $('[data-check]')?.addEventListener('click', async () => {
       const pick = qHost.querySelector('input[name=pick]:checked');
       const answer = item.kind === 'choice' ? (pick ? Number(pick.value) : null) : $('[data-answer]').value;
+      if (item.kind !== 'choice') typed = answer;
       if (answer === null || answer === '') return toast('Write an answer first.', 'error');
       try { const got = await post('/exbook/answer', {id: item.id, mode, answer}); if (got.right) { after = got; message = ''; } else message = got.message || 'Not yet.'; paint(); }
       catch (error) { toast(error.message, 'error'); }
@@ -113,7 +132,7 @@ export async function renderExFamily(ctx, family, at = null) {
         <span class="muted small">${page.exercise ? `Question ${page.number} of ${page.of}${page.level ? ` · level ${page.level} of 5` : ''}` : ''}</span>
         ${page.next ? `<a class="btn btn-ghost btn-sm" href="#/exbook/${e(family)}/${e(page.next)}">Next →</a>` : ''}
         ${!page.at_frontier ? `<a class="btn btn-ghost btn-sm" href="#/exbook/${e(family)}">Back to where I was</a>` : ''}
-        ${page.can_skip ? (() => { const i = page.stages.findIndex(s => s.current), to = page.stages[i + 1]; return to ? `<button class="btn btn-secondary btn-sm" type="button" data-harder title="Skip the rest of “${e(page.stages[i].name)}”; they stay open below">Too easy? Go to “${e(to.name)}” →</button>` : ''; })() : ''}</p>
+        ${page.can_skip ? (() => { const i = page.stages.findIndex(s => s.current), to = page.stages.slice(i + 1).find(s => !s.skipped && s.done < s.total); return to ? `<button class="btn btn-secondary btn-sm" type="button" data-harder title="Skip the rest of “${e(page.stages[i].name)}”; they stay open below">Too easy? Go to “${e(to.name)}” →</button>` : ''; })() : ''}</p>
       ${page.extras && page.extras.length ? `<details class="muted small"><summary>${page.extras.length} skipped exercise${page.extras.length === 1 ? '' : 's'}, open any time</summary><p>${page.extras.map(x => `<a href="#/exbook/${e(family)}/${e(x.id)}">question ${x.number}</a> <span>(${e(x.stage)})</span>`).join(' · ')}</p></details>` : ''}
       <div data-ex></div>`;
     root.querySelectorAll('[data-unskip]').forEach(b => b.addEventListener('click', async () => {
@@ -123,7 +142,8 @@ export async function renderExFamily(ctx, family, at = null) {
       try {
         await ctx.post('/exbook/harder', {family, stage: page.stage});
         const i = page.stages.findIndex(s => s.current);
-        ctx.toast(`Skipped to “${page.stages[i + 1].name}”. The ones you skipped keep their numbers and stay open below.`);
+        const to = page.stages.slice(i + 1).find(s => !s.skipped && s.done < s.total);
+        ctx.toast(`Skipped${to ? ` to “${to.name}”` : ''}. The ones you skipped keep their numbers and stay open below.`);
         if (at) ctx.navigate('#/exbook/' + family); else load();
       } catch (error) { ctx.toast(error.message, 'error'); }
     });

@@ -18,7 +18,7 @@ Nothing here changes how anything else in derive is counted.
 """
 from __future__ import annotations
 import random
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 
 from .checks import CheckError, check
 from .store import now
@@ -55,6 +55,16 @@ def _solved(store, ex_id, mode):
     return bool(store.one('SELECT 1 FROM exercise_tries WHERE ex=? AND mode=? AND (right=1 OR shown=1)', (ex_id, mode)))
 
 
+def _path(store, family, practice):
+    """Her practice path: the family's practice exercises minus the not-done ones of stages she skipped."""
+    skipped = {r['stage'] for r in store.all('SELECT stage FROM exercise_skip WHERE family=?', (family,))}
+    return [e for e in practice if e['stage'] not in skipped or _solved(store, e['id'], 'practice')]
+
+
+def _practice_left(store, family, practice):
+    return sum(1 for e in _path(store, family, practice) if not _solved(store, e['id'], 'practice'))
+
+
 def measures(service, store, family):
     content = service.content
     ids = [e['id'] for e in content.exercises.get('exercises', []) if e['family'] == family]
@@ -75,13 +85,17 @@ def _state(store, family):
 def overview(service, store):
     content = service.content
     out = []
-    for f in content.exercises.get('families', []):
+    for rank, f in enumerate(content.exercises.get('families', [])):
         practice, reserve = split(content, f['id'])
         st = _state(store, f['id'])
-        left = sum(1 for e in practice if not _solved(store, e['id'], 'practice'))
-        out.append({'id': f['id'], 'title': f['title'], 'move': f['move'], 'why': f.get('why', ''), 'measures': measures(service, store, f['id']),
-                    'practice_left': left, 'practice_total': len(practice), 'in_review': bool(st),
-                    'due': bool(st and st['due'] <= now()), 'next_review': st['due'][:10] if st else None,
+        path = _path(store, f['id'], practice)                 # skipped stages are not owed, as on the family page
+        left = sum(1 for e in path if not _solved(store, e['id'], 'practice'))
+        # due only while the review still has an exercise of this family to give
+        waiting = st and any(not x.get('decoy') and not _solved(store, x['id'], 'mixed') and not store.one("SELECT 1 FROM exercise_tries WHERE ex=? AND mode='practice'", (x['id'],)) for x in reserve)
+        out.append({'id': f['id'], 'title': f['title'], 'move': f['move'], 'why': f.get('why', ''), 'why_regional': f.get('why_regional', ''),
+                    'rank': rank, 'regional': f.get('regional', 1000 + rank), 'measures': measures(service, store, f['id']),
+                    'practice_left': left, 'practice_total': len(path), 'in_review': bool(st),
+                    'due': bool(waiting and _due_today(st)), 'next_review': _local_day(st['due']) if waiting else None,
                     'tasks': [{'id': t, 'title': content.tasks[t]['title']} for t in f.get('tasks', []) if t in content.tasks]})
     # the content lists families most important first (common at 1600-2000 and weak for her); finished ones move to the end
     out.sort(key=lambda f: f['practice_left'] == 0)
@@ -121,14 +135,14 @@ def practice_next(service, store, family, error, at=None):
         if at not in ids:
             raise error('No such exercise in this family.', 404)
         k = ids.index(at)
-        if k > frontier:                  # an exercise ahead of her (the order can change when exercises are added): go to the next one to do
+        if k > frontier and not solved[k]:    # one ahead of her and not done yet: go to the next one to do (done ones stay open)
             k = frontier
     else:
         k = frontier
     out = {'family': {'id': fam['id'], 'title': fam['title'], 'move': fam['move'], 'example': fam['example']},
            'exercise': None, 'done': sum(solved), 'total': len(ids), 'measures': measures(service, store, family),
            'index': k, 'prev': ids[k - 1] if 0 < k <= len(ids) else None,
-           'next': ids[k + 1] if k + 1 < len(ids) and k + 1 <= frontier else None, 'at_frontier': k == frontier,
+           'next': ids[k + 1] if k + 1 < len(ids) and (k + 1 <= frontier or solved[k + 1]) else None, 'at_frontier': k == frontier,
            'stage': practice[k]['stage'] if k < len(ids) else None,
            'level': practice[k].get('level') if k < len(ids) else None,
            # her number for it: its place in the whole family, skipped ones included, so skipping makes the number jump
@@ -154,11 +168,13 @@ def review_pool(service, store):
     pool = []
     for f in content.exercises.get('families', []):
         st = _state(store, f['id'])
-        if not st or st['due'] > now():
+        if not st or not _due_today(st):
             continue
         _, reserve = split(content, f['id'])
         # never one she has already met in labelled practice: answering it here would not be recognition
-        pool += [e for e in reserve if not _solved(store, e['id'], 'mixed') and not store.one("SELECT 1 FROM exercise_tries WHERE ex=? AND mode='practice'", (e['id'],))]
+        # a decoy (an exercise whose point is that this family's move does NOT apply) would be scored under the wrong
+        # family here, so the review leaves it out
+        pool += [e for e in reserve if not e.get('decoy') and not _solved(store, e['id'], 'mixed') and not store.one("SELECT 1 FROM exercise_tries WHERE ex=? AND mode='practice'", (e['id'],))]
     return pool
 
 
@@ -168,7 +184,7 @@ def review_next(service, store):
     pool = review_pool(service, store)
     if not pool:
         return {'exercise': None}
-    rng = random.Random(now()[:10])
+    rng = random.Random(date.today().isoformat())
     by_family = {}
     for e in pool:
         by_family.setdefault(e['family'], []).append(e)
@@ -192,12 +208,13 @@ def answer(service, store, data, error):
     except CheckError as exc:
         raise error(str(exc))
     hinted = bool(store.one('SELECT 1 FROM exercise_tries WHERE ex=? AND mode=? AND hinted=1', (e['id'], mode)))
-    first = not store.one('SELECT 1 FROM exercise_tries WHERE ex=? AND mode=?', (e['id'], mode))
+    first = _decisive_first(store, e['id'], mode)
     store.run('INSERT INTO exercise_tries(at, ex, family, mode, right, hinted, shown, answer) VALUES(?,?,?,?,?,?,0,?)', (now(), e['id'], e['family'], mode, int(right), int(hinted), str(data.get('answer'))[:500]))
-    if first:
-        _schedule(service, store, e, mode, right and not hinted)
-        if mode == 'practice' and right and not hinted:
-            _maybe_move_on(service, store, e)
+    _schedule(service, store, e, mode, right and not hinted, first)
+    if right:
+        _transfer(service, store, e)                       # only a finished exercise sends its idea on to Solve
+    if first and mode == 'practice' and right and not hinted:
+        _maybe_move_on(service, store, e)
     out = {'right': right, 'message': message}
     if right:
         out.update(_after(service, e, mode))
@@ -218,11 +235,17 @@ def show(service, store, data, error):
     mode = data.get('mode')
     if not e or mode not in ('practice', 'mixed'):
         raise error('No such exercise.', 404)
-    first = not store.one('SELECT 1 FROM exercise_tries WHERE ex=? AND mode=?', (e['id'], mode))
+    first = _decisive_first(store, e['id'], mode)
     store.run('INSERT INTO exercise_tries(at, ex, family, mode, right, hinted, shown) VALUES(?,?,?,?,0,0,1)', (now(), e['id'], e['family'], mode))
-    if first:
-        _schedule(service, store, e, mode, False)
+    _schedule(service, store, e, mode, False, first)
+    _transfer(service, store, e)
     return {'right': False, **_after(service, e, mode)}
+
+
+def _decisive_first(store, ex_id, mode):
+    """True when she has not yet answered or opened the solution of this exercise in this mode. A hint on its own
+    does not use up the first try (the hint is recorded on the try itself)."""
+    return not store.one('SELECT 1 FROM exercise_tries WHERE ex=? AND mode=? AND hinted=0', (ex_id, mode))
 
 
 def _after(service, e, mode):
@@ -238,15 +261,17 @@ def _transfer(service, store, e):
     idea = e.get('idea')
     if idea not in service.content.ideas or store.one('SELECT 1 FROM returns WHERE idea=? AND done_at IS NULL', (idea,)):
         return
-    if not any(idea in p['ideas'] for p in service.content.problems.values()):
-        return                                               # no real problem uses it: nothing to bring back
+    opened = {r['problem'] for r in store.all('SELECT problem FROM attempts')}
+    if not any(idea in p['ideas'] and pid not in opened for pid, p in service.content.problems.items()):
+        return                                               # no unopened real problem uses it: nothing Solve could bring back
     due = (datetime.now(timezone.utc) + timedelta(days=2)).isoformat()
     store.run('INSERT INTO returns(idea,due,reason,created) VALUES(?,?,?,?)', (idea, due, 'exbook:' + e['id'], now()))
 
 
-def _schedule(service, store, e, mode, right):
-    """Practice: enter the review after three hidden or combined firsts right. Review: move a level on, or come back."""
-    _transfer(service, store, e)
+def _schedule(service, store, e, mode, right, first):
+    """Practice: enter the review after three hidden or combined exercises done, or the whole practice done (checked
+    after every answer, so a second try or a hint does not keep a family out). Review: on the first answer or show of
+    an exercise, move the family a level on, or bring it back tomorrow."""
     fam = e['family']
     st = _state(store, fam)
     if mode == 'practice':
@@ -255,13 +280,22 @@ def _schedule(service, store, e, mode, right):
         practice, _ = split(service.content, fam)
         # three harder exercises done (right in the end, not only on the first try), or the whole practice done
         good = sum(1 for x in practice if x['stage'] in ('hidden', 'combined') and _solved(store, x['id'], 'practice'))
-        if good >= 3 or all(_solved(store, x['id'], 'practice') for x in practice):
+        if good >= 3 or _practice_left(store, fam, practice) == 0:
             store.run('INSERT INTO exercise_state(family, level, due) VALUES(?,0,?)', (fam, _in_days(GAPS[0])))
         return
-    if not st:
+    if not st or not first:
         return
     level = min(st['level'] + 1, len(GAPS) - 1) if right else 0
     store.run('UPDATE exercise_state SET level=?, due=? WHERE family=?', (level, _in_days(GAPS[level] if right else 1), fam))
+
+
+def _local_day(stamp):
+    """The date of a stored UTC time on this computer's calendar (so a review due 'tomorrow' is due all of tomorrow)."""
+    return datetime.fromisoformat(stamp).astimezone().date().isoformat()
+
+
+def _due_today(st):
+    return _local_day(st['due']) <= date.today().isoformat()
 
 
 def _in_days(days):
@@ -273,7 +307,7 @@ def skip_stage(service, store, data, error):
     family = data.get('family')
     practice, _ = split(service.content, family)
     stage = data.get('stage')
-    if not practice or stage not in STAGES[:-1]:
+    if not practice or stage not in ('cued', 'uncued'):      # "find it yourself" and "with another move" are never skipped
         raise error('Nothing to move past here.', 400)
     store.run('INSERT OR IGNORE INTO exercise_skip VALUES(?,?,?,?)', (family, stage, now(), 'asked'))
     return {'skipped': stage}

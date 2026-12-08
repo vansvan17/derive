@@ -54,7 +54,7 @@ def verify_step(tag, step):
             faults.append(f'{tag}: the checker accepts a wrong answer')
     elif kind == 'formula':
         tested = 0
-        for point in checks.sample_points(step['vars'], count=60):
+        for point in checks.sample_points(step['vars'], count=60, where=step.get('where')):
             if 'verify_when' in step and not checks.evaluate(step['verify_when'], point, logic=True):
                 continue
             want = brute(step['verify'], point)

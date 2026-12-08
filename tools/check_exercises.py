@@ -148,6 +148,8 @@ def main():
     tasks = {t['id'] for t in json.loads((ROOT / 'content/tasks.json').read_text())}
     ideas = set(json.loads((ROOT / 'content/ideas.json').read_text())['ideas'][i]['id'] for i in range(len(json.loads((ROOT / 'content/ideas.json').read_text())['ideas']))) | {p['id'] for p in json.loads((ROOT / 'content/patterns.json').read_text())['patterns']}
     faults = faults_of(data, tasks, ideas)
+    # code is saved per owner id, so an exercise must never share its id with a judged task
+    faults += [f'exercise {e["id"]}: the same id as a judged task' for e in data.get('exercises', []) if e['id'] in tasks]
     print('\n'.join(faults) if faults else f'ok: {len(data["families"])} families, {len(data["exercises"])} exercises')
     return 1 if faults else 0
 

@@ -59,5 +59,193 @@
     ]
    }
   ]
+ },
+ {
+  "id": "sec-dp-state",
+  "title": "What must the DP remember?",
+  "intro": "Every DP is one question: after dealing with a part of the input, what must I remember about it so that the rest can be decided? Study example 1 (the memory is a single prefix), try Exercise A, then read example 2 (one extra field joins the memory) before Exercise B; the example on trees, Miscellaneous and Challenge hide the DP, so seeing what the state is is the skill.",
+  "parts": [
+   {
+    "kind": "example",
+    "title": "Worked example 1: no two neighbours",
+    "body": "**The problem.** You get $n$ numbers. Choose some of them so that no two chosen numbers are neighbours in the row, and print the largest possible total. Input is $n$, then the numbers.\n\n**The question this chapter keeps asking.** Walk through the numbers from left to right. After deciding about the first $i$ numbers, *what must I remember about that past so that the future can be decided?* A DP state is exactly that memory, and nothing more.\n\n**The observation.** When you reach number $i$, the future only cares about one thing: is number $i-1$ chosen? If you take number $i$, number $i-1$ must be left alone, so you need the best total of the first $i-2$ numbers. If you leave number $i$, the first $i-1$ numbers may do anything, so you need the best total of the first $i-1$. Both are values of the same table, so the single number $\\text{best}_i$ (the largest total using only the first $i$ numbers) is enough:\n\n$$\\text{best}_i = \\max(\\text{best}_{i-1},\\ a_i + \\text{best}_{i-2}),\\qquad \\text{best}_0 = 0.$$\n\n**Dry run** on `2 7 9 3 1`. The columns skip and take are the two options for number $i$.\n\n| i | $a_i$ | skip = best[i-1] | take = $a_i$ + best[i-2] | best[i] |\n|---|---|---|---|---|\n| 1 | 2 | 0 | 2 | 2 |\n| 2 | 7 | 2 | 7 | 7 |\n| 3 | 9 | 7 | 11 | 11 |\n| 4 | 3 | 11 | 10 | 11 |\n| 5 | 1 | 11 | 12 | 12 |\n\nRow 3: taking the 9 means the 7 is left, so the 9 sits on top of best[1] = 2, giving 11. Row 4: taking the 3 would give $3 + 7 = 10$, worse than skipping, so best stays 11. Row 5 takes the 1 on top of best[3] = 11 (the numbers 2, 9, 1). The answer is 12.\n\n**Cost.** One step per number, so $O(n)$.",
+    "code": "// Largest total of numbers chosen so that no two chosen numbers are neighbours.\n#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    int n;\n    scanf(\"%d\", &n);\n    vector<long long> a(n);\n    for (auto &x : a) scanf(\"%lld\", &x);\n\n    // best[i] = the largest total using only the first i numbers.\n    // That one number is enough to remember, because the only thing the future\n    // cares about is \"is the number just before mine free?\", and best[i-2]\n    // is exactly the value of a past in which number i-1 is left alone.\n    vector<long long> best(n + 1, 0);\n    for (int i = 1; i <= n; i++) {\n        long long skip = best[i - 1];                          // leave number i\n        long long take = a[i - 1] + (i >= 2 ? best[i - 2] : 0); // take it, so i-1 is left\n        best[i] = max(skip, take);\n    }\n    printf(\"%lld\\n\", best[n]);\n}\n"
+   },
+   {
+    "kind": "exercises",
+    "title": "Exercise A: get comfortable",
+    "note": "The same one-number-per-prefix idea, with a different step rule, a circle, or an impossible case to handle.",
+    "tasks": [
+     "cd-circle-houses",
+     "cd-broken-stairs",
+     "cd-frog-two-three",
+     "cd-fewest-coins"
+    ]
+   },
+   {
+    "kind": "example",
+    "title": "Worked example 2: one extra field in the state",
+    "body": "**The problem.** You get the prices of a share on $n$ days and a fee $f$. You may hold at most one share. Buying costs the day's price, selling gives the day's price minus the fee $f$. Print the largest profit you can make (doing nothing is allowed). Input is $n$ and $f$, then the prices.\n\n**What changes.** In example 1 one number per prefix was enough. Here it is not: \"the best money after day $i$\" does not tell you whether you may buy today (you must hold nothing) or sell today (you must hold a share). So you add **one field to the state**: whether you are holding a share. The state is now (day, holding or not), and the table has two values per day. The rule for finding the extra field is the question from example 1: *what does tomorrow's choice depend on that today's total does not tell me?*\n\nLet $\\text{free}$ be the best money so far when you hold nothing, and $\\text{hold}$ the best money so far when you hold a share (it starts as impossible):\n\n$$\\text{free}' = \\max(\\text{free},\\ \\text{hold} + p_i - f),\\qquad \\text{hold}' = \\max(\\text{hold},\\ \\text{free} - p_i).$$\n\nBoth new values use the old ones, so compute both before overwriting. The answer is the final $\\text{free}$, since a share you still hold is worth nothing.\n\n**Dry run** on prices `1 3 2 8 4 9` with $f = 2$. A dash means impossible (cannot hold yet).\n\n| day | price | free after | hold after |\n|---|---|---|---|\n| 1 | 1 | 0 | -1 |\n| 2 | 3 | 0 | -1 |\n| 3 | 2 | 0 | -1 |\n| 4 | 8 | 5 | -1 |\n| 5 | 4 | 5 | 1 |\n| 6 | 9 | 8 | 1 |\n\nDay 1: holding means we bought at 1, so hold is $-1$. Day 4: selling at 8 gives $-1 + 8 - 2 = 5$. Day 5: with 5 in hand, buying at 4 leaves $1$. Day 6: selling at 9 gives $1 + 9 - 2 = 8$, the answer. (Before day 1 the hold value is impossible; it becomes real on day 1.)\n\n**The recipe for Exercise B.** Write the state as (position, one extra field), say what values the field can take, and write the transition from the previous position for each value. The extra field is different in every exercise: the last colour, how many you have used, a remainder, a streak.",
+    "code": "// Buy and sell one share at a time, paying a fee on every sale; most profit.\n#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    int n;\n    long long fee;\n    scanf(\"%d %lld\", &n, &fee);\n    vector<long long> p(n);\n    for (auto &x : p) scanf(\"%lld\", &x);\n\n    // The best money so far is not enough: today's choices depend on whether\n    // we are holding a share. So we keep one value per situation.\n    //   free = best money so far when we hold nothing\n    //   hold = best money so far when we hold one share\n    const long long NEG = LLONG_MIN / 4;\n    long long freeMoney = 0, hold = NEG;\n    for (int i = 0; i < n; i++) {\n        long long newFree = max(freeMoney, hold + p[i] - fee); // keep waiting, or sell today\n        long long newHold = max(hold, freeMoney - p[i]);       // keep holding, or buy today\n        freeMoney = newFree;\n        hold = newHold;\n    }\n    // Ending while still holding a share can never be better than selling it.\n    printf(\"%lld\\n\", freeMoney);\n}\n"
+   },
+   {
+    "kind": "exercises",
+    "title": "Exercise B: vary it",
+    "note": "Each task needs one extra field, a different one each time: the last colour, how many used, a remainder, a streak.",
+    "tasks": [
+     "cd-paint-fence",
+     "cd-few-picks",
+     "cd-subset-remainder",
+     "cd-work-streak"
+    ]
+   },
+   {
+    "kind": "example",
+    "title": "Worked example 3: the state on a tree",
+    "body": "**The problem.** A company is a tree rooted at employee $1$; employee $v$ is worth $w_v$ fun at the party. Invite a set with the largest total fun, never inviting an employee together with their direct manager. Input is $n$, the $n$ values, then $n-1$ edges.\n\n**What the state is, on a tree.** On a line the \"past\" was a prefix. On a tree it is a **subtree**: everything below a vertex $v$. What must the parent know about $v$'s subtree? Only whether $v$ itself was invited, because that decides if the parent may be. So keep two values per vertex: $\\text{yes}_v$, the best total inside the subtree with $v$ invited, and $\\text{no}_v$, with $v$ not invited.\n\n$$\\text{yes}_v = w_v + \\sum_{c} \\text{no}_c,\\qquad \\text{no}_v = \\sum_{c} \\max(\\text{yes}_c, \\text{no}_c),$$\n\nwhere $c$ runs over the children of $v$. Children are finished before parents: find a parent for each vertex with a queue from the root and process that order backwards (no recursion, so a long chain is safe).\n\n**Dry run** on the tree with edges 1-2, 1-3, 2-4, 2-5, 3-6, 3-7 and fun values $w = (5, 4, 6, 3, 8, 2, 7)$ for employees $1..7$. Leaves first, then upward.\n\n| vertex | children | yes | no |\n|---|---|---|---|\n| 4 | none | 3 | 0 |\n| 5 | none | 8 | 0 |\n| 6 | none | 2 | 0 |\n| 7 | none | 7 | 0 |\n| 2 | 4, 5 | 4 + 0 + 0 = 4 | 3 + 8 = 11 |\n| 3 | 6, 7 | 6 + 0 + 0 = 6 | 2 + 7 = 9 |\n| 1 | 2, 3 | 5 + 11 + 9 = 25 | 11 + 9 = 20 |\n\nLook at vertex 2: inviting 2 forces 4 and 5 out, total 4; leaving 2 out lets 4 and 5 both come, total $3 + 8 = 11$. The answer is $\\max(25, 20) = 25$: invite employees 1, 4, 5, 6 and 7 ($5+3+8+2+7 = 25$).",
+    "code": "// Tree party: invite employees with the largest total fun, never an employee\n// together with their direct manager.\n#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    int n;\n    scanf(\"%d\", &n);\n    vector<long long> w(n + 1);\n    for (int i = 1; i <= n; i++) scanf(\"%lld\", &w[i]);\n    vector<vector<int>> adj(n + 1);\n    for (int i = 0; i < n - 1; i++) {\n        int u, v; scanf(\"%d %d\", &u, &v);\n        adj[u].push_back(v); adj[v].push_back(u);\n    }\n    // Find a parent for everybody and an order in which parents come first\n    // (a queue instead of recursion, so a long chain cannot overflow the stack).\n    vector<int> par(n + 1, 0), order = {1};\n    for (size_t i = 0; i < order.size(); i++)\n        for (int c : adj[order[i]])\n            if (c != par[order[i]]) { par[c] = order[i]; order.push_back(c); }\n\n    // yes[v] = best total inside v's subtree when v is invited\n    // no[v]  = best total inside v's subtree when v is not invited\n    vector<long long> yes(n + 1), no(n + 1, 0);\n    for (int i = 1; i <= n; i++) yes[i] = w[i];\n    for (int i = n - 1; i >= 0; i--) {          // children are finished before their parent\n        int v = order[i], p = par[v];\n        if (p) {\n            yes[p] += no[v];                    // invited parent: this child stays home\n            no[p] += max(yes[v], no[v]);        // uninvited parent: this child chooses freely\n        }\n    }\n    printf(\"%lld\\n\", max(yes[1], no[1]));\n}\n"
+   },
+   {
+    "kind": "exercises",
+    "title": "Miscellaneous",
+    "note": "None of these says \"DP\"; for each, decide what the state is and what its values are, including one on a tree.",
+    "tasks": [
+     "cd-invite-count",
+     "cd-letter-code",
+     "cd-count-up-chain"
+    ]
+   },
+   {
+    "kind": "exercises",
+    "title": "Challenge",
+    "note": "Contest level: the state is clear once you ask what the future needs, but the transition needs one more idea.",
+    "tasks": [
+     "cd-lamp-windows",
+     "cd-tree-guards"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "sec-graph-model",
+  "title": "Build the graph, then the code is short",
+  "intro": "Many problems are one short search or one union-find once you decide what the vertices and edges are: people and pairs, rows and columns, or (place, extra information). Study the first example and try Exercise A, then read the second example before Exercise B; in the last two parts nobody says the word graph.",
+  "parts": [
+   {
+    "kind": "example",
+    "title": "Worked example 1: who belongs to the same circle?",
+    "body": "**The problem.** There are $n$ people and $m$ pairs of friends, given one after another. Friends of friends belong to the same circle. At the end, print for every person the size of their circle. (Exercise A starts with the question \"are $u$ and $v$ in the same circle?\".)\n\n**The graph.** The vertices are the people, the edges are the pairs. A circle is a connected component. You could build the graph and run a search, but then everything that comes next in this chapter (answers after each pair, groups of positions, rows and columns) would need a new search each time. Union-find keeps the components up to date while the pairs arrive.\n\n**The observation.** Give every circle one *leader*. Every person stores a *parent*, and following parents upward ends at the leader, so \"same circle\" means \"same leader\". To join two circles, find both leaders and hang one under the other. Two tricks keep the trees shallow: *union by size* (the smaller circle goes under the bigger one) and *path compression* (after a search, everybody on the path points straight at the leader). Together a search takes almost constant time.\n\n**Dry run** on $n = 8$ and the pairs `1 2`, `3 4`, `2 4`, `5 6`, `7 8`, `4 1`. The table shows the parent array of persons 1 to 8 right after each pair, and the sizes at the roots.\n\n| pair | parent of 1..8 | sizes at the roots |\n|---|---|---|\n| start | 1 2 3 4 5 6 7 8 | all 1 |\n| `1 2` | 1 1 3 4 5 6 7 8 | 1:2 |\n| `3 4` | 1 1 3 3 5 6 7 8 | 1:2, 3:2 |\n| `2 4` | 1 1 1 3 5 6 7 8 | 1:4 |\n| `5 6` | 1 1 1 3 5 5 7 8 | 1:4, 5:2 |\n| `7 8` | 1 1 1 3 5 5 7 7 | 1:4, 5:2, 7:2 |\n| `4 1` | 1 1 1 1 5 5 7 7 | 1:4, 5:2, 7:2 |\n\nLook at row `2 4`: the leader of 2 is 1 and the leader of 4 is 3. Both circles have size 2, so 3 goes under 1. Person 4 still points at 3, not at 1: nobody has searched from 4 yet. Look at the last row: the search for 4 walks $4 \\to 3 \\to 1$ and makes 4 point at 1 directly (path compression). The two leaders are equal, so nothing is joined. The final answers are `4 4 4 4 2 2 2 2`.\n\n**Cost.** About $m + n$ searches, each nearly constant, so the whole thing is nearly linear.",
+    "code": "// For every person print the size of their circle of friends.\n// Union-find: every person points to a \"parent\"; the root of a tree is the leader of the circle.\n#include <bits/stdc++.h>\nusing namespace std;\n\nint parent[200005], sz[200005];   // sz is only valid at a root\n\n// Follow parents up to the leader. On the way back, point everybody straight at the leader\n// (path compression), so later searches are short.\nint find(int x) {\n    if (parent[x] != x) parent[x] = find(parent[x]);\n    return parent[x];\n}\n\nint main() {\n    int n, m;\n    scanf(\"%d %d\", &n, &m);\n    for (int i = 1; i <= n; i++) { parent[i] = i; sz[i] = 1; }   // everybody starts alone\n    for (int i = 0; i < m; i++) {\n        int a, b;\n        scanf(\"%d %d\", &a, &b);\n        a = find(a); b = find(b);                 // always work with the two leaders\n        if (a == b) continue;                     // already in the same circle\n        if (sz[a] < sz[b]) swap(a, b);            // union by size: the smaller tree goes under the bigger\n        parent[b] = a;\n        sz[a] += sz[b];\n    }\n    for (int i = 1; i <= n; i++) printf(\"%d \", sz[find(i)]);\n    printf(\"\\n\");\n}\n"
+   },
+   {
+    "kind": "exercises",
+    "title": "Exercise A: get comfortable",
+    "note": "The union-find of the example, with a different question each time: ask, count, track the biggest group, sort inside groups, count cycles.",
+    "tasks": [
+     "cg-same-circle",
+     "cg-biggest-circle",
+     "cg-swap-smallest",
+     "cg-min-swaps",
+     "cg-socks"
+    ]
+   },
+   {
+    "kind": "example",
+    "title": "Worked example 2: BFS where the vertex is (cell, breaks used)",
+    "body": "**The problem.** A grid has walls `#`, free cells, a start `S` and a target `T`. You may walk through at most $K$ wall cells (walking into a wall cell is an ordinary step, but you can do it at most $K$ times in total). Print the fewest steps from `S` to `T`, or $-1$. Input: $n$, $m$, $K$, then the rows.\n\n**What changes.** In example 1 the vertex was a person. Here a cell is not enough: standing on the same cell having broken 0 walls or 1 wall are different situations, because the second one has fewer breaks left. So the vertex is the pair **(cell, walls used)**, and there are $n \\cdot m \\cdot (K+1)$ of them. The edges are the usual four steps; stepping into a wall cell raises the second part by one, and a step that would make it larger than $K$ is not allowed. After this, the ordinary BFS does everything; the whole trick is the choice of vertex. Whenever \"what I may do next\" depends on a small piece of history (keys, parity, breaks left), put that piece into the vertex.\n\n**Dry run** on the grid below with $K = 1$. A state is written (row, column, walls used), the rows and columns count from 0.\n\n```\nS#T\n.#.\n...\n```\n\nWithout a break the way is $S \\to$ down, down, right, right, up, up: 6 steps. Through the wall in the top row it is 2 steps. The queue (first in, first out) works like this; \"pushes\" are the new states that are put at the back.\n\n| pop | distance | pushes |\n|---|---|---|\n| (0,0,0) | 0 | (1,0,0) and (0,1,1) |\n| (1,0,0) | 1 | (2,0,0) and (1,1,1) |\n| (0,1,1) | 1 | (0,2,1) and (0,0,1) |\n| (2,0,0) | 2 | (2,1,0) |\n| (1,1,1) | 2 | (2,1,1), (1,2,1), (1,0,1) |\n| (0,2,1) | 2 | this is `T`: the answer is 2 |\n\nLook at the first row: the step down to (1,0,0) keeps the count at 0, while the step right into the wall gives (0,1,1), count 1. Look at the row of (0,1,1): from there the target (0,2,1) is one step away, and that is the answer. Look at the row of (1,1,1): its upper neighbour is the wall (0,1), and entering it would make the count 2, which is more than $K = 1$, so it is not pushed; that is why this row has only three pushes. The state (0,0,1) in the third row is the start cell again, but reached with one break used; it is a different vertex, so it is allowed once.\n\n**Cost.** $n \\cdot m \\cdot (K+1)$ states with four edges each, so $K$ only multiplies the work. Keep $K$ small.",
+    "code": "// Shortest path in a grid where you may walk through at most K wall cells.\n// The vertex is (row, column, walls used so far); the edges are the usual four steps.\n#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    int n, m, K;\n    scanf(\"%d %d %d\", &n, &m, &K);\n    vector<string> g(n);\n    int sr = 0, sc = 0, tr = 0, tc = 0;\n    for (int i = 0; i < n; i++) {\n        char buf[1105];\n        scanf(\"%s\", buf);\n        g[i] = buf;\n        for (int j = 0; j < m; j++) {\n            if (g[i][j] == 'S') { sr = i; sc = j; }\n            if (g[i][j] == 'T') { tr = i; tc = j; }\n        }\n    }\n    // dist[r][c][u]: fewest steps to stand on (r, c) having walked through u walls (-1 = not reached)\n    vector<int> dist(n * m * (K + 1), -1);\n    auto id = [&](int r, int c, int u) { return (r * m + c) * (K + 1) + u; };\n    queue<array<int, 3>> q;\n    dist[id(sr, sc, 0)] = 0;\n    q.push({sr, sc, 0});\n    int dr[4] = {1, -1, 0, 0}, dc[4] = {0, 0, 1, -1};\n    while (!q.empty()) {\n        auto [r, c, u] = q.front(); q.pop();\n        int d = dist[id(r, c, u)];\n        if (r == tr && c == tc) { printf(\"%d\\n\", d); return 0; }   // BFS: the first time we pop T is the shortest\n        for (int k = 0; k < 4; k++) {\n            int a = r + dr[k], b = c + dc[k];\n            if (a < 0 || b < 0 || a >= n || b >= m) continue;\n            int nu = u + (g[a][b] == '#');        // entering a wall costs one of our K breaks\n            if (nu > K) continue;\n            if (dist[id(a, b, nu)] != -1) continue;   // this exact state was reached before\n            dist[id(a, b, nu)] = d + 1;\n            q.push({a, b, nu});\n        }\n    }\n    printf(\"-1\\n\");\n}\n"
+   },
+   {
+    "kind": "exercises",
+    "title": "Exercise B: vary it",
+    "note": "Each time decide what the extra part of the vertex is: a set of keys, a parity, a direction, a time.",
+    "tasks": [
+     "cg-keys",
+     "cg-even-walk",
+     "cg-fewest-turns",
+     "cg-fire-escape"
+    ]
+   },
+   {
+    "kind": "exercises",
+    "title": "Miscellaneous",
+    "note": "Nobody says graph, but each statement is one: find the vertices and edges first.",
+    "tasks": [
+     "cg-two-sides",
+     "cg-teleports",
+     "cg-stones"
+    ]
+   },
+   {
+    "kind": "exercises",
+    "title": "Challenge",
+    "note": "Contest level: the graph is easy to see, the part that is hard is the state or the extra step after the components.",
+    "tasks": [
+     "cg-fair-teams",
+     "cg-couriers"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "sec-search-bounds",
+  "title": "Fix one thing, then search: lower_bound, binary search on the answer, the greedy check",
+  "intro": "You said that \"stuff like three pointers or lower bound upper bound never occurs to me\". This chapter trains the moment of noticing them. Two situations: fix one element and count its partners as a block in a sorted array (examples 1 and Exercise A), and guess the answer and check it with a simple greedy (example 2 and Exercise B). The last two parts do not say which one they are.",
+  "parts": [
+   {
+    "kind": "example",
+    "title": "Worked example 1: fix one index, count its partners with lower_bound and upper_bound",
+    "body": "**The problem.** You get $n$ numbers and two limits $L \\le R$. Count the pairs of positions $i < j$ whose sum $a_i + a_j$ is between $L$ and $R$, both included. The slow way is two loops over all pairs, $n^2$ steps. You need about $n \\log n$.\n\n**The observation.** Stop thinking about pairs. Think about one number. If you *fix* $a_i$, a partner $x$ must satisfy $L \\le a_i + x \\le R$, that is, $L - a_i \\le x \\le R - a_i$. That is a range of values, not a pair. In a sorted array a range of values is one block of neighbouring positions, and two binary searches find its ends:\n\n1. Sort the array. The set of pairs does not change, only their order.\n2. For each $i$: `lower_bound(L - a_i)` is the first position with a value at least $L - a_i$. `upper_bound(R - a_i)` is the first position with a value bigger than $R - a_i$. The block is everything from the first to just before the second.\n3. Count only partners to the right of $i$, so every pair is counted once. That is why the start is `max(i + 1, ...)`.\n\nA habit worth building: when you are about to write two nested loops, ask \"if I fix the outer one, is the inner one a *block* in some sorted order?\" If yes, the inner loop becomes a search.\n\n**Dry run** on $n = 8$, $L = 7$, $R = 10$ and the numbers `3 1 4 1 5 9 2 6`. Sorted: `1 1 2 3 4 5 6 9` (positions $0$ to $7$). The block of row $i$ is positions `first` to `last - 1`.\n\n| i | a[i] | partner values wanted | first | last | added | running total |\n|---|---|---|---|---|---|---|\n| 0 | 1 | 6 to 9 | 6 | 8 | 2 | 2 |\n| 1 | 1 | 6 to 9 | 6 | 8 | 2 | 4 |\n| 2 | 2 | 5 to 8 | 5 | 7 | 2 | 6 |\n| 3 | 3 | 4 to 7 | 4 | 7 | 3 | 9 |\n| 4 | 4 | 3 to 6 | 5 | 7 | 2 | 11 |\n| 5 | 5 | 2 to 5 | 6 | 6 | 0 | 11 |\n| 6 | 6 | 1 to 4 | 7 | 5 | 0 | 11 |\n| 7 | 9 | -2 to 1 | 8 | 2 | 0 | 11 |\n\nLook at row 0: the value 1 wants partners from 6 to 9. The first value at least 6 is at position 6 and the first value above 9 is past the end (position 8), so positions 6 and 7 are partners (the numbers 6 and 9, sums 7 and 10). Look at row 4: the searches would start at position 3, but the pair (3, 4) was already counted in row 3, so `max(i + 1, ...)` moves the start to position 5. In rows 5 to 7 `last` is not bigger than `first`, so nothing is added (and nothing negative is subtracted: that is the `if`). The answer is 11.\n\n**Cost.** One sort and $n$ times two binary searches: about $n \\log n$.",
+    "code": "// Count the pairs of positions i < j whose sum a[i] + a[j] is between L and R (both included).\n#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    int n;\n    long long L, R;\n    scanf(\"%d %lld %lld\", &n, &L, &R);\n    vector<long long> a(n);\n    for (auto &x : a) scanf(\"%lld\", &x);\n\n    // The order of the elements does not change which pairs exist, so sort them.\n    // Now \"the partners of a[i]\" is one block of the array, and a block can be found by binary search.\n    sort(a.begin(), a.end());\n\n    long long total = 0;\n    for (int i = 0; i < n; i++) {\n        // Fix i. A partner x must satisfy L <= a[i] + x <= R, that is L - a[i] <= x <= R - a[i].\n        long long lowest = L - a[i], highest = R - a[i];\n        // first = the first position whose value is >= lowest.\n        // We only look at partners to the right of i (j > i), so every pair is counted once.\n        int first = max<long long>(i + 1, lower_bound(a.begin(), a.end(), lowest) - a.begin());\n        // last = the first position whose value is > highest. The block is first .. last - 1.\n        int last = upper_bound(a.begin(), a.end(), highest) - a.begin();\n        if (last > first) total += last - first;\n    }\n    printf(\"%lld\\n\", total);\n}\n"
+   },
+   {
+    "kind": "exercises",
+    "title": "Exercise A: get comfortable",
+    "note": "Each task fixes one thing and turns the rest into a block of a sorted array; the first two are the example with a small change, the last ones need a little more rewriting.",
+    "tasks": [
+     "sr-nearest-value",
+     "sr-two-lists-close",
+     "sr-better-sum",
+     "sr-chain-triples",
+     "sr-triangles"
+    ]
+   },
+   {
+    "kind": "example",
+    "title": "Worked example 2: binary search on the answer with a greedy check",
+    "body": "**The problem.** There are $n$ piles of bananas, pile $i$ has $a_i$ bananas. A monkey picks a speed $s$. Each hour it chooses one pile and eats up to $s$ bananas from it (if the pile is smaller, it finishes the pile and wastes the rest of the hour). It has $H$ hours. Find the smallest $s$ that finishes everything.\n\n**What changes.** In example 1 you searched inside a sorted array. Now there is no array to search in. You search over the **answer** itself: the possible values $s = 1, 2, 3, \\dots$ Why is that allowed? Because of one property: if speed $s$ is enough, then any bigger speed is enough too. So the answers to the question \"is $s$ enough?\" look like\n\n`no no no no yes yes yes yes`\n\nand you look for the first `yes`. That is a binary search, over $s$ instead of over positions. The recipe:\n\n1. Write a function `check(s)` that answers yes/no for one guess. Here: pile $x$ takes $\\lceil x / s \\rceil$ hours, add them up, compare with $H$. (This is the greedy part: nothing clever to decide, the cost of a guess is computed directly.)\n2. Check that bigger is never worse (monotone). If it is not, binary search on the answer does not apply.\n3. Choose the two ends so that the low end is not enough or just possible and the high end is certainly enough. Here $s = 1$ at the bottom and the biggest pile at the top (at that speed every pile takes one hour).\n4. Loop: `mid`; if `check(mid)` is yes, the answer is `mid` or smaller, so `hi = mid`; otherwise `lo = mid + 1`. Stop when `lo == hi`.\n\n**Dry run** on $H = 8$ and piles `30 11 23 4 20`. The column \"hours\" is the sum of the ceilings for that `mid`.\n\n| lo | hi | mid | hours needed | check |\n|---|---|---|---|---|\n| 1 | 30 | 15 | 8 | yes, hi = mid |\n| 1 | 15 | 8 | 13 | no, lo = mid + 1 |\n| 9 | 15 | 12 | 9 | no, lo = mid + 1 |\n| 13 | 15 | 14 | 9 | no, lo = mid + 1 |\n\nNow `lo = 15` and `hi = 15`, so the answer is 15. Check by hand: at speed 15 the piles take $2 + 1 + 2 + 1 + 2 = 8$ hours, fine. At speed 14 they take $3 + 1 + 2 + 1 + 2 = 9$ hours, too many.\n\n**Watch for.** The answer can be huge, so use long long for the guess and for the sum inside `check`. If the sum can overflow, stop adding once it already passes the limit. And the two ends: make sure `hi` really is enough, and that `lo` is not above the real answer.\n\n**Cost.** About $\\log_2(\\text{range})$ guesses, each costing one pass over the data.",
+    "code": "// Smallest eating speed s (units per hour) so that all piles are finished within H hours.\n// In one hour she eats from only one pile, at most s units, so a pile of size x takes ceil(x / s) hours.\n#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    int n;\n    long long H;\n    scanf(\"%d %lld\", &n, &H);\n    vector<long long> a(n);\n    for (auto &x : a) scanf(\"%lld\", &x);\n\n    // check(s): do all piles fit into H hours at speed s?\n    auto check = [&](long long s) {\n        long long hours = 0;\n        for (long long x : a) hours += (x + s - 1) / s;      // ceil(x / s)\n        return hours <= H;\n    };\n\n    // check is false for small s and true from some point on (a bigger s never hurts).\n    // We want the first s where it is true. Speed = biggest pile always works, so it is a safe top.\n    long long lo = 1, hi = *max_element(a.begin(), a.end());\n    while (lo < hi) {\n        long long mid = (lo + hi) / 2;\n        if (check(mid)) hi = mid;      // mid works: the answer is mid or something smaller\n        else lo = mid + 1;             // mid fails: the answer is bigger than mid\n    }\n    printf(\"%lld\\n\", lo);\n}\n"
+   },
+   {
+    "kind": "exercises",
+    "title": "Exercise B: vary it",
+    "note": "In each task you guess the answer and write the check; what changes is how hard the check is, from a plain sum to a heap and 2D prefix sums.",
+    "tasks": [
+     "sr-machines",
+     "sr-calm-blocks",
+     "sr-kth-sum",
+     "sr-fuel-start",
+     "sr-big-square"
+    ]
+   },
+   {
+    "kind": "exercises",
+    "title": "Miscellaneous",
+    "note": "Neither statement says \"search\". Both have a yes/no or a sorted block hiding in them.",
+    "tasks": [
+     "sr-shortest-stretch",
+     "sr-half-pairs"
+    ]
+   },
+   {
+    "kind": "exercises",
+    "title": "Challenge",
+    "note": "Contest level (about Codeforces 1600 to 1800): the search on the answer is right, but the check needs its own idea.",
+    "tasks": [
+     "sr-garden-minimum",
+     "sr-scooter-rental"
+    ]
+   }
+  ]
  }
 ]

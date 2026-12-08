@@ -1511,6 +1511,8 @@ class Service:
                 return {**sec, 'parts': parts}
             if path == '/exbook':
                 return exbook.overview(self, store)
+            if path == '/exbook/today':
+                return exbook.today_next(self, store)
             if path == '/exbook/review':
                 return exbook.review_next(self, store)
             if path.startswith('/exbook/f/'):

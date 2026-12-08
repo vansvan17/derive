@@ -18,7 +18,7 @@ import {renderNotebook} from './notebook.js';
 import {renderRecognise} from './recognise.js';
 import {renderSprint} from './sprint.js';
 import {renderDiscover, renderDiscoverList} from './discover.js';
-import {renderExbook, renderExFamily, renderExReview, renderSections, renderSection} from './exbook.js';
+import {renderExbook, renderExFamily, renderExReview, renderExToday, renderSections, renderSection} from './exbook.js';
 import {renderLabList, renderBench, renderGrid, renderIdentities} from './lab/lab.js';
 import {renderRevise} from './revise.js';
 import {renderSession, sittingStart, sittingPoke, sittingRepaint, sittingAdopt} from './session.js';
@@ -303,7 +303,7 @@ async function route() {
     else if (name === 'sprint') await renderSprint(ctx);
     else if (name === 'sections') await renderSections(ctx);
     else if (name === 'section' && rest[0]) await renderSection(ctx, rest[0]);
-    else if (name === 'exbook') await (rest[0] === 'review' ? renderExReview(ctx) : rest[0] ? renderExFamily(ctx, rest[0], rest[1] || null) : renderExbook(ctx));
+    else if (name === 'exbook') await (rest[0] === 'review' ? renderExReview(ctx) : rest[0] === 'today' ? renderExToday(ctx) : rest[0] ? renderExFamily(ctx, rest[0], rest[1] || null) : renderExbook(ctx));
     else if (name === 'lab') await (rest[0] === 'bench' ? renderBench(ctx, rest[1]) : rest[0] === 'grid' ? renderGrid(ctx, rest[1]) : rest[0] === 'identities' ? renderIdentities(ctx, rest[1]) : renderLabList(ctx));
     else if (name === 'discover') await (rest[0] ? renderDiscover(ctx, rest[0], rest[1] === 's' ? '#/sprint' : null) : renderDiscoverList(ctx));
     else if (name === 'cses') await renderCses(ctx);

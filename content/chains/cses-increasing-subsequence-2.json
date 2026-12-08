@@ -86,13 +86,14 @@
   {
    "id": "h-twenty",
    "kind": "number",
-   "prompt": "How many increasing subsequences does 1, 2, ..., 20 have?",
-   "answer": 1048575,
-   "verify": "result = 2 ** 20 - 1",
+   "prompt": "A sequence of $n = 9000$ numbers is described by a rule: $a_i = (37i^2 + 11i) \\bmod 100003$ for $i = 1, \\dots, 9000$. An increasing subsequence keeps the order of positions and its values rise strictly; single elements count, and equal values at different positions count separately. How many increasing subsequences does it have, modulo $10^9 + 7$?",
+   "answer": 312093349,
+   "verify": "import itertools\nM = 10 ** 9 + 7\ndef brute(a):\n    # every subset of positions, kept if its values strictly rise\n    return sum(all(a[p] < a[q] for p, q in zip(s, s[1:])) for r in range(1, len(a) + 1) for s in itertools.combinations(range(len(a)), r))\ndef count(a):\n    # dp[i] = increasing subsequences ending exactly at position i, checked against every earlier position\n    dp = []\n    for i, x in enumerate(a):\n        dp.append(1 + sum(dp[j] for j in range(i) if a[j] < x))\n    return sum(dp)\nfor t in range(12, 16):\n    small = [(i * i * 37 + 11 * i + t) % 9 for i in range(1, t)]\n    assert brute(small) == count(small)\na = [(i * i * 37 + 11 * i) % 100003 for i in range(1, 9001)]\nresult = count(a) % M",
    "nudges": [
-    "Which subsets of positions work?"
+    "For one position $i$, how many increasing subsequences end exactly there, in terms of the counts at earlier positions?",
+    "Which earlier positions may come just before $i$, and what do you add up over them?"
    ],
-   "showed": "All non-empty subsets. Counts grow this fast, which is why the task asks for a remainder.",
+   "showed": "Let $c_i$ be the number ending at position $i$: $c_i = 1 + $ the sum of $c_j$ over earlier $j$ with a smaller value. The answer is the sum of all $c_i$. A structure over values makes each sum fast when $n$ is $2 \\cdot 10^5$.",
    "tier": "hard"
   }
  ],

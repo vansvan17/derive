@@ -12,15 +12,22 @@ export async function renderExbook(ctx) {
   const sortBy = localStorage.getItem('exbook-sort') === 'regional' ? 'regional' : 'cf';
   page.families.sort((a, b) => (!a.practice_left - !b.practice_left) || (sortBy === 'regional' ? a.regional - b.regional : a.rank - b.rank));
   const whyOf = f => sortBy === 'regional' && f.why_regional ? f.why_regional : f.why;
-  root.innerHTML = `<header class="page-head"><div><p class="eyebrow">Practise until it is easy</p><h1>Exercise book</h1>
+  const draw = () => `<header class="page-head"><div><p class="eyebrow">Practise until it is easy</p><h1>Exercise book</h1>
     <p class="muted">Short exercises that make the small moves automatic, between the chains and real problems. Each family starts with a cue and takes it away step by step. Families you are good at come back later in a mixed review, with nothing saying which move it is.</p><p class="muted small">Sort for: <button class="btn btn-sm ${sortBy === 'cf' ? 'btn-primary' : 'btn-secondary'}" data-sort="cf">Codeforces</button> <button class="btn btn-sm ${sortBy === 'regional' ? 'btn-primary' : 'btn-secondary'}" data-sort="regional">ICPC regional</button><br>${sortBy === 'cf' ? 'Ideas that are common in Codeforces 1600–2000 problems and weak for you come first.' : 'Ideas that decided problems in past Indian regionals come first (six sets, 2020–2022: a rough guide).'} Families you have finished move to the end.</p></div></header>
     <section class="surface ${page.review_due ? 'notice' : ''}"><p><strong>Mixed review:</strong> ${page.review_due ? `${page.review_due} exercise${page.review_due === 1 ? '' : 's'} due.` : 'nothing due today.'}</p>
       ${page.review_due ? '<p><a class="btn btn-primary" href="#/exbook/review">Start the review</a></p>' : '<p class="muted small">A family joins the review once you have solved three of its “find it yourself” or “with another move” exercises, or finished its practice.</p>'}</section>
-    <section class="surface"><table class="prose-table"><thead><tr><th>Family</th><th>Practice</th><th title="right on the first try, no hint, during practice">Right first try in practice</th><th title="right on the first try in the mixed review, with no family named">Right first try in the mixed review</th><th title="judged tasks accepted">Judged tasks accepted</th><th></th></tr></thead><tbody>
-      ${page.families.map(f => `<tr><td><strong>${e(f.title)}</strong><br><span class="muted small">${inline(f.move)}</span>${whyOf(f) && f.practice_left ? `<br><span class="small"><em>Why here:</em> ${inline(whyOf(f))}</span>` : ''}</td><td>${f.practice_total - f.practice_left} of ${f.practice_total}</td>
+    <section class="surface notice"><p><strong>Today's 30:</strong> a mixed sitting from the families before the regional, a couple from each in turn. It counts as ordinary practice.</p><p><a class="btn btn-primary" href="#/exbook/today">Start today's 30</a></p></section>
+    <h2>Before the regional</h2><p class="muted small">The ${page.cut} families that decided the most regional problems. About 11 sittings of 30 if you skip the easy stages when they are easy.</p>
+    ${table(page.families.filter(f => f.regional <= page.cut))}
+    <details class="surface"><summary><strong>After the regional</strong> <span class="muted small">· ${page.families.filter(f => f.regional > page.cut).length} families, still open any time</span></summary>${table(page.families.filter(f => f.regional > page.cut))}</details>`;
+  function table(rows) {
+    return `<section class="surface"><table class="prose-table"><thead><tr><th>Family</th><th>Practice</th><th title="right on the first try, no hint, during practice">Right first try in practice</th><th title="right on the first try in the mixed review, with no family named">Right first try in the mixed review</th><th title="judged tasks accepted">Judged tasks accepted</th><th></th></tr></thead><tbody>
+      ${rows.map(f => `<tr><td><strong>${e(f.title)}</strong><br><span class="muted small">${inline(f.move)}</span>${whyOf(f) && f.practice_left ? `<br><span class="small"><em>Why here:</em> ${inline(whyOf(f))}</span>` : ''}</td><td>${f.practice_total - f.practice_left} of ${f.practice_total}</td>
         <td>${pct(f.measures.execution)}</td><td>${pct(f.measures.recognition)}${f.in_review ? `<br><span class="muted small">next review ${e(f.next_review)}</span>` : ''}</td>
         <td>${pct(f.measures.application)}${f.tasks.length ? `<br>${f.tasks.map(t => `<a class="small" href="#/task/${e(t.id)}">${e(t.title)}</a>`).join(', ')}` : ''}</td>
         <td><a class="btn btn-secondary btn-sm" href="#/exbook/${e(f.id)}">${f.practice_left === f.practice_total ? 'Start' : f.practice_left ? 'Carry on' : 'Look again'}</a></td></tr>`).join('')}</tbody></table></section>`;
+  }
+  root.innerHTML = draw();
   // the sort buttons: remember the choice on this computer and draw the page again
   root.querySelectorAll('[data-sort]').forEach(b => b.addEventListener('click', () => {
     localStorage.setItem('exbook-sort', b.dataset.sort);
@@ -98,7 +105,7 @@ function exercise(ctx, host, item, mode, onNext) {
       ${message ? `<p class="inline-error" role="status">${e(message)}</p>` : ''}
       ${hintText ? `<p class="muted">${inline(hintText)}</p>` : ''}
       ${after ? `<div class="exbook-after"><p class="badge ${after.right ? 'badge-success' : ''}">${after.right ? 'Right' : 'The answer'}: ${e(Array.isArray(after.answer) ? after.answer.join(' ') : String(after.answer))}</p>
-        ${after.family ? `<p class="muted small">This one was: <strong>${e(after.family)}</strong>.</p>` : ''}<div class="prose">${markdown(after.solution)}</div>
+        ${after.family || item.reveal ? `<p class="muted small">This one was: <strong>${e(after.family || item.reveal)}</strong>.</p>` : ''}<div class="prose">${markdown(after.solution)}</div>
         <p><button class="btn btn-primary" type="button" data-next>Next</button></p></div>` : ''}</section>`;
     const $ = s => qHost.querySelector(s);
     if ($('[data-answer]') && !after) { $('[data-answer]').value = typed; if (typed) $('[data-answer]').focus(); }
@@ -153,6 +160,21 @@ export async function renderExFamily(ctx, family, at = null) {
       return;
     }
     exercise(ctx, host, page.exercise, 'practice', () => { if (at) ctx.navigate('#/exbook/' + family + (page.next ? '/' + page.next : '')); else load(); });
+  }
+  await load();
+}
+
+export async function renderExToday(ctx) {
+  const {api} = ctx;
+  const root = ctx.root, alive = () => ctx.root === root;
+  async function load() {
+    const page = await api('/exbook/today');
+    if (!alive()) return;
+    root.innerHTML = `<header class="page-head"><div><p class="eyebrow"><a href="#/exbook">Exercise book</a> · today's 30 · ${page.done} of ${page.of} done</p><h1>Today's 30</h1>
+      <p class="muted">A couple from each family before the regional, in turn. The family is named after you answer.</p>${page.exercise ? `<p class="muted small">Question ${page.number} of ${page.of}</p>` : ''}</div></header><div data-ex></div>`;
+    const host = root.querySelector('[data-ex]');
+    if (!page.exercise) { host.innerHTML = `<section class="surface"><h2>Done for today</h2><p>${page.done} of ${page.of} done. A new mixed sitting is made tomorrow.</p><p><a class="btn btn-primary" href="#/exbook">Back to the book</a></p></section>`; return; }
+    exercise(ctx, host, page.exercise, 'practice', load);
   }
   await load();
 }

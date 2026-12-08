@@ -1240,6 +1240,29 @@ class App(unittest.TestCase):
         with self.service.store() as store:                                   # what she typed is kept
             self.assertTrue(store.one('SELECT answer FROM exercise_tries WHERE ex=?', (wrong['id'],))['answer'])
 
+    def test_todays_thirty_mixes_families_before_the_cut_and_moves_on_as_she_answers(self):
+        from derive import exbook
+        content = self.service.content
+        page = self.get('/exbook/today')
+        self.assertEqual(page['of'], exbook.TODAY_SIZE)
+        with self.service.store() as store:
+            ids = store.get('exbook_today')['ids']
+        fams = [exbook._ex(content)[i]['family'] for i in ids]
+        ranks = {f['id']: f['regional'] for f in content.exercises['families']}
+        self.assertTrue(all(ranks[f] <= exbook.BEFORE_REGIONAL for f in fams))      # only families before the cut line
+        self.assertGreater(len(set(fams)), 5)                                       # and mixed
+        first = page['exercise']
+        e = exbook._ex(content)[first['id']]
+        right = ' '.join(map(str, e['answer'])) if e['kind'] in ('list', 'build') else str(e['answer'])
+        if e['kind'] == 'choice':
+            right = '0'
+        got = self.post('/exbook/answer', {'id': e['id'], 'mode': 'practice', 'answer': right})[1]
+        self.assertTrue(got['right'])
+        nxt = self.get('/exbook/today')
+        self.assertEqual(nxt['done'], 1)
+        self.assertNotEqual(nxt['exercise']['id'], e['id'])
+        self.assertEqual(self.get('/exbook')['cut'], exbook.BEFORE_REGIONAL)
+
     def test_held_back_exercises_and_numbers_are_fixed_and_a_modelling_exercise_feeds_solve(self):
         from derive import exbook
         content = self.service.content

@@ -99,7 +99,7 @@ def overview(service, store):
                     'tasks': [{'id': t, 'title': content.tasks[t]['title']} for t in f.get('tasks', []) if t in content.tasks]})
     # the content lists families most important first (common at 1600-2000 and weak for her); finished ones move to the end
     out.sort(key=lambda f: f['practice_left'] == 0)
-    return {'families': out, 'review_due': len(review_pool(service, store))}
+    return {'families': out, 'review_due': len(review_pool(service, store)), 'cut': BEFORE_REGIONAL}
 
 
 def _public(e, stage=True):
@@ -160,6 +160,54 @@ def practice_next(service, store, family, error, at=None):
             row = store.one("SELECT 1 FROM exercise_tries WHERE ex=? AND mode='practice' AND right=1", (e['id'],))
             out['exercise']['done'] = {'right': bool(row), **_after(service, e, 'practice')}
     return out
+
+
+BEFORE_REGIONAL = 20      # the families ranked 1..20 for the regional are the ones to finish before it
+TODAY_SIZE = 30           # her usual sitting
+TODAY_CHUNK = 2           # questions taken from one family before moving to the next, so each family keeps some flow
+
+
+def today_next(service, store):
+    """Today's 30: a mixed sitting from the families before the regional cut line. The list is made once a day: the
+    families with practice left, in regional order, take turns giving their next exercises (two at a time), so the
+    sitting mixes families. Answers count as ordinary practice. An exercise that has been done or skipped since the
+    list was made is passed over."""
+    content = service.content
+    day = date.today().isoformat()
+    plan = store.get('exbook_today')
+    if not plan or plan.get('day') != day:
+        queues = []
+        for f in sorted(content.exercises.get('families', []), key=lambda f: f.get('regional', 1000)):
+            if f.get('regional', 1000) > BEFORE_REGIONAL:
+                continue
+            practice, _ = split(content, f['id'])
+            todo = [e['id'] for e in _path(store, f['id'], practice) if not _solved(store, e['id'], 'practice')]
+            if todo:
+                queues.append(todo)
+        ids = []
+        while len(ids) < TODAY_SIZE and any(queues):          # take turns, a couple from each family
+            for q in queues:
+                ids += q[:TODAY_CHUNK]
+                del q[:TODAY_CHUNK]
+        plan = {'day': day, 'ids': ids[:TODAY_SIZE]}
+        store.set('exbook_today', plan)
+    exs = _ex(content)
+    fams = _fams(content)
+    done = 0
+    for k, ex_id in enumerate(plan['ids']):
+        e = exs.get(ex_id)
+        if not e:
+            continue
+        if _solved(store, ex_id, 'practice'):
+            done += 1
+            continue
+        practice, _ = split(content, e['family'])
+        if e not in _path(store, e['family'], practice):    # its stage was skipped since this morning
+            continue
+        item = _public(e)
+        item['reveal'] = fams[e['family']]['title']         # shown only after she answers
+        return {'exercise': item, 'number': k + 1, 'of': len(plan['ids']), 'done': done}
+    return {'exercise': None, 'number': None, 'of': len(plan['ids']), 'done': done}
 
 
 def review_pool(service, store):

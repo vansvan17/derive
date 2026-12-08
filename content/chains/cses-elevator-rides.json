@@ -103,13 +103,14 @@
   {
    "id": "h-six",
    "kind": "number",
-   "prompt": "An elevator carries at most 12 in total per ride, and six people must all go up. They weigh 5, 5, 4, 4, 3 and 3. What is the smallest number of rides?",
-   "answer": 2,
-   "verify": "import itertools\ndef rides(w, x):\n    n = len(w); best = [(n + 1, 0)] * (1 << n); best[0] = (1, 0)\n    for m in range(1, 1 << n):\n        for i in range(n):\n            if m >> i & 1:\n                r, last = best[m ^ (1 << i)]\n                cand = (r, last + w[i]) if last + w[i] <= x else (r + 1, w[i])\n                if cand < best[m]: best[m] = cand\n    return best[-1][0]\ndef slow(w, x):\n    n = len(w)\n    for k in range(1, n + 1):\n        for assign in itertools.product(range(k), repeat=n):\n            if all(sum(w[i] for i in range(n) if assign[i] == g) <= x for g in range(k)): return k\nassert rides((5, 5, 4, 4, 3, 3), 12) == slow((5, 5, 4, 4, 3, 3), 12)\nresult = rides((5, 5, 4, 4, 3, 3), 12)",
+   "prompt": "An elevator carries at most 55 in total per ride, and 16 people must all go up. Their weights are described by a rule: person $i$ weighs $7 + (13i^2 + 5i) \\bmod 23$, for $i = 1, \\dots, 16$. What is the smallest number of rides?",
+   "answer": 7,
+   "verify": "import itertools, random\ndef rides(w, x):\n    n = len(w); best = [(n + 1, 0)] * (1 << n); best[0] = (1, 0)\n    for m in range(1, 1 << n):\n        for i in range(n):\n            if m >> i & 1:\n                r, last = best[m ^ (1 << i)]\n                cand = (r, last + w[i]) if last + w[i] <= x else (r + 1, w[i])\n                if cand < best[m]: best[m] = cand\n    return best[-1][0]\ndef slow(w, x):\n    n = len(w)\n    for k in range(1, n + 1):\n        for assign in itertools.product(range(k), repeat=n):\n            if all(sum(w[i] for i in range(n) if assign[i] == g) <= x for g in range(k)): return k\nrng = random.Random(5)\nfor t in range(25):\n    w = [rng.randint(1, 9) for _ in range(rng.randint(3, 7))]\n    assert rides(w, 10) == slow(w, 10)\nw = [7 + (i * i * 13 + 5 * i) % 23 for i in range(1, 17)]\nresult = rides(w, 55)",
    "nudges": [
-    "The total weight is 24. What would two rides have to look like?"
+    "Total weight divided by 55, rounded up, is a lower bound. Why can it fail to be reachable?",
+    "For a set of people already taken up, which two numbers about the best ways of doing it are worth keeping?"
    ],
-   "showed": "Two full rides of 12: 5 + 4 + 3 each. Pairing equal weights (5 + 5, 4 + 4, 3 + 3) would take three.",
+   "showed": "The total weight is 322, so 6 rides would be the bound, but the weights do not pack that tightly: the best is 7. The counts over all $2^{16}$ sets of people, each keeping the fewest rides and then the lightest last ride, give it.",
    "tier": "hard"
   },
   {

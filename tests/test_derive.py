@@ -1210,7 +1210,10 @@ class App(unittest.TestCase):
         e = next(x for x in content.exercises['exercises'] if x['id'] == nxt['id'])
         got = self.post('/exbook/answer', {'id': e['id'], 'mode': 'mixed', 'answer': right(e)})[1]
         self.assertTrue(got['right'] and got['family'])                                  # the family is named only afterwards
-        self.assertEqual(self.get('/exbook')['families'][0]['measures']['recognition'], {'right': 1, 'of': 1})
+        # a finished family moves to the end of the list, so find it by id
+        row = next(f for f in self.get('/exbook')['families'] if f['id'] == fam)
+        self.assertEqual(row['measures']['recognition'], {'right': 1, 'of': 1})
+        self.assertEqual(self.get('/exbook')['families'][-1]['id'], fam)
         with self.service.store() as store:
             self.assertGreater(store.one('SELECT due FROM exercise_state WHERE family=?', (fam,))['due'], '2026')   # spaced further on
 

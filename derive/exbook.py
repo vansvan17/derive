@@ -79,10 +79,12 @@ def overview(service, store):
         practice, reserve = split(content, f['id'])
         st = _state(store, f['id'])
         left = sum(1 for e in practice if not _solved(store, e['id'], 'practice'))
-        out.append({'id': f['id'], 'title': f['title'], 'move': f['move'], 'measures': measures(service, store, f['id']),
+        out.append({'id': f['id'], 'title': f['title'], 'move': f['move'], 'why': f.get('why', ''), 'measures': measures(service, store, f['id']),
                     'practice_left': left, 'practice_total': len(practice), 'in_review': bool(st),
                     'due': bool(st and st['due'] <= now()), 'next_review': st['due'][:10] if st else None,
                     'tasks': [{'id': t, 'title': content.tasks[t]['title']} for t in f.get('tasks', []) if t in content.tasks]})
+    # the content lists families most important first (common at 1600-2000 and weak for her); finished ones move to the end
+    out.sort(key=lambda f: f['practice_left'] == 0)
     return {'families': out, 'review_due': len(review_pool(service, store))}
 
 

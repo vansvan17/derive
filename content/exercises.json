@@ -1,14 +1,85 @@
 {
  "families": [
   {
-   "id": "ex-rewrite",
-   "title": "Rewrite the condition",
-   "move": "Before searching, rewrite the condition: use a fixed total to remove an unknown, add a constant so a sum of products factors, or put each index on its own side so a pair condition becomes keys.",
-   "example": "Count positive whole pairs $(x, y)$ with $xy = 2x + 2y + 5$.\n\n1. Move the unknowns left: $xy - 2x - 2y = 5$.\n2. Add 4 to both sides: $xy - 2x - 2y + 4 = 9$.\n3. The left side is $(x - 2)(y - 2)$, so $(x - 2)(y - 2) = 9$.\n4. $x, y \\ge 1$ gives brackets $\\ge -1$, and two negative brackets multiply to at most 1, so both are positive: $1 \\cdot 9$, $3 \\cdot 3$, $9 \\cdot 1$.\n5. That is 3 pairs: $(3, 11)$, $(5, 5)$, $(11, 3)$.",
+   "id": "ex-dp-state",
+   "title": "Find the state: what else must you remember?",
+   "move": "When the natural state (the position, or the best value so far) cannot decide what is allowed next, add the one extra field the rule looks at: a remainder, a count used so far, the last value, a set of things used (bitmask), a 'still equal to the limit' flag, or in-or-out of the parent on a tree.",
+   "example": "Count the non-empty subsets of $2, 3, 4, 1$ whose sum is divisible by 3.\n1. Position alone is not enough: a new item helps only if the sum so far has the right remainder. Remember the remainder: $f[r]$ = subsets (including empty) with sum $\\equiv r$.\n2. Start $f = [1, 0, 0]$. Item $2$ (rem 2): $f = [1, 0, 1]$. Item $3$ (rem 0): every subset can take it or not, $f = [2, 0, 2]$.\n3. Item $4$ (rem 1): new $f_r = f_r + f_{r-1}$, so $[2+2, 0+2, 2+0] = [4, 2, 2]$. Item $1$ (rem 1): $[4+2, 2+4, 2+2] = [6, 6, 4]$.\n4. $f_0 = 6$ includes the empty subset, so the answer is $5$.",
    "tasks": [
-    "tr-rewrite-cuts",
-    "tr-rewrite-pairs"
-   ]
+    "no-three",
+    "w47-twice-splits",
+    "p5-plates",
+    "digit-sums",
+    "cx-state-graph"
+   ],
+   "why": "DP state design is the most common idea in the 1600–2000 problems here (17 of 81), and it is the idea in the Solve problems you did not see (2061C) or gave up on (2167G)."
+  },
+  {
+   "id": "ex-contrib-sub",
+   "title": "Contribution: what does each element add over all subarrays?",
+   "move": "Instead of going subarray by subarray, ask for each element in how many subarrays it counts and with what weight, then add (element times count).",
+   "example": "What is the sum of the sums of all contiguous subarrays of $3, 1, 2$?\n1. Listing: $3, 1, 2, 4, 3, 6$ gives $19$, and this grows like $n^2$.\n2. Ask instead: in how many subarrays does position $i$ lie? $i$ starts times $n-i+1$ ends: $3, 4, 3$.\n3. Each element adds itself once per subarray containing it.\n4. Total $= 3\\cdot3 + 1\\cdot4 + 2\\cdot3 = 9 + 4 + 6 = 19$.",
+   "tasks": [
+    "stretch-minimums",
+    "ms-sum-min",
+    "ms-spread"
+   ],
+   "why": "Contribution appears in 9 of the 81 problems, and you named it as a weak spot."
+  },
+  {
+   "id": "ex-contrib-set",
+   "title": "Contribution: count each piece once, by what it takes part in",
+   "move": "A total over many objects (pairs, subsets, paths, numbers) equals the sum over small pieces (an element, a bit, an edge, a digit place) of the value of the piece times the number of objects it is in.",
+   "example": "Add up $|a_i-a_j|$ over all pairs of $1,4,6$.\n1. Do not list the pairs. Ask what each element does: sorted, the $k$-th smallest is the larger in $k-1$ pairs and the smaller in $n-k$ pairs.\n2. Coefficients $2k-n-1$ for $n=3$: $-2,0,2$.\n3. Total $=1\\cdot(-2)+4\\cdot0+6\\cdot2=10$.\n4. Check: $3+5+2=10$.",
+   "tasks": [
+    "tw-pairs",
+    "xor-pairs",
+    "w45-ticket-bits",
+    "tc-through",
+    "cx-linearity"
+   ],
+   "why": "Contribution by pieces (bits, pairs, sets) is the second half of the contribution weak spot."
+  },
+  {
+   "id": "ex-sub-count",
+   "title": "Subarrays: fix the right end, count the left ends",
+   "move": "To count subarrays with a property, fix the right end r and ask which left ends l make l..r good: usually a prefix 1..p, a suffix L..r, an interval, or the left ends whose prefix value matches a table, and see how that set changes as r moves.",
+   "example": "Count subarrays of $1, 0, 2, 0, 0$ with at most one zero.\n- Fix $r$. $r=1$: no zeros, $l=1$ is good, so 1. $r=2$: $l=1,2$, so 2. $r=3$: $l=1,2,3$, so 3.\n- $r=4$: zeros at 2 and 4, so $l$ must be after the zero at 2: $l=3,4$, so 2.\n- $r=5$: zeros at 2, 4, 5, so $l=5$ only: 1.\n- The good $l$ are always a suffix whose start only moves right. Total $1+2+3+2+1 = 9$.",
+   "tasks": [
+    "tr-one",
+    "w2a-playlist-exact",
+    "mx-count",
+    "stretch-totals",
+    "stretch-minimums",
+    "ms-sum-min",
+    "ms-own-max"
+   ],
+   "why": "Subarray counting sits under many prefix-sum and two-pointer problems, and you named subarrays as a weak spot."
+  },
+  {
+   "id": "ex-model-1",
+   "title": "Find the mathematics, then code it (set 1)",
+   "move": "Before coding, look for the plain mathematical fact hiding in an array, string, grid or number problem (a conserved quantity, a symmetry, a bound, a rewritten condition), state it, and only then write the short code it allows.",
+   "example": "Array $3, 8, 5, 6, 4, 7$. Count the pairs $i < j$ with $a_i + a_j$ even.\n1. Do not test pairs yet: when is a sum even? Exactly when both numbers have the same parity.\n2. Count the parities: 3 odd numbers $(3, 5, 7)$ and 3 even numbers $(8, 6, 4)$.\n3. Pairs of the same parity: $\\binom{3}{2} + \\binom{3}{2} = 6$.\n4. In code: keep two counters and add $\\binom{k}{2}$ for each, instead of two nested loops.",
+   "why": "The maths observation is what cracks most 1600–2000 problems; this is the layer you asked for."
+  },
+  {
+   "id": "ex-feasible",
+   "title": "A bound, then can it be reached?",
+   "move": "Write down the obvious bound on the answer (total divided by capacity, the largest item, the number of things that must each be handled), then check whether the bound is reached; if not, find what extra forces the answer up.",
+   "example": "Boxes hold at most 10 kg. Items weigh 6, 6, 6, 5. Fewest boxes?\n1. Total bound: $23 / 10$ rounded up is 3.\n2. Can 3 boxes work? Any two items weigh at least 11, so no two share a box.\n3. Every item needs its own box: 4 boxes.\n4. The bound 3 is not reached, and the answer is bigger. When it is reached, a packing proves it.",
+   "tasks": [
+    "busy-moment",
+    "guest-house-rooms",
+    "w42-repair-crews",
+    "po-left",
+    "po-teams",
+    "p8-scarves",
+    "cx-matching-bounds",
+    "laser-lines",
+    "t1-chocolate"
+   ],
+   "why": "Binary search on the answer and bound-then-reach together appear in 14 of the 81 problems; 2061D was not a cold solve."
   },
   {
    "id": "ex-prefix",
@@ -24,7 +95,84 @@
     "cx-prefix-pigeonhole",
     "cx-residues",
     "w3f-balanced-parcels"
-   ]
+   ],
+   "why": "Prefix sums, differences and prefix XOR appear in 13 of the 81 problems; 2242D was not a cold solve."
+  },
+  {
+   "id": "ex-sub-best",
+   "title": "The best subarray: what is the best one ending here?",
+   "move": "The best stretch ending at position r is built from the best one ending at r-1: extend it, or start fresh at r. Keep that one number (or two) per position, and the answer is the best over all r.",
+   "example": "Largest sum of a non-empty stretch of $-2, 3, -1, 4, -5, 2$.\n1. Let $e_r$ be the best sum of a stretch ending exactly at $r$. Then $e_r = a_r + \\max(0, e_{r-1})$: extend if the earlier best is positive, else start fresh.\n2. $e = -2,\\ 3,\\ 2,\\ 6,\\ 1,\\ 3$ (for example $e_3 = -1 + 3 = 2$, $e_5 = -5 + 6 = 1$).\n3. The stretch must end somewhere, so the answer is the largest $e_r$, which is 6 (the stretch $3, -1, 4$).",
+   "tasks": [
+    "one-removal",
+    "best-short-stretch",
+    "tw-circle",
+    "shop-best-run"
+   ],
+   "why": "Best subarray ending here: the other half of the subarray weak spot."
+  },
+  {
+   "id": "ex-rewrite",
+   "title": "Rewrite the condition",
+   "move": "Before searching, rewrite the condition: use a fixed total to remove an unknown, add a constant so a sum of products factors, or put each index on its own side so a pair condition becomes keys.",
+   "example": "Count positive whole pairs $(x, y)$ with $xy = 2x + 2y + 5$.\n\n1. Move the unknowns left: $xy - 2x - 2y = 5$.\n2. Add 4 to both sides: $xy - 2x - 2y + 4 = 9$.\n3. The left side is $(x - 2)(y - 2)$, so $(x - 2)(y - 2) = 9$.\n4. $x, y \\ge 1$ gives brackets $\\ge -1$, and two negative brackets multiply to at most 1, so both are positive: $1 \\cdot 9$, $3 \\cdot 3$, $9 \\cdot 1$.\n5. That is 3 pairs: $(3, 11)$, $(5, 5)$, $(11, 3)$.",
+   "tasks": [
+    "tr-rewrite-cuts",
+    "tr-rewrite-pairs"
+   ],
+   "why": "Rewriting the condition (necessary and sufficient) appears in 13 of the 81 problems."
+  },
+  {
+   "id": "ex-bounds",
+   "title": "Search a sorted list: lower_bound and upper_bound",
+   "move": "Sort the list once; then the position of any value, the count in a range, the nearest value or the first place a total reaches a number is one binary search away, with positions counted from 0.",
+   "example": "Sorted list `[1, 3, 3, 3, 6, 8, 8]` (positions 0 to 6). How many values are in $[3, 6]$?\n\n1. `lower_bound(3)`: first position with value $\\ge 3$. That is 1.\n2. `upper_bound(6)`: first position with value $> 6$. That is 5.\n3. Count $= 5 - 1 = 4$ (the values 3, 3, 3, 6).\n4. Nearest value to 7: `lower_bound(7)` is 5 (value 8); the element before is position 4 (value 6). Distances 1 and 1.",
+   "tasks": [
+    "s-bounds",
+    "s-ranks",
+    "parking-first-free"
+   ],
+   "why": "Binary search is tagged on about a quarter of recent 1600–2000 problems, and lower/upper bound \"never occurs\" to you."
+  },
+  {
+   "id": "ex-pointers",
+   "title": "Two and three pointers",
+   "move": "When one end of a pair or stretch moves right and the other end never has to move back (sorted values, or positive values with a condition that survives shrinking), sweep both ends once instead of trying every pair.",
+   "example": "Sorted: 1, 3, 4, 7, 9. Count pairs with sum at most 10.\n- Fingers at 1 and 9: sum 10 fits, so 1 pairs with 3, 4, 7, 9 (4 pairs). Move the left finger.\n- 3 and 9: 12 too big, drop 9. 3 and 7: 10 fits, so 3 pairs with 4, 7 (2 pairs).\n- 4 and 7: 11 too big, drop 7. 4 and 4 meet: stop.\n- Total 6. One pass, because neither finger ever steps back.",
+   "tasks": [
+    "calm-stretch",
+    "quiet-stretches",
+    "p5-thali",
+    "w2a-playlist-exact",
+    "w3h-calm-stretches",
+    "p5-calm",
+    "window-variety"
+   ],
+   "why": "Two pointers is tagged on about 1 in 8 recent 1600–2000 problems, and you said three pointers never occur to you."
+  },
+  {
+   "id": "ex-dp-line",
+   "title": "DP along a line: what does the last step need to know?",
+   "move": "Walk along the sequence one item at a time and decide what a partial answer must remember about its end (the last choice, the length of the current run, a used-or-not flag) so the next item can be added; the table has one entry per position and remembered fact.",
+   "example": "**Pick numbers from 4, 1, 1, 9 with no two neighbours, maximise the sum.**\n1. Let $b(i)$ be the best sum using the first $i$ numbers. Remember nothing else: the last pick only matters through position.\n2. Either number $i$ is skipped, giving $b(i-1)$, or it is taken, so number $i-1$ is not: $b(i-2)+a_i$.\n3. $b(0)=0$, $b(1)=4$, $b(2)=\\max(4,0+1)=4$, $b(3)=\\max(4,4+1)=5$.\n4. $b(4)=\\max(5,\\,b(2)+9)=\\max(5,13)=13$.\n5. If the rule had been about runs or flags, add that fact to the state; then the table has one entry per pair (position, fact).",
+   "tasks": [],
+   "why": "DP is tagged on a third of recent 1600–2000 problems; line DP is its most common shape."
+  },
+  {
+   "id": "ex-heap",
+   "title": "Keep a heap: the best of what is available now",
+   "move": "When you repeatedly need the smallest or largest of a set that keeps changing (items arrive, results are put back, items leave), keep the set in a priority queue instead of sorting once.",
+   "example": "Join piles 5, 3, 8 where joining $x$ and $y$ costs $x+y$ and the result goes back. Least total cost?\n1. The two smallest are 3 and 5: cost 8, put 8 back. Piles 8, 8.\n2. The two smallest are 8 and 8: cost 16.\n3. Total 24.\n4. The pile put back (8) was not the smallest or the largest at the start, so a list sorted once cannot be read from. A heap gives the smallest after each put-back.",
+   "tasks": [
+    "tr-heap-files",
+    "tr-heap-cheapest",
+    "w1e-rope-joins",
+    "guest-house-rooms",
+    "cheapest-tours",
+    "dpo-cake-offers",
+    "cx-regret-greedy"
+   ],
+   "why": "A heap you have to notice yourself, which you asked for."
   },
   {
    "id": "ex-integer",
@@ -40,33 +188,8 @@
     "tr-pair-dials",
     "tr-few-posts",
     "nm-coin-total"
-   ]
-  },
-  {
-   "id": "ex-pointers",
-   "title": "Two and three pointers",
-   "move": "When one end of a pair or stretch moves right and the other end never has to move back (sorted values, or positive values with a condition that survives shrinking), sweep both ends once instead of trying every pair.",
-   "example": "Sorted: 1, 3, 4, 7, 9. Count pairs with sum at most 10.\n- Fingers at 1 and 9: sum 10 fits, so 1 pairs with 3, 4, 7, 9 (4 pairs). Move the left finger.\n- 3 and 9: 12 too big, drop 9. 3 and 7: 10 fits, so 3 pairs with 4, 7 (2 pairs).\n- 4 and 7: 11 too big, drop 7. 4 and 4 meet: stop.\n- Total 6. One pass, because neither finger ever steps back.",
-   "tasks": [
-    "calm-stretch",
-    "quiet-stretches",
-    "p5-thali",
-    "w2a-playlist-exact",
-    "w3h-calm-stretches",
-    "p5-calm",
-    "window-variety"
-   ]
-  },
-  {
-   "id": "ex-bounds",
-   "title": "Search a sorted list: lower_bound and upper_bound",
-   "move": "Sort the list once; then the position of any value, the count in a range, the nearest value or the first place a total reaches a number is one binary search away, with positions counted from 0.",
-   "example": "Sorted list `[1, 3, 3, 3, 6, 8, 8]` (positions 0 to 6). How many values are in $[3, 6]$?\n\n1. `lower_bound(3)`: first position with value $\\ge 3$. That is 1.\n2. `upper_bound(6)`: first position with value $> 6$. That is 5.\n3. Count $= 5 - 1 = 4$ (the values 3, 3, 3, 6).\n4. Nearest value to 7: `lower_bound(7)` is 5 (value 8); the element before is position 4 (value 6). Distances 1 and 1.",
-   "tasks": [
-    "s-bounds",
-    "s-ranks",
-    "parking-first-free"
-   ]
+   ],
+   "why": "Residues, divisors and gcd appear in 11 of the 81 problems."
   },
   {
    "id": "ex-counting",
@@ -84,50 +207,8 @@
     "tw-pairs",
     "tr-pair-dials",
     "bead-necklaces"
-   ]
-  },
-  {
-   "id": "ex-feasible",
-   "title": "A bound, then can it be reached?",
-   "move": "Write down the obvious bound on the answer (total divided by capacity, the largest item, the number of things that must each be handled), then check whether the bound is reached; if not, find what extra forces the answer up.",
-   "example": "Boxes hold at most 10 kg. Items weigh 6, 6, 6, 5. Fewest boxes?\n1. Total bound: $23 / 10$ rounded up is 3.\n2. Can 3 boxes work? Any two items weigh at least 11, so no two share a box.\n3. Every item needs its own box: 4 boxes.\n4. The bound 3 is not reached, and the answer is bigger. When it is reached, a packing proves it.",
-   "tasks": [
-    "busy-moment",
-    "guest-house-rooms",
-    "w42-repair-crews",
-    "po-left",
-    "po-teams",
-    "p8-scarves",
-    "cx-matching-bounds",
-    "laser-lines",
-    "t1-chocolate"
-   ]
-  },
-  {
-   "id": "ex-local",
-   "title": "Compute the change, not the whole answer",
-   "move": "When one element changes, a split moves one place, a window slides, or two neighbours swap, work out only which terms of the total change and update the total by that difference.",
-   "example": "Roughness is the sum of $|a_i-a_{i+1}|$. Row 5 1 8 3 has roughness 4+7+5 = 16.\n1. Delete the 8. Only the terms touching it change.\n2. Old terms: $|1-8|+|8-3|=12$.\n3. New term between its old neighbours: $|1-3|=2$.\n4. New roughness: $16-12+2=6$.\nCheck: row 5 1 3 gives 4+2 = 6.",
-   "tasks": [
-    "w47-flicker-strip",
-    "cx-fixed-length-game",
-    "w1e-flat-window",
-    "tr-rewrite-cuts",
-    "w4a-closing-stalls",
-    "w47-valley-swaps"
-   ]
-  },
-  {
-   "id": "ex-frequency",
-   "title": "Only the counts matter",
-   "move": "When the order of the array does not matter, replace the array by a table of how often each value occurs, and answer from the table.",
-   "example": "Can the letters of `aabbbcc` be arranged to read the same both ways?\n1. Order is free, so write the table: a 2, b 3, c 2.\n2. A palindrome pairs letters across the middle, so at most one letter may have an odd count.\n3. Odd counts: only b (3). That is one letter.\n4. Answer: yes (for example `abcbcba`).",
-   "tasks": [
-    "w46-beads-apart",
-    "p7-stalls",
-    "w2a-song-mode",
-    "cx-binary-inversions"
-   ]
+   ],
+   "why": "Combinatorics is tagged on about 1 in 9 recent 1600–2000 problems."
   },
   {
    "id": "ex-stack",
@@ -152,39 +233,8 @@
     "tr-stack-digits",
     "tr-stack-blocks",
     "taller-left"
-   ]
-  },
-  {
-   "id": "ex-heap",
-   "title": "Keep a heap: the best of what is available now",
-   "move": "When you repeatedly need the smallest or largest of a set that keeps changing (items arrive, results are put back, items leave), keep the set in a priority queue instead of sorting once.",
-   "example": "Join piles 5, 3, 8 where joining $x$ and $y$ costs $x+y$ and the result goes back. Least total cost?\n1. The two smallest are 3 and 5: cost 8, put 8 back. Piles 8, 8.\n2. The two smallest are 8 and 8: cost 16.\n3. Total 24.\n4. The pile put back (8) was not the smallest or the largest at the start, so a list sorted once cannot be read from. A heap gives the smallest after each put-back.",
-   "tasks": [
-    "tr-heap-files",
-    "tr-heap-cheapest",
-    "w1e-rope-joins",
-    "guest-house-rooms",
-    "cheapest-tours",
-    "dpo-cake-offers",
-    "cx-regret-greedy"
-   ]
-  },
-  {
-   "id": "ex-dp-line",
-   "title": "DP along a line: what does the last step need to know?",
-   "move": "Walk along the sequence one item at a time and decide what a partial answer must remember about its end (the last choice, the length of the current run, a used-or-not flag) so the next item can be added; the table has one entry per position and remembered fact.",
-   "example": "**Pick numbers from 4, 1, 1, 9 with no two neighbours, maximise the sum.**\n1. Let $b(i)$ be the best sum using the first $i$ numbers. Remember nothing else: the last pick only matters through position.\n2. Either number $i$ is skipped, giving $b(i-1)$, or it is taken, so number $i-1$ is not: $b(i-2)+a_i$.\n3. $b(0)=0$, $b(1)=4$, $b(2)=\\max(4,0+1)=4$, $b(3)=\\max(4,4+1)=5$.\n4. $b(4)=\\max(5,\\,b(2)+9)=\\max(5,13)=13$.\n5. If the rule had been about runs or flags, add that fact to the state; then the table has one entry per pair (position, fact).",
-   "tasks": []
-  },
-  {
-   "id": "ex-dp-grid",
-   "title": "DP on a grid or two sequences: a cell is two indices",
-   "move": "When the choices walk through a grid or through two sequences at once, the state is a pair of indices (row and column, or how much of each sequence is used); add a field only if the pair cannot tell what the next step is allowed to be.",
-   "example": "Count routes from top-left to bottom-right of a 3 by 3 grid, right or down, with the centre cell blocked.\n1. State: the cell $(r,c)$; $f(r,c)$ is the number of ways to stand there.\n2. First row and first column: $f=1$ each (only one way along an edge).\n3. Otherwise $f(r,c)=f(r-1,c)+f(r,c-1)$; the blocked centre is $0$.\n4. Row 2: `1 0 1`. Row 3: `1 1 2`.\n5. Answer: $2$.",
-   "tasks": [
-    "grid-routes",
-    "edit-distance"
-   ]
+   ],
+   "why": "A stack you have to notice yourself, which you asked for; less common than the ones above."
   },
   {
    "id": "ex-dp-sum",
@@ -197,7 +247,47 @@
     "coin-ways",
     "p7-coins",
     "w1e-exact-change"
-   ]
+   ],
+   "why": "Reachable totals (knapsack) appear in 4 of the 81 problems."
+  },
+  {
+   "id": "ex-local",
+   "title": "Compute the change, not the whole answer",
+   "move": "When one element changes, a split moves one place, a window slides, or two neighbours swap, work out only which terms of the total change and update the total by that difference.",
+   "example": "Roughness is the sum of $|a_i-a_{i+1}|$. Row 5 1 8 3 has roughness 4+7+5 = 16.\n1. Delete the 8. Only the terms touching it change.\n2. Old terms: $|1-8|+|8-3|=12$.\n3. New term between its old neighbours: $|1-3|=2$.\n4. New roughness: $16-12+2=6$.\nCheck: row 5 1 3 gives 4+2 = 6.",
+   "tasks": [
+    "w47-flicker-strip",
+    "cx-fixed-length-game",
+    "w1e-flat-window",
+    "tr-rewrite-cuts",
+    "w4a-closing-stalls",
+    "w47-valley-swaps"
+   ],
+   "why": "Computing the change instead of the whole answer: useful, less often the key idea."
+  },
+  {
+   "id": "ex-frequency",
+   "title": "Only the counts matter",
+   "move": "When the order of the array does not matter, replace the array by a table of how often each value occurs, and answer from the table.",
+   "example": "Can the letters of `aabbbcc` be arranged to read the same both ways?\n1. Order is free, so write the table: a 2, b 3, c 2.\n2. A palindrome pairs letters across the middle, so at most one letter may have an odd count.\n3. Odd counts: only b (3). That is one letter.\n4. Answer: yes (for example `abcbcba`).",
+   "tasks": [
+    "w46-beads-apart",
+    "p7-stalls",
+    "w2a-song-mode",
+    "cx-binary-inversions"
+   ],
+   "why": "Counting by values: useful, less often the key idea."
+  },
+  {
+   "id": "ex-dp-grid",
+   "title": "DP on a grid or two sequences: a cell is two indices",
+   "move": "When the choices walk through a grid or through two sequences at once, the state is a pair of indices (row and column, or how much of each sequence is used); add a field only if the pair cannot tell what the next step is allowed to be.",
+   "example": "Count routes from top-left to bottom-right of a 3 by 3 grid, right or down, with the centre cell blocked.\n1. State: the cell $(r,c)$; $f(r,c)$ is the number of ways to stand there.\n2. First row and first column: $f=1$ each (only one way along an edge).\n3. Otherwise $f(r,c)=f(r-1,c)+f(r,c-1)$; the blocked centre is $0$.\n4. Row 2: `1 0 1`. Row 3: `1 1 2`.\n5. Answer: $2$.",
+   "tasks": [
+    "grid-routes",
+    "edit-distance"
+   ],
+   "why": "Grid and two-sequence DP: less common at this level."
   },
   {
    "id": "ex-dp-range",
@@ -207,77 +297,8 @@
    "tasks": [
     "merge-piles",
     "stick-game"
-   ]
-  },
-  {
-   "id": "ex-dp-state",
-   "title": "Find the state: what else must you remember?",
-   "move": "When the natural state (the position, or the best value so far) cannot decide what is allowed next, add the one extra field the rule looks at: a remainder, a count used so far, the last value, a set of things used (bitmask), a 'still equal to the limit' flag, or in-or-out of the parent on a tree.",
-   "example": "Count the non-empty subsets of $2, 3, 4, 1$ whose sum is divisible by 3.\n1. Position alone is not enough: a new item helps only if the sum so far has the right remainder. Remember the remainder: $f[r]$ = subsets (including empty) with sum $\\equiv r$.\n2. Start $f = [1, 0, 0]$. Item $2$ (rem 2): $f = [1, 0, 1]$. Item $3$ (rem 0): every subset can take it or not, $f = [2, 0, 2]$.\n3. Item $4$ (rem 1): new $f_r = f_r + f_{r-1}$, so $[2+2, 0+2, 2+0] = [4, 2, 2]$. Item $1$ (rem 1): $[4+2, 2+4, 2+2] = [6, 6, 4]$.\n4. $f_0 = 6$ includes the empty subset, so the answer is $5$.",
-   "tasks": [
-    "no-three",
-    "w47-twice-splits",
-    "p5-plates",
-    "digit-sums",
-    "cx-state-graph"
-   ]
-  },
-  {
-   "id": "ex-sub-count",
-   "title": "Subarrays: fix the right end, count the left ends",
-   "move": "To count subarrays with a property, fix the right end r and ask which left ends l make l..r good: usually a prefix 1..p, a suffix L..r, an interval, or the left ends whose prefix value matches a table, and see how that set changes as r moves.",
-   "example": "Count subarrays of $1, 0, 2, 0, 0$ with at most one zero.\n- Fix $r$. $r=1$: no zeros, $l=1$ is good, so 1. $r=2$: $l=1,2$, so 2. $r=3$: $l=1,2,3$, so 3.\n- $r=4$: zeros at 2 and 4, so $l$ must be after the zero at 2: $l=3,4$, so 2.\n- $r=5$: zeros at 2, 4, 5, so $l=5$ only: 1.\n- The good $l$ are always a suffix whose start only moves right. Total $1+2+3+2+1 = 9$.",
-   "tasks": [
-    "tr-one",
-    "w2a-playlist-exact",
-    "mx-count",
-    "stretch-totals",
-    "stretch-minimums",
-    "ms-sum-min",
-    "ms-own-max"
-   ]
-  },
-  {
-   "id": "ex-sub-best",
-   "title": "The best subarray: what is the best one ending here?",
-   "move": "The best stretch ending at position r is built from the best one ending at r-1: extend it, or start fresh at r. Keep that one number (or two) per position, and the answer is the best over all r.",
-   "example": "Largest sum of a non-empty stretch of $-2, 3, -1, 4, -5, 2$.\n1. Let $e_r$ be the best sum of a stretch ending exactly at $r$. Then $e_r = a_r + \\max(0, e_{r-1})$: extend if the earlier best is positive, else start fresh.\n2. $e = -2,\\ 3,\\ 2,\\ 6,\\ 1,\\ 3$ (for example $e_3 = -1 + 3 = 2$, $e_5 = -5 + 6 = 1$).\n3. The stretch must end somewhere, so the answer is the largest $e_r$, which is 6 (the stretch $3, -1, 4$).",
-   "tasks": [
-    "one-removal",
-    "best-short-stretch",
-    "tw-circle",
-    "shop-best-run"
-   ]
-  },
-  {
-   "id": "ex-contrib-sub",
-   "title": "Contribution: what does each element add over all subarrays?",
-   "move": "Instead of going subarray by subarray, ask for each element in how many subarrays it counts and with what weight, then add (element times count).",
-   "example": "What is the sum of the sums of all contiguous subarrays of $3, 1, 2$?\n1. Listing: $3, 1, 2, 4, 3, 6$ gives $19$, and this grows like $n^2$.\n2. Ask instead: in how many subarrays does position $i$ lie? $i$ starts times $n-i+1$ ends: $3, 4, 3$.\n3. Each element adds itself once per subarray containing it.\n4. Total $= 3\\cdot3 + 1\\cdot4 + 2\\cdot3 = 9 + 4 + 6 = 19$.",
-   "tasks": [
-    "stretch-minimums",
-    "ms-sum-min",
-    "ms-spread"
-   ]
-  },
-  {
-   "id": "ex-contrib-set",
-   "title": "Contribution: count each piece once, by what it takes part in",
-   "move": "A total over many objects (pairs, subsets, paths, numbers) equals the sum over small pieces (an element, a bit, an edge, a digit place) of the value of the piece times the number of objects it is in.",
-   "example": "Add up $|a_i-a_j|$ over all pairs of $1,4,6$.\n1. Do not list the pairs. Ask what each element does: sorted, the $k$-th smallest is the larger in $k-1$ pairs and the smaller in $n-k$ pairs.\n2. Coefficients $2k-n-1$ for $n=3$: $-2,0,2$.\n3. Total $=1\\cdot(-2)+4\\cdot0+6\\cdot2=10$.\n4. Check: $3+5+2=10$.",
-   "tasks": [
-    "tw-pairs",
-    "xor-pairs",
-    "w45-ticket-bits",
-    "tc-through",
-    "cx-linearity"
-   ]
-  },
-  {
-   "id": "ex-model-1",
-   "title": "Find the mathematics, then code it (set 1)",
-   "move": "Before coding, look for the plain mathematical fact hiding in an array, string, grid or number problem (a conserved quantity, a symmetry, a bound, a rewritten condition), state it, and only then write the short code it allows.",
-   "example": "Array $3, 8, 5, 6, 4, 7$. Count the pairs $i < j$ with $a_i + a_j$ even.\n1. Do not test pairs yet: when is a sum even? Exactly when both numbers have the same parity.\n2. Count the parities: 3 odd numbers $(3, 5, 7)$ and 3 even numbers $(8, 6, 4)$.\n3. Pairs of the same parity: $\\binom{3}{2} + \\binom{3}{2} = 6$.\n4. In code: keep two counters and add $\\binom{k}{2}$ for each, instead of two nested loops."
+   ],
+   "why": "Range DP: least common at this level."
   }
  ],
  "exercises": [

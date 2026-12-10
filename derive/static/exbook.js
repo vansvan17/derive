@@ -166,18 +166,23 @@ export async function renderExFamily(ctx, family, at = null) {
   await load();
 }
 
-export async function renderExToday(ctx) {
-  const {api} = ctx;
+export async function renderExToday(ctx, at = null) {
+  const {api, escape: e} = ctx;
   const root = ctx.root, alive = () => ctx.root === root;
   async function load() {
-    const page = await api('/exbook/today');
+    const page = await api('/exbook/today' + (at ? '/' + encodeURIComponent(at) : ''));
     if (!alive()) return;
     // no "of N" and no finish line: the sitting keeps adding questions for as long as she works
     root.innerHTML = `<header class="page-head"><div><p class="eyebrow"><a href="#/exbook">Exercise book</a> · mixed sitting · ${page.done} done so far</p><h1>Keep going</h1>
-      <p class="muted">A couple from each family before the regional, in turn, for as long as you like. The family is named after you answer.</p></div></header><div data-ex></div>`;
+      <p class="muted">A couple from each family before the regional, in turn, for as long as you like. The family is named after you answer.</p></div></header>
+      <p class="step-actions exbook-nav">${page.prev ? `<a class="btn btn-ghost btn-sm" href="#/exbook/today/${page.prev}">← Previous</a>` : ''}
+        ${page.number ? `<span class="muted small">Question ${page.number}</span>` : ''}
+        ${page.next ? `<a class="btn btn-ghost btn-sm" href="#/exbook/today/${page.next}">Next →</a>` : ''}
+        ${page.at_frontier ? '' : '<a class="btn btn-ghost btn-sm" href="#/exbook/today">Back to where I was</a>'}</p><div data-ex></div>`;
     const host = root.querySelector('[data-ex]');
     if (!page.exercise) { host.innerHTML = `<section class="surface"><h2>Every family is done</h2><p>There is nothing left to practise in the book. The mixed review brings exercises back on their days.</p><p><a class="btn btn-primary" href="#/exbook">Back to the book</a></p></section>`; return; }
-    exercise(ctx, host, page.exercise, 'practice', load);
+    // after an earlier one, "Next" steps forward through the answered ones and then back to where she was
+    exercise(ctx, host, page.exercise, 'practice', () => { if (at) ctx.navigate(page.next ? '#/exbook/today/' + page.next : '#/exbook/today'); else load(); });
   }
   await load();
 }

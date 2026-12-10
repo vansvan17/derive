@@ -1261,6 +1261,15 @@ class App(unittest.TestCase):
         nxt = self.get('/exbook/today')
         self.assertEqual(nxt['done'], 1)
         self.assertNotEqual(nxt['exercise']['id'], e['id'])
+        # she can go back to the one she just answered: it comes with its solution, and leads back to where she was
+        self.assertEqual(nxt['prev'], 1)
+        back = self.get('/exbook/today/1')
+        self.assertEqual(back['exercise']['id'], e['id'])
+        self.assertTrue(back['exercise']['done']['right'])
+        self.assertFalse(back['at_frontier'])
+        self.assertIsNone(back['prev'])
+        # a question not answered yet cannot be opened ahead: she gets the one she is on
+        self.assertEqual(self.get('/exbook/today/%d' % (nxt['number'] + 1))['exercise']['id'], nxt['exercise']['id'])
         self.assertEqual(self.get('/exbook')['cut'], exbook.BEFORE_REGIONAL)
         # the sitting has no end point: when the day's list is used up, another stretch is added
         with self.service.store() as store:

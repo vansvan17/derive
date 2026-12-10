@@ -190,11 +190,13 @@ def _batch(content, store, exclude):
     return ids[:TODAY_SIZE]
 
 
-def today_next(service, store):
+def today_next(service, store, at=None):
     """The mixed sitting: made once a day from the families before the regional cut line, and it does not end. When
     the day's list runs out, another stretch is added at once, so there is no "finished" screen in the middle of a
     sitting (she asked for none: stopping points make her get up). Answers count as ordinary practice. An exercise
-    done or skipped since the list was made is passed over."""
+    done or skipped since the list was made is passed over.
+    `at` is a question number (1-based place in today's list) she went back to: an earlier one already answered is
+    shown again with its solution, with links to the answered ones either side of it."""
     content = service.content
     day = date.today().isoformat()
     plan = store.get('exbook_today')
@@ -203,27 +205,46 @@ def today_next(service, store):
         store.set('exbook_today', plan)
     exs = _ex(content)
     fams = _fams(content)
+
+    def shown(k, e, done_row):
+        # one exercise of today's list, ready for the page; the family is named only after she has answered
+        item = _public(e)
+        item['reveal'] = fams[e['family']]['title']
+        if done_row:
+            row = store.one("SELECT 1 FROM exercise_tries WHERE ex=? AND mode='practice' AND right=1", (e['id'],))
+            item['done'] = {'right': bool(row), **_after(service, e, 'practice')}
+        return item
+
     for _ in range(3):                                    # at most a couple of extensions per request
         done = 0
+        answered = []                                     # places (0-based) in the list she has already answered
         for k, ex_id in enumerate(plan['ids']):
             e = exs.get(ex_id)
             if not e:
                 continue
             if _solved(store, ex_id, 'practice'):
                 done += 1
+                answered.append(k)
                 continue
             practice, _ = split(content, e['family'])
             if e not in _path(store, e['family'], practice):  # its stage was skipped since the list was made
                 continue
-            item = _public(e)
-            item['reveal'] = fams[e['family']]['title']     # shown only after she answers
-            return {'exercise': item, 'number': k + 1, 'done': done}
+            # k is where she is now. Going back: an answered one before here, shown with its solution.
+            if at is not None and (at - 1) in answered:
+                b = at - 1
+                before = [j for j in answered if j < b]
+                after = [j for j in answered if j > b]
+                return {'exercise': shown(b, exs[plan['ids'][b]], True), 'number': at, 'done': done,
+                        'prev': before[-1] + 1 if before else None,
+                        'next': after[0] + 1 if after else None, 'at_frontier': False}
+            return {'exercise': shown(k, e, False), 'number': k + 1, 'done': done,
+                    'prev': answered[-1] + 1 if answered else None, 'next': None, 'at_frontier': True}
         more = _batch(content, store, set(plan['ids']))
         if not more:
             break
         plan['ids'] += more
         store.set('exbook_today', plan)
-    return {'exercise': None, 'number': None, 'done': len(plan['ids'])}
+    return {'exercise': None, 'number': None, 'done': len(plan['ids']), 'prev': None, 'next': None, 'at_frontier': True}
 
 
 def review_pool(service, store):

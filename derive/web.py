@@ -25,7 +25,7 @@ import uuid
 import webbrowser
 
 from datetime import datetime, timezone
-from . import breaks, contest, discover, exbook, sprint, evidence, grader, recognise, session, stars, study, sync, tasks, training, tutor
+from . import bio, breaks, contest, discover, exbook, sprint, evidence, grader, recognise, session, stars, study, sync, tasks, training, tutor
 from .checks import CheckError, check
 from .content import Content
 from .runner import Executable, JudgeError, same_output
@@ -77,6 +77,9 @@ class Service:
         self.stream = tutor.Stream()             # the conversation of a sitting, shown while it is written
         self.writing = {}                        # job -> what the tutor has written so far, the names to keep out, and what it was about
         self.cf_cache = {}                       # the Codeforces problem list, read once per launch
+        self.lan = False                         # set by --lan so the iPhone/Watch Bio companion can sync over Wi-Fi
+        self.port = 8770
+        self.mac_tracker = bio.MacActivityTracker(self)
         with self.store() as store:
             store.run("UPDATE jobs SET status='error', result=?, updated=? WHERE status IN ('queued','running')",
                       (json.dumps({'error': 'The app restarted before this finished.'}), now()))
@@ -85,7 +88,15 @@ class Service:
     def store(self):
         return Store(self.data)
 
+    def bio_token_valid(self, presented: str) -> bool:
+        if not presented:
+            return False
+        with self.store() as store:
+            expected = bio.sync_token(store)
+        return secrets.compare_digest(presented, expected)
+
     def close(self):
+        self.mac_tracker.stop()
         self.workers.shutdown(wait=False, cancel_futures=True)
         self.tutors.shutdown(wait=False, cancel_futures=True)
         self.stream.close()
@@ -1513,6 +1524,12 @@ class Service:
                 return exbook.overview(self, store)
             if path == '/exbook/today':
                 return exbook.today_next(self, store)
+            if path.startswith('/exbook/today/'):             # going back to an earlier question of today's sitting
+                try:
+                    at = int(path[14:])
+                except ValueError:
+                    raise ApiError('No such question.', 404)
+                return exbook.today_next(self, store, at)
             if path == '/exbook/review':
                 return exbook.review_next(self, store)
             if path.startswith('/exbook/f/'):
@@ -1544,6 +1561,12 @@ class Service:
                 return stars.cards(self, store, bool(contest.active(store)))
             if path == '/contests':
                 return contest.overview(store)
+            if path == '/bio':
+                return bio.overview(store, port=self.port, lan_enabled=self.lan)
+            if path == '/bio/session':
+                return bio.session_detail(store, query.get('start', [''])[0], query.get('end', [''])[0])
+            if path == '/bio/ping':
+                return {'ok': True, 'app': 'derive-bio'}
         raise ApiError('Not found.', 404)
 
     def post(self, path, data):
@@ -1621,6 +1644,21 @@ class Service:
                 return stars.toggle(self, store, data, ApiError)
             if path in ('/contest/start', '/contest/refresh', '/contest/end', '/contest/label', '/contest/stall', '/contest/lesson'):
                 return getattr(contest, path[9:])(self, store, data, ApiError)
+            if path == '/bio/ingest':
+                return bio.ingest(store, data)
+            if path == '/bio/dose':
+                return bio.add_dose(store, data)
+            if path == '/bio/dose/delete':
+                return bio.delete_dose(store, data.get('id'))
+            if path == '/bio/token/rotate':
+                return bio.rotate_token(store)
+            if path == '/bio/screentime/import':
+                days = int(data.get('days', 14)) if str(data.get('days', 14)).isdigit() else 14
+                return bio.import_screentime(store, days=max(1, min(90, days)))
+            if path == '/bio/screentime/toggle':
+                on = bool(data.get('enabled', True))
+                store.set('bio_mac_tracking', on)
+                return {'enabled': on}
             if path == '/training/contest':
                 return training.set_contest(self, store, bool(data.get('on')), yesterday=bool(data.get('yesterday')))
             if path == '/training/upsolve':
@@ -1689,11 +1727,17 @@ class Handler(BaseHTTPRequestHandler):
             raise ApiError('This app only answers on its local address.', 403)
         return host
 
+    def bio_companion_authed(self, path: str) -> bool:
+        if path not in ('/api/bio/ping', '/api/bio/ingest', '/api/bio/dose'):
+            return False
+        return self.server.service.bio_token_valid(self.headers.get('X-Derive-Bio-Token', ''))
+
     def do_GET(self):
         try:
-            self.host()
             parsed = urlparse(self.path)
             path = unquote(parsed.path)
+            if not (self.server.service.lan and self.bio_companion_authed(path)):
+                self.host()
             if path.startswith('/api/'):
                 return self.json(self.server.service.get(path[4:], parse_qs(parsed.query)))
             relative = 'index.html' if path in ('/', '/index.html') else path[8:] if path.startswith('/assets/') else None
@@ -1721,21 +1765,26 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         try:
-            host = self.host()
-            origin = self.headers.get('Origin')
-            if origin is not None and origin != f'http://{host}':
-                raise ApiError('Changes from another site are blocked.', 403)
-            if self.headers.get('Sec-Fetch-Site') == 'cross-site':
-                raise ApiError('Changes from another site are blocked.', 403)
-            if not secrets.compare_digest(self.headers.get('X-Derive-Token', ''), self.server.service.csrf):
-                raise ApiError('Reload the page before saving changes.', 403)
+            path = unquote(urlparse(self.path).path)
+            companion = self.bio_companion_authed(path)
+            if companion:
+                if not self.server.service.lan:
+                    self.host()
+            else:
+                host = self.host()
+                origin = self.headers.get('Origin')
+                if origin is not None and origin != f'http://{host}':
+                    raise ApiError('Changes from another site are blocked.', 403)
+                if self.headers.get('Sec-Fetch-Site') == 'cross-site':
+                    raise ApiError('Changes from another site are blocked.', 403)
+                if not secrets.compare_digest(self.headers.get('X-Derive-Token', ''), self.server.service.csrf):
+                    raise ApiError('Reload the page before saving changes.', 403)
             if self.headers.get('Content-Type', '').split(';')[0] != 'application/json':
                 raise ApiError('Send application/json.', 415)
             length = int(self.headers.get('Content-Length', '0'))
             if not 0 < length <= MAX_BODY:
                 raise ApiError('The request is empty or too large.', 413)
             data = json.loads(self.rfile.read(length))
-            path = unquote(urlparse(self.path).path)
             if not path.startswith('/api/'):
                 raise ApiError('Not found.', 404)
             self.json(self.server.service.post(path[4:], data))
@@ -1756,16 +1805,23 @@ def main(argv=None):
     parser.add_argument('--data', type=Path, default=Path(os.environ['DERIVE_DATA']) if os.environ.get('DERIVE_DATA') else None,
                         help='folder for the learner record (default: .data in the project)')
     parser.add_argument('--port', type=int, default=8770)
+    parser.add_argument('--lan', action='store_true',
+                        help='accept token-authenticated Derive Bio companion sync over local Wi-Fi')
     parser.add_argument('--no-browser', action='store_true')
     args = parser.parse_args(argv)
     service = Service(ROOT, args.data)
+    service.lan = args.lan
+    service.port = args.port
+    service.mac_tracker.start()
+    bind_host = '0.0.0.0' if args.lan else '127.0.0.1'
     try:
-        server = LocalServer(('127.0.0.1', args.port), service)
+        server = LocalServer((bind_host, args.port), service)
     except OSError as exc:
         print(f'Cannot start: {exc}. Try another --port.', file=sys.stderr)
         return 1
     url = f'http://127.0.0.1:{args.port}'
-    print(f'derive\n{url}\nYour record: {service.data / "learner.db"}\nPress Ctrl+C to stop.', flush=True)
+    extra = f'\nBio companion sync: http://{bio.lan_ip()}:{args.port} (token in Bio tab)' if args.lan else ''
+    print(f'derive\n{url}{extra}\nYour record: {service.data / "learner.db"}\nPress Ctrl+C to stop.', flush=True)
     if not args.no_browser:
         threading.Timer(.3, lambda: webbrowser.open(url)).start()
     try:

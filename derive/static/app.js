@@ -5,6 +5,7 @@ import {renderMap} from './map.js';
 import {renderChain} from './chain.js';
 import {renderSolve, renderProblem} from './problem.js';
 import {renderMastery, renderSettings} from './record.js';
+import {renderBio} from './bio.js';
 import {renderContest} from './contest.js';
 import {renderPuzzles} from './puzzles.js';
 import {renderTasks, renderTask, renderPredictions, renderLadder} from './tasks.js';
@@ -52,6 +53,7 @@ const ICONS = {
   person: '<circle cx="12" cy="8" r="3.5"/><path d="M5 20c.6-3.8 3.4-6 7-6s6.4 2.2 7 6"/>',
   sliders: '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',
   lock: '<rect x="6" y="11" width="12" height="9" rx="2"/><path d="M9 11V8a3 3 0 016 0v3"/>',
+  pulse: '<path d="M3 12h4l2.5-6 4 12 2.5-6H21"/>',
 };
 export const icon = name => ICONS[name] ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${ICONS[name]}</svg>` : '';
 const EMBLEM = '<svg viewBox="0 0 40 40" fill="none" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#22365a"/><path d="M11 27c4-14 8-14 9-7s5 7 9-7" stroke="#dce7fc" stroke-width="2.2" stroke-linecap="round"/><circle cx="11" cy="27" r="2" fill="#8fb0ff"/><circle cx="29" cy="13" r="2" fill="#8fb0ff"/></svg>';
@@ -159,7 +161,7 @@ const NAV = [
   ['Learn', [['lab', 'sliders', 'Lab'], ['derive', 'chain', 'Derive'], ['tools', 'box', 'Toolbox'], ['cses', 'layers', 'DP sets'], ['advanced', 'peak', 'Advanced'], ['atlas', 'layers', 'Idea atlas']]],
   ['Practise', [['exbook', 'layers', 'Exercise book'], ['sections', 'code', 'Coding chapters'], ['discover', 'compass', 'Discover'], ['solve', 'target', 'Solve'], ['code', 'code', 'Code'], ['puzzles', 'question', 'Puzzles'], ['think', 'bulb', 'Think it up'], ['break', 'bolt', 'Break it'], ['recognise', 'eye', 'Recognise']]],
   ['Contest', [['contest', 'clock', 'Contest'], ['predictions', 'compass', 'Predictions']]],
-  ['You', [['revise', 'star', 'Revise'], ['mastery', 'chart', 'What you can do'], ['settings', 'sliders', 'Settings']]],
+  ['You', [['revise', 'star', 'Revise'], ['mastery', 'chart', 'What you can do'], ['bio', 'pulse', 'Bio'], ['settings', 'sliders', 'Settings']]],
 ];
 /* Which sidebar entry the address belongs to. A task page belongs to the page that lists it. */
 const section = () => {
@@ -303,7 +305,7 @@ async function route() {
     else if (name === 'sprint') await renderSprint(ctx);
     else if (name === 'sections') await renderSections(ctx);
     else if (name === 'section' && rest[0]) await renderSection(ctx, rest[0]);
-    else if (name === 'exbook') await (rest[0] === 'review' ? renderExReview(ctx) : rest[0] === 'today' ? renderExToday(ctx) : rest[0] ? renderExFamily(ctx, rest[0], rest[1] || null) : renderExbook(ctx));
+    else if (name === 'exbook') await (rest[0] === 'review' ? renderExReview(ctx) : rest[0] === 'today' ? renderExToday(ctx, rest[1] || null) : rest[0] ? renderExFamily(ctx, rest[0], rest[1] || null) : renderExbook(ctx));
     else if (name === 'lab') await (rest[0] === 'bench' ? renderBench(ctx, rest[1]) : rest[0] === 'grid' ? renderGrid(ctx, rest[1]) : rest[0] === 'identities' ? renderIdentities(ctx, rest[1]) : renderLabList(ctx));
     else if (name === 'discover') await (rest[0] ? renderDiscover(ctx, rest[0], rest[1] === 's' ? '#/sprint' : null) : renderDiscoverList(ctx));
     else if (name === 'cses') await renderCses(ctx);
@@ -319,6 +321,7 @@ async function route() {
     else if (name === 'revise') await renderRevise(ctx);
     else if (name === 'session') await renderSession(ctx);
     else if (name === 'mastery') await renderMastery(ctx);
+    else if (name === 'bio') await renderBio(ctx);
     else if (name === 'settings') await renderSettings(ctx);
     else root.innerHTML = '<section class="surface empty-state"><h1>Nothing lives at this address</h1><a class="btn btn-primary" href="#/">Back to the map</a></section>';
   } catch (error) {

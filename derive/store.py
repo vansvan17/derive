@@ -82,6 +82,21 @@ CREATE TABLE IF NOT EXISTS exercise_tries(id INTEGER PRIMARY KEY, at TEXT NOT NU
 CREATE TABLE IF NOT EXISTS exercise_state(family TEXT PRIMARY KEY, level INTEGER NOT NULL, due TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS recognitions(id INTEGER PRIMARY KEY, at TEXT NOT NULL, problem TEXT NOT NULL, guess TEXT NOT NULL, seconds INTEGER NOT NULL,
   rating TEXT, rated_at TEXT);
+-- Derive Bio: local physiological telemetry (never sent to Claude or Codex tutor calls)
+CREATE TABLE IF NOT EXISTS bio_samples(at TEXT NOT NULL, kind TEXT NOT NULL, value REAL NOT NULL, unit TEXT NOT NULL DEFAULT '',
+  source TEXT NOT NULL DEFAULT 'watch', PRIMARY KEY(at, kind));
+CREATE TABLE IF NOT EXISTS bio_sleep(start_at TEXT NOT NULL, end_at TEXT NOT NULL, stage TEXT NOT NULL,
+  source TEXT NOT NULL DEFAULT 'watch', PRIMARY KEY(start_at, end_at, stage));
+CREATE TABLE IF NOT EXISTS bio_doses(id INTEGER PRIMARY KEY, at TEXT NOT NULL, name TEXT NOT NULL,
+  dose TEXT NOT NULL DEFAULT '', note TEXT NOT NULL DEFAULT '');
+CREATE TABLE IF NOT EXISTS bio_sessions(id INTEGER PRIMARY KEY, started_at TEXT NOT NULL, ended_at TEXT,
+  label TEXT NOT NULL DEFAULT '', source TEXT NOT NULL DEFAULT 'watch');
+CREATE TABLE IF NOT EXISTS bio_activity(start_at TEXT NOT NULL, end_at TEXT NOT NULL, app TEXT NOT NULL,
+  bundle_id TEXT NOT NULL DEFAULT '', source TEXT NOT NULL DEFAULT 'mac_live', PRIMARY KEY(start_at, app, source));
+CREATE INDEX IF NOT EXISTS idx_bio_samples_kind_at ON bio_samples(kind, at);
+CREATE INDEX IF NOT EXISTS idx_bio_sleep_end ON bio_sleep(end_at);
+CREATE INDEX IF NOT EXISTS idx_bio_doses_at ON bio_doses(at);
+CREATE INDEX IF NOT EXISTS idx_bio_activity_end ON bio_activity(end_at);
 CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT NOT NULL);
 '''
 

@@ -183,10 +183,23 @@ def _batch(content, store, exclude):
     """The next stretch of the mixed sitting: the families before the cut line with practice left, in regional order,
     take turns giving their next exercises (two at a time). When those families are all finished, the ones after the
     cut line join, so the sitting never runs dry."""
+    from . import study
+    exs = _ex(content)
+    # how many of each family's exercises the day's list already holds: the families served least go first in the
+    # next stretch, so every family gets its turn instead of the same first fifteen again and again
+    served = {}
+    for i in exclude:
+        if i in exs:
+            served[exs[i]['family']] = served.get(exs[i]['family'], 0) + 1
+
     def queues(limit):
         out = []
-        for f in sorted(content.exercises.get('families', []), key=lambda f: f.get('regional', 1000)):
+        fams = sorted(content.exercises.get('families', []), key=lambda f: (served.get(f['id'], 0), f.get('regional', 1000)))
+        for f in fams:
             if f.get('regional', 1000) > limit and not f.get('chapter'):   # the regional book's chapters always count as before the regional
+                continue
+            # a regional-book family joins once its cards are read: the fact is taught before it is asked
+            if f.get('chapter') and any(study.card_state(store, c) == 'new' for c in f.get('cards', []) if c in content.atlas):
                 continue
             practice, _ = split(content, f['id'])
             todo = [e['id'] for e in _path(store, f['id'], practice) if not _solved(store, e['id'], 'practice') and e['id'] not in exclude]

@@ -4269,5 +4269,233 @@
   "level": "medium",
   "mode": "read",
   "priority": 1
+ },
+ "perm-cycle-structure": {
+  "trigger": [
+   "count permutations whose cycles have prescribed lengths",
+   "functional-graph style counting: \"how many shuffles split into a 5-loop, a 3-loop, ...\"",
+   "a count of rearrangements where only the shape of the loops matters"
+  ],
+  "idea": "$$\\#=\\frac{n!}{\\prod_i i^{a_i}\\,a_i!}\\qquad (\\textstyle\\sum_i i\\,a_i=n)$$\n\n- Write the $n$ items in a row in any of $n!$ ways, then cut the row into loops of the wanted lengths.\n- A loop of length $i$ can be started at any of its $i$ items: divide by $i$ for each such loop.\n- Loops of the same length can swap places in the list: divide by $a_i!$.\n- One single cycle: $a_n=1$, so $n!/n=(n-1)!$.\n- Fixed points are loops of length 1: they cost $1^{a_1}a_1!=a_1!$.",
+  "example": "**Question:** How many permutations of 7 items have exactly one 3-cycle and two 2-cycles (and no fixed point)?\n\n- $7!=5040$.\n- The 3-cycle: $3^1\\cdot1!=3$.\n- The two 2-cycles: $2^2\\cdot2!=8$.\n- $5040/(3\\cdot8)$.\n\n**Answer:** 210 (checked)",
+  "uses": [
+   "Number of permutations with exactly $k$ fixed points: type $1^k$ plus anything else, summed over the other types.",
+   "Number of ways to split $2n$ people into pairs: cycle type with only 2-cycles gives $(2n)!/(2^nn!)$, the same as the pairing count (as an involution without fixed points).",
+   "Random permutation questions: the chance of a given shape is the count divided by $n!$, which simplifies to $1/\\prod i^{a_i}a_i!$."
+  ],
+  "trap": "Forgetting the $a_i!$ for loops of equal length, or dividing by $i$ only once for the whole length class. Also: a count of $(n-1)!$ is for ONE cycle through all items, not for \"some cycle\".",
+  "code": "typedef long long ll;\nconst ll MOD = 998244353;\nll pw(ll b, ll e) {                      // b^e mod MOD\n    ll r = 1; b %= MOD;\n    for (; e > 0; e >>= 1, b = b * b % MOD) if (e & 1) r = r * b % MOD;\n    return r;\n}\n// Number of permutations of n items that have exactly a[len] cycles of each length len.\n// a has size n+1 and sum of len*a[len] must equal n. Answer is n! / prod(len^a[len] * a[len]!).\nll cycleTypeCount(int n, const vector<int>& a) {\n    ll num = 1, den = 1;\n    for (int i = 1; i <= n; i++) num = num * i % MOD;           // n!\n    for (int len = 1; len <= n; len++) {\n        for (int j = 1; j <= a[len]; j++) den = den * j % MOD;  // a[len]!  (cycles of one length are interchangeable)\n        for (int j = 0; j < a[len]; j++) den = den * len % MOD; // len^a[len] (each cycle can start at any of its len items)\n    }\n    return num % MOD * pw(den, MOD - 2) % MOD;                  // divide using the modular inverse\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 2
+ },
+ "involutions": {
+  "trigger": [
+   "a rearrangement that undoes itself when done twice",
+   "every item is a fixed point or swapped with exactly one other item",
+   "\"p to the power k is the identity\": every cycle length must divide k"
+  ],
+  "idea": "**Fact:** $I_0=I_1=1$ and $I_n=I_{n-1}+(n-1)I_{n-2}$. Values: 1, 1, 2, 4, 10, 26, 76, 232.\n\n- Involution means every cycle has length 1 or 2.\n- Look at item $n$. It is a fixed point: $I_{n-1}$ ways for the rest.\n- Or it is swapped with one of $n-1$ others: $(n-1)\\,I_{n-2}$ ways for the rest.\n- Closed form: $I_n=\\sum_k\\binom n{2k}(2k-1)!!$, choose which $2k$ items move and pair them up.\n\n**General rule:** let $D$ be the allowed cycle lengths. The cycle holding item $m$ has length $d\\in D$: choose and order its other members in $(m-1)(m-2)\\cdots(m-d+1)$ ways. So\n$$g_m=\\sum_{d\\in D,\\,d\\le m}(m-1)^{\\underline{d-1}}\\,g_{m-d}$$\nFor $p^k=\\mathrm{id}$ take $D$ = the divisors of $k$.",
+  "example": "**Question:** How many permutations $p$ of 6 items satisfy $p(p(i))=i$ for all $i$?\n\n- $I_0=1,\\ I_1=1$.\n- $I_2=1+1\\cdot1=2$, $I_3=2+2\\cdot1=4$, $I_4=4+3\\cdot2=10$, $I_5=10+4\\cdot4=26$.\n- $I_6=I_5+5\\cdot I_4=26+50$.\n\n**Answer:** 76 (checked)",
+  "uses": [
+   "Count ways to choose pairs (matchings) of any size in $n$ labelled items: this is the same number $I_n$.",
+   "Count permutations with $p^3=\\mathrm{id}$: $D=\\{1,3\\}$, so $g_m=g_{m-1}+(m-1)(m-2)g_{m-3}$.",
+   "Number of symmetric 0/1 matrices that are permutation matrices."
+  ],
+  "trap": "For $p^k=\\mathrm{id}$ the cycle lengths must DIVIDE $k$, not be at most $k$. And for $D=\\{1,2\\}$ the factor is $(m-1)$, for length 3 it is $(m-1)(m-2)$, not $\\binom{m-1}2$.",
+  "code": "typedef long long ll;\nconst ll MOD = 998244353;\n// I[n] = number of permutations p of n items with p(p(i)) = i for all i.\n// Item n is a fixed point (I[n-1] ways) or is swapped with one of n-1 others (I[n-2] ways for the rest).\nvector<ll> involutions(int n) {\n    vector<ll> I(max(n, 1) + 1);\n    I[0] = I[1] = 1;\n    for (int i = 2; i <= n; i++) I[i] = (I[i - 1] + (ll)(i - 1) * I[i - 2]) % MOD;\n    return I;\n}\n// Generalisation: count permutations of m items whose cycle lengths all lie in the set D (p^k = id uses the divisors of k).\n// Item m sits in a cycle of length d: choose the other d-1 members in order, (m-1)(m-2)...(m-d+1) ways.\nvector<ll> cyclesIn(int n, const vector<int>& D) {\n    vector<ll> g(n + 1, 0);\n    g[0] = 1;\n    for (int m = 1; m <= n; m++)\n        for (int d : D) {\n            if (d > m) continue;\n            ll ways = 1;\n            for (int j = 1; j < d; j++) ways = ways * (m - j) % MOD;   // (m-1) falling d-1 terms\n            g[m] = (g[m] + ways * g[m - d]) % MOD;\n        }\n    return g;\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 2
+ },
+ "expected-cycles-perm": {
+  "trigger": [
+   "expected number of loops / cycles of a random permutation",
+   "sum over all permutations of the number of cycles",
+   "expected number of cycles whose length is in some set (multiples of 3, at least 5, ...)"
+  ],
+  "idea": "**Fact:** $E[\\#\\text{cycles}]=H_n=\\sum_{k=1}^n\\frac1k$. Summed over all permutations: $n!\\,H_n=\\sum_k k\\,c(n,k)$ with $c(n,k)$ the unsigned Stirling numbers of the first kind.\n\n**Why $1/k$ per length:**\n- Count pairs (permutation, cycle of length $k$ inside it).\n- Choose the $k$ items: $\\binom nk$. Arrange them in a cycle: $(k-1)!$. Arrange the rest freely: $(n-k)!$.\n- Total $\\binom nk(k-1)!(n-k)!=n!/k$, so per permutation $1/k$.\n- Add over all lengths $k=1..n$: $H_n$.\n\n**For a set $S$ of lengths:** $E=\\sum_{k\\in S,\\,k\\le n}1/k$.\n\n**Mod a prime:** $1/k$ becomes the modular inverse of $k$.",
+  "example": "**Question:** Add up the number of cycles over all $4!=24$ permutations of 4 items.\n\n- $c(4,k)$ for $k=1..4$: 6, 11, 6, 1.\n- Sum of $k\\cdot c(4,k)$: $6+22+18+4$.\n- Check: $4!\\cdot H_4=24\\cdot\\frac{25}{12}$.\n\n**Answer:** 50 (checked)",
+  "uses": [
+   "Expected number of fixed points is $1/1=1$ (the $k=1$ term): the hats problem.",
+   "Expected number of cycles of length at least 5 in a random permutation of $10^6$: $\\sum_{k=5}^{n}1/k$.",
+   "Expected number of records in a random sequence is also $H_n$ (same reasoning)."
+  ],
+  "trap": "The expected count of cycles of length $k$ is $1/k$ only for $k\\le n$. For $k>n$ it is 0. Also the answer for the sum over all permutations is $n!H_n$, an integer: do not divide by $n!$ twice.",
+  "code": "typedef long long ll;\nconst ll MOD = 998244353;\n// Sum of the number of cycles over ALL n! permutations, via unsigned Stirling numbers of the first kind\n// c(n,k) = number of permutations with k cycles, c(n,k) = c(n-1,k-1) + (n-1) c(n-1,k). Equals n! * H_n. Exact for n <= 18.\nll totalCycles(int n) {\n    vector<ll> c(n + 2, 0);\n    c[0] = 1;\n    for (int m = 1; m <= n; m++) {\n        for (int k = m; k >= 1; k--) c[k] = c[k - 1] + (ll)(m - 1) * c[k];   // m-th item: new cycle, or inserted after one of m-1 items\n        c[0] = 0;\n    }\n    ll s = 0;\n    for (int k = 1; k <= n; k++) s += (ll)k * c[k];\n    return s;\n}\n// Expected number of cycles H_n = 1 + 1/2 + ... + 1/n as a residue mod MOD (inverses by the linear formula).\n// Why: item i starts a \"fresh minimum\" cycle with chance 1/(n-i+1), or simply: a given length k occurs as a cycle on average 1/k times.\nll harmonicMod(int n) {\n    vector<ll> inv(n + 2, 1);\n    ll h = 0;\n    for (int i = 1; i <= n; i++) {\n        if (i > 1) inv[i] = (MOD - (MOD / i) * inv[MOD % i] % MOD) % MOD;\n        h = (h + inv[i]) % MOD;\n    }\n    return h;\n}\n// Expected number of cycles whose length is a multiple of d (and at most n): sum of 1/k over those k.\nll invSumMultiples(int n, int d) {\n    vector<ll> inv(n + 2, 1);\n    ll h = 0;\n    for (int i = 1; i <= n; i++) {\n        if (i > 1) inv[i] = (MOD - (MOD / i) * inv[MOD % i] % MOD) % MOD;\n        if (i % d == 0) h = (h + inv[i]) % MOD;\n    }\n    return h;\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 2
+ },
+ "derangement-bounds": {
+  "trigger": [
+   "random shuffle repeated until nobody is in place",
+   "probability that a random permutation is a derangement",
+   "a huge n where D_n cannot be listed but D_n/n! is needed"
+  ],
+  "idea": "**Fact:** $\\dfrac{D_n}{n!}=\\sum_{k=0}^n\\frac{(-1)^k}{k!}$, which is within $\\frac1{(n+1)!}$ of $1/e=0.367879\\ldots$.\n\n- $D_n$ is the integer nearest to $n!/e$ (exact check for $n\\le18$ with `long double`).\n- Probability of a derangement: $D_4/4!=9/24=0.375$, $D_5/5!=0.3667$, then 0.3681, 0.3679, ... From $n=5$ on it is $0.37$ to two digits.\n- Rejection sampling (shuffle until no fixed point) needs $e\\approx2.72$ tries on average, whatever $n$ is.\n- The number of tries is geometric: it exceeds $t$ with chance $(1-1/e)^t$.",
+  "example": "**Question:** How many permutations of 10 items have no fixed point? Use $n!/e$ rounded.\n\n- $10!=3628800$.\n- $3628800/e=1334960.6\\ldots$\n- The nearest integer is the answer.\n\n**Answer:** 1334961 (checked)",
+  "uses": [
+   "Generate a random derangement (random Secret Santa assignment) by reshuffling: expected 2.72 shuffles, so it is fast.",
+   "Probability that a random permutation of $n$ has no fixed point, as a decimal to 6 places, for $n=10^{18}$: just $1/e$.",
+   "Expected cost of \"retry until valid\" loops when validity has probability $1/e$."
+  ],
+  "trap": "The limit is $1/e$ for the probability, not for the count: $D_n$ itself grows like $n!/e$. And $1/e=0.3679$ is the chance of NO fixed point; the chance of at least one is $0.6321$.",
+  "code": "typedef long long ll;\n// Exact derangement count D_n = (n-1)(D_{n-1} + D_{n-2}); fits in long long for n <= 20.\nll derangements(int n) {\n    if (n == 0) return 1;\n    ll a = 1, b = 0;                                   // D_0, D_1\n    for (int i = 2; i <= n; i++) { ll c = (ll)(i - 1) * (a + b); a = b; b = c; }\n    return b;\n}\n// D_n is the integer closest to n!/e (error is below 1/(n+1)). Safe with long double for n <= 18.\nll derangementByE(int n) {\n    long double f = 1;\n    for (int i = 2; i <= n; i++) f *= i;\n    return (ll)llroundl(f / expl(1.0L));\n}\n// Rejection sampling: shuffle until no element is in place. Each try succeeds with chance ~ 1/e = 0.3679,\n// so on average e = 2.718 tries are needed, whatever n (n >= 4). Returns the derangement and counts the tries.\nvector<int> randomDerangement(int n, mt19937_64& rng, int& tries) {\n    vector<int> p(n);\n    iota(p.begin(), p.end(), 0);\n    tries = 0;\n    while (true) {\n        tries++;\n        shuffle(p.begin(), p.end(), rng);\n        bool ok = true;\n        for (int i = 0; i < n; i++) if (p[i] == i) { ok = false; break; }\n        if (ok) return p;\n    }\n}",
+  "level": "easy",
+  "mode": "read",
+  "priority": 2
+ },
+ "bell": {
+  "trigger": [
+   "split labelled items into groups, order of groups does not matter",
+   "equivalence relations on n elements, or \"same colour / same room\" partitions",
+   "graphs where every connected component is a clique"
+  ],
+  "idea": "**Fact:** $B_n=\\sum_kS(n,k)$ (Stirling numbers of the second kind). $B_0..B_8$: 1, 1, 2, 5, 15, 52, 203, 877, 4140.\n\n$$B_{n+1}=\\sum_{k=0}^n\\binom nkB_k$$\n\n- **Why:** item $n+1$ lies in a block with $n-k$ other items: choose them in $\\binom n{n-k}=\\binom nk$ ways. The other $k$ items form any partition: $B_k$.\n- **Fast table with additions only (Bell triangle):** each row starts with the last number of the row above; each next number is its left neighbour plus the number above-left. The first number of row $n$ is $B_n$. This is $O(n^2)$ and needs no division, so any modulus works.\n- **Shifted:** partitions of $\\{1..n\\}$ where no two consecutive numbers share a block number $B_{n-1}$.",
+  "example": "**Question:** How many equivalence relations are there on 6 labelled items?\n\n- An equivalence relation is the same as a partition into classes.\n- $B_6=\\sum_{k=0}^5\\binom5kB_k$.\n- $1\\cdot1+5\\cdot1+10\\cdot2+10\\cdot5+5\\cdot15+1\\cdot52=1+5+20+50+75+52$.\n\n**Answer:** 203 (checked)",
+  "uses": [
+   "Count ways to group $n$ distinct tasks into any number of parallel sessions.",
+   "Number of graphs on $n$ labelled vertices in which every component is a complete graph: $B_n$.",
+   "Number of ways to choose a \"same/different\" answer for every pair so that it is consistent (transitive)."
+  ],
+  "trap": "The groups are unordered and not named. If the groups are labelled (box 1, box 2, ...) it is a different count (surjections, or $k^n$). Also $B_n$ grows fast: it needs a modulus from $n\\approx16$ on in 32-bit and $n\\approx26$ in 64-bit.",
+  "code": "typedef long long ll;\nconst ll MOD = 998244353;\n// Bell numbers B[0..n] mod MOD with the Bell triangle: only additions, O(n^2) time, O(n) memory.\n// Each row starts with the last number of the row above; every next entry = left neighbour + the entry above-left.\nvector<ll> bellNumbers(int n) {\n    vector<ll> B(n + 1), row = {1};        // row 0 of the triangle\n    B[0] = 1;\n    for (int i = 1; i <= n; i++) {\n        vector<ll> nxt(i + 1);\n        nxt[0] = row.back();               // start with the last entry of the previous row\n        for (int j = 1; j <= i; j++) nxt[j] = (nxt[j - 1] + row[j - 1]) % MOD;\n        B[i] = nxt[0];                     // the first entry of row i is B_i\n        row = nxt;\n    }\n    return B;\n}",
+  "level": "easy",
+  "mode": "read",
+  "priority": 2
+ },
+ "egf-labelled": {
+  "trigger": [
+   "count labelled objects built from smaller labelled objects (components, cycles, blocks)",
+   "a total count is known and the number of connected / single pieces is wanted, or the other way round",
+   "each block or component gets extra structure (a leader, a colour, a tree)"
+  ],
+  "idea": "**Product rule:** choose which items go to the first part, build each part independently:\n$$c_n=\\sum_{k}\\binom nk\\,a_k\\,b_{n-k}$$\nIn exponential generating functions this is just multiplying $A(x)B(x)$.\n\n**Set of pieces:** let $f_k$ = ways to build ONE piece on $k$ labelled items. The number $g_m$ of ways to split $m$ items into an unordered set of pieces:\n$$g_m=\\sum_{k=1}^m\\binom{m-1}{k-1}\\,f_k\\,g_{m-k}$$\n- Item 1 is in some piece of size $k$: choose its $k-1$ partners, build the piece, then the rest.\n- Time $O(n^2)$ with factorial tables. As a function: $G=e^{F}$.\n\n**Known cases:** $f_k=1$ gives Bell ($e^{e^x-1}$). $f_k=(k-1)!$ (one cycle) gives $n!$. $f_k=k^{k-2}$ (trees) gives forests. Derangements: $e^{-x}\\cdot\\frac1{1-x}$ gives $D_n=\\sum_k\\binom nk(-1)^k(n-k)!$.",
+  "example": "**Question:** How many forests (graphs with no cycle) are there on 5 labelled vertices? A tree on $k$ labelled vertices: $f_1..f_5=1,1,3,16,125$.\n\n- $g_1=1$, $g_2=1+1=2$, $g_3=2+2\\cdot1\\cdot1+3=7$, $g_4=38$.\n- $g_5=\\binom40g_4+\\binom41f_2g_3+\\binom42f_3g_2+\\binom43f_4g_1+\\binom44f_5$.\n- $=38+4\\cdot7+6\\cdot3\\cdot2+4\\cdot16+125=38+28+36+64+125$.\n\n**Answer:** 291 (checked)",
+  "uses": [
+   "Count set partitions where every block of size $k$ gets $k$ choices (a captain): $f_k=k$.",
+   "Total count of all structures is known (all graphs); divide out to get connected ones by taking the logarithm: the next card.",
+   "Count ways to arrange items in unordered cycles or in ordered lists of pieces."
+  ],
+  "trap": "Binomial mixing needs LABELLED items (all different). For unlabelled items (partitions of a number) the rule is different. And in the set rule the binomial is $\\binom{m-1}{k-1}$ (item 1 is fixed in the piece), not $\\binom mk$, or every set of pieces is counted once per piece.",
+  "code": "typedef long long ll;\nconst ll MOD = 998244353;\nll pw(ll b, ll e) { ll r = 1; b %= MOD; for (; e > 0; e >>= 1, b = b * b % MOD) if (e & 1) r = r * b % MOD; return r; }\n// Factorials and inverse factorials up to n, so binomials cost O(1).\nstruct Binom {\n    vector<ll> f, inv;\n    Binom(int n) : f(n + 1), inv(n + 1) {\n        f[0] = 1; for (int i = 1; i <= n; i++) f[i] = f[i - 1] * i % MOD;\n        inv[n] = pw(f[n], MOD - 2); for (int i = n; i > 0; i--) inv[i - 1] = inv[i] * i % MOD;\n    }\n    ll C(int a, int b) { return (b < 0 || b > a) ? 0 : f[a] * inv[b] % MOD * inv[a - b] % MOD; }\n};\n// Product rule: c[m] = sum_k C(m,k) a[k] b[m-k]  (split m labelled items into a first part and a second part).\nvector<ll> egfProduct(const vector<ll>& a, const vector<ll>& b, int n) {\n    Binom bin(n);\n    vector<ll> c(n + 1, 0);\n    for (int m = 0; m <= n; m++)\n        for (int k = 0; k <= m; k++) c[m] = (c[m] + bin.C(m, k) * a[k] % MOD * b[m - k]) % MOD;\n    return c;\n}\n// \"Set of pieces\" rule: f[k] = ways to build ONE piece on k labelled items (f[0] ignored, size >= n+1).\n// g[m] = ways to split m labelled items into an unordered set of pieces. Look at the piece holding item 1:\n// choose its other k-1 members, build it, then split the remaining m-k items in g[m-k] ways.\nvector<ll> setOf(const vector<ll>& f, int n) {\n    Binom bin(n);\n    vector<ll> g(n + 1, 0);\n    g[0] = 1;\n    for (int m = 1; m <= n; m++)\n        for (int k = 1; k <= m; k++) g[m] = (g[m] + bin.C(m - 1, k - 1) * f[k] % MOD * g[m - k]) % MOD;\n    return g;\n}",
+  "level": "subtle",
+  "mode": "read",
+  "priority": 3
+ },
+ "labelled-graphs-count": {
+  "trigger": [
+   "count graphs, tournaments or networks on labelled vertices with a property",
+   "\"every vertex can reach every other\" with n up to a few thousand",
+   "the property is easy for all graphs but hard for connected ones"
+  ],
+  "idea": "**Fact:** each of the $\\binom n2$ possible edges is present or not, so there are $2^{\\binom n2}$ graphs. Values for $n=1..6$: 1, 2, 8, 64, 1024, 32768.\n\n**Connected ones:** count the complement. Take a graph that is NOT connected and look at the component of vertex 1. It has $k<n$ vertices.\n- choose its other $k-1$ vertices: $\\binom{n-1}{k-1}$\n- make it connected: $c_k$\n- the other $n-k$ vertices form ANY graph: $2^{\\binom{n-k}2}$\n$$c_n=2^{\\binom n2}-\\sum_{k=1}^{n-1}\\binom{n-1}{k-1}c_k\\,2^{\\binom{n-k}2}$$\nValues $c_1..c_6$: 1, 1, 4, 38, 728, 26704. Time $O(n^2)$.\n\n**Variants:** exactly 2 components: $\\sum_{k=1}^{n-1}\\binom{n-1}{k-1}c_kc_{n-k}$ (component of vertex 1 has $k$ vertices).",
+  "example": "**Question:** How many labelled graphs on 4 vertices are connected?\n\n- All graphs: $2^6=64$. $c_1=1,\\ c_2=1,\\ c_3=4$.\n- Component of vertex 1 has size 1: $\\binom30\\cdot1\\cdot2^{3}=8$.\n- Size 2: $\\binom31\\cdot1\\cdot2^{1}=6$. Size 3: $\\binom32\\cdot4\\cdot2^0=12$.\n- $64-(8+6+12)$.\n\n**Answer:** 38 (checked)",
+  "uses": [
+   "Number of connected graphs after \"every component is a tree\" or other restrictions: replace $2^{\\binom{n-k}{2}}$ by the count for the rest.",
+   "Tournaments, or graphs with an orientation: the same complement-over-components idea with $3^{\\binom n2}$ in place of $2^{\\binom n2}$.",
+   "Number of graphs with exactly $r$ components, via the same recurrence one level at a time."
+  ],
+  "trap": "The binomial is $\\binom{n-1}{k-1}$ (vertex 1 is fixed in the component), not $\\binom nk$. And $2^{\\binom n2}$ needs $O(1)$ per $n$ by the update $2^{\\binom k2}=2^{\\binom{k-1}2}\\cdot2^{k-1}$, not a fresh power each time.",
+  "code": "typedef long long ll;\nconst ll MOD = 998244353;\nll pw(ll b, ll e) { ll r = 1; b %= MOD; for (; e > 0; e >>= 1, b = b * b % MOD) if (e & 1) r = r * b % MOD; return r; }\n// c[m] = number of connected labelled graphs on m vertices (m = 1..n), mod MOD. O(n^2).\n// all[m] = 2^(m(m-1)/2) graphs in total. Subtract those where the component of vertex 1 has k < m vertices:\n// choose its other k-1 vertices, connect them (c[k]), and let the other m-k vertices form ANY graph.\nvector<ll> connectedGraphs(int n) {\n    vector<ll> all(n + 1), f(n + 1), inv(n + 1), c(n + 1, 0);\n    all[0] = 1;\n    for (int k = 1; k <= n; k++) all[k] = all[k - 1] * pw(2, k - 1) % MOD;   // 2^C(k,2) = 2^C(k-1,2) * 2^(k-1)\n    f[0] = 1; for (int i = 1; i <= n; i++) f[i] = f[i - 1] * i % MOD;\n    inv[n] = pw(f[n], MOD - 2); for (int i = n; i > 0; i--) inv[i - 1] = inv[i] * i % MOD;\n    auto C = [&](int a, int b) { return f[a] * inv[b] % MOD * inv[a - b] % MOD; };\n    for (int m = 1; m <= n; m++) {\n        ll s = all[m];\n        for (int k = 1; k < m; k++) s = (s - C(m - 1, k - 1) * c[k] % MOD * all[m - k]) % MOD;\n        c[m] = (s % MOD + MOD) % MOD;\n    }\n    return c;\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 2
+ },
+ "integer-partitions": {
+  "trigger": [
+   "write n as a sum of positive integers, order does not matter",
+   "identical items split into unordered piles",
+   "n up to $10^5$ and only $O(n\\sqrt n)$ is allowed"
+  ],
+  "idea": "**Fact:** $p(0..12)$: 1, 1, 2, 3, 5, 7, 11, 15, 22, 30, 42, 56, 77. $p(50)=204226$.\n\n- **Parts at most $k$:** a coin DP. Loop over the part size first, then over the sum: `ways[s] += ways[s-part]`. Time $O(nk)$. With $k=n$ it gives $p(n)$ in $O(n^2)$.\n- **Order does not matter:** that is why the loop over the part size is the outer one.\n- **Pentagonal recurrence** (Euler): with $g=k(3k\\mp1)/2$ running over 1, 2, 5, 7, 12, 15, ...\n$$p(m)=p(m-1)+p(m-2)-p(m-5)-p(m-7)+p(m-12)+p(m-15)-\\cdots$$\n  Only about $\\sqrt m$ terms, so $p(1..n)$ costs $O(n\\sqrt n)$.\n- **Size:** $p(n)\\approx e^{\\pi\\sqrt{2n/3}}/(4n\\sqrt3)$. In a partition of $n$ there are at most $\\sqrt{2n}$ DIFFERENT part sizes, and at most $\\sqrt{2n}$ parts if they must be distinct.",
+  "example": "**Question:** In how many ways can 12 be written as a sum of positive integers, order ignored?\n\n- Pentagonal numbers: 1, 2, 5, 7, 12.\n- $p(12)=p(11)+p(10)-p(7)-p(5)+p(0)$.\n- $=56+42-15-7+1$.\n\n**Answer:** 77 (checked)",
+  "uses": [
+   "Count ways to pay an amount with unlimited coins of values $1..k$ when the order of coins does not matter.",
+   "Number of multisets of positive integers with a given sum and a bound on the size of each element.",
+   "Count partitions whose parts all lie in an allowed set (just limit the outer loop to the allowed sizes)."
+  ],
+  "trap": "Putting the sum loop outside and the part loop inside counts ORDERED sums (compositions), a much bigger number. Also: the coin DP is $O(n^2)$ for all parts, too slow for $n=10^5$; use the pentagonal recurrence.",
+  "code": "typedef long long ll;\nconst ll MOD = 998244353;\n// ways[s] = number of partitions of s (order ignored) into parts of size at most k, for s = 0..n. O(n*k).\n// Same as the coin problem \"unlimited coins of values 1..k, order does not matter\": loop over the coin first.\nvector<ll> partitionsAtMost(int n, int k) {\n    vector<ll> ways(n + 1, 0);\n    ways[0] = 1;\n    for (int part = 1; part <= k; part++)             // allow one more part size\n        for (int s = part; s <= n; s++) ways[s] = (ways[s] + ways[s - part]) % MOD;\n    return ways;\n}\n// p[0..n]: all partitions, O(n sqrt n) with Euler's pentagonal numbers k(3k-1)/2 and k(3k+1)/2.\n// p(m) = p(m-1) + p(m-2) - p(m-5) - p(m-7) + p(m-12) + p(m-15) - ...\nvector<ll> partitionsAll(int n) {\n    vector<ll> p(n + 1, 0);\n    p[0] = 1;\n    for (int m = 1; m <= n; m++) {\n        ll s = 0;\n        for (int k = 1; ; k++) {\n            int g1 = k * (3 * k - 1) / 2, g2 = k * (3 * k + 1) / 2;\n            if (g1 > m) break;                         // pentagonal numbers only grow\n            ll term = p[m - g1] + (g2 <= m ? p[m - g2] : 0);\n            s += (k % 2 ? term : -term);               // signs go + + - - + + - - ...\n        }\n        p[m] = ((s % MOD) + MOD) % MOD;\n    }\n    return p;\n}\n// d[s] = partitions of s into DISTINCT parts, for s = 0..n. At most J ~ sqrt(2n) parts fit (1+2+...+J <= n),\n// so we count by the number of parts j: f[j][s] = f[j][s-j] (subtract 1 from every part)\n//                                              + f[j-1][s-j] (same, and the part that was 1 vanishes).\nvector<ll> distinctParts(int n) {\n    vector<ll> d(n + 1, 0), prev(n + 1, 0), cur(n + 1, 0);\n    prev[0] = 1; d[0] = 1;                             // j = 0 parts: only the empty sum\n    for (int j = 1; (ll)j * (j + 1) / 2 <= n; j++) {\n        fill(cur.begin(), cur.end(), 0);\n        for (int s = j; s <= n; s++) cur[s] = (cur[s - j] + prev[s - j]) % MOD;\n        for (int s = 0; s <= n; s++) d[s] = (d[s] + cur[s]) % MOD;\n        swap(prev, cur);\n    }\n    return d;\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 2
+ },
+ "partition-conjugate": {
+  "trigger": [
+   "\"exactly k piles\" or \"the tallest pile has exactly k\"",
+   "a bound on the number of parts is easier (or harder) to code than a bound on the part size",
+   "partitions that fit inside a rectangle"
+  ],
+  "idea": "**Fact:** draw a partition as rows of dots (row lengths = the parts). Reading the columns instead gives another partition of the same $n$, the **conjugate**. Number of rows = largest column. So:\n- exactly $k$ parts $\\leftrightarrow$ largest part exactly $k$\n- at most $k$ parts $\\leftrightarrow$ every part at most $k$\n\n**DP for exactly $j$ parts:** $E(s,j)=E(s-1,j-1)+E(s-j,j)$.\n- Smallest part is 1: remove it, $E(s-1,j-1)$.\n- Otherwise all parts are at least 2: subtract 1 from every part, $E(s-j,j)$.\n\n**Largest part exactly $k$:** $\\text{ways}(\\text{parts}\\le k)-\\text{ways}(\\text{parts}\\le k-1)$ from the coin DP.",
+  "example": "**Question:** How many partitions of 10 have exactly 3 parts?\n\n- Largest first: 8+1+1, 7+2+1, 6+3+1, 6+2+2, 5+4+1, 5+3+2, 4+4+2, 4+3+3.\n- Count them. The conjugate view (largest part exactly 3) gives 8 too.\n\n**Answer:** 8 (checked)",
+  "uses": [
+   "Stacks of identical coins: \"exactly $k$ stacks\" and \"tallest stack has $k$ coins\" are the same count.",
+   "Partitions of $n$ into at most $k$ parts for big $n$ and small $k$: run the coin DP with part sizes $1..k$.",
+   "Partitions inside an $a\\times b$ box: conjugation shows the count is symmetric in $a$ and $b$."
+  ],
+  "trap": "\"At most $k$ parts\" includes fewer parts, so it is a sum over $j\\le k$ of the \"exactly\" counts. Mixing \"exactly\" with \"at most\" is the usual off-by-one.",
+  "code": "typedef long long ll;\nconst ll MOD = 998244353;\n// E[s][j] = partitions of s into EXACTLY j parts. Conjugating (flipping the Young diagram) turns\n// \"exactly j parts\" into \"largest part exactly j\", and \"at most j parts\" into \"all parts <= j\".\n// Recurrence on the smallest part: if it is 1, drop it -> E[s-1][j-1]; if all parts >= 2, subtract 1 from every part -> E[s-j][j].\nvector<vector<ll>> exactParts(int n, int k) {\n    vector<vector<ll>> E(n + 1, vector<ll>(k + 1, 0));\n    E[0][0] = 1;\n    for (int s = 1; s <= n; s++)\n        for (int j = 1; j <= k && j <= s; j++)\n            E[s][j] = (E[s - 1][j - 1] + E[s - j][j]) % MOD;\n    return E;\n}\n// partitions of n into at most k parts (= partitions of n with every part <= k).\nll atMostKParts(int n, int k) {\n    auto E = exactParts(n, k);\n    ll s = 0;\n    for (int j = 0; j <= k; j++) s = (s + E[n][j]) % MOD;\n    return s;\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 3
+ },
+ "partition-distinct-odd": {
+  "trigger": [
+   "partitions where no part may repeat",
+   "partitions using only odd numbers",
+   "a count of distinct-part partitions for n so big that subsets of $1..n$ cannot be enumerated"
+  ],
+  "idea": "**Fact:** $\\#\\{\\text{distinct parts}\\}=\\#\\{\\text{odd parts}\\}$ for every $n$. Values for $n=1..10$: 1, 1, 2, 2, 3, 4, 5, 6, 8, 10.\n\n**Why (bijection):** take an odd-part partition. Merge equal parts: $3+3+3+1$ becomes $9+1$. Repeat until all parts are distinct. Going back: split an even part in halves repeatedly.\n\n**Use it to count:**\n- Distinct parts by 0/1 knapsack: each size is in or out. Odd parts by the coin DP over odd sizes. Both are $O(n^2)$ and give the same table.\n- Or by number of parts $j$ (at most $\\sqrt{2n}$): $f(j,s)=f(j,s-j)+f(j-1,s-j)$. Total $O(n\\sqrt n)$.\n- **Shift trick:** exactly $k$ distinct parts of $n$ $\\leftrightarrow$ exactly $k$ parts (any) of $n-\\binom k2$.",
+  "example": "**Question:** In how many ways is 9 a sum of distinct positive integers (order ignored)?\n\n- Count odd-part partitions instead: 9; 7+1+1; 5+3+1; 5+1+1+1+1; 3+3+3; 3+3+1+1+1; 3+1+1+1+1+1+1; nine 1s.\n- That is 8. Distinct list: 9, 8+1, 7+2, 6+3, 5+4, 6+2+1, 5+3+1, 4+3+2.\n\n**Answer:** 8 (checked)",
+  "uses": [
+   "Count ways to build a total from weights $1..n$ using each weight at most once, unordered.",
+   "Partitions where no size repeats $\\leftrightarrow$ partitions with no part divisible by 2 (a nice swap when the second is easier to code).",
+   "Partitions of $n$ into exactly $k$ distinct parts for $n$ in the thousands."
+  ],
+  "trap": "Odd parts may REPEAT (that is why there are many of them); distinct parts may be even or odd. They are different sets of partitions with the same size, not the same partitions. Also a 0/1 knapsack must loop the sum downwards.",
+  "code": "typedef long long ll;\nconst ll MOD = 998244353;\n// ways[s] = partitions of s into ODD parts only (unlimited use of each odd size).\nvector<ll> oddParts(int n) {\n    vector<ll> ways(n + 1, 0);\n    ways[0] = 1;\n    for (int part = 1; part <= n; part += 2)\n        for (int s = part; s <= n; s++) ways[s] = (ways[s] + ways[s - part]) % MOD;\n    return ways;\n}\n// ways[s] = partitions of s into DISTINCT parts (each size used at most once: 0/1 knapsack, sums go downwards).\nvector<ll> distinctDP(int n) {\n    vector<ll> ways(n + 1, 0);\n    ways[0] = 1;\n    for (int part = 1; part <= n; part++)\n        for (int s = n; s >= part; s--) ways[s] = (ways[s] + ways[s - part]) % MOD;\n    return ways;\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 3
+ },
+ "polya-cycles": {
+  "trigger": [
+   "count colourings of a grid, necklace, cube or graph up to rotation or reflection",
+   "\"two arrangements are the same if one can be turned into the other\"",
+   "the symmetry group is small (4, 8, 24, 2n elements) and the number of positions is big"
+  ],
+  "idea": "$$\\#\\text{orbits}=\\frac1{|G|}\\sum_{g\\in G}m^{c(g)}$$\n$c(g)$ = number of cycles of $g$ acting on the positions.\n\n- **Why:** Burnside's lemma says orbits = average number of colourings left fixed by $g$. A colouring is fixed by $g$ exactly when every cycle of $g$ is one colour, so $m^{c(g)}$ colourings.\n- **Steps:** (1) list the group elements as permutations of the positions; (2) count cycles of each; (3) add the $m^{c}$ and divide by $|G|$.\n- **Group from generators:** close a set of generators (a turn, a flip) under composition; the code does it by breadth-first search.\n- **Cube faces** (24 rotations): $\\frac1{24}(m^6+3m^4+12m^3+8m^2)$. **Square board** (8 symmetries) on $n\\times n$, $n$ even: $\\frac18\\big(m^{n^2}+2m^{n^2/4}+3m^{n^2/2}+2m^{n(n+1)/2}\\big)$.",
+  "example": "**Question:** Colour the 4 cells of a $2\\times2$ board with 3 colours. Two colourings are the same if one is a rotation of the other. How many different ones?\n\n- Group: turns by 0, 90, 180, 270 degrees.\n- Cycles on the 4 cells: 4, 1, 2, 1.\n- $(3^4+3^1+3^2+3^1)/4=(81+3+9+3)/4$.\n\n**Answer:** 24 (checked)",
+  "uses": [
+   "Count distinct 2-colourings of a $3\\times3$ board up to all 8 symmetries.",
+   "Count distinct ways to paint the faces of a cube with $m$ colours up to rotation.",
+   "Count necklaces and bracelets (next card is the specialised formula)."
+  ],
+  "trap": "Count cycles on POSITIONS, not on colours. The group must contain every symmetry you allow (including the identity) and be closed: forgetting the identity or using a non-group set gives a non-integer. If a colour count is restricted (all colours used), $m^{c}$ must be replaced by the matching count.",
+  "code": "typedef long long ll;\nconst ll MOD = 998244353;\nll pw(ll b, ll e) { ll r = 1; b %= MOD; for (; e > 0; e >>= 1, b = b * b % MOD) if (e & 1) r = r * b % MOD; return r; }\n// All elements of the group generated by the given permutations of positions 0..n-1 (breadth-first closure).\nvector<vector<int>> groupClosure(const vector<vector<int>>& gens) {\n    int n = gens[0].size();\n    vector<int> id(n); iota(id.begin(), id.end(), 0);\n    set<vector<int>> seen = {id};\n    vector<vector<int>> order = {id};\n    for (size_t i = 0; i < order.size(); i++)\n        for (auto& g : gens) {\n            vector<int> h(n);\n            for (int x = 0; x < n; x++) h[x] = g[order[i][x]];     // apply order[i] first, then g\n            if (seen.insert(h).second) order.push_back(h);\n        }\n    return order;\n}\n// Number of cycles of one permutation on positions 0..n-1.\nint cyclesOf(const vector<int>& p) {\n    int n = p.size(), c = 0;\n    vector<char> vis(n, 0);\n    for (int i = 0; i < n; i++) if (!vis[i]) { c++; for (int x = i; !vis[x]; x = p[x]) vis[x] = 1; }\n    return c;\n}\n// Polya / Burnside: number of colourings with m colours, counted up to the group, = (1/|G|) sum over g of m^cycles(g).\n// Returned mod MOD (|G| must not be a multiple of MOD).\nll polyaCount(const vector<vector<int>>& group, ll m) {\n    ll s = 0;\n    for (auto& g : group) s = (s + pw(m, cyclesOf(g))) % MOD;\n    return s * pw(group.size(), MOD - 2) % MOD;\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 2
+ },
+ "burnside-bracelet": {
+  "trigger": [
+   "beads on a ring / guests round a table, same up to turning (and maybe flipping)",
+   "n up to $10^9$, so only divisors of $n$ can be looped over",
+   "colouring a circular arrangement with $m$ colours modulo a prime"
+  ],
+  "idea": "**Necklaces (rotations only):**\n$$N(n,m)=\\frac1n\\sum_{d\\mid n}\\varphi(d)\\,m^{n/d}$$\nRotation by $r$ has $\\gcd(r,n)$ cycles; exactly $\\varphi(n/g)$ rotations have $g$ cycles. Group by $d=n/g$.\n\n**Bracelets (rotations and flips, $2n$ elements):**\n- $n$ odd: every flip fixes one bead and swaps pairs: $(n+1)/2$ cycles, $m^{(n+1)/2}$ colourings each, $n$ flips.\n- $n$ even: $n/2$ flips pass through 2 beads ($m^{n/2+1}$) and $n/2$ pass between beads ($m^{n/2}$).\n$$B(n,m)=\\frac{\\sum_{d\\mid n}\\varphi(d)m^{n/d}+\\text{flips}}{2n}$$\n\n**Steps for huge $n$:**\n1. Factor $n$ by trial division up to $\\sqrt n$.\n2. Generate the divisors $d$ with $\\varphi(d)$ (multiplicative).\n3. Add $\\varphi(d)\\,m^{n/d}$ with fast power; use the inverse of $2n$ modulo the prime ($n$ below the prime).",
+  "example": "**Question:** How many different bracelets have 6 beads in 2 colours (rotations and flips count as the same)?\n\n- Rotations: $\\varphi(1)2^6+\\varphi(2)2^3+\\varphi(3)2^2+\\varphi(6)2^1=64+8+8+4=84$.\n- Flips for $n=6$: $3\\cdot2^4+3\\cdot2^3=72$.\n- $(84+72)/12$.\n\n**Answer:** 13 (checked)",
+  "uses": [
+   "Count necklaces with all beads of $m$ colours but with $n$ up to $10^{9}$ (needs the divisor loop).",
+   "Count ways to colour the vertices of a regular $n$-gon up to rotation only: the necklace formula.",
+   "Count binary strings of length $n$ up to cyclic shift and reversal."
+  ],
+  "trap": "Reflections of an even $n$ come in two kinds (through beads or between beads) with different cycle counts. Also the division by $2n$ is a modular inverse: it only works if $2n$ is not a multiple of the prime.",
+  "code": "typedef long long ll;\nconst ll MOD = 998244353;\nll pw(ll b, ll e) { ll r = 1; b %= MOD; for (; e > 0; e >>= 1, b = b * b % MOD) if (e & 1) r = r * b % MOD; return r; }\n// sum over rotations: for each divisor d of n there are phi(d) rotations, each with n/d cycles, so it fixes m^(n/d) colourings.\nll rotationSum(ll n, ll m) {\n    vector<pair<ll, int>> pf;                          // prime factorisation of n\n    ll t = n;\n    for (ll p = 2; p * p <= t; p++) if (t % p == 0) { int e = 0; while (t % p == 0) t /= p, e++; pf.push_back({p, e}); }\n    if (t > 1) pf.push_back({t, 1});\n    vector<pair<ll, ll>> divs = {{1, 1}};               // (divisor d, phi(d)), built prime by prime\n    for (auto [p, e] : pf) {\n        int sz = divs.size();\n        ll pk = 1;\n        for (int i = 1; i <= e; i++) {\n            ll phi = pk * (p - 1);                      // phi(p^i) = p^(i-1) (p-1)\n            pk *= p;\n            for (int j = 0; j < sz; j++) divs.push_back({divs[j].first * pk, divs[j].second * phi});\n        }\n    }\n    ll s = 0;\n    for (auto [d, ph] : divs) s = (s + ph % MOD * pw(m, n / d)) % MOD;\n    return s;\n}\n// Necklaces: rotations only. Needs n < MOD so that n has an inverse.\nll necklaces(ll n, ll m) { return rotationSum(n, m) * pw(n % MOD, MOD - 2) % MOD; }\n// Bracelets: rotations and flips (dihedral group, 2n elements).\n// n odd: n flips, each fixes m^((n+1)/2). n even: n/2 flips through two beads (m^(n/2+1)) and n/2 flips between beads (m^(n/2)).\nll bracelets(ll n, ll m) {\n    ll flips;\n    if (n % 2) flips = n % MOD * pw(m, (n + 1) / 2) % MOD;\n    else flips = (n / 2) % MOD * ((pw(m, n / 2 + 1) + pw(m, n / 2)) % MOD) % MOD;\n    return (rotationSum(n, m) + flips) % MOD * pw(2 * n % MOD, MOD - 2) % MOD;\n}",
+  "level": "subtle",
+  "mode": "read",
+  "priority": 2
  }
 }

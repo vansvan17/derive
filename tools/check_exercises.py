@@ -133,7 +133,7 @@ def faults_of(data, tasks, ideas=None):
             jumps = [(a['id'], b['id']) for a, b in zip(items, items[1:]) if b['level'] > a['level'] + 1]
             if jumps:
                 faults.append(f'family {f["id"]}: the level jumps by more than 1 between {jumps[:3]}: add an exercise in between')
-            if items and items[0]['level'] > 1:
+            if items and items[0]['level'] > (2 if f.get('advanced') else 1):   # an advanced family may open at level 2
                 faults.append(f'family {f["id"]}: the first exercise should be level 1')
         have = {st: sum(1 for e in data['exercises'] if e.get('family') == f['id'] and e.get('stage') == st) for st in STAGES}
         short = [f'{st} {have[st]} of {NEED[st]}' for st in STAGES if have[st] < NEED[st]]

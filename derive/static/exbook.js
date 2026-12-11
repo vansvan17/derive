@@ -23,7 +23,10 @@ export async function renderExbook(ctx) {
       <p class="muted">One family at a time, in order. Read its cards first (<a href="#/exbook/read">the book</a>, also <a href="/assets/regional-book.pdf" target="_blank" rel="noopener">as a PDF</a>). A finished family comes back in the review on later days, so it stays.</p></div></header>
     <section class="surface notice">${here ? `<p><strong>Carry on:</strong> ${e(here.title)} <span class="muted small">· ${here.practice_total - here.practice_left} of ${here.practice_total} done${here.real.filter(r => r.state === 'open').length ? ` · then ${here.real.filter(r => r.state === 'open').length} real problem${here.real.filter(r => r.state === 'open').length === 1 ? '' : 's'} to code` : ''} · ${left} questions left in the book</span></p><p><a class="btn btn-primary" href="#/exbook/${here.practice_left === here.practice_total ? 'read/' : ''}${e(here.id)}">${here.practice_left === here.practice_total ? 'Read it, then start' : 'Carry on'}</a></p>` : '<p>Every family is done.</p>'}
       ${page.review_due ? `<p>${page.review_due} exercise${page.review_due === 1 ? '' : 's'} due in the review. <a class="btn btn-secondary btn-sm" href="#/exbook/review">Do the review</a></p>` : ''}</section>
-    ${page.chapters.map(c => { const rows = ordered.filter(f => f.chapter === c.id); return rows.length ? `<details class="surface" ${here && here.chapter === c.id ? 'open' : ''}><summary><strong>${e(c.title)}</strong> <span class="muted small">· ${rows.length} famil${rows.length === 1 ? 'y' : 'ies'} · ${rows.reduce((n, f) => n + f.practice_left, 0)} left</span></summary>${c.about ? `<p class="muted small">${inline(c.about)}</p>` : ''}${table(rows)}</details>` : ''; }).join('')}
+    <details class="surface" open><summary><strong>Your order: best payoff at the regional first</strong> <span class="muted small">· ${ordered.length} families</span></summary>
+      <ol class="exbook-order">${ordered.map(f => `<li class="${f.practice_left === 0 && !f.real.some(r => r.state === 'open') ? 'is-done' : ''} ${here && f.id === here.id ? 'is-current' : ''}"><a href="#/exbook/${f.practice_left === f.practice_total ? 'read/' : ''}${e(f.id)}">${e(f.title)}</a> <span class="muted small">· ${f.practice_left} left</span></li>`).join('')}</ol></details>
+    <h2 class="small muted">By chapter</h2>
+    ${page.chapters.map(c => { const rows = ordered.filter(f => f.chapter === c.id); return rows.length ? `<details class="surface" ><summary><strong>${e(c.title)}</strong> <span class="muted small">· ${rows.length} famil${rows.length === 1 ? 'y' : 'ies'} · ${rows.reduce((n, f) => n + f.practice_left, 0)} left</span></summary>${c.about ? `<p class="muted small">${inline(c.about)}</p>` : ''}${table(rows)}</details>` : ''; }).join('')}
     <p class="muted small"><a href="#/exbook/today">Mixed sitting</a>: a couple from each family in turn, if you ever want it.</p>
     ${later.length ? `<details class="surface"><summary><strong>For later</strong> <span class="muted small">· ${later.map(f => e(f.title)).join(' · ')}</span></summary>${table(later)}</details>` : ''}
     ${handed.length ? `<details class="surface"><summary><strong>Handed to your teammates</strong> <span class="muted small">· ${handed.map(f => e(f.title)).join(' · ')}</span></summary>${table(handed)}</details>` : ''}`;
@@ -226,7 +229,8 @@ export async function renderExRead(ctx, only = null) {
         <p class="no-print"><a class="btn ${only ? 'btn-primary' : 'btn-secondary btn-sm'}" href="#/exbook/${e(f.id)}">${only ? 'Read it: start the family' : 'Do this family'}</a></p></section>`;
   if (only === 'lessons') {
     // every family's one-page lesson, one per printed page, in the order she does them
-    const all = page.chapters.flatMap(c => c.families).filter(f => f.lesson);
+    const byId = Object.fromEntries(page.chapters.flatMap(c => c.families).map(f => [f.id, f]));
+    const all = (page.order || []).map(id => byId[id]).filter(f => f && f.lesson);
     root.innerHTML = all.map(f => lessonHtml(f)).join('');
     ctx.typeset?.(root);
     return;

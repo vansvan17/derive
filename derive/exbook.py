@@ -141,11 +141,12 @@ def reading_order(content):
     """Every family she works on, in the order she does them: chapter by chapter (number theory and counting first),
     each chapter from basic to advanced. Families handed to teammates or kept for later are not in it."""
     fams = _fams(content)
-    out = []
+    # her order is by payoff at the regional when the content gives one (families it does not list follow, by chapter)
+    out = [i for i in content.exercises.get('roi_order', []) if i in fams and not fams[i].get('handed') and not fams[i].get('later')]
     for ch in content.exercises.get('chapters', []):
         listed = [i for i in ch.get('families', []) if i in fams]
         rest = [f['id'] for f in content.exercises.get('families', []) if f.get('chapter') == ch['id'] and f['id'] not in listed]
-        out += [i for i in listed + rest if not fams[i].get('handed') and not fams[i].get('later')]
+        out += [i for i in listed + rest if not fams[i].get('handed') and not fams[i].get('later') and i not in out]
     return out
 
 
@@ -216,7 +217,7 @@ def book(service, only=None):
             fams.append({'id': f['id'], 'title': f['title'], 'move': f['move'], 'example': f['example'], 'cards': cards, 'worked': worked, 'lesson': lesson})
         if fams:
             out.append({**ch, 'families': fams})
-    return {'chapters': out}
+    return {'chapters': out, 'order': reading_order(content)}
 
 
 def practice_next(service, store, family, error, at=None):

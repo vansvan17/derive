@@ -1524,6 +1524,8 @@ class Service:
                 return exbook.overview(self, store)
             if path == '/exbook/book':                       # the book to read, chapter by chapter
                 return exbook.book(self)
+            if path.startswith('/exbook/book/'):              # one family's reading
+                return exbook.book(self, path[13:])
             if path == '/exbook/today':
                 return exbook.today_next(self, store)
             if path.startswith('/exbook/today/'):             # going back to an earlier question of today's sitting

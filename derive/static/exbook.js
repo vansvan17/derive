@@ -13,18 +13,20 @@ export async function renderExbook(ctx) {
   const sortBy = localStorage.getItem('exbook-sort') === 'regional' ? 'regional' : 'cf';
   page.families.sort((a, b) => (!a.practice_left - !b.practice_left) || (sortBy === 'regional' ? a.regional - b.regional : a.rank - b.rank));
   const whyOf = f => sortBy === 'regional' && f.why_regional ? f.why_regional : f.why;
-  // one door: the mixed sitting. The book's chapters are folded underneath for when she wants a particular family.
-  const mine = page.families.filter(f => !f.handed && !f.later);
-  const later = page.families.filter(f => f.later);
-  const handed = page.families.filter(f => f.handed);
-  const left = mine.reduce((n, f) => n + f.practice_left, 0);
-  const draw = () => `<header class="page-head"><div><p class="eyebrow">Practise until it is easy</p><h1>Exercise book</h1>
-      <p class="muted">Read the book first for the basics (<a href="#/exbook/read">the book</a>, chapter by chapter, also <a href="/assets/regional-book.pdf" target="_blank" rel="noopener">as a PDF</a>), then learn the rest by solving.</p></div></header>
-    <section class="surface notice"><p><strong>Keep going:</strong> a couple from each family, in turn, for as long as you like. Nothing to choose. <span class="muted small">${left} questions left in practice.</span></p><p><a class="btn btn-primary" href="#/exbook/today">Start the mixed sitting</a></p>
+  // one door: carry on with the family she is in, in the book's order. Families come back in the review on later days.
+  const byId = Object.fromEntries(page.families.map(f => [f.id, f]));
+  const here = byId[page.carry_on];
+  const ordered = page.order.map(id => byId[id]).filter(Boolean);
+  const left = ordered.reduce((n, f) => n + f.practice_left, 0);
+  const handed = page.families.filter(f => f.handed), later = page.families.filter(f => f.later);
+  const draw = () => `<header class="page-head"><div><p class="eyebrow">Train it until it stays</p><h1>Exercise book</h1>
+      <p class="muted">One family at a time, in order. Read its cards first (<a href="#/exbook/read">the book</a>, also <a href="/assets/regional-book.pdf" target="_blank" rel="noopener">as a PDF</a>). A finished family comes back in the review on later days, so it stays.</p></div></header>
+    <section class="surface notice">${here ? `<p><strong>Carry on:</strong> ${e(here.title)} <span class="muted small">· ${here.practice_total - here.practice_left} of ${here.practice_total} done · ${left} questions left in the book</span></p><p><a class="btn btn-primary" href="#/exbook/${here.practice_left === here.practice_total ? 'read/' : ''}${e(here.id)}">${here.practice_left === here.practice_total ? 'Read it, then start' : 'Carry on'}</a></p>` : '<p>Every family is done.</p>'}
       ${page.review_due ? `<p>${page.review_due} exercise${page.review_due === 1 ? '' : 's'} due in the review. <a class="btn btn-secondary btn-sm" href="#/exbook/review">Do the review</a></p>` : ''}</section>
-    ${page.chapters.map(c => { const rows = mine.filter(f => f.chapter === c.id); return rows.length ? `<details class="surface"><summary><strong>${e(c.title)}</strong> <span class="muted small">· ${rows.length} famil${rows.length === 1 ? 'y' : 'ies'} · ${rows.reduce((n, f) => n + f.practice_left, 0)} left</span></summary>${c.about ? `<p class="muted small">${inline(c.about)}</p>` : ''}${table(rows)}</details>` : ''; }).join('')}
-    ${later.length ? `<details class="surface"><summary><strong>For later</strong> <span class="muted small">· ${later.map(f => e(f.title)).join(' · ')}</span></summary><p class="muted small">Kept for after the number theory and counting. Not in the mixed sitting yet.</p>${table(later)}</details>` : ''}
-    ${handed.length ? `<details class="surface"><summary><strong>Handed to your teammates</strong> <span class="muted small">· ${handed.map(f => e(f.title)).join(' · ')}</span></summary><p class="muted small">Not in the mixed sitting or the review. Still open if you want them.</p>${table(handed)}</details>` : ''}`;
+    ${page.chapters.map(c => { const rows = ordered.filter(f => f.chapter === c.id); return rows.length ? `<details class="surface" ${here && here.chapter === c.id ? 'open' : ''}><summary><strong>${e(c.title)}</strong> <span class="muted small">· ${rows.length} famil${rows.length === 1 ? 'y' : 'ies'} · ${rows.reduce((n, f) => n + f.practice_left, 0)} left</span></summary>${c.about ? `<p class="muted small">${inline(c.about)}</p>` : ''}${table(rows)}</details>` : ''; }).join('')}
+    <p class="muted small"><a href="#/exbook/today">Mixed sitting</a>: a couple from each family in turn, if you ever want it.</p>
+    ${later.length ? `<details class="surface"><summary><strong>For later</strong> <span class="muted small">· ${later.map(f => e(f.title)).join(' · ')}</span></summary>${table(later)}</details>` : ''}
+    ${handed.length ? `<details class="surface"><summary><strong>Handed to your teammates</strong> <span class="muted small">· ${handed.map(f => e(f.title)).join(' · ')}</span></summary>${table(handed)}</details>` : ''}`;
   function table(rows) {
     return `<section class="surface"><table class="prose-table"><thead><tr><th>Family</th><th>Practice</th><th title="right on the first try, no hint, during practice">Right first try in practice</th><th title="right on the first try in the mixed review, with no family named">Right first try in the mixed review</th><th title="judged tasks accepted">Judged tasks accepted</th><th></th></tr></thead><tbody>
       ${rows.map(f => `<tr><td><strong>${e(f.title)}</strong><br><span class="muted small">${inline(f.move)}</span>${whyOf(f) && f.practice_left ? `<br><span class="small"><em>Why here:</em> ${inline(whyOf(f))}</span>` : ''}</td><td>${f.practice_total - f.practice_left} of ${f.practice_total}</td>
@@ -138,7 +140,8 @@ export async function renderExFamily(ctx, family, at = null) {
     if (!alive()) return;
     const f = page.family;
     root.innerHTML = `<header class="page-head"><div><p class="eyebrow"><a href="#/exbook">Exercise book</a> · ${page.done} of ${page.total} done</p><h1>${e(f.title)}</h1><p class="muted">${inline(f.move)}</p></div></header>
-      ${(f.cards || []).length ? `<section class="surface"><h2>Read first: ${f.cards.length} card${f.cards.length === 1 ? '' : 's'}</h2><p class="muted small">The facts this family drills. Open each one; it then comes back for recall after a few days, like every atlas card.</p>
+      <section class="surface notice"><p><strong>Read first:</strong> <a href="#/exbook/read/${e(family)}">this family's pages</a> (also <a href="/assets/book/${e(family)}.pdf" target="_blank" rel="noopener">as a PDF</a>): the facts, a worked example and the easy questions solved.</p></section>
+      ${(f.cards || []).length ? `<section class="surface"><h2>The cards: ${f.cards.length} card${f.cards.length === 1 ? '' : 's'}</h2><p class="muted small">The facts this family drills. Open each one; it then comes back for recall after a few days, like every atlas card.</p>
         ${f.cards.map(c => `<details class="after-set" data-card="${e(c.id)}"><summary><strong>${e(c.name)}</strong> ${c.state === 'new' ? '<span class="badge badge-primary">not read yet</span>' : '<span class="muted small">· read</span>'}<br><span class="muted small">${inline(c.statement)}</span></summary><div class="atlas-card" data-card-body></div></details>`).join('')}</section>` : ''}
       <details class="surface exbook-example" ${page.done ? '' : 'open'}><summary><strong>A worked example</strong> <span class="muted small">· read it first, or skip if you know it</span></summary><div class="prose">${markdown(f.example)}</div></details>
       ${page.stages ? `<ol class="exbook-stages">${page.stages.map(s => `<li class="${s.current ? 'is-current' : ''} ${s.skipped ? 'is-skipped' : ''} ${s.done === s.total ? 'is-done' : ''}"><strong>${e(s.name)}</strong><span>${s.current ? 'you are here · ' : ''}${s.done} of ${s.total} done${s.skipped ? ' · rest skipped' : ''}</span>${s.skipped && s.done < s.total ? `<button class="link-btn small" type="button" data-unskip="${e(s.key)}">put them back</button>` : ''}</li>`).join('')}</ol>` : ''}
@@ -171,9 +174,9 @@ export async function renderExFamily(ctx, family, at = null) {
     }));
     const host = root.querySelector('[data-ex]');
     if (!page.exercise) {
-      // no finish screen: the family's practice is done, so the next question comes from the mixed sitting
-      ctx.toast('This family is done; it comes back in the review on later days. Carrying on with the mixed sitting.');
-      ctx.navigate('#/exbook/today');
+      // no finish screen: the family's practice is done, so the next family in the book follows at once
+      ctx.toast('This family is done; it comes back in the review on later days. On to the next one.');
+      ctx.navigate(page.next_family ? '#/exbook/read/' + page.next_family : '#/exbook');
       return;
     }
     exercise(ctx, host, page.exercise, 'practice', () => { if (at) ctx.navigate('#/exbook/' + family + (page.next ? '/' + page.next : '')); else load(); });
@@ -183,22 +186,35 @@ export async function renderExFamily(ctx, family, at = null) {
 
 /* The book: every chapter, each family's move and worked example, then its cards in full. Read it before the exercises;
    the same page is printed to derive/assets/regional-book.pdf. A card seen here is not marked read (nothing is recorded). */
-export async function renderExRead(ctx) {
+export async function renderExRead(ctx, only = null) {
   const {api, escape: e, inline, markdown} = ctx;
   const root = ctx.root;
-  const page = await api('/exbook/book');
+  const page = await api('/exbook/book' + (only ? '/' + encodeURIComponent(only) : ''));
   if (ctx.root !== root) return;
   // a card's parts, in the order of the atlas, without the recall machinery
   const card = c => `<article class="book-card"><h4>${e(c.name)}</h4><p class="muted">${inline(c.statement)}</p>
     <p class="atlas-label">When to think of it</p><ul>${c.trigger.map(t => `<li>${inline(t)}</li>`).join('')}</ul>
     <p class="atlas-label">The idea</p>${markdown(c.idea)}<p class="atlas-label">A small example</p>${markdown(c.example)}
     <p class="atlas-label">The usual mistake</p><p>${inline(c.trap)}</p>${c.code ? `<p class="atlas-label">In code</p><pre>${e(c.code)}</pre>` : ''}</article>`;
+  // the easy (cued) questions, solved: read here, so practice can start at the medium ones
+  const worked = f => (f.worked || []).length ? `<p class="atlas-label">Warm-ups, solved</p><ol class="book-worked">${f.worked.map(w => `<li>${markdown(w.prompt)}<p><strong>Answer:</strong> ${inline(String(w.answer))}</p>${markdown(w.solution)}</li>`).join('')}</ol>` : '';
+  const family = f => `<section class="book-family"><h3>${e(f.title)}</h3>${markdown(f.move)}<p class="atlas-label">Worked example</p>${markdown(f.example)}${f.cards.map(card).join('')}${worked(f)}
+        <p class="no-print"><a class="btn ${only ? 'btn-primary' : 'btn-secondary btn-sm'}" href="#/exbook/${e(f.id)}">${only ? 'Read it: start the family' : 'Do this family'}</a></p></section>`;
+  if (only) {
+    // one family's reading: what to read before its exercises, also as its own PDF
+    const f = page.chapters.flatMap(c => c.families)[0];
+    if (!f) { root.innerHTML = '<p>No such family.</p>'; return; }
+    root.innerHTML = `<header class="page-head no-print"><div><p class="eyebrow"><a href="#/exbook">Exercise book</a> · read before you start</p>
+      <p class="muted">Read this, then start. The easy questions are solved at the end, so the family starts at the medium ones. <a href="/assets/book/${e(f.id)}.pdf" target="_blank" rel="noopener">As a PDF</a>.</p></div></header>
+      <div class="book-chapter">${family(f)}</div>`;
+    ctx.typeset?.(root);
+    return;
+  }
   root.innerHTML = `<header class="page-head"><div><p class="eyebrow"><a href="#/exbook">Exercise book</a></p><h1>The book</h1>
-      <p class="muted">The basics, chapter by chapter: read a chapter, then do its families. <a href="/assets/regional-book.pdf" target="_blank" rel="noopener">The same as a PDF</a>.</p></div></header>
+      <p class="muted">The basics, chapter by chapter: read a family's part, then do it. <a href="/assets/regional-book.pdf" target="_blank" rel="noopener">The same as a PDF</a>.</p></div></header>
     <nav class="surface book-toc"><ol>${page.chapters.map(c => `<li><a href="#book-${e(c.id)}" data-jump>${e(c.title)}</a> <span class="muted small">· ${c.families.length} famil${c.families.length === 1 ? 'y' : 'ies'}</span></li>`).join('')}</ol></nav>
     ${page.chapters.map((c, i) => `<section class="book-chapter" id="book-${e(c.id)}"><h2>${i + 1}. ${e(c.title)}</h2>${c.about ? `<p class="muted">${inline(c.about)}</p>` : ''}
-      ${c.families.map(f => `<section class="book-family"><h3>${e(f.title)}</h3>${markdown(f.move)}<p class="atlas-label">Worked example</p>${markdown(f.example)}${f.cards.map(card).join('')}
-        <p class="no-print"><a class="btn btn-secondary btn-sm" href="#/exbook/${e(f.id)}">Do this family</a></p></section>`).join('')}</section>`).join('')}`;
+      ${c.families.map(family).join('')}</section>`).join('')}`;
   // the contents links scroll inside the page instead of changing the app's address
   root.querySelectorAll('[data-jump]').forEach(a => a.addEventListener('click', ev => { ev.preventDefault(); root.querySelector(a.getAttribute('href'))?.scrollIntoView(); }));
   ctx.typeset?.(root);

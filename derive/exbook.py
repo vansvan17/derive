@@ -42,8 +42,10 @@ def split(content, family):
     reserve kept for the mixed review. Both are stored in the content, so adding exercises never moves one she has
     already practised into the review, and never renumbers her questions."""
     items = sorted((e for e in content.exercises.get('exercises', []) if e['family'] == family), key=lambda e: (e.get('num', 10 ** 6), e['id']))
-    if _fams(content).get(family, {}).get('hard_only'):        # she asked for the hard ones only here: no cued or uncued stage
-        items = [e for e in items if e['stage'] not in ('cued', 'uncued')]
+    # the cued stage is read, not practised: its exercises are worked examples in the family's reading (she asked to
+    # start at the medium ones); binary search keeps only the hard stages
+    drop = ('cued', 'uncued') if _fams(content).get(family, {}).get('hard_only') else ('cued',)
+    items = [e for e in items if e['stage'] not in drop]
     return [e for e in items if not e.get('reserve')], [e for e in items if e.get('reserve')]
 
 
@@ -101,7 +103,7 @@ def overview(service, store):
                     'tasks': [{'id': t, 'title': content.tasks[t]['title']} for t in f.get('tasks', []) if t in content.tasks]})
     # the content lists families most important first (common at 1600-2000 and weak for her); finished ones move to the end
     out.sort(key=lambda f: f['practice_left'] == 0)
-    return {'families': out, 'review_due': len(review_pool(service, store)), 'cut': BEFORE_REGIONAL,
+    return {'families': out, 'review_due': len(review_pool(service, store)), 'cut': BEFORE_REGIONAL, 'order': reading_order(service.content), 'carry_on': _carry_on(service, store),
             'chapters': service.content.exercises.get('chapters', [])}
 
 
@@ -123,15 +125,51 @@ def _cards(service, store, fam):
     return out
 
 
-def book(service):
+def reading_order(content):
+    """Every family she works on, in the order she does them: chapter by chapter (number theory and counting first),
+    each chapter from basic to advanced. Families handed to teammates or kept for later are not in it."""
+    fams = _fams(content)
+    out = []
+    for ch in content.exercises.get('chapters', []):
+        listed = [i for i in ch.get('families', []) if i in fams]
+        rest = [f['id'] for f in content.exercises.get('families', []) if f.get('chapter') == ch['id'] and f['id'] not in listed]
+        out += [i for i in listed + rest if not fams[i].get('handed') and not fams[i].get('later')]
+    return out
+
+
+def _carry_on(service, store):
+    """The family she is in the middle of (the latest one she answered in, if it still has practice left), else the next in order."""
+    row = store.one("SELECT family FROM exercise_tries WHERE mode='practice' ORDER BY id DESC LIMIT 1")
+    fams = _fams(service.content)
+    if row and row['family'] in fams and not fams[row['family']].get('handed') and not fams[row['family']].get('later'):
+        practice, _ = split(service.content, row['family'])
+        if _practice_left(store, row['family'], practice):
+            return row['family']
+    return next_family(service, store)
+
+
+def next_family(service, store, after=None):
+    """Where she carries on: the first family in reading order (after `after`, if given) with practice left."""
+    content = service.content
+    order = reading_order(content)
+    start = order.index(after) + 1 if after in order else 0
+    for fid in order[start:] + order[:start]:
+        practice, _ = split(content, fid)
+        if _practice_left(store, fid, practice):
+            return fid
+    return None
+
+
+def book(service, only=None):
     """The book to read before the exercises: chapter by chapter, each family's move and worked example, then its cards
     in full (the fact, a small example, the usual mistake, the code). Graphs and trees (her teammates') are left out."""
     content = service.content
     out = []
     for ch in content.exercises.get('chapters', []):
         fams = []
-        for f in content.exercises.get('families', []):
-            if f.get('chapter') != ch['id'] or f.get('handed'):
+        order = reading_order(content)
+        for f in sorted((f for f in content.exercises.get('families', []) if f.get('chapter') == ch['id']), key=lambda f: order.index(f['id']) if f['id'] in order else 10 ** 6):
+            if f.get('handed') or (only and f['id'] != only):
                 continue
             cards = []
             for cid in f.get('cards', []):
@@ -139,7 +177,10 @@ def book(service):
                 if card and idea:
                     cards.append({'id': cid, 'name': idea['name'], 'statement': idea['statement'], 'trigger': card['trigger'], 'idea': card['idea'],
                                   'example': card['example'], 'uses': card['uses'], 'trap': card['trap'], 'code': card.get('code')})
-            fams.append({'id': f['id'], 'title': f['title'], 'move': f['move'], 'example': f['example'], 'cards': cards})
+            # the warm-up (cued) exercises, worked: read with their solutions instead of practised
+            worked = [{'prompt': e['prompt'], 'solution': e['solution'], 'answer': e['answer'] if e['kind'] != 'choice' else e['options'][e['answer']]}
+                      for e in sorted((e for e in content.exercises.get('exercises', []) if e['family'] == f['id'] and e['stage'] == 'cued'), key=lambda e: e.get('num', 0))]
+            fams.append({'id': f['id'], 'title': f['title'], 'move': f['move'], 'example': f['example'], 'cards': cards, 'worked': worked})
         if fams:
             out.append({**ch, 'families': fams})
     return {'chapters': out}
@@ -186,9 +227,11 @@ def practice_next(service, store, family, error, at=None):
            # where she is: each stage with how many of its exercises are done, whether it was skipped, and which is current
            'stages': [{'name': STAGE_NAMES[st], 'key': st, 'total': sum(1 for e in full if e['stage'] == st),
                        'done': sum(1 for e in full if e['stage'] == st and _solved(store, e['id'], 'practice')),
-                       'skipped': st in skipped, 'current': k < len(ids) and practice[k]['stage'] == st} for st in STAGES],
+                       'skipped': st in skipped, 'current': k < len(ids) and practice[k]['stage'] == st} for st in STAGES if any(e['stage'] == st for e in full)],
            'can_skip': k == frontier and k < len(ids) and practice[k]['stage'] in ('cued', 'uncued'),
            'extras': [{'id': e['id'], 'stage': STAGE_NAMES[e['stage']], 'number': e.get('num')} for e in extras]}
+    if k >= len(ids):                                              # practice done: no stop, the next family follows
+        out['next_family'] = next_family(service, store, family)
     if k < len(ids):
         e = practice[k]
         out['exercise'] = _public(e)

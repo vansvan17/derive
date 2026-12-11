@@ -1223,18 +1223,21 @@ class App(unittest.TestCase):
         fam = content.exercises['families'][1]['id']
         practice, _ = exbook.split(content, fam)
         right = lambda e: ' '.join(map(str, e['answer'])) if e['kind'] == 'list' else str(e['answer'])
-        cued = [e for e in practice if e['stage'] == 'cued']
-        for e in cued[:2]:
+        # the cued stage is now read in the book, so practice opens at "without the hint"
+        self.assertEqual(practice[0]['stage'], 'uncued')
+        self.assertFalse(any(e['stage'] == 'cued' for e in practice))
+        uncued = [e for e in practice if e['stage'] == 'uncued']
+        for e in uncued[:2]:
             self.post('/exbook/answer', {'id': e['id'], 'mode': 'practice', 'answer': right(e)})
         page = self.get('/exbook/f/' + fam)
-        self.assertEqual(page['stage'], 'uncued')                            # the rest of the cued ones are skipped
-        self.assertEqual(len(page['extras']), len(cued) - 2)                  # and still open as extras
-        self.assertTrue(page['can_skip'])
-        self.post('/exbook/harder', {'family': fam, 'stage': 'uncued'})       # too easy: move on by hand
-        self.assertEqual(self.get('/exbook/f/' + fam)['stage'], 'hidden')
-        self.assertFalse(self.get('/exbook/f/' + fam)['can_skip'])         # "find it yourself" is never skipped
+        self.assertEqual(page['stage'], 'hidden')                             # the rest of the uncued ones are skipped
+        self.assertEqual(len(page['extras']), len(uncued) - 2)                # and still open as extras
+        self.assertFalse(page['can_skip'])                                    # "find it yourself" is never skipped
         self.post('/exbook/unskip', {'family': fam, 'stage': 'uncued'})       # put them back
         self.assertEqual(self.get('/exbook/f/' + fam)['stage'], 'uncued')
+        self.assertTrue(self.get('/exbook/f/' + fam)['can_skip'])
+        self.post('/exbook/harder', {'family': fam, 'stage': 'uncued'})       # too easy: move on by hand
+        self.assertEqual(self.get('/exbook/f/' + fam)['stage'], 'hidden')
         wrong = next(e for e in practice if e['stage'] == 'hidden')
         self.post('/exbook/answer', {'id': wrong['id'], 'mode': 'practice', 'answer': '987654321' if wrong['kind'] != 'choice' else 1})
         with self.service.store() as store:                                   # what she typed is kept
@@ -1272,6 +1275,11 @@ class App(unittest.TestCase):
         # a question not answered yet cannot be opened ahead: she gets the one she is on
         self.assertEqual(self.get('/exbook/today/%d' % (nxt['number'] + 1))['exercise']['id'], nxt['exercise']['id'])
         self.assertEqual(self.get('/exbook')['cut'], exbook.BEFORE_REGIONAL)
+        # family by family: the front page carries on in the family she last answered in, in the book's order
+        book = self.get('/exbook')
+        self.assertEqual(book['carry_on'], e['family'])
+        self.assertEqual(book['order'][:2], content.exercises['chapters'][0]['families'][:2])
+        self.assertFalse({f['id'] for f in content.exercises['families'] if f.get('handed') or f.get('later')} & set(book['order']))
         # the sitting has no end point: when the day's list is used up, another stretch is added
         with self.service.store() as store:
             plan = store.get('exbook_today')
@@ -1294,7 +1302,7 @@ class App(unittest.TestCase):
         fam = content.exercises['families'][0]['id']
         practice, reserve = exbook.split(content, fam)
         self.assertTrue(all(e.get('reserve') for e in reserve) and not any(e.get('reserve') for e in practice))
-        nums = [e['num'] for e in practice + reserve]
+        nums = [e['num'] for e in content.exercises['exercises'] if e['family'] == fam]   # cued ones are read, not practised, but keep their numbers
         self.assertEqual(sorted(nums), list(range(1, len(nums) + 1)))
         # an exercise held back but already met in practice never comes back in the review
         held = reserve[0]

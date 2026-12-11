@@ -2559,5 +2559,252 @@
   "level": "medium",
   "mode": "read",
   "priority": 2
+ },
+ "binom-row-sum": {
+  "trigger": [
+   "count subsets with an even (or odd) number of items",
+   "a sum of C(n,k) over all k, maybe with a sign",
+   "n is huge (10^18) and the answer is a power of 2"
+  ],
+  "idea": "$$\\sum_k\\binom nk=2^n,\\qquad \\sum_k(-1)^k\\binom nk=[n=0],\\qquad \\sum_{k\\text{ even}}\\binom nk=\\sum_{k\\text{ odd}}\\binom nk=2^{n-1}\\ (n\\ge1)$$\n\n- **Why 2^n:** each item is in or out, $n$ yes/no choices. Grouping by size gives the sum.\n- **Why equal halves:** flip item 1 (in $\\leftrightarrow$ out). This changes the size by 1, so it pairs every even-size subset with an odd-size one.\n- The signed sum is the even count minus the odd count, so it is 0.",
+  "example": "**Question:** How many subsets of a 10-element set have an even number of elements (the empty set counts)?\n\n- All subsets: $2^{10} = 1024$.\n- Flipping item 1 pairs an even-size subset with an odd-size one.\n- So exactly half are even: $2^{9}$.\n\n**Answer:** 512 (checked)",
+  "uses": [
+   "Subsets of $\\{1..n\\}$ where size parity or sum parity is fixed.",
+   "A signed sum $\\sum(-1)^k\\binom nk f(k)$ where $f$ is constant: it is 0.",
+   "Counting sequences of $n$ coin flips with an even number of heads."
+  ],
+  "trap": "The halves are $2^{n-1}$ only for $n\\ge1$. For $n=0$ the only subset is the empty one, which is even, so the answer is 1, not $2^{-1}$.",
+  "code": "// Number of subsets of an n-set whose size is even (n >= 1), modulo P. n may be 1e18.\nconst long long P = 1000000007;\nlong long power(long long b, long long e, long long m) {\n    long long r = 1; b %= m;\n    while (e > 0) { if (e & 1) r = r * b % m; b = b * b % m; e >>= 1; }\n    return r;\n}\n// Even-size and odd-size subsets are equally many, so each is half of 2^n.\nlong long evenSizeSubsets(long long n) { return power(2, n - 1, P); }\n// Row sum itself: all subsets.\nlong long allSubsets(long long n) { return power(2, n, P); }\n",
+  "level": "easy",
+  "mode": "read",
+  "priority": 0
+ },
+ "pascal": {
+  "trigger": [
+   "the answer is required modulo a number that is not prime (1000, 12, 10^6)",
+   "n and k are at most a couple of thousand and there are many queries",
+   "a sum of binomials where one more item is added step by step"
+  ],
+  "idea": "$$\\binom nk=\\binom{n-1}{k-1}+\\binom{n-1}{k}$$\n\n- **Why:** look at the last item. Either it is in the chosen set (then choose the other $k-1$ from $n-1$) or it is not (choose all $k$ from $n-1$).\n- The table is built row by row. Memory and time are $O(n^2)$, so $n$ up to about 5000.\n- Only `+` is used. No inverse, so it works modulo $10$, $12$ or $10^6$. The factorial formula needs a prime.",
+  "example": "**Question:** What is $\\binom{9}{4}$ modulo 10, using only additions of rows?\n\n- Row 8 modulo 10 has $\\binom83 = 56 \\to 6$ and $\\binom84 = 70 \\to 0$.\n- Last item in the set: $\\binom83 \\to 6$. Last item out: $\\binom84 \\to 0$.\n- Add: $6 + 0 = 6$.\n\n**Answer:** 6 (checked). Real value $\\binom94=126$, which ends in 6.",
+  "uses": [
+   "Number of paths on a grid with blocked cells: the same \"from the left plus from above\" step.",
+   "Counting subsets of size $k$ with an extra rule, where the DP is \"item $i$ in or out\".",
+   "Binomials modulo a prime power or a product of primes, where inverses do not exist."
+  ],
+  "trap": "Using the factorial formula when the modulus is not prime. Also forgetting that the table has $n^2$ cells: $n = 10^6$ does not fit.",
+  "code": "// Pascal table for any modulus M (prime or not): C[n][k] = C[n-1][k-1] + C[n-1][k].\n// Only additions are used, so no inverse is needed. Memory and time are O(N*N).\nconst int N = 2005;\nlong long C[N][N];\nvoid buildPascal(int n, long long M) {\n    for (int i = 0; i <= n; i++) {\n        C[i][0] = 1 % M;                       // one way to choose nothing\n        for (int j = 1; j <= i; j++) {\n            // item i is either in the chosen set (C[i-1][j-1]) or not (C[i-1][j])\n            long long above = (j <= i - 1) ? C[i-1][j] : 0;\n            C[i][j] = (C[i-1][j-1] + above) % M;\n        }\n    }\n}\n",
+  "level": "easy",
+  "mode": "read",
+  "priority": 0
+ },
+ "binom-symmetry": {
+  "trigger": [
+   "C(n,k) with k close to n",
+   "a loop of k steps where k can be replaced by n-k",
+   "a sum that looks like C(n,k) C(n,n-k) or C(n,k)^2"
+  ],
+  "idea": "$$\\binom nk=\\binom n{n-k}$$\n\n- **Why:** a choice of $k$ items to take is also a choice of $n-k$ items to leave behind.\n- Always loop over $\\min(k,n-k)$ items.\n- It also turns a square $\\binom nk\\binom nk$ into $\\binom nk\\binom n{n-k}$, the shape Vandermonde wants.",
+  "example": "**Question:** What is $\\binom{50}{47}$?\n\n- Leaving 3 items behind is the same as taking 47. So it is $\\binom{50}{3}$.\n- $\\binom{50}{3}=\\frac{50\\cdot49\\cdot48}{6}$.\n- That is $50 \\cdot 49 \\cdot 8 = 19600$.\n\n**Answer:** 19600 (checked)",
+  "uses": [
+   "$\\binom{10^{12}}{10^{12}-4}$: the second number is huge but the answer is only $\\binom{10^{12}}{4}$.",
+   "Making the multiplicative loop $O(\\min(k,n-k))$ instead of $O(k)$.",
+   "Showing a row of Pascal's triangle reads the same backwards."
+  ],
+  "trap": "Doing the symmetry swap and then forgetting the bound $k\\le n$: $\\binom{n}{k}=0$ when $k>n$, and $n-k$ is negative then.",
+  "code": "// Exact C(n,k) when the answer fits in 64 bits (n <= 62 is always safe).\n// Walk only min(k, n-k) steps: C(n,k) = C(n,n-k).\nlong long chooseSmall(int n, int k) {\n    if (k < 0 || k > n) return 0;\n    k = min(k, n - k);                         // symmetry: use the smaller side\n    long long r = 1;\n    for (int i = 1; i <= k; i++) {\n        r = r * (n - k + i) / i;               // exact: r is C(n-k+i, i) after step i\n    }\n    return r;\n}\n",
+  "level": "easy",
+  "mode": "read",
+  "priority": 1
+ },
+ "hockey-stick": {
+  "trigger": [
+   "a sum of C(i,2) or C(i,3) over a range of i",
+   "for each right end i, choose r items among the i before it",
+   "fix the largest (or smallest) element of a chosen set and add over it"
+  ],
+  "idea": "$$\\sum_{i=r}^{n}\\binom ir=\\binom{n+1}{r+1}$$\n\n- **Why:** choose $r+1$ numbers from $1..n+1$. Look at the largest one, say $i+1$. The other $r$ come from $1..i$: $\\binom ir$ ways. Add over every possible $i$.\n- A range $a..b$: $\\binom{b+1}{r+1}-\\binom{a}{r+1}$.\n- Same thing as the sum of $\\binom{r+j}{r}$ for $j=0..k$, which equals $\\binom{r+k+1}{r+1}$.",
+  "example": "**Question:** What is $\\binom22+\\binom32+\\binom42+\\binom52+\\binom62$?\n\n- Here $r=2$ and $n=6$.\n- Hockey stick: $\\binom{7}{3}$.\n- $\\binom73=\\frac{7\\cdot6\\cdot5}{6}=35$.\n- Check by adding: $1+3+6+10+15=35$.\n\n**Answer:** 35 (checked)",
+  "uses": [
+   "Counting all $(r+1)$-subsets of $1..n+1$ by their largest element: that is the hockey stick read backwards.",
+   "Sum of the smallest element over all $k$-subsets of $1..n$: it is $\\binom{n+1}{k+1}$.",
+   "Triangular and tetrahedral numbers: $1,3,6,10$ added in turn give $1,4,10,20$."
+  ],
+  "trap": "Getting the lower end of the range wrong. The sum starts at $i=r$ (smaller $i$ give 0), and for a range starting at $a$ you subtract $\\binom{a}{r+1}$, not $\\binom{a-1}{r+1}$.",
+  "code": "// Sum of C(i, r) for i = a..b, modulo P, using the hockey stick:\n// sum_{i=r}^{b} C(i,r) = C(b+1, r+1), so the range a..b is C(b+1,r+1) - C(a,r+1).\n// Needs factorial tables up to b+1 (b+1 <= MAXN).\nconst long long P = 1000000007;\nconst int MAXN = 2000005;\nlong long fact[MAXN], inv[MAXN];\nlong long power(long long b, long long e, long long m) {\n    long long r = 1; b %= m;\n    while (e > 0) { if (e & 1) r = r * b % m; b = b * b % m; e >>= 1; }\n    return r;\n}\nvoid buildTables(int n) {\n    fact[0] = 1;\n    for (int i = 1; i <= n; i++) fact[i] = fact[i-1] * i % P;\n    inv[n] = power(fact[n], P - 2, P);                      // one inverse by fast power\n    for (int i = n; i >= 1; i--) inv[i-1] = inv[i] * i % P; // step down\n}\nlong long choose(int n, int k) {\n    if (k < 0 || k > n || n < 0) return 0;\n    return fact[n] * inv[k] % P * inv[n-k] % P;\n}\nlong long columnSum(int a, int b, int r) {\n    return ((choose(b + 1, r + 1) - choose(a, r + 1)) % P + P) % P;\n}\n",
+  "level": "medium",
+  "mode": "read",
+  "priority": 1
+ },
+ "vandermonde": {
+  "trigger": [
+   "choose some from one group and the rest from another, summed over the split",
+   "a sum of C(n,k)^2, or C(n,k)C(n,n-k)",
+   "lattice paths that must cross a certain diagonal"
+  ],
+  "idea": "$$\\sum_k\\binom mk\\binom n{r-k}=\\binom{m+n}{r},\\qquad \\sum_k\\binom nk^2=\\binom{2n}{n}$$\n\n- **Why:** make one big group of $m+n$ people and choose $r$. Sort the chosen ones by which original group they come from: $k$ from the first, $r-k$ from the second. Add over $k$.\n- **Squares:** $\\binom nk=\\binom n{n-k}$, so $\\binom nk^2=\\binom nk\\binom n{n-k}$. Choose $k$ from the first $n$ and $n-k$ from the second $n$, which is $n$ people from $2n$.\n- Lattice view: a path from $(0,0)$ to $(n,n)$ crosses the anti-diagonal $x+y=n$ at exactly one point $(k,n-k)$.",
+  "example": "**Question:** A class has 5 girls and 4 boys. How many ways to pick a team of 4?\n\n- Split by girls $k$: $k=0$: $1\\cdot1=1$; $k=1$: $5\\cdot4=20$; $k=2$: $10\\cdot6=60$; $k=3$: $10\\cdot4=40$; $k=4$: $5\\cdot1=5$.\n- Add: $1+20+60+40+5=126$.\n- Vandermonde says this is just $\\binom94$.\n\n**Answer:** 126 (checked)",
+  "uses": [
+   "Two equal teams, one from each of two classes of $n$ students: $\\sum_k\\binom nk^2=\\binom{2n}n$.",
+   "Paths from $(0,0)$ to $(a+b,\\ c+d)$ counted by the point where they cross a diagonal.",
+   "Subsets of a sequence of two blocks: choose $r$ items in total, any split between the blocks."
+  ],
+  "trap": "The bottom indices must add up: $k+(r-k)=r$. A sum like $\\sum_k\\binom nk\\binom nk$ only collapses after you rewrite one factor as $\\binom n{n-k}$.",
+  "code": "// Vandermonde: choosing r people from a group of m plus a group of n, split by how many come\n// from the first group, always adds up to choosing r from the m+n together.\n// Uses factorial tables up to m+n (<= MAXN).\nconst long long P = 1000000007;\nconst int MAXN = 2000005;\nlong long fact[MAXN], inv[MAXN];\nlong long power(long long b, long long e, long long m) {\n    long long r = 1; b %= m;\n    while (e > 0) { if (e & 1) r = r * b % m; b = b * b % m; e >>= 1; }\n    return r;\n}\nvoid buildTables(int n) {\n    fact[0] = 1;\n    for (int i = 1; i <= n; i++) fact[i] = fact[i-1] * i % P;\n    inv[n] = power(fact[n], P - 2, P);\n    for (int i = n; i >= 1; i--) inv[i-1] = inv[i] * i % P;\n}\nlong long choose(int n, int k) {\n    if (k < 0 || k > n || n < 0) return 0;\n    return fact[n] * inv[k] % P * inv[n-k] % P;\n}\nlong long twoGroups(int m, int n, int r) { return choose(m + n, r); }   // the whole sum in O(1)\nlong long sumOfSquaresRow(int n) { return choose(2 * n, n); }          // sum_k C(n,k)^2\n",
+  "level": "medium",
+  "mode": "read",
+  "priority": 1
+ },
+ "binomial-theorem": {
+  "trigger": [
+   "a sum of C(n,k) times a power of a number",
+   "n up to 10^18 and a sum over k that cannot be looped",
+   "expand (1+x)^n and read off one value of x"
+  ],
+  "idea": "$$(a+b)^n=\\sum_{k=0}^n\\binom nk a^kb^{n-k}$$\n\n- **Why:** multiply $n$ copies of $(a+b)$. From each copy take either $a$ or $b$. Choose which $k$ copies give $a$: $\\binom nk$ ways, each giving $a^kb^{n-k}$.\n- $a=b=1$: $2^n$. $a=2,b=1$: $3^n$. $a=1,b=-1$: 0 for $n\\ge1$.\n- Weights $x^k$ only: $\\sum_k\\binom nk x^k=(1+x)^n$. Compute it with fast power in $O(\\log n)$.\n- Modulo a prime $p$: $(1+x)^p\\equiv1+x^p$, because every middle $\\binom pk$ is a multiple of $p$.",
+  "example": "**Question:** What is $\\sum_{k=0}^6\\binom6k2^k$?\n\n- Take $a=2$, $b=1$, $n=6$.\n- The sum is $(2+1)^6$.\n- $3^6=729$.\n\n**Answer:** 729 (checked)",
+  "uses": [
+   "Counting pairs $A\\subseteq B$ of subsets of $[n]$: each item is in neither, only $B$, or both: $3^n=\\sum\\binom nk2^k$.",
+   "Counting colourings of $n$ items in 2 colours where each chosen item has weight $x$.",
+   "Differentiating $(1+x)^n$ gives $\\sum k\\binom nk x^{k-1}=n(1+x)^{n-1}$: the committee-chair fact with weights."
+  ],
+  "trap": "Looping over $k$ when $n=10^{18}$ and computing $\\binom nk$ for each. The loop is not needed, one power is enough.",
+  "code": "// sum_k C(n,k) a^k b^(n-k) = (a+b)^n, modulo P. n may be up to 1e18; a and b any integers.\nconst long long P = 1000000007;\nlong long power(long long b, long long e, long long m) {\n    long long r = 1; b %= m; if (b < 0) b += m;\n    while (e > 0) { if (e & 1) r = r * b % m; b = b * b % m; e >>= 1; }\n    return r;\n}\nlong long weightedRow(long long n, long long a, long long b) {\n    return power(a + b, n, P);            // no loop over k at all\n}\n// Special cases: a = b = 1 gives 2^n, a = 2, b = 1 gives 3^n, a = 1, b = -1 gives 0 for n >= 1.\n",
+  "level": "easy",
+  "mode": "read",
+  "priority": 1
+ },
+ "binom-k-times": {
+  "trigger": [
+   "sum over all subsets of the subset size (or size squared)",
+   "pick a group and one special member of it",
+   "expected size of a random subset, or a sum with k multiplying C(n,k)"
+  ],
+  "idea": "$$k\\binom nk=n\\binom{n-1}{k-1}\\quad\\Rightarrow\\quad \\sum_k k\\binom nk=n\\,2^{n-1}$$\n\n- **Why:** count pairs (committee of size $k$, chair inside it). Committee first: $\\binom nk$, then chair: $k$. Chair first: $n$ ways, then the other $k-1$ members from the other $n-1$ people.\n- Sum over $k$: pick the chair ($n$ ways), then any subset of the others ($2^{n-1}$).\n- Twice: $k(k-1)\\binom nk=n(n-1)\\binom{n-2}{k-2}$, so $\\sum_k k(k-1)\\binom nk=n(n-1)2^{n-2}$ (chair and vice-chair).\n- Squares: $k^2=k(k-1)+k$, so $\\sum_S|S|^2=n(n-1)2^{n-2}+n2^{n-1}$.",
+  "example": "**Question:** Add up the sizes of all subsets of a 6-element set.\n\n- Count pairs (subset, one member of it).\n- Pick the member: 6 ways. Each of the other 5 items is in or out: $2^5 = 32$.\n- Total $6 \\cdot 32$.\n\n**Answer:** 192 (checked)",
+  "uses": [
+   "Average size of a random subset is $n/2$: this is the same sum divided by $2^n$.",
+   "Contribution of each element: it lies in half of all subsets, so it adds its value $2^{n-1}$ times.",
+   "Sum over all subsets of $|S|^2$ or $|S|(|S|-1)$: pairs of special members."
+  ],
+  "trap": "Using $n$ instead of $n-1$ in the exponent, or forgetting that $\\sum_S |S|^2$ is not $n^2 2^{n-2}$: the same member picked twice must be counted separately.",
+  "code": "// Sum of |S| over all subsets S of an n-set (n >= 1), modulo P:\n// every (subset, member) pair = pick the member (n ways) and any subset of the others (2^(n-1)).\nconst long long P = 1000000007;\nlong long power(long long b, long long e, long long m) {\n    long long r = 1; b %= m;\n    while (e > 0) { if (e & 1) r = r * b % m; b = b * b % m; e >>= 1; }\n    return r;\n}\nlong long sumOfSizes(long long n) { return n % P * power(2, n - 1, P) % P; }\n// Sum of |S|^2 over all subsets (n >= 2): |S|^2 = |S|(|S|-1) + |S|.\n// Ordered pairs of different members: n(n-1) * 2^(n-2); plus the plain sum of sizes.\nlong long sumOfSquares(long long n) {\n    long long pairs = n % P * ((n - 1) % P) % P * power(2, n - 2, P) % P;\n    return (pairs + sumOfSizes(n)) % P;\n}\n",
+  "level": "medium",
+  "mode": "read",
+  "priority": 0
+ },
+ "subset-sum-sign": {
+  "trigger": [
+   "count subsets whose sum (or xor) is even or odd",
+   "a list of numbers where only parity matters",
+   "one element can be toggled in or out to fix a parity"
+  ],
+  "idea": "$$\\#\\{S:\\ \\textstyle\\sum S\\text{ even}\\}=2^{n-1}\\quad\\text{if some element is odd}$$\n\n- **Why:** let $x$ be an odd element. Pair each subset $S$ with $S$ with $x$ flipped. The sum changes by $x$, which is odd, so exactly one of the pair is even.\n- All elements even: every subset sum is even, so $2^n$.\n- The same pairing works for subsets of size parity (that is the row sum) and for the lowest bit of a subset xor.\n- Both conditions at once (even size and even sum): odd elements chosen must be even in number, even elements chosen must be even in number. With $o\\ge1$ odds and $e\\ge1$ evens that is $2^{o-1}2^{e-1}=2^{n-2}$.",
+  "example": "**Question:** How many subsets of $\\{3,4,6,8,10\\}$ have an even sum (the empty subset counts)?\n\n- There is an odd element: 3.\n- Pair each subset with the one that differs in 3. Exactly one of each pair is even.\n- Half of $2^5=32$.\n\n**Answer:** 16 (checked)",
+  "uses": [
+   "Subarrays or subsets with an even sum when only parity of each number matters.",
+   "Counting subsets whose xor has lowest bit 0: same pairing with any odd element.",
+   "A sign $\\sum_S(-1)^{\\text{sum}(S)}$ is 0 if some element is odd, else $2^n$."
+  ],
+  "trap": "Forgetting the case with no odd element at all, where every subset sum is even and the answer is $2^n$, not $2^{n-1}$.",
+  "code": "// Number of subsets (empty one included) of a[0..n-1] whose sum is even, modulo P.\n// If some element is odd, choosing the rest freely and then fixing the parity with that\n// element gives exactly half: 2^(n-1). If all are even, every subset has an even sum: 2^n.\nconst long long P = 1000000007;\nlong long power(long long b, long long e, long long m) {\n    long long r = 1; b %= m;\n    while (e > 0) { if (e & 1) r = r * b % m; b = b * b % m; e >>= 1; }\n    return r;\n}\nlong long evenSumSubsets(const vector<long long>& a) {\n    int n = a.size();\n    bool anyOdd = false;\n    for (long long x : a) if (x % 2 != 0) anyOdd = true;   // one odd element is enough\n    return anyOdd ? power(2, n - 1, P) : power(2, n, P);\n}\n",
+  "level": "easy",
+  "mode": "read",
+  "priority": 1
+ },
+ "binom-big-n-small-k": {
+  "trigger": [
+   "C(n,k) with n up to 10^18 (tables are impossible)",
+   "k up to about 10^6 and n much larger",
+   "a closed form like C(n+1,4) or C(m+k-1,k) with a huge n"
+  ],
+  "idea": "$$\\binom nk=\\frac{n(n-1)\\cdots(n-k+1)}{k!}$$\n\n- **Why it works modulo $p$:** over the integers $\\binom nk\\cdot k!=n(n-1)\\cdots(n-k+1)$. The number $k!$ has no factor $p$ when $k<p$, so it has an inverse modulo $p$.\n- Steps:\n  - multiply $(n-i)\\bmod p$ for $i=0..k-1$,\n  - multiply $(i+1)$ for $i=0..k-1$ to get $k!$,\n  - answer = numerator times the inverse of $k!$ (fast power).\n- Time $O(k+\\log p)$. If $k>n$ the answer is 0.\n- If $n\\ge p$ some factor $n-i$ may be $\\equiv0$. That is fine and correct.",
+  "example": "**Question:** What is $\\binom{10^{12}}{3}$ modulo $10^9+7$?\n\n- $10^{12}\\bmod p = 999993007$.\n- Numerator: $999993007\\cdot999993006\\cdot999993005\\bmod p=852988408$.\n- $3!=6$, inverse of 6 is $166666668$.\n- Product: $852988408\\cdot166666668\\bmod p$.\n\n**Answer:** 808831406 (checked)",
+  "uses": [
+   "Closed forms such as $\\sum_{i\\le n}\\binom i3=\\binom{n+1}{4}$ with $n=10^{12}$.",
+   "Number of non-decreasing arrays of length $k$ with values up to $10^{18}$: $\\binom{m+k-1}{k}$.",
+   "Number of ways to choose $k$ cells out of $n\\times m$ cells when the grid is huge but $k$ is small."
+  ],
+  "trap": "Replacing $n$ by $n \\bmod p$ inside a table lookup $\\binom{n\\bmod p}{k}$. That is wrong. Multiply the factors $(n-i)\\bmod p$ one by one, as above.",
+  "code": "// C(n,k) modulo prime P for n up to 1e18 and k < P (say k <= 1e6), in O(k + log P).\n// C(n,k) * k! = n(n-1)...(n-k+1) holds over the integers, so reduce each factor mod P and divide by k!.\nconst long long P = 1000000007;\nlong long power(long long b, long long e, long long m) {\n    long long r = 1; b %= m;\n    while (e > 0) { if (e & 1) r = r * b % m; b = b * b % m; e >>= 1; }\n    return r;\n}\nlong long chooseBig(long long n, long long k) {\n    if (k < 0 || k > n) return 0;                 // no way to choose more than n\n    long long num = 1, den = 1;\n    for (long long i = 0; i < k; i++) {\n        num = num * ((n - i) % P) % P;            // falling factorial n(n-1)...(n-k+1)\n        den = den * ((i + 1) % P) % P;            // k!\n    }\n    return num * power(den, P - 2, P) % P;       // divide by k! with one inverse\n}\n",
+  "level": "medium",
+  "mode": "read",
+  "priority": 1
+ },
+ "count-increasing-sequences": {
+  "trigger": [
+   "count sorted (non-decreasing) arrays of length k with values in 1..m",
+   "multisets of size k from m kinds of things",
+   "order does not matter and repeats are allowed"
+  ],
+  "idea": "$$\\#\\{1\\le a_1\\le\\dots\\le a_k\\le m\\}=\\binom{m+k-1}{k},\\qquad \\#\\{1\\le a_1<\\dots<a_k\\le m\\}=\\binom mk$$\n\n- **Strict:** a sorted list of distinct values is just a set of $k$ values from $m$.\n- **Non-strict:** add $i-1$ to the $i$-th value. Equal neighbours become distinct and the top value is at most $m+k-1$. Now it is a set of $k$ from $m+k-1$.\n- Same as stars and bars: $k$ stars (picks) and $m-1$ bars between the $m$ kinds.",
+  "example": "**Question:** How many arrays $a_1\\le a_2\\le a_3$ with every $a_i$ in $1..4$?\n\n- Add 0, 1, 2 to the three values: $b_i=a_i+i-1$.\n- The $b_i$ are strictly increasing in $1..6$. A set of 3 from 6.\n- $\\binom63=20$. (Strict version for comparison: $\\binom43=4$.)\n\n**Answer:** 20 (checked)",
+  "uses": [
+   "Counting arrays after sorting is allowed: only the multiset of values matters.",
+   "Steps of a monotone staircase or a non-decreasing sequence with huge bounds ($m=10^{18}$).",
+   "Choosing $k$ numbers from $1..m$ with repeats when order is irrelevant."
+  ],
+  "trap": "Using $\\binom{m+k}{k}$ or $\\binom{m+k-1}{m}$ by accident. Test with $m=1$: only one array, so $\\binom{k}{k}=1$. With $m=2,k=1$: two arrays, $\\binom21=2$.",
+  "code": "// Arrays of length k with values in 1..m, modulo P: non-decreasing and strictly increasing.\n// Non-decreasing = multiset of k from m types = C(m+k-1, k); strictly increasing = C(m, k).\n// Tables up to m+k (<= MAXN).\nconst long long P = 1000000007;\nconst int MAXN = 2000005;\nlong long fact[MAXN], inv[MAXN];\nlong long power(long long b, long long e, long long m) {\n    long long r = 1; b %= m;\n    while (e > 0) { if (e & 1) r = r * b % m; b = b * b % m; e >>= 1; }\n    return r;\n}\nvoid buildTables(int n) {\n    fact[0] = 1;\n    for (int i = 1; i <= n; i++) fact[i] = fact[i-1] * i % P;\n    inv[n] = power(fact[n], P - 2, P);\n    for (int i = n; i >= 1; i--) inv[i-1] = inv[i] * i % P;\n}\nlong long choose(int n, int k) {\n    if (k < 0 || k > n || n < 0) return 0;\n    return fact[n] * inv[k] % P * inv[n-k] % P;\n}\nlong long nonDecreasing(int m, int k) { return choose(m + k - 1, k); }\nlong long strictlyIncreasing(int m, int k) { return choose(m, k); }\n",
+  "level": "easy",
+  "mode": "read",
+  "priority": 0
+ },
+ "stars-bars-no-adjacent": {
+  "trigger": [
+   "pick k positions so that no two are next to each other",
+   "lamps, seats or days with a gap rule",
+   "a circular arrangement with the same gap rule"
+  ],
+  "idea": "$$\\text{row: }\\binom{n-k+1}{k}\\qquad\\text{circle: }\\binom{n-k}{k}+\\binom{n-k-1}{k-1}=\\frac n{n-k}\\binom{n-k}{k}$$\n\n- **Row, why:** the $i$-th chosen seat moves left by $i-1$. Gaps of at least 1 shrink to gaps of at least 0. Now it is any $k$ seats out of $n-(k-1)$.\n- **Circle, why:** split on seat 1.\n  - Seat 1 not picked: a row of $n-1$ seats, $\\binom{n-k}{k}$.\n  - Seat 1 picked: seats 2 and $n$ are blocked. Picks $k-1$ in a row of $n-3$ seats: $\\binom{n-k-1}{k-1}$.\n- Fixed first or last pick is handled the same way: block the neighbour, shrink the row.",
+  "example": "**Question:** In a row of 10 seats, how many ways are there to choose 4 seats, no two next to each other?\n\n- Shift the $i$-th picked seat left by $i-1$.\n- Now pick any 4 seats from $10-4+1=7$.\n- $\\binom74=35$.\n\n**Answer:** 35 (checked). For a circle of 10 seats and 3 picks the circle formula gives 50.",
+  "uses": [
+   "Choosing days off with no two consecutive in a week or a month.",
+   "Placing $k$ non-attacking kings in one row, or items with a gap of at least $g$: shift by $(i-1)g$.",
+   "Binary strings of length $n$ with exactly $k$ ones and no two ones adjacent."
+  ],
+  "trap": "Using $\\binom{n-k}{k}$ for a row. The correct count of seats left after shifting is $n-k+1$, not $n-k$ (test: $n=3,k=2$ has exactly 1 way, picks 1 and 3).",
+  "code": "// Choose k of n seats with no two neighbours, modulo P.\n// Row: shift the i-th pick left by i-1; picks become any k of n-k+1 seats: C(n-k+1, k).\n// Circle: picks that avoid seat 1 live in a row of n-1 seats -> C(n-k,k); picks that use\n// seat 1 must skip seats 2 and n, leaving k-1 in a row of n-3 seats -> C(n-k-1,k-1).\n// Together that is C(n-k,k) + C(n-k-1,k-1), the same as n/(n-k) * C(n-k,k), without division.\nconst long long P = 1000000007;\nconst int MAXN = 2000005;\nlong long fact[MAXN], inv[MAXN];\nlong long power(long long b, long long e, long long m) {\n    long long r = 1; b %= m;\n    while (e > 0) { if (e & 1) r = r * b % m; b = b * b % m; e >>= 1; }\n    return r;\n}\nvoid buildTables(int n) {\n    fact[0] = 1;\n    for (int i = 1; i <= n; i++) fact[i] = fact[i-1] * i % P;\n    inv[n] = power(fact[n], P - 2, P);\n    for (int i = n; i >= 1; i--) inv[i-1] = inv[i] * i % P;\n}\nlong long choose(int n, int k) {\n    if (k < 0 || k > n || n < 0) return 0;\n    return fact[n] * inv[k] % P * inv[n-k] % P;\n}\nlong long noAdjacentRow(int n, int k) { return choose(n - k + 1, k); }\nlong long noAdjacentCircle(int n, int k) {\n    if (k == 0) return 1;\n    return (choose(n - k, k) + choose(n - k - 1, k - 1)) % P;\n}\n",
+  "level": "medium",
+  "mode": "read",
+  "priority": 1
+ },
+ "count-with-k-set-bits": {
+  "trigger": [
+   "count x <= n (n up to 10^18) with popcount exactly k",
+   "k-th number with exactly k set bits, or the count below a bound",
+   "numbers below n whose popcount is even or odd"
+  ],
+  "idea": "- Write $n$ in binary. Go from the highest bit to the lowest.\n- At each set bit at position $pos$ (bit values $2^{pos}$), let `used` be the number of set bits of $n$ already passed.\n  - A number that matches $n$ above $pos$ and has 0 here is below $n$. Its lower $pos$ bits are free.\n  - It needs $k-\\text{used}$ more ones: $\\binom{pos}{k-\\text{used}}$ numbers.\n  - Then keep the bit set (follow $n$) and do `used++`.\n- At the end, $n$ itself counts if $\\text{used}=k$.\n- A table of $\\binom ij$ for $i\\le62$ is enough. The answer for $n<2^{62}$ fits in 64 bits.",
+  "example": "**Question:** How many $x$ with $0\\le x\\le22$ have exactly 2 binary ones?\n\n- $22=10110_2$, set bits at positions 4, 2, 1.\n- pos 4, used 0: put 0 here, choose 2 of the lower 4: $\\binom42=6$.\n- pos 2, used 1: choose 1 of the lower 2: $\\binom21=2$.\n- pos 1, used 2: choose 0 of the lower 1: $\\binom10=1$.\n- At the end used is 3, not 2: $n$ itself does not count.\n\n**Answer:** 9 (checked). They are 3, 5, 6, 9, 10, 12, 17, 18, 20.",
+  "uses": [
+   "Even-popcount numbers up to $n$: at each set bit the free lower bits split evenly, $2^{pos-1}$ each.",
+   "Counting pairs $(a,b)$ with $a\\,\\&\\,b$ or $a\\oplus b$ restricted by popcount.",
+   "Finding the $m$-th smallest number with exactly $k$ set bits by walking down the bits."
+  ],
+  "trap": "Forgetting the final `+1` for $n$ itself, or adding $\\binom{pos}{need}$ when $need$ is negative or larger than $pos$ (it must be 0).",
+  "code": "// How many integers x with 0 <= x <= n have exactly k set bits? n up to 1e18 (< 2^62).\n// Answer is exact and fits in 64 bits for n < 2^62.\nlong long C[64][64];\nvoid buildC() {\n    for (int i = 0; i < 64; i++) {\n        C[i][0] = 1;\n        for (int j = 1; j <= i; j++) C[i][j] = C[i-1][j-1] + (j <= i - 1 ? C[i-1][j] : 0);\n    }\n}\nlong long countWithBits(long long n, int k) {\n    buildC();\n    long long ans = 0;\n    int used = 0;                                    // set bits of n already copied\n    for (int pos = 62; pos >= 0; pos--) {\n        if (!(n >> pos & 1)) continue;               // only set bits of n matter\n        // put 0 here: the lower pos bits are free, so any k-used of them may be set\n        int need = k - used;\n        if (need >= 0 && need <= pos) ans += C[pos][need];\n        used++;                                      // now follow n and keep this bit set\n    }\n    if (used == k) ans++;                            // n itself has exactly k bits\n    return ans;\n}\n",
+  "level": "medium",
+  "mode": "read",
+  "priority": 1
+ },
+ "combinations-enumeration-bound": {
+  "trigger": [
+   "n up to 30-45 and you want to try every k-subset",
+   "meet in the middle needs 2^(n/2): is that small enough?",
+   "deciding between a brute force, a table, and a closed form"
+  ],
+  "idea": "- $\\binom{20}{10}=184756$, $\\binom{30}{15}=155117520$, $\\binom{40}{20}\\approx1.4\\cdot10^{11}$.\n- $\\binom{2n}{n}\\approx\\dfrac{4^n}{\\sqrt{\\pi n}}$: it grows by about a factor 4 each time $n$ grows by 1.\n- $\\binom nk\\le\\left(\\dfrac{en}k\\right)^k$ for any $k$.\n- A mask loop over all subsets is $2^n$: fine for $n\\le20$. Only the subsets of size $k$ are $\\binom nk$, which is often much smaller.\n- Meet in the middle turns $2^{n}$ into about $2^{n/2}$ per half: $n=40$ gives about $10^6$.\n- Rule of thumb: about $10^8$ simple steps per second in C++.",
+  "example": "**Question:** A brute force looks at every way to pick exactly $n/2$ of $n$ items ($n$ even) and may afford $10^6$ looks. What is the largest even $n$?\n\n- $n=20$: 184756. Fits.\n- $n=22$: $\\binom{22}{11}=705432$. Fits.\n- $n=24$: $\\binom{24}{12}=2704156$. Too many.\n\n**Answer:** 22 (checked)",
+  "uses": [
+   "Choosing exactly $k$ of $n$ for $n\\le40$ with small $k$: loop over $\\binom nk$ combinations.",
+   "Deciding if $2^{n/2}$ per half is affordable in meet in the middle.",
+   "Estimating the number of solutions or states before writing code."
+  ],
+  "trap": "Using $2^n$ as the cost when only $k$-subsets are needed (much cheaper), or using $\\binom nk$ when you really enumerate all subsets (it is $2^n$).",
+  "code": "// Is C(n,k) at most limit? Multiply step by step and stop as soon as it exceeds the limit,\n// so nothing overflows. Exact because r is C(n-k+i, i) after step i.\nbool choiceFits(int n, int k, long long limit) {\n    k = min(k, n - k);\n    long double r = 1;\n    for (int i = 1; i <= k; i++) {\n        r = r * (n - k + i) / i;\n        if (r > (long double)limit) return false;   // already too big, later steps only grow it\n    }\n    return true;\n}\n// Largest even n with C(n, n/2) <= limit.\nint largestHalfRow(long long limit) {\n    int best = 0;\n    for (int n = 2; n <= 200; n += 2) if (choiceFits(n, n / 2, limit)) best = n;\n    return best;\n}\n",
+  "level": "easy",
+  "mode": "read",
+  "priority": 1
  }
 }

@@ -16,7 +16,8 @@ from __future__ import annotations
 from datetime import datetime, timezone
 
 KINDS = {'step': 'Chain question', 'puzzle': 'Puzzle', 'problem': 'Problem', 'task': 'Code task', 'tool': 'Toolbox page',
-         'chain-notes': 'Your notes on a chain', 'problem-notes': 'Your notes on a problem'}
+         'chain-notes': 'Your notes on a chain', 'problem-notes': 'Your notes on a problem',
+         'exercise': 'Exercise book question', 'family': 'Exercise book lesson'}
 
 
 def _chain_title(service, idea, derived):
@@ -113,6 +114,30 @@ def card(service, store, kind, ref, derived, locked=False):
             return None
         back = None if locked else [{'label': 'Reach for it when', 'list': tool['when']}, {'label': 'Traps', 'list': tool['traps']}]
         return {'title': tool['title'], 'front': 'When do you reach for it, and what are its traps?', 'link': f'#/tool/{ref}', 'finished': True, 'back': back, 'options': None}
+    if kind == 'exercise':
+        # a question from the exercise book: the family is named and the solution shown only once she has answered it
+        from . import exbook
+        e = exbook._ex(content).get(ref)
+        if not e:
+            return None
+        fam = exbook._fams(content).get(e['family'], {})
+        done = store.one("SELECT 1 FROM exercise_tries WHERE ex=? AND (right=1 OR shown=1)", (ref,))
+        out = {'title': fam.get('title', 'Exercise book') if done else 'Exercise book', 'front': e['prompt'],
+               'options': e.get('options') if e['kind'] == 'choice' else None,
+               'link': f'#/exbook/{e["family"]}/{ref}' if done else '#/exbook', 'finished': bool(done), 'back': None}
+        if done and not locked:
+            answer = e['options'][e['answer']] if e['kind'] == 'choice' else ' '.join(map(str, e['answer'])) if isinstance(e['answer'], list) else str(e['answer'])
+            out['back'] = [{'label': 'The answer', 'text': answer}, {'label': 'The solution', 'text': e['solution']}]
+        return out
+    if kind == 'family':
+        # a family's one-page lesson: its question on the front, the facts on the back
+        from . import exbook
+        fam = exbook._fams(content).get(ref)
+        if not fam:
+            return None
+        lesson = fam.get('lesson') or {}
+        back = [{'label': 'The facts', 'list': [x['line'] for x in lesson.get('facts', [])]}] if lesson.get('facts') and not locked else None
+        return {'title': fam['title'], 'front': lesson.get('title') or fam['move'], 'link': f'#/exbook/read/{ref}', 'finished': True, 'back': back, 'options': None}
     if kind == 'chain-notes':
         if ref not in content.chains or ref not in content.ideas:
             return None

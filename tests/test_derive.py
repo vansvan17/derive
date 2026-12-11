@@ -1245,6 +1245,22 @@ class App(unittest.TestCase):
         self.assertNotEqual(self.get('/exbook')['carry_on'], fam['id'])
         self.assertTrue(all(r['state'] == 'aside' for r in self.get('/exbook/f/' + fam['id'])['real']))
 
+    def test_exercise_book_questions_and_lessons_can_be_starred(self):
+        content = self.service.content
+        fam = next(f for f in content.exercises['families'] if f.get('lesson'))
+        e = next(x for x in content.exercises['exercises'] if x['family'] == fam['id'] and x['stage'] == 'uncued')
+        self.assertTrue(self.post('/star', {'kind': 'exercise', 'ref': e['id'], 'note': 'check again'})[1]['on'])
+        self.assertTrue(self.post('/star', {'kind': 'family', 'ref': fam['id']})[1]['on'])
+        cards = {c['kind']: c for c in self.get('/revise')['cards']}
+        self.assertEqual(cards['exercise']['title'], 'Exercise book')                  # not answered yet: family not named,
+        self.assertIsNone(cards['exercise']['back'])                                   # no solution
+        self.assertEqual(cards['family']['front'], fam['lesson']['title'])
+        right = ' '.join(map(str, e['answer'])) if isinstance(e['answer'], list) else ('0' if e['kind'] == 'choice' else str(e['answer']))
+        self.post('/exbook/answer', {'id': e['id'], 'mode': 'practice', 'answer': right})
+        card = next(c for c in self.get('/revise')['cards'] if c['kind'] == 'exercise')
+        self.assertEqual(card['title'], fam['title'])
+        self.assertTrue(card['back'])
+
     def test_two_right_in_a_row_moves_past_a_stage_and_harder_skips_one(self):
         from derive import exbook
         content = self.service.content

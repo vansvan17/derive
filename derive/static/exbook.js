@@ -22,6 +22,7 @@ export async function renderExbook(ctx) {
   const draw = () => `<header class="page-head"><div><p class="eyebrow">Train it until it stays</p><h1>Exercise book</h1>
       <p class="muted">One family at a time, in order. Read its cards first (<a href="#/exbook/read">the book</a>, also <a href="/assets/regional-book.pdf" target="_blank" rel="noopener">as a PDF</a>). A finished family comes back in the review on later days, so it stays.</p></div></header>
     <section class="surface notice">${here ? `<p><strong>Carry on:</strong> ${e(here.title)} <span class="muted small">· ${here.practice_total - here.practice_left} of ${here.practice_total} done${here.real.filter(r => r.state === 'open').length ? ` · then ${here.real.filter(r => r.state === 'open').length} real problem${here.real.filter(r => r.state === 'open').length === 1 ? '' : 's'} to code` : ''} · ${left} questions left in the book</span></p><p><a class="btn btn-primary" href="#/exbook/${here.practice_left === here.practice_total ? 'read/' : ''}${e(here.id)}">${here.practice_left === here.practice_total ? 'Read it, then start' : 'Carry on'}</a></p>` : '<p>Every family is done.</p>'}
+      ${(() => { const n = Object.keys(ctx.stars).filter(k => k.startsWith('exercise:') || k.startsWith('family:')).length; return n ? `<p class="muted small">${n} starred from the book · <a href="#/revise">see them in Revise</a></p>` : ''; })()}
       ${page.review_due ? `<p>${page.review_due} exercise${page.review_due === 1 ? '' : 's'} due in the review. <a class="btn btn-secondary btn-sm" href="#/exbook/review">Do the review</a></p>` : ''}</section>
     <details class="surface" open><summary><strong>Your order: best payoff at the regional first</strong> <span class="muted small">· ${ordered.length} families</span></summary>
       <ol class="exbook-order">${ordered.map(f => `<li class="${f.practice_left === 0 && !f.real.some(r => r.state === 'open') ? 'is-done' : ''} ${here && f.id === here.id ? 'is-current' : ''}"><a href="#/exbook/${f.practice_left === f.practice_total ? 'read/' : ''}${e(f.id)}">${e(f.title)}</a> <span class="muted small">· ${f.practice_left} left</span></li>`).join('')}</ol></details>
@@ -108,7 +109,7 @@ function exercise(ctx, host, item, mode, onNext) {
   });
   let typed = '';                     // what she typed, kept when a wrong answer redraws the box
   function paint() {
-    qHost.innerHTML = `<section class="surface">${item.stage ? `<p class="eyebrow">${e(item.stage)}</p>` : ''}<div class="prose">${markdown(item.prompt)}</div>
+    qHost.innerHTML = `<section class="surface">${ctx.star('exercise', item.id)}${item.stage ? `<p class="eyebrow">${e(item.stage)}</p>` : ''}<div class="prose">${markdown(item.prompt)}</div>
       ${item.kind === 'choice' ? `<ul class="plain-list">${order.map(k => `<li><label class="choice"><input type="radio" name="pick" value="${k}" ${after ? 'disabled' : ''}><span>${inline(item.options[k])}</span></label></li>`).join('')}</ul>`
         : `<label class="field">${item.kind === 'list' ? 'Your answer (numbers separated by spaces)' : item.kind === 'build' ? 'Your construction (numbers separated by spaces; any correct one is accepted)' : item.kind === 'formula' ? 'Your answer (a formula)' : 'Your answer'}<input type="text" data-answer autocomplete="off" spellcheck="false" ${after ? 'disabled' : ''}></label>`}
       ${after ? '' : `<p class="step-actions"><button class="btn btn-primary" type="button" data-check>Check</button>${item.has_hint && !hintText ? '<button class="btn btn-ghost btn-sm" type="button" data-hint>A hint</button>' : ''}<button class="btn btn-ghost btn-sm" type="button" data-show>Show the solution</button></p>`}
@@ -218,7 +219,7 @@ export async function renderExRead(ctx, only = null) {
     <p class="atlas-label">The idea</p>${markdown(c.idea)}<p class="atlas-label">A small example</p>${markdown(c.example)}
     <p class="atlas-label">The usual mistake</p><p>${inline(c.trap)}</p>${c.code ? `<p class="atlas-label">In code</p><pre>${e(c.code)}</pre>` : ''}</article>`;
   // a family's one-page lesson: a question as the title, one tiny case in a box, the move, the facts, three to try
-  const lessonHtml = f => { const L = f.lesson; return L ? `<article class="lesson"><p class="eyebrow">${e(f.title)}</p><h1>${inline(L.title)}</h1>
+  const lessonHtml = f => { const L = f.lesson; return L ? `<article class="lesson"><span class="no-print">${ctx.star('family', f.id)}</span><p class="eyebrow">${e(f.title)}</p><h1>${inline(L.title)}</h1>
         <div class="lesson-case">${inline(L.case)}</div>${markdown(L.body)}
         <p class="atlas-label">The facts</p><ul class="lesson-facts">${L.facts.map(x => `<li>${inline(x.line)}</li>`).join('')}</ul>
         <p class="atlas-label">Your turn</p><ol>${L.turn.map(t => `<li>${inline(t.q)}</li>`).join('')}</ol>

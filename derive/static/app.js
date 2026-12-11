@@ -277,6 +277,7 @@ const ctx = {
   get boot() { return state.boot; },
   api, post, waitFor, escape, icon, inline, markdown, toast, dialog, navigate, sync, star,
   onCleanup: fn => state.cleanups.push(fn),
+  get stars() { return state.boot?.stars || {}; },        // what she has starred, as "kind:ref" -> note
 };
 
 async function route() {

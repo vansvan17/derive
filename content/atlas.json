@@ -2806,5 +2806,271 @@
   "level": "easy",
   "mode": "read",
   "priority": 1
+ },
+ "mobius-divisor-sum": {
+  "trigger": [
+   "count pairs (or triples) with gcd exactly 1, values up to $10^6$ or more",
+   "a condition $[\\gcd(a,b)=1]$ sits inside a double sum",
+   "count numbers up to $n$ that have no square factor"
+  ],
+  "idea": "- $\\mu(1)=1$. $\\mu(n)=0$ if some square divides $n$. Otherwise $\\mu(n)=(-1)^k$, where $k$ is the number of different primes. So $\\mu(1..6)=1,-1,-1,0,-1,1$.\n- **Fact:** $\\sum_{d\\mid n}\\mu(d)=1$ if $n=1$, and $0$ if $n>1$. Check $n=12$: divisors $1,2,3,4,6,12$ give $1-1-1+0+1+0=0$.\n- So $[\\gcd(a,b)=1]=\\sum_{d\\mid\\gcd(a,b)}\\mu(d)$. A condition becomes a sum over common divisors.\n- Now swap the order: pick $d$ first, then count the pairs it divides. $d$ divides $\\lfloor n/d\\rfloor$ numbers up to $n$, so ordered coprime pairs up to $n$ number $\\sum_d\\mu(d)\\lfloor n/d\\rfloor^2$.\n- Why it works: only squarefree divisors count, and a number with $k\\ge1$ primes has equally many squarefree divisors with an even and an odd number of primes. They cancel.\n- Same fact as the subtraction rule in `gcd-counting`, written as one formula.",
+  "example": "**Question:** How many ordered pairs $(a,b)$ with $1\\le a,b\\le12$ have $\\gcd(a,b)=1$?\n\n- $\\mu(d)$ for $d=1..12$: $1,-1,-1,0,-1,1,-1,0,0,1,-1,0$.\n- $\\lfloor12/d\\rfloor^2$: $144,36,16,9,4,4,1,1,1,1,1,1$.\n- Multiply and add, skipping $\\mu=0$: $144-36-16-4+4-1+1-1$.\n- That is $91$.\n\n**Answer:** 91 (checked)",
+  "uses": [
+   "Count triples with gcd 1: use $\\lfloor n/d\\rfloor^3$ in the same sum.",
+   "Pairs with gcd exactly $g$: $\\sum_d\\mu(d)\\lfloor n/(gd)\\rfloor^2$.",
+   "How many numbers up to $n$ are squarefree: $\\sum_{d}\\mu(d)\\lfloor n/d^2\\rfloor$."
+  ],
+  "trap": "Writing $\\lfloor n/d\\rfloor$ instead of its square (that counts one number, not a pair), or counting unordered pairs when the sum gives ordered ones. $(1,1)$ is an ordered pair too.",
+  "code": "// mu[1..n] by a sieve: mu(1)=1, mu(p)=-1, mu(n)=0 if some square divides n\nvector<int> muTable(int n) {\n    vector<int> mu(n + 1, 1);                    // start every mu at 1\n    vector<char> composite(n + 1, 0);\n    for (int p = 2; p <= n; p++) {\n        if (composite[p]) continue;              // only primes p get here\n        for (int m = p; m <= n; m += p) {        // every multiple of p has one more prime factor\n            if (m > p) composite[m] = 1;\n            mu[m] = -mu[m];                      // so flip its sign\n        }\n        for (long long m = (long long)p * p; m <= n; m += (long long)p * p)\n            mu[m] = 0;                           // p^2 divides m: not squarefree\n    }\n    return mu;\n}\n// ordered pairs (a,b) with 1 <= a,b <= n and gcd(a,b) = 1\nlong long coprimePairs(int n) {\n    vector<int> mu = muTable(n);\n    long long total = 0;\n    for (int d = 1; d <= n; d++) {\n        long long q = n / d;                     // numbers up to n that d divides\n        total += mu[d] * q * q;                  // pairs with d | a and d | b, signed by mu(d)\n    }\n    return total;\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 1
+ },
+ "mobius-inversion": {
+  "trigger": [
+   "you know a sum of an unknown $f$ over the divisors of every $n$, and want $f$ itself",
+   "you can count pairs with $d\\mid\\gcd$ easily but need gcd exactly $d$",
+   "a count of all strings of length $n$ is known, and you want those that do not repeat a shorter block"
+  ],
+  "idea": "- Setup: $g(n)$ is known, $g(n)=f(1)+\\dots$ over all divisors of $n$. You want $f$.\n- **Formula:** $f(n)=\\sum_{d\\mid n}\\mu(n/d)\\,g(d)$. Only divisors $d$ with $n/d$ squarefree matter.\n- **Peeling (for all $n\\le N$):** $f(n)=g(n)-\\big(f(d)\\text{ for every divisor }d<n\\big)$. Go $n=1,2,3,\\dots$. Each finished $f(d)$ is taken out of its multiples. The loop is the same as in `harmonic-multiples`.\n- **Multiples version:** $g(n)=\\sum_{n\\mid m}f(m)$. Peel from the top: $n=N,N-1,\\dots,1$. This is the subtraction rule of `gcd-counting`.\n- Pick the formula for one big $n$ with few divisors. Pick peeling when you need every $n\\le N$.",
+  "example": "**Question:** For every $n$, $\\sum_{d\\mid n}f(d)=n^2$. Find $f(12)$.\n\n- Divisors $d$ of 12 with $\\mu(12/d)$: $d=12$: $\\mu(1)=1$; $d=6$: $\\mu(2)=-1$; $d=4$: $\\mu(3)=-1$; $d=3$: $\\mu(4)=0$; $d=2$: $\\mu(6)=1$; $d=1$: $\\mu(12)=0$.\n- $f(12)=144-36-16+4=96$.\n\n**Answer:** 96 (checked)",
+  "uses": [
+   "Count strings of length $n$ over $k$ letters that are not a shorter block repeated: $g(n)=k^n=\\sum_{d\\mid n}f(d)$, so $f(n)=\\sum_{d\\mid n}\\mu(n/d)k^d$.",
+   "Array values up to $10^6$: you know how many elements each $d$ divides. Peel the multiples to get the number of pairs with gcd exactly $d$.",
+   "A sequence $h$ is given only through $\\sum_{d\\mid n}h(d)=n(n+1)/2$. Recover $h(n)$ for any single $n$."
+  ],
+  "trap": "Mixing up the direction. Divisor sums use $\\mu(n/d)\\,g(d)$, with $g$ at the small number. Also forgetting that in the peeling loop $f(d)$ is final only after all smaller divisors were removed, so go upwards for divisors, downwards for multiples.",
+  "code": "// g[1..N] holds g(n) = sum of f(d) over d | n.  Returns f[1..N].\nvector<long long> peelDivisors(vector<long long> g) {\n    int N = (int)g.size() - 1;\n    for (int d = 1; d <= N; d++)                 // by now g[d] has lost all smaller divisors, so g[d] = f(d)\n        for (int m = 2 * d; m <= N; m += d)      // d is a proper divisor of m\n            g[m] -= g[d];                        // take f(d) out of g(m)\n    return g;\n}\n// g[1..N] holds g(n) = sum of f(m) over multiples m of n (m <= N).  Returns f[1..N].\nvector<long long> peelMultiples(vector<long long> g) {\n    int N = (int)g.size() - 1;\n    for (int n = N; n >= 1; n--)                 // from the top: every bigger multiple is already f\n        for (int m = 2 * n; m <= N; m += n)\n            g[n] -= g[m];                        // take f(m) out of g(n)\n    return g;\n}\n// mu of one number by trial division\nint mu1(long long x) {\n    int r = 1;\n    for (long long p = 2; p * p <= x; p++)\n        if (x % p == 0) {\n            x /= p;\n            if (x % p == 0) return 0;            // p^2 divides: mu = 0\n            r = -r;                              // one more distinct prime\n        }\n    if (x > 1) r = -r;                           // leftover prime\n    return r;\n}\n// f(n) = sum over d | n of mu(n/d) * g(d), for one n (g is a function you can call)\nlong long invertOne(long long n, function<long long(long long)> g) {\n    long long f = 0;\n    for (long long d = 1; d <= n; d++)\n        if (n % d == 0) f += mu1(n / d) * g(d);  // mu(n/d) decides + / - / skip\n    return f;\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 1
+ },
+ "dirichlet-identities": {
+  "trigger": [
+   "a sum over $d\\mid n$ of a product $f(d)\\cdot g(n/d)$ with named functions in it",
+   "a divisor sum that looks hard, but one factor is just 1 or $d$",
+   "you want to simplify before coding: swap, cancel, or recognise $\\varphi$, $\\sigma$, $\\tau$"
+  ],
+  "idea": "- $1(n)=1$ and $\\mathrm{id}(n)=n$ for every $n$.\n- $\\varphi*1=\\mathrm{id}$: $\\sum_{d\\mid n}\\varphi(d)=n$.\n- $\\mu*\\mathrm{id}=\\varphi$: $\\sum_{d\\mid n}\\mu(d)\\,\\frac nd=\\varphi(n)$.\n- $1*1=\\tau$: $\\sum_{d\\mid n}1$ is the number of divisors.\n- $\\mathrm{id}*1=\\sigma$: $\\sum_{d\\mid n}d$ is the sum of divisors.\n- $\\mu*1=\\varepsilon$: the $\\mu$ fact from the first card.\n- Rules: $*$ can be regrouped and swapped, $f*\\varepsilon=f$, and if $f,g$ are multiplicative so is $f*g$. So a divisor sum with such factors is done prime by prime (see `multiplicative`).\n- Trick: to remove a $*1$, convolve with $\\mu$. Example: $\\mu*\\sigma=\\mu*\\mathrm{id}*1=\\mathrm{id}*(\\mu*1)=\\mathrm{id}$.",
+  "example": "**Question:** Find $\\sum_{d\\mid60}\\mu(d)\\,\\sigma(60/d)$.\n\n- That is $(\\mu*\\sigma)(60)$.\n- $\\sigma=\\mathrm{id}*1$, so $\\mu*\\sigma=\\mu*\\mathrm{id}*1$.\n- Regroup: $\\mathrm{id}*(\\mu*1)=\\mathrm{id}*\\varepsilon=\\mathrm{id}$.\n- So the sum is $\\mathrm{id}(60)=60$.\n\n**Answer:** 60 (checked)",
+  "uses": [
+   "$\\sum_{i=1}^n\\gcd(i,n)=\\sum_{d\\mid n}d\\,\\varphi(n/d)=(\\mathrm{id}*\\varphi)(n)$, multiplicative, done per prime.",
+   "$\\sum_{d\\mid n}\\tau(d)=(1*1*1)(n)$ is the number of ordered triples $(a,b,c)$ with $abc=n$.",
+   "$\\sum_{d\\mid n}\\mu(d)\\tau(n/d)=(\\mu*1*1)(n)=1$ for every $n$."
+  ],
+  "trap": "Treating $f*g$ as the ordinary product $f(n)g(n)$. And using the per-prime shortcut when a factor is not multiplicative.",
+  "code": "// h(n) = sum over d | n of f(d) * g(n/d), for all n <= N, in about N log N steps. Arrays are 1-indexed.\nvector<long long> conv(const vector<long long>& f, const vector<long long>& g) {\n    int N = (int)f.size() - 1;\n    vector<long long> h(N + 1, 0);\n    for (int d = 1; d <= N; d++)                 // d plays the part of the divisor\n        for (int m = d; m <= N; m += d)          // m is a multiple of d, so m = d * (m/d)\n            h[m] += f[d] * g[m / d];             // add f(d) * g(m/d) to h(m)\n    return h;\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 1
+ },
+ "sigma-prefix": {
+  "trigger": [
+   "the total over $i=1..n$ of a divisor sum, with $n$ up to $10^9$ or $10^{12}$",
+   "\"for every number up to $n$, add the sum of its divisors\"",
+   "count pairs $(d,m)$ with $d\\mid m\\le n$ with a weight depending on $d$"
+  ],
+  "idea": "- Write $\\sigma(i)=\\sum_{d\\mid i}d$ and the whole thing as a table of pairs $(d,i)$ with $d\\mid i\\le n$.\n- Add the table by columns instead of rows. Fix $d$: the $i$ it divides are $d,2d,\\dots$, that is $\\lfloor n/d\\rfloor$ of them.\n- So the total is $\\sum_d d\\,\\lfloor n/d\\rfloor$.\n- General form: $\\sum_{i\\le n}(f*1)(i)=\\sum_{d\\le n}f(d)\\lfloor n/d\\rfloor$.\n- For $n$ up to $10^{12}$ use floor blocks: inside one block $\\lfloor n/d\\rfloor=q$ is fixed, and $d$ adds up as an arithmetic series.",
+  "example": "**Question:** $\\sigma(1)+\\sigma(2)+\\dots+\\sigma(10)$.\n\n- $d\\lfloor10/d\\rfloor$ for $d=1..10$: $10,10,9,8,10,6,7,8,9,10$.\n- Add: $87$.\n- Check with the divisor sums: $1+3+4+7+6+12+8+15+13+18=87$.\n\n**Answer:** 87 (checked)",
+  "uses": [
+   "$\\sum_{i\\le n}\\tau(i)=\\sum_{d\\le n}\\lfloor n/d\\rfloor$, the same flip with $f=1$.",
+   "Number of pairs $(a,b)$ with $a\\mid b\\le n$, each pair weighted by $a$ or $a^2$.",
+   "Total of $\\sum_{d\\mid i}d^2$ over $i\\le n$: use $d^2\\lfloor n/d\\rfloor$."
+  ],
+  "trap": "$(l+r)(r-l+1)$ overflows 64 bits for $n$ near $10^9$ or more. Use `__int128` or reduce mod the prime before multiplying.",
+  "code": "// sum of sigma(i) for i = 1..n, where sigma(i) is the sum of the divisors of i.\n// Flip the sum: each d is a divisor of floor(n/d) numbers, so it adds d * floor(n/d).\n// Blocks of equal floor(n/d) make it O(sqrt n). Exact for n up to about 3e9.\nlong long sigmaPrefix(long long n) {\n    __int128 total = 0;\n    for (long long l = 1, r; l <= n; l = r + 1) {\n        long long q = n / l;                     // this quotient holds for d = l..r\n        r = n / q;                               // last d with the same quotient\n        total += (__int128)(l + r) * (r - l + 1) / 2 * q;   // (l + ... + r) * q\n    }\n    return (long long)total;\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 1
+ },
+ "linear-sieve-multiplicative": {
+  "trigger": [
+   "a table of $\\varphi$, $\\mu$, $\\tau$ or $\\sigma$ for all $n\\le10^7$",
+   "many queries that each need $\\mu(n)$ or $\\varphi(n)$ for a different $n$",
+   "a prefix sum of a multiplicative function"
+  ],
+  "idea": "- For each $i$, for each prime $p$ in order, mark $x=i\\cdot p$. Stop when $p\\mid i$. That stop is why each $x$ is marked once.\n- **Case 1, $p\\nmid i$** ($p$ is new, coprime to $i$): multiply. $\\mu(x)=-\\mu(i)$, $\\varphi(x)=\\varphi(i)(p-1)$, $\\tau(x)=2\\tau(i)$, $\\sigma(x)=\\sigma(i)(p+1)$.\n- **Case 2, $p\\mid i$** ($p$'s power grows): $\\mu(x)=0$, $\\varphi(x)=\\varphi(i)\\,p$. For $\\tau$ keep the exponent $e$ of $p$ in $i$: $\\tau(x)=\\tau(i)/(e+1)\\cdot(e+2)$.\n- For $\\sigma$ in case 2 keep $\\text{low}[i]$, the full power $p^e$ of the smallest prime. Then $\\sigma(x)=p\\,\\sigma(i)+\\sigma(i/\\text{low}[i])$.\n- Any other multiplicative $f$: store $f$ at prime powers, and for $x$ with $\\text{low}[x]\\ne x$ use $f(x)=f(\\text{low}[x])\\,f(x/\\text{low}[x])$.\n- Cost: about $N$ steps, so $10^7$ is fine.",
+  "example": "**Question:** The sieve is at $i=6$ with $p=2$, making $x=12$. What is $\\tau(12)$?\n\n- $p=2$ divides 6, so it is case 2.\n- $6=2\\cdot3$: the exponent of 2 in 6 is $e=1$, and $\\tau(6)=4$.\n- $\\tau(12)=4/(1+1)\\cdot(1+2)=6$.\n- Check: divisors of 12 are $1,2,3,4,6,12$.\n\n**Answer:** 6 (checked)",
+  "uses": [
+   "Count the $i\\le N$ with $\\mu(i)=-1$, or sum $\\varphi(i)$ for all $i\\le N$.",
+   "Prefix sums of $\\varphi$ or $\\mu$ for the coprime-pair formula, answered for many $n$.",
+   "Total of $\\tau(i)\\varphi(i)$ for $i\\le N$: build both tables in one pass."
+  ],
+  "trap": "Writing `break` in the wrong place. The `break` after `i % p == 0` must happen after you set the values of $i\\cdot p$, and it must not be skipped, or composites get filled twice with wrong values.",
+  "code": "struct Tables {\n    vector<int> mu, phi, tau, primes;\n    vector<long long> sigma;\n};\n// mu, phi, tau (number of divisors) and sigma (sum of divisors) for every n <= N, in O(N)\nTables linearSieve(int N) {\n    Tables t;\n    t.mu.assign(N + 1, 0); t.phi.assign(N + 1, 0); t.tau.assign(N + 1, 0); t.sigma.assign(N + 1, 0);\n    vector<int> e(N + 1, 0);                     // exponent of the smallest prime of x\n    vector<long long> low(N + 1, 0);             // that prime to its full power (8 for 24 = 8 * 3)\n    vector<char> comp(N + 1, 0);\n    t.mu[1] = t.phi[1] = t.tau[1] = 1; t.sigma[1] = 1;\n    for (int i = 2; i <= N; i++) {\n        if (!comp[i]) {                          // i is prime: set the values by hand\n            t.primes.push_back(i);\n            t.mu[i] = -1; t.phi[i] = i - 1; t.tau[i] = 2; t.sigma[i] = i + 1;\n            e[i] = 1; low[i] = i;\n        }\n        for (int p : t.primes) {\n            long long x = (long long)i * p;\n            if (x > N) break;\n            comp[x] = 1;                         // x = i * p, and p is the smallest prime of x\n            if (i % p == 0) {                    // case 1: p already divides i, so its power grows\n                t.mu[x] = 0;\n                t.phi[x] = t.phi[i] * p;\n                e[x] = e[i] + 1; low[x] = low[i] * p;\n                t.tau[x] = t.tau[i] / (e[i] + 1) * (e[i] + 2);\n                t.sigma[x] = t.sigma[i] * p + t.sigma[i / low[i]];\n                break;                           // bigger primes would not be the smallest prime of i * p\n            }\n            t.mu[x] = -t.mu[i];                  // case 2: p is new and coprime to i, so multiply\n            t.phi[x] = t.phi[i] * (p - 1);\n            t.tau[x] = t.tau[i] * 2;\n            t.sigma[x] = t.sigma[i] * (p + 1);\n            e[x] = 1; low[x] = p;\n        }\n    }\n    return t;\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 1
+ },
+ "squarefree-part-pairs": {
+  "trigger": [
+   "is the product of two numbers a perfect square",
+   "split an array into groups where any two numbers multiply to a square",
+   "count pairs $(i,j)$ with $a_ia_j$ a square"
+  ],
+  "idea": "- Squarefree part of $n$: keep each prime that divides $n$ an **odd** number of times. $12=2^2\\cdot3\\to3$; $18=2\\cdot3^2\\to2$; $50=2\\cdot5^2\\to2$.\n- $xy$ is a square iff every prime has an even exponent in $xy$, iff $x$ and $y$ have the same odd primes, iff their squarefree parts are equal.\n- So: compute the squarefree part of each number, group equal parts. A group of size $c$ gives $\\binom c2$ pairs.\n- Factorise with the smallest-prime-factor table (`sieve`) in $O(\\log x)$ per number.\n- $n$ is squarefree iff its squarefree part is $n$, iff $\\mu(n)\\ne0$.",
+  "example": "**Question:** In the array $2,8,3,12,18,27,50,6$, how many pairs $i<j$ have a product that is a perfect square?\n\n- Squarefree parts: $2,2,3,3,2,3,2,6$.\n- Part 2: $2,8,18,50$, that is 4 numbers, $\\binom42=6$ pairs.\n- Part 3: $3,12,27$, $\\binom32=3$ pairs.\n- Part 6: one number, 0 pairs.\n\n**Answer:** 9 (checked)",
+  "uses": [
+   "Fewest groups so that two numbers in a group never multiply to a square: count distinct squarefree parts.",
+   "Pairs whose product is a perfect cube: keep each exponent mod 3 instead of mod 2 and match a pair that adds up to 0 mod 3.",
+   "How many numbers up to $n$ whose squarefree part is a given $a$: they are $a b^2$, so $\\lfloor\\sqrt{n/a}\\rfloor$."
+  ],
+  "trap": "Using the number itself, or only its set of primes, as the group key. $12$ and $3$ have the same squarefree part, but $12$ and $6$ do not, even though both use the primes 2 and 3.",
+  "code": "// smallest prime factor of every number up to N\nvector<int> spfTable(int N) {\n    vector<int> spf(N + 1, 0);\n    for (int i = 2; i <= N; i++)\n        if (!spf[i])\n            for (int m = i; m <= N; m += i)\n                if (!spf[m]) spf[m] = i;         // first prime to reach m is its smallest\n    return spf;\n}\n// squarefree part: keep exactly the primes whose exponent is odd (12 = 4*3 -> 3)\nint squarefreePart(int x, const vector<int>& spf) {\n    int r = 1;\n    while (x > 1) {\n        int p = spf[x], c = 0;\n        while (x % p == 0) { x /= p; c++; }      // c = exponent of p in x\n        if (c & 1) r *= p;                       // odd exponent: p survives\n    }\n    return r;\n}\n// pairs i < j whose product a[i] * a[j] is a perfect square\nlong long squareProductPairs(const vector<int>& a) {\n    vector<int> spf = spfTable(*max_element(a.begin(), a.end()));\n    map<int, long long> seen;                    // squarefree part -> how many so far\n    long long ans = 0;\n    for (int x : a) ans += seen[squarefreePart(x, spf)]++;   // pair x with each earlier equal part\n    return ans;\n}",
+  "level": "easy",
+  "mode": "read",
+  "priority": 0
+ },
+ "euler-generalised-exponent": {
+  "trigger": [
+   "$a^{b^c}$ mod $m$, or a power tower $a^{a^{a\\cdots}}$",
+   "the exponent is a huge number (up to $10^{18}$, or itself a power) and $m$ is not prime",
+   "the last digits of a very large power, where $a$ may share a factor with $m$"
+  ],
+  "idea": "- Plain Euler ($b$ mod $\\varphi(m)$) only works when $\\gcd(a,m)=1$.\n- **General rule:** if $b\\ge\\log_2 m$ then $a^b\\equiv a^{\\,(b\\bmod\\varphi(m))+\\varphi(m)}\\pmod m$. The extra $+\\varphi(m)$ keeps the exponent large enough for factors shared with $m$.\n- For a tower $a_1^{a_2^{a_3^{\\cdots}}}$: the top exponent is needed mod $\\varphi(m)$, whose own exponent is needed mod $\\varphi(\\varphi(m))$, and so on. The chain $m,\\varphi(m),\\dots$ reaches 1 in about $\\log m$ steps, so recursion is short.\n- Trick in code: a \"capped mod\" that returns $x$ if $x<m$, else $x\\bmod m+m$. It remembers \"at least $m$\" for you, so you never test $b\\ge\\log_2m$ by hand.\n- If the modulus has become 1, the capped value is 1 (any positive power is at least 1).",
+  "example": "**Question:** $6^{(6^6)}\\bmod100$.\n\n- $\\varphi(100)=40$. The exponent $6^6=46656$ is big, so use the general rule.\n- $46656\\bmod40=16$, and $16+40=56$.\n- $6^{56}\\bmod100=56$ (6's powers mod 100 cycle $36,16,96,76,56$ from the second power on, with period 5, and $56\\equiv1\\pmod5$).\n\n**Answer:** 56 (checked)",
+  "uses": [
+   "Last digits of $2^{3^{4^5}}$ or $7^{7^{7^7}}$: reduce along $\\varphi(10^k)$ and its chain.",
+   "$a^{b!}$ or $a^{F_n}$ mod $m$: when the exponent is large, use the general rule on it.",
+   "A recurrence $x_{k+1}=a^{x_k}$ asked mod $m$ for large $k$: a tower."
+  ],
+  "trap": "Using plain $b\\bmod\\varphi(m)$ when $\\gcd(a,m)>1$. Example: $2^{10}\\bmod8=0$, but $2^{10\\bmod4}=2^2=4$. The rule with $+\\varphi$ gives $2^{2+4}=64\\equiv0$.",
+  "code": "typedef long long ll;\nll phiOf(ll n) {                                 // Euler's phi by trial division\n    ll r = n;\n    for (ll p = 2; p * p <= n; p++) {\n        if (n % p) continue;\n        while (n % p == 0) n /= p;\n        r -= r / p;\n    }\n    if (n > 1) r -= r / n;\n    return r;\n}\n// \"capped mod\": x itself while x < m, else x % m + m.\n// The extra +m remembers that the true value was at least m, which is what Euler's rule needs.\nll capMod(ll x, ll m) { return x < m ? x : x % m + m; }\nll powCap(ll a, ll e, ll m) {                    // a^e in capped form (m up to about 1e9)\n    ll r = 1;\n    a = capMod(a, m);\n    while (e) {\n        if (e & 1) r = capMod(r * a, m);\n        a = capMod(a * a, m);\n        e >>= 1;\n    }\n    return r;\n}\n// tower a[i]^(a[i+1]^(a[i+2]^...)) in capped form mod m; every a[j] >= 1\nll towerCap(const vector<ll>& a, int i, ll m) {\n    if (m == 1 || i + 1 == (int)a.size()) return capMod(a[i], m);\n    ll exponent = towerCap(a, i + 1, phiOf(m));  // the exponent only matters mod phi(m), kept capped\n    return powCap(a[i], exponent, m);\n}\nll towerMod(const vector<ll>& a, ll m) { return towerCap(a, 0, m) % m; }",
+  "level": "subtle",
+  "mode": "read",
+  "priority": 1
+ },
+ "order-divides-phi": {
+  "trigger": [
+   "the cycle length of $a^k\\bmod m$, or of $x\\to ax\\bmod m$",
+   "the repeating part of a decimal fraction $1/n$ (in base 10 or any base)",
+   "smallest $k$ with $a^k\\equiv1$, or \"when does it come back to the start\""
+  ],
+  "idea": "- $a^k\\equiv1\\pmod m$ happens exactly for the multiples of $\\mathrm{ord}$. So $\\mathrm{ord}\\mid\\varphi(m)$ (Euler's rule says $k=\\varphi(m)$ works).\n- **Finding it:** set $o=\\varphi(m)$. For each prime $q$ dividing $\\varphi(m)$: while $q\\mid o$ and $a^{o/q}\\equiv1$, divide $o$ by $q$. About $\\log$ many fast powers.\n- Only try dividing by primes of $\\varphi(m)$, never test all $k$ up to $\\varphi(m)$.\n- For coprime $m_1,m_2$: $\\mathrm{ord}_{m_1m_2}(a)=\\mathrm{lcm}(\\mathrm{ord}_{m_1}(a),\\mathrm{ord}_{m_2}(a))$.\n- The repeating block of $1/n$ (with $\\gcd(n,10)=1$) has length $\\mathrm{ord}_n(10)$.",
+  "example": "**Question:** The order of 2 modulo 45.\n\n- $\\varphi(45)=24=2^3\\cdot3$. Start at $o=24$.\n- Prime 2: $2^{12}=4096=91\\cdot45+1\\equiv1$, so $o=12$. Then $2^6=64\\equiv19$, not 1: stop.\n- Prime 3: $2^{12/3}=2^4=16\\not\\equiv1$: stop.\n\n**Answer:** 12 (checked)",
+  "uses": [
+   "A state that is multiplied by 7 modulo 1001 at every step is back at its start after $\\mathrm{ord}_{1001}(7)$ steps.",
+   "Decimal repetition of $1/n$: length $=\\mathrm{ord}_n(10)$, found with the shrink loop, not by long division.",
+   "$\\sum_{k}a^k\\bmod m$ over a full period: the sum repeats every $\\mathrm{ord}$ terms."
+  ],
+  "trap": "Assuming the order is $\\varphi(m)$. It is only a divisor of it ($\\mathrm{ord}_{45}(2)=12$, $\\varphi(45)=24$). And it does not exist when $\\gcd(a,m)>1$.",
+  "code": "typedef long long ll;\nll phiOf(ll n) {\n    ll r = n;\n    for (ll p = 2; p * p <= n; p++) {\n        if (n % p) continue;\n        while (n % p == 0) n /= p;\n        r -= r / p;\n    }\n    if (n > 1) r -= r / n;\n    return r;\n}\nll powMod(ll a, ll e, ll m) {\n    ll r = 1 % m; a %= m;\n    while (e) {\n        if (e & 1) r = (__int128)r * a % m;\n        a = (__int128)a * a % m;\n        e >>= 1;\n    }\n    return r;\n}\n// smallest k > 0 with a^k = 1 (mod m); needs gcd(a, m) = 1\nll orderMod(ll a, ll m) {\n    ll o = phiOf(m), t = o;                      // the order divides phi(m): start there\n    for (ll q = 2; q <= t; q++) {                // q runs over the prime factors of phi(m)\n        if (t % q) continue;\n        while (t % q == 0) t /= q;\n        while (o % q == 0 && powMod(a, o / q, m) == 1)\n            o /= q;                              // still 1 after dividing by q: the order is smaller\n    }\n    return o;\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 1
+ },
+ "p-adic-product-valuation": {
+  "trigger": [
+   "trailing zeros (in base 2 or 10) of a product, a sum or a difference",
+   "the exact power of a prime dividing an expression",
+   "gcd or lcm of many numbers, one prime at a time"
+  ],
+  "idea": "- $v_p(ab)=v_p(a)+v_p(b)$. For a product of many numbers, add their $v_p$. Never multiply them out.\n- **Sum:** $v_p(a+b)\\ge\\min$. If $v_p(a)\\ne v_p(b)$ the smaller one wins exactly.\n- **Equal valuations $v$:** factor out $p^v$. What is left is two numbers not divisible by $p$, and their sum can be divisible by $p$ any number of times. For $p=2$ it is always at least one more: odd plus odd is even.\n- gcd takes the min of the $v_p$'s, lcm takes the max.\n- Trailing decimal zeros of $N$ are $\\min(v_2(N),v_5(N))$.",
+  "example": "**Question:** $v_2(24+40)$.\n\n- $24=8\\cdot3$ and $40=8\\cdot5$, so both have $v_2=3$.\n- Factor out 8: $24+40=8\\cdot(3+5)=8\\cdot8$.\n- $v_2=3+3=6$. (The rule only promised at least 4.)\n\n**Answer:** 6 (checked)",
+  "uses": [
+   "Trailing zeros of $n!$, or of $\\binom nk$, by adding $v_5$ of each factor.",
+   "$v_2(a_i-a_j)$ for every pair: the key to \"highest power of 2 dividing all differences\".",
+   "Exact power of a prime in $x^n-y^n$ (lifting the exponent) starts from the same rule."
+  ],
+  "trap": "Assuming $v_p(a+b)=\\min$ when the two valuations are equal. $v_2(8+8)=4$, not 3. The other slip is to add $v_p$ for a sum (that is for a product).",
+  "code": "typedef long long ll;\n// v_p(x): how many times p divides x (x > 0)\nint vp(ll x, ll p) {\n    int c = 0;\n    while (x % p == 0) { x /= p; c++; }\n    return c;\n}\n// v_p of a product = sum of the v_p's, no huge product needed\nll vpProduct(const vector<ll>& a, ll p) {\n    ll total = 0;\n    for (ll x : a) total += vp(x, p);\n    return total;\n}\n// the part of v_p(a + b) you can be sure of\nint vpSumAtLeast(ll a, ll b, ll p) {\n    int x = vp(a, p), y = vp(b, p);\n    if (x != y) return min(x, y);                // different valuations: the smaller one wins, exactly\n    return x + (p == 2 ? 1 : 0);                 // equal: at least that much; for p = 2 one more\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 1
+ },
+ "kummer": {
+  "trigger": [
+   "does $p$ divide $\\binom nk$, or how many times",
+   "parity of binomials, or which entries of Pascal's triangle are odd",
+   "$n$ up to $10^{18}$ and a question about divisibility of $\\binom nk$"
+  ],
+  "idea": "- Add $k$ and $n-k$ in base $p$, digit by digit, from the right. Count the digits where a carry goes out.\n- That count is $v_p\\binom nk$. Same number: $\\dfrac{s_p(k)+s_p(n-k)-s_p(n)}{p-1}$, with $s_p$ the digit sum.\n- **No carry** means $p\\nmid\\binom nk$. That happens iff every digit of $k$ is at most the digit of $n$ in the same place.\n- For $p=2$: $\\binom nk$ is odd iff `k & n == k`. The number of odd entries in row $n$ is $2^{\\text{popcount}(n)}$.\n- Number of $k$ with $p\\nmid\\binom nk$: $\\prod(n_i+1)$ over the digits $n_i$ of $n$.",
+  "example": "**Question:** The power of 2 in $\\binom{37}{14}$.\n\n- $k=14=01110_2$ and $n-k=23=10111_2$.\n- Add from the right: bit 0: $0+1=1$, no carry. Bit 1: $1+1=2$, carry. Bit 2: $1+1+1=3$, carry. Bit 3: $1+0+1=2$, carry. Bit 4: $0+1+1=2$, carry. Bit 5: just the carry, no new carry.\n- 4 carries.\n\n**Answer:** 4 (checked)",
+  "uses": [
+   "Count the $k$ with $\\binom nk$ odd: $2^{\\text{popcount}(n)}$.",
+   "Largest power of a prime $p$ that divides $\\binom{2n}{n}$: carries when adding $n+n$.",
+   "Smallest $k$ where $p$ divides $\\binom nk$: the first position where $k$'s digit exceeds $n$'s."
+  ],
+  "trap": "Looking at the digits of $n$ and $k$ separately. The carries come from adding $k$ and $n-k$. And counting the top digit position as a carry only when a carry really leaves it.",
+  "code": "typedef long long ll;\n// v_p(C(n,k)) = number of carries when adding k and n-k in base p\nint carries(ll n, ll k, ll p) {\n    ll x = k, y = n - k;\n    int carry = 0, count = 0;\n    while (x > 0 || y > 0 || carry) {\n        ll s = x % p + y % p + carry;            // this digit of k, of n-k, and the carry coming in\n        carry = (s >= p);                        // a carry goes out to the next digit\n        count += carry;\n        x /= p; y /= p;\n    }\n    return count;\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 1
+ },
+ "lucas": {
+  "trigger": [
+   "$\\binom nk\\bmod p$ with $n$ far larger than $p$ (or $n\\ge p$ at all)",
+   "$\\binom nk$ mod 2, 3, 5, 7 or any prime up to $10^6$ for a huge $n$",
+   "how many entries of a row of Pascal's triangle avoid a prime"
+  ],
+  "idea": "- Split $n=n_0+n_1p+n_2p^2+\\cdots$ and $k=k_0+k_1p+\\cdots$.\n- **Answer:** $\\binom nk\\equiv\\binom{n_0}{k_0}\\binom{n_1}{k_1}\\cdots\\pmod p$.\n- If one digit $k_i>n_i$, that factor is 0, so the answer is 0. (This is Kummer: a carry exists.)\n- Each small binomial $\\binom{n_i}{k_i}$ has $n_i<p$, so the factorial table of `ncr-mod` is enough. The table has only $p$ entries.\n- Cost: $O(p)$ to build, then $O(\\log_pn)$ per query.\n- Number of $k$ with $\\binom nk\\not\\equiv0$: $\\prod(n_i+1)$.",
+  "example": "**Question:** $\\binom{500}{107}\\bmod7$.\n\n- $500=1\\cdot343+3\\cdot49+1\\cdot7+3$, digits $(1,3,1,3)$.\n- $107=0\\cdot343+2\\cdot49+1\\cdot7+2$, digits $(0,2,1,2)$.\n- $\\binom10\\binom32\\binom11\\binom32=1\\cdot3\\cdot1\\cdot3=9$.\n- $9\\bmod7=2$.\n\n**Answer:** 2 (checked)",
+  "uses": [
+   "Sierpinski triangle: $\\binom nk$ is odd iff the bits of $k$ lie inside the bits of $n$.",
+   "Count entries $\\binom nk$ in rows $0..p^j-1$ that are not divisible by $p$: $\\left(\\frac{p(p+1)}2\\right)^j$.",
+   "Grid paths mod 2, 3 or 5 when the grid has $10^{12}$ rows."
+  ],
+  "trap": "Using Lucas for a composite modulus, or a big prime like $998244353$ with a huge $n$ (a table of size $p$ does not fit; if $n<p$ the plain tables are fine). It needs a prime $p$ small enough to build $p$ factorials.",
+  "code": "typedef long long ll;\nll powMod(ll a, ll e, ll m) {\n    ll r = 1 % m; a %= m;\n    while (e) { if (e & 1) r = r * a % m; a = a * a % m; e >>= 1; }\n    return r;\n}\n// C(n, k) mod a small prime p (p up to about 1e6), n and k up to 1e18\nstruct Lucas {\n    ll p;\n    vector<ll> f, inv;                           // i! and 1/i! mod p, for i < p only\n    Lucas(ll p_) : p(p_), f(p_), inv(p_) {\n        f[0] = 1;\n        for (ll i = 1; i < p; i++) f[i] = f[i - 1] * i % p;\n        inv[p - 1] = powMod(f[p - 1], p - 2, p);  // Fermat inverse of (p-1)!\n        for (ll i = p - 1; i >= 1; i--) inv[i - 1] = inv[i] * i % p;\n    }\n    ll small(ll n, ll k) {                       // C(n, k) for n, k < p: plain table formula\n        if (k > n) return 0;\n        return f[n] * inv[k] % p * inv[n - k] % p;\n    }\n    ll C(ll n, ll k) {\n        ll r = 1;\n        while ((n > 0 || k > 0) && r != 0) {     // one base-p digit of n and of k at a time\n            r = r * small(n % p, k % p) % p;     // multiply C(n_i, k_i)\n            n /= p; k /= p;\n        }\n        return r;\n    }\n};",
+  "level": "medium",
+  "mode": "read",
+  "priority": 1
+ },
+ "factorial-mod-p-zero": {
+  "trigger": [
+   "a sum or product of factorials modulo a small $m$ with $n$ up to $10^{18}$",
+   "$n!\\bmod m$ where $n$ may be at least $m$",
+   "binomials modulo a prime when $n$ can be larger than the prime"
+  ],
+  "idea": "- $m\\mid m!$, so $m\\mid n!$ for $n\\ge m$. This holds for any $m$, not only primes. Often it holds much earlier: $n!$ is $0$ mod $10^6$ from $n=25$.\n- So $\\sum_{i=1}^{n}i!\\bmod m$ needs only the terms before the first zero. Loop, and break at the first zero.\n- A product that has a multiple of $p$ as one of its factors is $0$ mod $p$.\n- Tables `fact[i]` and `inv_fact[i]` (from `ncr-mod`) are valid only for $i<p$. At $i\\ge p$ the entry is 0 and has no inverse.\n- For $\\binom nk$ mod a prime $p\\le n$: use Lucas, not tables.",
+  "example": "**Question:** $1!+2!+\\dots+n!\\bmod100$ for $n=10^{18}$.\n\n- $10!=3628800\\equiv0\\pmod{100}$, so every term from $10!$ on is 0.\n- Terms mod 100 for $1..9$: $1,2,6,24,20,20,40,20,80$.\n- Sum: $213\\equiv13$.\n\n**Answer:** 13 (checked)",
+  "uses": [
+   "$n!\\bmod m$ for $n$ up to $10^{18}$ and a modulus up to $10^7$: 0 as soon as $n\\ge m$, else a loop.",
+   "Last digits of $1!+2!+\\dots+n!$: only the first few factorials matter.",
+   "Product $a(a+1)\\cdots b$ modulo a prime: contains a multiple of $p$ when the range is long enough."
+  ],
+  "trap": "Building `fact` up to $n$ with a prime modulus smaller than $n$. The table fills with zeros, inverses divide by zero, and the program prints a wrong number without any error.",
+  "code": "typedef long long ll;\n// n! mod m. Once n >= m, m divides n!, so the answer is 0 (m prime or not).\nll factMod(ll n, ll m) {\n    if (n >= m) return 0;\n    ll r = 1 % m;\n    for (ll i = 2; i <= n; i++) r = r * i % m;\n    return r;\n}\n// 1! + 2! + ... + n! mod m, n up to 1e18, m up to about 1e7.\n// The factorial reaches 0 mod m at some i <= m, and every later term is 0 too: stop there.\nll sumFactMod(ll n, ll m) {\n    ll f = 1 % m, s = 0;\n    for (ll i = 1; i <= n; i++) {\n        f = f * (i % m) % m;                     // f = i! mod m\n        if (f == 0) break;                       // all later factorials are multiples of this one\n        s = (s + f) % m;\n    }\n    return s;\n}",
+  "level": "easy",
+  "mode": "read",
+  "priority": 1
+ },
+ "gcd-power-minus-one": {
+  "trigger": [
+   "gcd of numbers like $2^m-1$, or of repunits $11\\dots1$",
+   "does $a^m-1$ divide $a^n-1$",
+   "a sequence defined as $a^{x_i}-1$ and a gcd of several terms"
+  ],
+  "idea": "- The exponents behave like numbers under Euclid's gcd: subtracting exponents is allowed.\n- Why: $a^n-1=a^{n-m}(a^m-1)+(a^{n-m}-1)$. So $\\gcd(a^m-1,a^n-1)=\\gcd(a^m-1,a^{n-m}-1)$, the same step as $\\gcd(m,n)\\to\\gcd(m,n-m)$.\n- Repunits $R_n=(10^n-1)/9$: $\\gcd(R_m,R_n)=R_{\\gcd(m,n)}$.\n- Huge exponents: find $g=\\gcd(m,n)$ first, then $a^g-1$ by fast power.\n- Plus version, $g=\\gcd(m,n)$: $\\gcd(a^m+1,a^n+1)=a^g+1$ if both $m/g$ and $n/g$ are odd. Otherwise it is 1 (for even $a$) or 2 (for odd $a$).",
+  "example": "**Question:** $\\gcd(2^{12}-1,\\,2^{18}-1)$.\n\n- $\\gcd(12,18)=6$.\n- So the answer is $2^6-1=63$.\n- Check: $4095=63\\cdot65$ and $262143=63\\cdot4161$, and 65 and 4161 share no factor.\n\n**Answer:** 63 (checked)",
+  "uses": [
+   "gcd of $a^{x_1}-1,\\dots,a^{x_k}-1$: $a^{\\gcd(x_1..x_k)}-1$.",
+   "Number of digits of $\\gcd(R_m,R_n)$ for repunits: $\\gcd(m,n)$.",
+   "Is $2^m-1$ a divisor of $2^n-1$, e.g. checking Mersenne-type factors: iff $m\\mid n$."
+  ],
+  "trap": "Taking $\\gcd$ of $m$ and $n$ and writing that as the answer, forgetting the $a^{(\\cdot)}-1$. The rule needs one common base $a$; for $a^m+1$ the cases above apply.",
+  "code": "typedef long long ll;\nll powMod(ll a, ll e, ll m) {\n    ll r = 1 % m; a %= m;\n    while (e) {\n        if (e & 1) r = (__int128)r * a % m;\n        a = (__int128)a * a % m;\n        e >>= 1;\n    }\n    return r;\n}\n// gcd(a^m - 1, a^n - 1) modulo M (M >= 2): it equals a^gcd(m,n) - 1\nll gcdPowMinusOne(ll a, ll m, ll n, ll M) {\n    ll g = std::gcd(m, n);                       // gcd of the exponents, not of the huge numbers\n    return ((powMod(a, g, M) - 1) % M + M) % M;\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 1
+ },
+ "gcd-fibonacci": {
+  "trigger": [
+   "gcd of Fibonacci numbers with large indices",
+   "does $F_n$ divide $F_m$, or count such pairs",
+   "the gcd of a whole list $F_{x_1},F_{x_2},\\dots$"
+  ],
+  "idea": "- Same shape as the previous card: indices behave like numbers under gcd.\n- $\\gcd(F_a,F_b)=F_{\\gcd(a,b)}$. For a list: $F_{\\gcd\\text{ of all indices}}$.\n- $\\gcd(F_n,F_{n+1})=F_1=1$: neighbours are coprime.\n- $F_n\\mid F_m$ iff $n\\mid m$, for $n\\ge3$. ($F_1=F_2=1$ divide everything.)\n- Huge indices: take $\\gcd$ of the indices first, then compute that one $F$ mod $M$ with fast doubling (matrix power also works).",
+  "example": "**Question:** $\\gcd(F_{48},F_{36})$.\n\n- $\\gcd(48,36)=12$.\n- $F_{12}=144$.\n- Check: $F_{48}=4807526976=144\\cdot33385604$ and $F_{36}=14930352=144\\cdot103683$, with the cofactors coprime.\n\n**Answer:** 144 (checked)",
+  "uses": [
+   "gcd of $F_{2^a-1}$ and $F_{2^b-1}$: combine this with the $a^m-1$ rule on the indices.",
+   "Count pairs $(m,n)$ in a range with $F_m\\mid F_n$: count pairs with $m\\mid n$ (for $m\\ge3$).",
+   "Common divisor of two huge Fibonacci numbers, asked mod $10^9+7$: index gcd, then fast doubling."
+  ],
+  "trap": "Taking the gcd of the Fibonacci values, or of the indices plus one. The shift matters: the index is counted with $F_1=F_2=1$, so $F_{12}=144$, not $F_{11}$.",
+  "code": "typedef long long ll;\n// returns (F_n, F_{n+1}) mod M by fast doubling; F_0 = 0, F_1 = F_2 = 1; M up to 1e18\npair<ll, ll> fibPair(ll n, ll M) {\n    if (n == 0) return {0, 1 % M};\n    auto [a, b] = fibPair(n / 2, M);             // a = F_k, b = F_{k+1} for k = n / 2\n    ll c = (ll)((__int128)a * ((2 * b - a + M) % M) % M);          // F_{2k}   = F_k (2 F_{k+1} - F_k)\n    ll d = (ll)(((__int128)a * a + (__int128)b * b) % M);          // F_{2k+1} = F_k^2 + F_{k+1}^2\n    if (n % 2 == 0) return {c, d};\n    return {d, (c + d) % M};\n}\nll fibMod(ll n, ll M) { return fibPair(n, M).first; }\n// gcd(F_a, F_b) mod M: the gcd of the Fibonacci numbers is the Fibonacci number at gcd(a, b)\nll gcdFibMod(ll a, ll b, ll M) { return fibMod(std::gcd(a, b), M); }",
+  "level": "medium",
+  "mode": "read",
+  "priority": 1
  }
 }

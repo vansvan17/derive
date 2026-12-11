@@ -4972,5 +4972,423 @@
   "level": "medium",
   "mode": "read",
   "priority": 3
+ },
+ "sum-mu-squared": {
+  "trigger": [
+   "count divisors with no square factor, or pick distinct primes of $n$",
+   "split $n$ into two coprime parts $a\\cdot b=n$ and count the ways",
+   "a sum of $\\mu(d)^2$ (or $|\\mu(d)|$) over divisors"
+  ],
+  "idea": "- A squarefree divisor takes each prime of $n$ either once or not at all. The exponent of the prime in $n$ does not matter.\n- Two choices per different prime, so $2^{\\omega(n)}$.\n- $\\mu(d)^2$ is 1 for squarefree $d$ and 0 otherwise, so $\\sum_{d\\mid n}\\mu(d)^2$ is the same count.\n- Same number: ordered pairs $(a,b)$ with $ab=n$ and $\\gcd(a,b)=1$. Each prime goes wholly to $a$ or wholly to $b$.\n- Also $\\sum_{m\\le N}2^{\\omega(m)}=\\sum_{d\\le N}\\mu(d)^2\\lfloor N/d\\rfloor$ (count coprime pairs with product at most $N$).",
+  "example": "**Question:** How many squarefree divisors does $5040$ have?\n\n- $5040=2^4\\cdot3^2\\cdot5\\cdot7$.\n- Different primes: $2,3,5,7$. So $\\omega=4$.\n- Each prime is in or out: $2^4$.\n\n**Answer:** 16 (checked)",
+  "uses": [
+   "Ordered coprime factorisations $a\\cdot b=n$: $2^{\\omega(n)}$ of them.",
+   "Unitary divisors ($d\\mid n$ with $\\gcd(d,n/d)=1$): $2^{\\omega(n)}$ again.",
+   "$\\sum_{m\\le N}2^{\\omega(m)}$ is the number of coprime pairs $(a,b)$ with $ab\\le N$."
+  ],
+  "trap": "Using $d(n)$ (all divisors) when only squarefree ones count, or $\\omega(n)$ with multiplicity. $\\omega(72)=2$ (primes 2 and 3), not 5.",
+  "code": "typedef long long ll;\n// Number of squarefree divisors of n = 2^(number of different primes of n).\nll squarefreeDivisors(ll n) {\n    ll count = 1;\n    for (ll p = 2; p * p <= n; p++) {\n        if (n % p == 0) {\n            count *= 2;                  // this prime is either in the divisor or not\n            while (n % p == 0) n /= p;   // its exponent does not matter, strip it\n        }\n    }\n    if (n > 1) count *= 2;               // one leftover prime factor\n    return count;\n}",
+  "level": "easy",
+  "mode": "read",
+  "priority": 2
+ },
+ "sum-tau-d-cubes": {
+  "trigger": [
+   "a sum over divisors $d$ of $n$ of a power of $d(d)$",
+   "three or four free divisor choices that are tied to each other by one shape",
+   "a closed form that is a product over primes of $\\binom{e+2}{2}$"
+  ],
+  "idea": "- Both sides are multiplicative in $n$, so check one prime power $p^e$. The divisors are $p^0..p^e$ with $d(p^j)=j+1$.\n- $\\sum_{j\\le e}(j+1)=\\binom{e+2}{2}$ and $\\sum_{j\\le e}(j+1)^3=\\big(\\sum_{j\\le e}(j+1)\\big)^2$ (sum of cubes is the square of the sum).\n- So $\\sum_{d\\mid n}d(d)^3=\\prod_i\\binom{e_i+2}{2}^2$.\n- $\\sum_{d\\mid n}d(d)=\\prod\\binom{e_i+2}{2}$ is also the number of pairs $(x,y)$ with $x\\mid y\\mid n$.",
+  "example": "**Question:** $\\sum_{d\\mid360}d(d)^3$.\n\n- $360=2^3\\cdot3^2\\cdot5$.\n- Per prime, $\\binom{e+2}{2}$: $\\binom52=10$, $\\binom42=6$, $\\binom32=3$.\n- $\\sum_{d\\mid360}d(d)=10\\cdot6\\cdot3=180$.\n- Square it: $180^2$.\n\n**Answer:** 32400 (checked)",
+  "uses": [
+   "Chains $x\\mid y\\mid n$: $\\prod\\binom{e_i+2}{2}$ of them.",
+   "Triples counted by (divisor, ordered choice of 3 divisors of that divisor): the cube sum.",
+   "Any \"sum of $d(d)^k$\" for small $k$: try one prime power first, then multiply."
+  ],
+  "trap": "Writing $\\big(\\sum d(d)\\big)^3$ for the cube sum. Only the exponent 3 gives a square of the plain sum.",
+  "code": "typedef long long ll;\n// Sum over all divisors d of n of (number of divisors of d)^3.\nll sumTauCubed(ll n) {\n    ll result = 1;\n    for (ll p = 2; p * p <= n; p++) {\n        if (n % p == 0) {\n            ll e = 0;\n            while (n % p == 0) { n /= p; e++; }\n            ll c = (e + 1) * (e + 2) / 2;   // 1+2+...+(e+1): the sum of d(d) for this prime alone\n            result *= c * c;                // the sum of cubes over this prime is that, squared\n        }\n    }\n    if (n > 1) result *= 9;                 // leftover prime with exponent 1: c = 3, c*c = 9\n    return result;\n}",
+  "level": "subtle",
+  "mode": "read",
+  "priority": 3
+ },
+ "tau-ab-coprime-sum": {
+  "trigger": [
+   "$\\sum_{i\\le n}\\sum_{j\\le m}d(i\\cdot j)$, or $d$ of a product of two different numbers",
+   "$a$ and $b$ share primes, so $d(ab)\\ne d(a)d(b)$",
+   "count pairs $(x,y)$ of divisors that must be coprime"
+  ],
+  "idea": "- For one prime: $a$ has exponent $s$, $b$ has exponent $t$. $d(p^{s+t})=s+t+1$. Coprime pairs $(x,y)$ use $p$ in at most one side: $(s+1)+(t+1)-1=s+t+1$. Same.\n- So $d(ab)=\\sum_{x\\mid a}\\sum_{y\\mid b}[\\gcd(x,y)=1]$.\n- Double sum: $\\sum_{i\\le n,\\,j\\le m}d(ij)=\\sum_{\\gcd(x,y)=1}\\lfloor n/x\\rfloor\\lfloor m/y\\rfloor$ (each coprime pair counted once per $i,j$ it divides).\n- Switch the gcd on with $\\mu$: $=\\sum_d\\mu(d)\\,D(\\lfloor n/d\\rfloor)\\,D(\\lfloor m/d\\rfloor)$ with $D(k)=\\sum_{x\\le k}\\lfloor k/x\\rfloor$.\n- Cost: $O(n\\log n)$, or $O(n)$ with a prefix table of $D$.",
+  "example": "**Question:** $\\sum_{i=1}^{6}\\sum_{j=1}^{6}d(i\\cdot j)$.\n\n- $D(6)=14,\\ D(3)=5,\\ D(2)=3,\\ D(1)=1$.\n- $\\mu(d)D(\\lfloor6/d\\rfloor)^2$ for $d=1,2,3,5,6$: $196,\\ -25,\\ -9,\\ -1,\\ +1$ (and $d=4$ has $\\mu=0$).\n- Sum: $196-25-9-1+1$.\n\n**Answer:** 162 (checked)",
+  "uses": [
+   "Number of divisors of $a\\cdot b$ for huge $a,b$ given by factorisation: $\\prod(s_p+t_p+1)$.",
+   "Pairs $(x,y)$ of divisors with $\\gcd(x,y)=1$ between two numbers.",
+   "$\\sum_{i\\le n}d(i^2)$ is the case $a=b=i$ read as ordered pairs with lcm $i$."
+  ],
+  "trap": "Using $d(a)\\,d(b)$. It is right only when $\\gcd(a,b)=1$. $d(4\\cdot2)=d(8)=4$, but $d(4)d(2)=6$.",
+  "code": "typedef long long ll;\n// Sum of d(i*j) over 1<=i<=n, 1<=j<=m, using d(ab) = #{(x,y): x|a, y|b, gcd(x,y)=1}.\n// Swap the order: sum over coprime (x,y) of floor(n/x)*floor(m/y). Then switch gcd=1 on with mu.\nll sumTauProducts(int n, int m) {\n    int L = min(n, m);\n    vector<int> mu(L + 1, 0), primes; vector<char> comp(L + 1, 0);\n    if (L >= 1) mu[1] = 1;\n    for (int i = 2; i <= L; i++) {              // linear sieve for mu\n        if (!comp[i]) { primes.push_back(i); mu[i] = -1; }\n        for (int p : primes) {\n            if ((ll)i * p > L) break;\n            comp[i * p] = 1;\n            if (i % p == 0) { mu[i * p] = 0; break; }\n            mu[i * p] = -mu[i];\n        }\n    }\n    // D(k) = sum over x<=k of floor(k/x) = number of pairs (x,t) with x*t <= k\n    auto D = [](int k) { ll s = 0; for (int x = 1; x <= k; x++) s += k / x; return s; };\n    ll total = 0;\n    for (int d = 1; d <= L; d++)\n        if (mu[d] != 0) total += mu[d] * D(n / d) * D(m / d);\n    return total;\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 2
+ },
+ "phi-even": {
+  "trigger": [
+   "find all $n$ with $\\varphi(n)=k$, or is $k$ a totient value at all",
+   "$\\varphi$ of something equals an odd number",
+   "a bound on $n$ from a bound on $\\varphi(n)$ so that a loop can stop"
+  ],
+  "idea": "- Even: the numbers coprime to $n$ pair up as $x\\leftrightarrow n-x$, and $x\\ne n-x$ when $n\\ge3$. So $\\varphi(n)$ is even.\n- So an odd $k>1$ is never $\\varphi(n)$. (Only $\\varphi(1)=\\varphi(2)=1$.)\n- Lower bound: $\\varphi(n)\\ge\\sqrt{n/2}$, so $\\varphi(n)=k$ forces $n\\le2k^2$. In practice $n$ is at most about $k\\cdot\\log\\log k\\cdot$ a small constant.\n- To list all $n$ with $\\varphi(n)=k$: sieve $\\varphi$ up to $2k^2$ and scan.\n- To see $\\varphi(n)\\to\\infty$: it grows like $n/\\log\\log n$, never stuck.",
+  "example": "**Question:** How many $n$ have $\\varphi(n)=24$?\n\n- Bound: $n\\le2\\cdot24^2=1152$. Sieve $\\varphi$ up to 1152 and scan.\n- Hits: $35,39,45,52,56,70,72,78,84,90$.\n- Count them.\n\n**Answer:** 10 (checked)",
+  "uses": [
+   "Does $\\varphi(n)=k$ have any solution? Odd $k>1$: no.",
+   "Smallest or largest $n$ with $\\varphi(n)=k$ by scanning to $2k^2$.",
+   "$\\varphi(n)\\le m$ means $n$ is bounded, so counting $n$ with small totient is finite."
+  ],
+  "trap": "Searching $n$ only up to $k$. $\\varphi(n)=k$ needs $n>k$ (for $k>1$), often by a factor of 2 to 5.",
+  "code": "typedef long long ll;\n// All n with phi(n) = k.  phi(n) >= sqrt(n/2), so n <= 2*k*k: a finite search.\nvector<int> inversePhi(int k) {\n    vector<int> res;\n    if (k > 1 && k % 2 == 1) return res;     // phi(n) is even for n >= 3, so odd k > 1 has no answer\n    int limit = 2 * k * k + 2;\n    vector<int> phi(limit + 1);\n    for (int i = 0; i <= limit; i++) phi[i] = i;\n    for (int i = 2; i <= limit; i++)         // phi sieve: for each prime i, scale its multiples by (1-1/i)\n        if (phi[i] == i)\n            for (int j = i; j <= limit; j += i) phi[j] -= phi[j] / i;\n    for (int n = 1; n <= limit; n++) if (phi[n] == k) res.push_back(n);\n    return res;\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 3
+ },
+ "phi-multiples": {
+  "trigger": [
+   "$\\varphi$ of a product of numbers that share primes",
+   "$\\varphi(n^2)$ or $\\varphi(n^k)$",
+   "you know $\\varphi(m)$, $\\varphi(n)$ and the gcd, and want $\\varphi(mn)$"
+  ],
+  "idea": "- $\\varphi(n)=n\\prod_{p\\mid n}(1-1/p)$. Only the set of primes matters, not their exponents.\n- $mn$ has the primes of $m$ and of $n$; the shared primes are those of $g$. The formula for $\\varphi(m)\\varphi(n)$ counts the shared primes twice, so divide the extra factor $\\prod_{p\\mid g}(1-1/p)=\\varphi(g)/g$ back: $\\varphi(mn)=\\varphi(m)\\varphi(n)\\cdot g/\\varphi(g)$.\n- Powers: $\\varphi(n^k)=n^{k-1}\\varphi(n)$ (same primes as $n$, $n^k$ instead of $n$).\n- So $\\sum_{k\\le N}\\varphi(k^2)=\\sum k\\,\\varphi(k)$.",
+  "example": "**Question:** $\\varphi(12\\cdot18)$.\n\n- $\\varphi(12)=4$, $\\varphi(18)=6$, $g=\\gcd=6$, $\\varphi(6)=2$.\n- $4\\cdot6\\cdot6/2$.\n\n**Answer:** 72 (checked)",
+  "uses": [
+   "$\\varphi(n^2)=n\\varphi(n)$: a sum $\\sum\\varphi(k^2)$ becomes $\\sum k\\varphi(k)$.",
+   "Numbers $a^x-1$ style problems where the base repeats: $\\varphi(a^k)=a^{k-1}\\varphi(a)$.",
+   "From $\\varphi(m),\\varphi(n),\\gcd(m,n)$ reconstruct $\\varphi(mn)$ without knowing $m$ and $n$."
+  ],
+  "trap": "Multiplying $\\varphi(m)\\varphi(n)$ when the numbers share a factor. $\\varphi(2\\cdot2)=2$, but $\\varphi(2)\\varphi(2)=1$. The factor $g/\\varphi(g)=2$ fixes it.",
+  "code": "typedef long long ll;\n// phi by trial division.\nll phiOf(ll n) {\n    ll r = n;\n    for (ll p = 2; p * p <= n; p++)\n        if (n % p == 0) { while (n % p == 0) n /= p; r -= r / p; }\n    if (n > 1) r -= r / n;\n    return r;\n}\n// phi(m*n) = phi(m) * phi(n) * g / phi(g), g = gcd(m, n).\nll phiOfProduct(ll m, ll n) {\n    ll g = __gcd(m, n);\n    return phiOf(m) / phiOf(g) * phiOf(n) * g;   // phi(g) divides phi(m), so this stays exact\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 2
+ },
+ "squarefree-count": {
+  "trigger": [
+   "count numbers up to $10^{11}$ (or more) with no square factor",
+   "numbers not divisible by $4,9,25,49,\\dots$ (any prime square)",
+   "squarefree numbers with an extra condition (odd, coprime to something)"
+  ],
+  "idea": "- Remove numbers divisible by $p^2$ for some prime $p$: inclusion-exclusion over sets of primes. A set with product $d$ removes $\\lfloor n/d^2\\rfloor$ numbers, with sign $(-1)^{\\#\\text{primes}}$.\n- That sign is $\\mu(d)$, and non-squarefree $d$ have $\\mu(d)=0$. So the count is $\\sum_{d\\ge1}\\mu(d)\\lfloor n/d^2\\rfloor$, with terms $0$ once $d^2>n$.\n- Sieve $\\mu$ up to $\\sqrt n$ ($10^6$ for $n=10^{12}$) and add.\n- With a side condition on $x$: count only the allowed multiples of $d^2$ in each term (e.g. odd ones).",
+  "example": "**Question:** Squarefree numbers in $[1,100]$.\n\n- $d=1..10$ with $\\mu(d)$ and $\\lfloor100/d^2\\rfloor$: $(1,100),(-1,25),(-1,11),(0,6),(-1,4),(1,2),(-1,2),(0,1),(0,1),(1,1)$.\n- $100-25-11-4+2-2+1$.\n\n**Answer:** 61 (checked)",
+  "uses": [
+   "Numbers up to $n$ not divisible by any perfect square $>1$.",
+   "Odd squarefree, or squarefree and coprime to 6: count allowed multiples of $d^2$.",
+   "How many integers have an odd/even number of primes among squarefree ones: split by the sign of $\\mu$."
+  ],
+  "trap": "Looping $d$ up to $n$ instead of $\\sqrt n$, and writing $\\lfloor n/d\\rfloor$ instead of $\\lfloor n/d^2\\rfloor$.",
+  "code": "typedef long long ll;\n// Count x <= n with no square factor: sum over d <= sqrt(n) of mu(d) * floor(n / d^2).\nll countSquarefree(ll n) {\n    int r = (int)sqrtl((long double)n);\n    while ((ll)(r + 1) * (r + 1) <= n) r++;      // exact integer square root\n    while ((ll)r * r > n) r--;\n    vector<int> mu(r + 1, 1); vector<char> comp(r + 1, 0);\n    for (int i = 2; i <= r; i++)                 // sieve mu for 1..r\n        if (!comp[i]) {\n            for (int j = i; j <= r; j += i) { if (j > i) comp[j] = 1; mu[j] = -mu[j]; }\n            for (ll j = (ll)i * i; j <= r; j += (ll)i * i) mu[j] = 0;\n        }\n    ll total = 0;\n    for (ll d = 1; d <= r; d++) total += mu[d] * (n / (d * d));\n    return total;\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 2
+ },
+ "perfect-numbers-euler": {
+  "trigger": [
+   "sum of divisors equals twice the number",
+   "perfect numbers up to $10^{18}$",
+   "numbers of the form $2^{p-1}(2^p-1)$ or Mersenne primes $2^p-1$"
+  ],
+  "idea": "- Write an even perfect $n=2^{a}m$ with $m$ odd. $\\sigma$ is multiplicative: $\\sigma(n)=(2^{a+1}-1)\\sigma(m)=2^{a+1}m$.\n- So $2^{a+1}-1$ divides $m$. Working it out forces $m=2^{a+1}-1$ and $m$ prime.\n- With $p=a+1$: $n=2^{p-1}(2^p-1)$, $2^p-1$ prime.\n- The first eight: $6,28,496,8128,33550336,8589869056,137438691328,2305843008139952128$ (for $p=2,3,5,7,13,17,19,31$).\n- Below $9\\cdot10^{18}$ there are exactly these eight. The next, $p=61$, is about $2.6\\cdot10^{36}$.",
+  "example": "**Question:** How many even perfect numbers are at most $10^{18}$?\n\n- $p=2,3,5,7,13,17,19$ give $6,28,496,8128,33550336,8589869056,137438691328$.\n- $p=31$ gives $2305843008139952128>10^{18}$.\n- Count the first seven.\n\n**Answer:** 7 (checked)",
+  "uses": [
+   "$\\mathrm{lcm}$ or $\\gcd$ of several perfect numbers: factor them as $2^{p-1}\\cdot$ a Mersenne prime.",
+   "$\\sigma(n)=2n$ asked for huge $n$: only this family, so test exponents $p$.",
+   "The number of divisors of a perfect number $2^{p-1}(2^p-1)$ is $2p$."
+  ],
+  "trap": "Believing there is a perfect number between the listed ones, or that $p$ itself need not be prime. $2^{11}-1=2047=23\\cdot89$ is not prime, so $p=11$ gives nothing.",
+  "code": "typedef long long ll;\nbool isPrimeTrial(ll x) {\n    if (x < 2) return false;\n    for (ll d = 2; d * d <= x; d++) if (x % d == 0) return false;\n    return true;\n}\n// All even perfect numbers (sigma(n) = 2n) up to limit <= 9e18: 2^(p-1) * (2^p - 1), with 2^p - 1 prime.\nvector<ll> evenPerfectUpTo(ll limit) {\n    vector<ll> res;\n    for (int p = 2; p <= 31; p++) {              // next exponent after 31 is 61, which is far above 9e18\n        ll m = (1LL << p) - 1;\n        if (!isPrimeTrial(m)) continue;          // 2^p - 1 must be prime\n        ll n = (1LL << (p - 1)) * m;\n        if (n <= limit) res.push_back(n);\n    }\n    return res;\n}",
+  "level": "subtle",
+  "mode": "read",
+  "priority": 3
+ },
+ "tau-n-squared-lcm-pairs": {
+  "trigger": [
+   "count pairs (or sets of two) with lcm exactly $n$",
+   "$d(n^2)$ or $\\prod(2e+1)$",
+   "two periods that line up for the first time after $n$ steps"
+  ],
+  "idea": "- Per prime $p$ with exponent $e$ in $n$: $\\mathrm{lcm}(a,b)=n$ needs $\\max(\\text{exp in }a,\\text{exp in }b)=e$.\n- Pairs of exponents $(s,t)$ in $0..e$ with max $e$: $s=e$ and $t$ any ($e+1$), or $t=e$ and $s<e$ ($e$ more). Total $2e+1$.\n- Primes are independent, so multiply: $\\prod(2e_i+1)=d(n^2)$ (exponent of $p$ in $n^2$ is $2e$, and $d$ is $\\prod(2e+1)$).\n- Unordered: the only pair with $a=b$ is $(n,n)$, so $\\frac{d(n^2)+1}{2}$.",
+  "example": "**Question:** Ordered pairs $(a,b)$ with $\\mathrm{lcm}(a,b)=360$.\n\n- $360=2^3\\cdot3^2\\cdot5$.\n- $(2\\cdot3+1)(2\\cdot2+1)(2\\cdot1+1)=7\\cdot5\\cdot3$.\n\n**Answer:** 105 (checked)",
+  "uses": [
+   "Triples with $\\mathrm{lcm}=n$: per prime $(e+1)^3-e^3=3e^2+3e+1$ choices, so $\\prod(3e_i^2+3e_i+1)$.",
+   "Metronomes, gears or cycles that meet again after exactly $n$ steps.",
+   "$\\sum_{d\\mid n}2^{\\omega(d)}=d(n^2)$: the same number counted another way."
+  ],
+  "trap": "Using $d(n)^2$ (all pairs of divisors, not only those with lcm exactly $n$), or forgetting that $(a,b)$ and $(b,a)$ are different when counting ordered pairs.",
+  "code": "typedef long long ll;\n// Number of ordered pairs (a,b) with lcm(a,b) = n.  Equals d(n^2) = product of (2e+1).\nll pairsWithLcm(ll n) {\n    ll result = 1;\n    for (ll p = 2; p * p <= n; p++) {\n        if (n % p == 0) {\n            int e = 0;\n            while (n % p == 0) { n /= p; e++; }\n            result *= 2 * e + 1;     // one of a,b has the full exponent e; the other has 0..e\n        }\n    }\n    if (n > 1) result *= 3;          // leftover prime, exponent 1\n    return result;\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 2
+ },
+ "count-pairs-gcd-lcm": {
+  "trigger": [
+   "given gcd and lcm, how many pairs $(a,b)$ (or how many $a<b$)",
+   "the product $a\\cdot b$ and the gcd are known",
+   "is there any pair at all: check $g\\mid l$"
+  ],
+  "idea": "- Primes where $g$ and $l$ agree: both $a$ and $b$ have that exponent. Nothing to choose.\n- A prime where $l$ has a bigger exponent than $g$: one of $a,b$ has the small exponent (the one in $g$), the other the big one (the one in $l$). Two ways to choose which.\n- Primes of $l/g$ are exactly those. So $2^{\\omega(l/g)}$ ordered pairs.\n- If $g\\nmid l$: 0. If $g=l$: one pair $a=b$, and $2^0=1$.\n- With $a<b$: halve ($2^{\\omega(l/g)-1}$ when $g<l$).\n- Given product $N=ab$ and gcd $g$: $l=N/g$, so count $2^{\\omega(N/g^2)}$ if $g^2\\mid N$.",
+  "example": "**Question:** Ordered pairs with $\\gcd=12$ and $\\mathrm{lcm}=2520$.\n\n- $12\\mid2520$, and $2520/12=210=2\\cdot3\\cdot5\\cdot7$.\n- $\\omega(210)=4$, so $2^4$.\n\n**Answer:** 16 (checked)",
+  "uses": [
+   "Count $a<b$: halve, when $g<l$.",
+   "Reconstruct from $a\\cdot b$ and $\\gcd$: use $l=ab/g$.",
+   "A list of gcd/lcm facts for several pairs: check each $g\\mid l$ first, since a single failure gives 0."
+  ],
+  "trap": "Counting $2^{\\omega(l)}$ or $2^{\\omega(g)}$. Only the primes where $g$ and $l$ differ give a choice, so use $l/g$.",
+  "code": "typedef long long ll;\n// Number of ordered pairs (a,b) with gcd(a,b) = g and lcm(a,b) = l.\nll pairsGcdLcm(ll g, ll l) {\n    if (l % g != 0) return 0;        // the gcd must divide the lcm\n    ll q = l / g, count = 1;         // only primes of l/g can be split between a and b\n    for (ll p = 2; p * p <= q; p++)\n        if (q % p == 0) { count *= 2; while (q % p == 0) q /= p; }\n    if (q > 1) count *= 2;\n    return count;\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 2
+ },
+ "euler-phi-sum-asymptotic": {
+  "trigger": [
+   "count coprime pairs up to $n$ (exactly, or roughly)",
+   "$\\sum\\varphi(k)$ and how big it is",
+   "estimate how many pairs are coprime, to pick a method or a bound"
+  ],
+  "idea": "- For each $b\\in[1,n]$ the $a<b$ coprime to $b$ number $\\varphi(b)$ (for $b\\ge2$). That is the coprime pairs with $a<b$, counted by $b$.\n- Ordered pairs: double it, and $(1,1)$ is the only pair with $a=b$ that is coprime. So $2\\sum_{k\\le n}\\varphi(k)-1$.\n- Size: $\\sum_{k\\le n}\\varphi(k)\\approx\\frac{3}{\\pi^2}n^2\\approx0.304\\,n^2$. So coprime ordered pairs are about $0.608\\,n^2$.\n- Exact value for $n$ up to $10^7$: a linear sieve for $\\varphi$ and a running sum.",
+  "example": "**Question:** Ordered coprime pairs $(a,b)$ with $1\\le a,b\\le100$.\n\n- Sieve $\\varphi(1..100)$ and add: $\\sum\\varphi(k)=3044$.\n- $2\\cdot3044-1$.\n- Estimate: $0.6079\\cdot10^4\\approx6079$, close.\n\n**Answer:** 6087 (checked)",
+  "uses": [
+   "Probability that two random numbers up to $n$ are coprime: about $0.608$.",
+   "$\\sum_{k\\le n}\\varphi(k)$ for $n=10^6$ or $10^7$: one sieve, estimate $0.304\\,n^2$ as a check.",
+   "Counting triples or $k$-tuples with gcd 1 uses $1/\\zeta(k)$ instead of $6/\\pi^2$."
+  ],
+  "trap": "Forgetting to double for order, or to subtract the $(1,1)$ double count. Unordered coprime pairs $a<b$ are exactly $\\sum_{k=2}^{n}\\varphi(k)$.",
+  "code": "typedef long long ll;\n// Ordered pairs (a,b) with 1<=a,b<=n and gcd(a,b)=1 : 2*(phi(1)+...+phi(n)) - 1.\n// Size check: about 6/pi^2 * n^2, and sum of phi(k) is about 3/pi^2 * n^2.\nll coprimePairs(int n) {\n    vector<int> phi(n + 1);\n    for (int i = 0; i <= n; i++) phi[i] = i;\n    for (int i = 2; i <= n; i++)\n        if (phi[i] == i)\n            for (int j = i; j <= n; j += i) phi[j] -= phi[j] / i;\n    ll s = 0;\n    for (int k = 1; k <= n; k++) s += phi[k];   // pairs with a<b counted once per b: phi(b) choices\n    return 2 * s - 1;                           // double for order, remove the double count of (1,1)\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 3
+ },
+ "random-pair-gcd": {
+  "trigger": [
+   "find two numbers with $\\gcd=1$ (or a pair with some gcd) in a big array",
+   "random sampling would succeed often, and a few dozen tries make failure negligible",
+   "gcd of a random pair is exactly $g$: probability $\\frac{6}{\\pi^2g^2}$"
+  ],
+  "idea": "- The chance that a prime $p$ divides both numbers is $1/p^2$. Primes are about independent, so coprime has probability $\\prod_p(1-1/p^2)=6/\\pi^2$.\n- One try succeeds with $q=0.6079$; $t$ tries all fail with $(1-q)^t=0.392^t$. For failure below $10^{-9}$ you need $t=23$.\n- gcd exactly $g$: divide both by $g$. Both multiples of $g$ with probability $1/g^2$, then the quotients must be coprime, so $\\frac{1}{g^2}\\cdot\\frac{6}{\\pi^2}$.\n- Works for \"large random\" numbers. Small ranges or structured inputs (all even) break it.",
+  "example": "**Question:** How many random pairs do you need so the chance that none is coprime is below $10^{-9}$?\n\n- One pair fails with probability $1-6/\\pi^2\\approx0.3921$.\n- Need $0.3921^t<10^{-9}$, so $t>\\ln(10^9)/\\ln(1/0.3921)=20.72/0.936=22.1$.\n- Smallest integer $t$.\n\n**Answer:** 23 (checked)",
+  "uses": [
+   "Randomised check for \"is there a coprime pair\": sample a few dozen pairs, no sorting or factoring.",
+   "Expected number of pairs with gcd exactly $g$ among $K$ random pairs: $K\\cdot\\frac{6}{\\pi^2g^2}$.",
+   "Estimating density of coprime pairs when a full count is too slow."
+  ],
+  "trap": "Assuming independence when the data is not random (all multiples of 6, or a few primes). The $6/\\pi^2$ is only for uniform random numbers.",
+  "code": "typedef long long ll;\n// A random pair is coprime with probability about 6/pi^2 = 0.6079.\n// Fewest independent random pairs so that the chance that none of them is coprime drops below `fail`.\nint attemptsNeeded(double fail) {\n    double p = 6.0 / (M_PI * M_PI);\n    int t = 0; double allFail = 1.0;\n    while (allFail >= fail) { allFail *= (1 - p); t++; }\n    return t;\n}\n// Try random pairs of positions until a coprime pair is found (or give up after `tries`).\nbool findCoprime(const vector<ll>& a, int tries, mt19937_64& rng, int& i, int& j) {\n    for (int t = 0; t < tries; t++) {\n        i = rng() % a.size(); j = rng() % a.size();\n        if (i != j && __gcd(a[i], a[j]) == 1) return true;\n    }\n    return false;\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 3
+ },
+ "frobenius": {
+  "trigger": [
+   "pay an exact amount with two kinds of coins, stamps or box sizes",
+   "how many totals can NOT be made, or the biggest one that cannot",
+   "a sum $ax+by$ with $x,y\\ge0$ (not any sign)"
+  ],
+  "idea": "- Every payable amount is $ax+by$ with $x,y\\ge0$. Fix $y\\in0..a-1$: the amounts $yb,\\ yb+a,\\ yb+2a,\\dots$ are payable, and these $a$ classes cover all residues mod $a$ once (since $\\gcd=1$).\n- In the class of $y$ the first payable amount is $yb$. The last unpayable one overall is in the class $y=a-1$: $(a-1)b-a=ab-a-b$.\n- Count: class $y$ misses the amounts $yb-a,\\ yb-2a,\\dots>0$, about $yb/a$ of them. Adding up gives $(a-1)(b-1)/2$.\n- If $\\gcd(a,b)=g>1$: only multiples of $g$ can be paid. Divide everything by $g$ first.\n- Is one amount $n$ payable? Try $y=0..a-1$ coins of $b$; the rest must be a multiple of $a$.",
+  "example": "**Question:** The largest amount that cannot be paid with coins 7 and 11.\n\n- $\\gcd(7,11)=1$, so the largest is $7\\cdot11-7-11$.\n- Check 59: subtract 11 each time: $59,48,37,26,15,4$. None is a multiple of 7.\n- Check 60: $60-11=49=7\\cdot7$. Payable. From 60 on, everything is payable.\n- Unpayable count: $6\\cdot10/2=30$.\n\n**Answer:** 59 (checked)",
+  "uses": [
+   "Boxes of $a$ and $b$ items: how many totals up to $N$ can be ordered ($N$ minus $(a-1)(b-1)/2$, if $N\\ge ab-a-b$).",
+   "Stamps or postage: the largest amount that cannot be made.",
+   "Reduce a three-coin problem with one coin dividing another to a two-coin problem."
+  ],
+  "trap": "Using the formula when $\\gcd(a,b)>1$. Then only multiples of $g$ can be paid at all, so infinitely many amounts fail and there is no largest one. Divide all values by $g$ first.",
+  "code": "typedef long long ll;\n// Two coin values a and b with gcd(a,b) = 1.\n// Largest amount that cannot be paid exactly.\nll frobeniusLargest(ll a, ll b) { return a * b - a - b; }\n// How many positive amounts cannot be paid.\nll frobeniusCount(ll a, ll b) { return (a - 1) * (b - 1) / 2; }\n// Can amount n be paid? Try y = 0..a-1 coins of value b; the rest must be a multiple of a.\nbool canPay(ll n, ll a, ll b) {\n    for (ll y = 0; y < a && y * b <= n; y++)\n        if ((n - y * b) % a == 0) return true;\n    return false;\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 2
+ },
+ "sum-consecutive": {
+  "trigger": [
+   "write $n$ as a sum of consecutive numbers (a staircase, a row of piles, a run)",
+   "count the arrangements of $n$ as $k$ consecutive terms",
+   "which $n$ cannot be a sum of at least two consecutive positives"
+  ],
+  "idea": "- $k$ terms starting at $s$: $n=k(2s+k-1)/2$, so $2n=k\\cdot(2s+k-1)$.\n- The two factors $k$ and $2s+k-1$ have opposite parity, and the second is larger.\n- So one factor is odd and one is even: the odd one is an odd divisor of $n$. Each odd divisor $o$ gives exactly one way (smaller of $o$ and $2n/o$ is $k$).\n- Odd divisors: strip all 2s from $n$ and count divisors of what is left, $\\prod(e_i+1)$ over odd primes.\n- Ways with at least 2 terms: subtract 1 (the single term $n$). A power of 2 has only the odd divisor 1, so no such way.\n- If zero and negative terms are allowed too, the number of ways doubles.",
+  "example": "**Question:** In how many ways can 90 be written as a sum of one or more consecutive positive integers?\n\n- $90=2\\cdot45$. Strip the 2: odd part $45=3^2\\cdot5$.\n- Divisors of 45: $1,3,5,9,15,45$, six of them.\n- The ways have $1,3,4,5,9,12$ terms, for example $29+30+31=90$ and $21+22+23+24=90$.\n\n**Answer:** 6 (checked)",
+  "uses": [
+   "Which $n\\le N$ are NOT a sum of at least two consecutive integers: the powers of 2.",
+   "Count $n$ with exactly $w$ representations: a divisor-count problem on the odd part.",
+   "Sums of consecutive integers where the run may include 0 or negatives: double."
+  ],
+  "trap": "Counting all divisors instead of odd ones, or forgetting that the one-term sum $n$ itself is one of the ways.",
+  "code": "typedef long long ll;\n// Ways to write n as a sum of one or more consecutive positive integers = number of odd divisors of n.\nll waysConsecutive(ll n) {\n    while (n % 2 == 0) n /= 2;                 // factors of 2 never matter\n    ll count = 1;\n    for (ll p = 3; p * p <= n; p += 2) {\n        if (n % p == 0) {\n            int e = 0;\n            while (n % p == 0) { n /= p; e++; }\n            count *= e + 1;                    // exponent e gives e+1 choices\n        }\n    }\n    if (n > 1) count *= 2;                     // leftover prime, exponent 1\n    return count;                              // n is a power of 2 -> count is 1 (only n itself)\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 2
+ },
+ "number-of-digits": {
+  "trigger": [
+   "how many digits does $a^k$ (or a product, or $n!$) have",
+   "compare $a^b$ with $c^d$ when both are astronomically large",
+   "does a number fit into 64 bits or into a fixed number of digits"
+  ],
+  "idea": "- $b^{m-1}\\le n<b^m$ means $n$ has $m$ digits, so $m=\\lfloor\\log_bn\\rfloor+1$.\n- For $n$ as an integer: `while (n) { d++; n /= b; }`. No floats, no off-by-one at exact powers like 1000.\n- For $a^k$: $\\log_{10}(a^k)=k\\log_{10}a$. Take the floor and add 1. Use `long double`, and add a tiny epsilon only to rescue exact powers of 10.\n- Compare $a^b$ and $c^d$: compare $b\\ln a$ and $d\\ln c$. If they are almost equal, check with exact integer arithmetic.\n- Base 2: a number below $2^{63}$ fits in `long long`; $10^{18}$ has 19 digits.",
+  "example": "**Question:** How many decimal digits does $2^{100}$ have?\n\n- $\\log_{10}2=0.30103$, so $100\\log_{10}2=30.103$.\n- Floor: 30. Add 1.\n- Check: $2^{100}=1267650600228229401496703205376$ has 31 digits.\n\n**Answer:** 31 (checked)",
+  "uses": [
+   "Which is bigger, $a^b$ or $c^d$ with exponents near $10^6$: compare $b\\log a$ with $d\\log c$.",
+   "Number of digits of the product of a long list: add the logs.",
+   "How many digits in base 7 does a number have: the same formula with $\\log_7$."
+  ],
+  "trap": "Using floating `log10(n)` for an integer $n$: for exact powers of ten the result can land just below the integer (3.9999999 for 10000), giving one digit too few. For integers use the division loop.",
+  "code": "typedef long long ll;\n// Number of digits of n >= 1 in base b: integer loop, no floating point.\nint digitsIn(ll n, int b) {\n    int d = 0;\n    while (n > 0) { d++; n /= b; }\n    return d;\n}\n// Number of decimal digits of a^k (a >= 2): floor(k * log10(a)) + 1.\n// The tiny 1e-12 only protects exact powers of 10 from rounding just under an integer.\nll digitsOfPower(ll a, ll k) {\n    return (ll)floorl((long double)k * log10l((long double)a) + 1e-12L) + 1;\n}",
+  "level": "easy",
+  "mode": "read",
+  "priority": 2
+ },
+ "stirling-digits": {
+  "trigger": [
+   "how many digits does $n!$ have, $n$ up to $10^6$ or $10^{9}$",
+   "compare $n!$ with $a^b$ or with another huge value",
+   "the length of a product $\\prod a_i$ or of $\\binom nk$"
+  ],
+  "idea": "- $n!$ is a product, so its log is a sum: $\\sum_{i=2}^{n}\\log_{10}i$. A loop of $n$ steps is fine for $n\\le10^7$.\n- Digits $=\\lfloor\\text{sum}\\rfloor+1$.\n- For $n$ up to $10^{18}$: Stirling $n\\log_{10}(n/e)+\\tfrac12\\log_{10}(2\\pi n)$. The error is below $1/(12n\\ln10)$, tiny.\n- Same idea gives the digits of $\\binom nk$ or of a product of a list.\n- Trailing zeros of $n!$ (not digits): count factors of 5.",
+  "example": "**Question:** Digits of $25!$.\n\n- $\\sum_{i=2}^{25}\\log_{10}i=25.19$.\n- Stirling agrees: $25\\cdot0.9637+0.5\\cdot2.1961=24.09+1.10=25.19$.\n- Floor 25, plus 1.\n- Check: $25!=15511210043330985984000000$ has 26 digits.\n\n**Answer:** 26 (checked)",
+  "uses": [
+   "Compare $n!$ with $k^n$ for the first $n$ where one overtakes the other.",
+   "Digits of $\\binom{2n}{n}$: use $\\log$ of the factorials, or $4^n/\\sqrt{\\pi n}$.",
+   "Digits of $n!$ in another base: divide the natural-log sum by $\\ln b$."
+  ],
+  "trap": "Printing the integer part of the sum without adding 1 (that is the number of digits minus one), or summing in `float` for $n$ near $10^7$ (use `long double`).",
+  "code": "typedef long long ll;\n// Number of decimal digits of n!: floor(log10(n!)) + 1, with log10(n!) = log10(2)+...+log10(n).\nll digitsFactorial(ll n) {\n    long double s = 0;\n    for (ll i = 2; i <= n; i++) s += log10l((long double)i);\n    return (ll)floorl(s) + 1;\n}\n// Stirling estimate of log10(n!) when n is too big to loop over.\nlong double log10FactStirling(long double n) {\n    const long double PI = acosl(-1.0L);\n    return n * log10l(n / expl(1.0L)) + 0.5L * log10l(2 * PI * n);\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 3
+ },
+ "xor-pairs-4": {
+  "trigger": [
+   "xor of a whole range of consecutive integers (range up to $10^{18}$)",
+   "prefix xor of $1,2,\\dots,n$ is asked many times or for huge $n$",
+   "mex or nim-sum constructions built from $0,1,\\dots,n$"
+  ],
+  "idea": "- Take four consecutive numbers starting at a multiple of 4. The two lowest bits run through $00,01,10,11$, which xor to 0. All higher bits are the same four times, so they cancel too. Block xor: 0.\n- So only the last partial block matters. Let $f(n)=0\\oplus1\\oplus\\dots\\oplus n$.\n- $n\\equiv3$: $f=0$. $n\\equiv0$: $f=n$. $n\\equiv1$: $f(n-1)\\oplus n=(n-1)\\oplus n=1$. $n\\equiv2$: $f(n-1)\\oplus n=1\\oplus n=n+1$.\n- Range $l..r$: $f(r)\\oplus f(l-1)$ (prefix xor).\n- $f(n)=n$ exactly when $n\\equiv0\\pmod4$ (or $n=1$).",
+  "example": "**Question:** $97\\oplus98\\oplus\\dots\\oplus214$.\n\n- $f(214)$: $214\\bmod4=2$, so $215$.\n- $f(96)$: $96\\bmod4=0$, so $96$.\n- $215\\oplus96$: $11010111_2\\oplus01100000_2=10110111_2$.\n\n**Answer:** 183 (checked)",
+  "uses": [
+   "Count subarrays of $1..N$ with xor 0: equal prefix xors, which come in only a few classes.",
+   "The prefix xor sequence is $0,1,3,0,4,1,7,0,\\dots$: spot patterns like \"prefix xor equals the index\".",
+   "Smallest $n$ with $f(n)$ equal to a target value: by residue mod 4."
+  ],
+  "trap": "Applying the formula to the range directly (it is for the prefix $0..n$). For $l..r$ use $f(r)\\oplus f(l-1)$, and $f(0)=0$.",
+  "code": "typedef long long ll;\n// XOR of 0,1,...,n. Every block 4k..4k+3 cancels to 0, so only n mod 4 matters.\nll xorUpTo(ll n) {\n    switch (n % 4) {\n        case 0: return n;        // block ends right before n: only n is left\n        case 1: return 1;        // n is left with an earlier xor of n-1 ... = 1\n        case 2: return n + 1;\n        default: return 0;       // n = 4k+3 completes a block\n    }\n}\n// XOR of l, l+1, ..., r.\nll xorRange(ll l, ll r) { return xorUpTo(r) ^ xorUpTo(l - 1); }",
+  "level": "easy",
+  "mode": "read",
+  "priority": 2
+ },
+ "xor-sum-ge": {
+  "trigger": [
+   "$a+b=a\\oplus b$, or \"adding without carries\"",
+   "given the sum and the xor of two numbers, is there such a pair",
+   "bound a xor from above or below by a sum or a difference"
+  ],
+  "idea": "- Adding bit by bit: where both bits are 1 there is a carry. XOR ignores carries, and $a\\,\\&\\,b$ marks them. So $a+b=a\\oplus b+2(a\\,\\&\\,b)$.\n- Since $a\\,\\&\\,b\\ge0$: $a\\oplus b\\le a+b$, equal iff $a\\,\\&\\,b=0$.\n- Since $a\\,\\&\\,b\\le\\min(a,b)$: $a\\oplus b\\ge a+b-2\\min(a,b)=|a-b|$.\n- Counting pairs $a,b<2^k$ with $a\\,\\&\\,b=0$: each bit position has 3 choices ($0/0$, $1/0$, $0/1$), so $3^k$.\n- For a bound $n$ that is not $2^k-1$: digit DP over bits with two \"still equal to $n$\" flags.\n- Given $S=a+b$ and $X=a\\oplus b$: need $X\\le S$, $S-X$ even, and $\\frac{S-X}{2}\\,\\&\\,X=0$.",
+  "example": "**Question:** Ordered pairs $(a,b)$ with $0\\le a,b\\le10$ and $a+b=a\\oplus b$.\n\n- That means $a\\,\\&\\,b=0$. For each $a$, count $b\\le10$ avoiding the 1-bits of $a$.\n- $a=0..10$ give $11,6,6,3,7,4,4,2,8,4,4$.\n- Add them.\n\n**Answer:** 59 (checked)",
+  "uses": [
+   "Count $b\\le n$ with $(a\\,\\&\\,b)=0$ for a given $a$: a digit DP or submask walk.",
+   "The minimum of $|a-b|$ given $a\\oplus b=X$ is at most $X$: use the lower bound.",
+   "A pair with given sum and xor: the number of such pairs is $2^{\\text{popcount}(X)}$ when it exists."
+  ],
+  "trap": "Thinking $a\\oplus b=a+b$ needs $a\\ne b$ or one number to be 0. It only needs disjoint bits: $5\\oplus2=7=5+2$.",
+  "code": "typedef long long ll;\n// a + b == (a ^ b) exactly when a & b == 0 (no carries).\nbool noCarry(ll a, ll b) { return (a & b) == 0; }\n// Count ordered pairs (a,b) with 0 <= a,b <= n and a & b == 0. Digit DP from the high bit down.\n// State: is a still equal to the prefix of n (tight)? is b?\nll countDisjointPairs(ll n) {\n    ll dp[2][2] = {{0, 0}, {0, 1}};            // dp[ta][tb]; start with both tight\n    for (int bit = 62; bit >= 0; bit--) {\n        int nb = (n >> bit) & 1;\n        ll nd[2][2] = {{0, 0}, {0, 0}};\n        for (int ta = 0; ta < 2; ta++)\n            for (int tb = 0; tb < 2; tb++) {\n                if (!dp[ta][tb]) continue;\n                for (int x = 0; x < 2; x++)\n                    for (int y = 0; y < 2; y++) {\n                        if (x & y) continue;                 // both bits 1 would break a & b == 0\n                        if (ta && x > nb) continue;          // a would exceed n\n                        if (tb && y > nb) continue;\n                        nd[ta && x == nb][tb && y == nb] += dp[ta][tb];\n                    }\n            }\n        memcpy(dp, nd, sizeof dp);\n    }\n    return dp[0][0] + dp[0][1] + dp[1][0] + dp[1][1];\n}",
+  "level": "subtle",
+  "mode": "read",
+  "priority": 2
+ },
+ "mod-power-of-two-mask": {
+  "trigger": [
+   "remainders modulo a power of two, hash tables of size $2^k$, wrap-around counters",
+   "how many numbers agree on their last $k$ bits",
+   "the highest power of 2 dividing a difference"
+  ],
+  "idea": "- In binary, $x=2^k\\cdot q+r$ with $r$ the low $k$ bits. So $x\\bmod2^k=r=x\\,\\&\\,(2^k-1)$. This is also correct for negative $x$ in two's complement.\n- $a\\equiv b\\pmod{2^k}$ iff the low $k$ bits agree iff $(a\\oplus b)\\,\\&\\,(2^k-1)=0$.\n- The largest such $k$: the number of trailing zeros of $a\\oplus b$ (`__builtin_ctzll`). For a list: OR the xors with the first element, then take trailing zeros.\n- A multiplicative hash $(a\\cdot x)\\,\\&\\,(2^k-1)$ may overflow in the multiplication on purpose: unsigned wrap-around keeps the low bits right.",
+  "example": "**Question:** The largest $k$ such that $1000,1512,3560,5608$ are all equal mod $2^k$.\n\n- Xor each with 1000: $0,512,2560,4608$.\n- OR them: $2^{12}+2^{11}+2^{9}=6656$.\n- Lowest set bit is bit 9.\n\n**Answer:** 9 (checked)",
+  "uses": [
+   "Group numbers by their last 10 bits and count pairs per group.",
+   "Highest power of 2 dividing $a-b$: it equals the trailing zeros of $a\\oplus b$, because both have the same lowest set bit.",
+   "A queue index that wraps around: `i & (size-1)` with $size=2^k$."
+  ],
+  "trap": "Using `&` with $2^k$ instead of $2^k-1$, or applying the mask trick to a modulus that is not a power of two.",
+  "code": "typedef long long ll;\n// x mod 2^k as a bit mask. For negative x in two's complement this is still the true non-negative remainder.\nll modPow2(ll x, int k) { return x & ((1LL << k) - 1); }\n// Largest k such that all numbers are equal mod 2^k (62 if they are all equal).\nint commonLowBits(const vector<ll>& a) {\n    ll diff = 0;\n    for (ll x : a) diff |= x ^ a[0];           // any bit where some number differs from the first\n    return diff == 0 ? 62 : __builtin_ctzll(diff);   // the lowest such bit position\n}",
+  "level": "easy",
+  "mode": "read",
+  "priority": 2
+ },
+ "balanced-ternary": {
+  "trigger": [
+   "balance scale with weights on both pans",
+   "represent numbers with digits $-1,0,1$ and carries",
+   "$3^k$ weights reach every integer up to $(3^k-1)/2$"
+  ],
+  "idea": "- Ordinary base 3 uses digits $0,1,2$. Replace each digit 2 by $-1$ and carry 1 into the next place: $2\\cdot3^i=3^{i+1}-3^i$.\n- Loop: $r=n\\bmod3$ (in $0..2$). If $r=2$: digit $-1$, $n\\leftarrow(n+1)/3$. Else digit $r$, $n\\leftarrow(n-r)/3$.\n- The representation is unique, so the fewest weights is the count of nonzero digits.\n- $k$ weights $1..3^{k-1}$ reach exactly $-(3^k-1)/2..(3^k-1)/2$, each in exactly one way. Number of $n\\ge1$ using exactly $j$ weights among $k$: $\\binom kj2^j/2$.",
+  "example": "**Question:** Fewest weights from $\\{1,3,9,27,\\dots\\}$ (one each) to weigh 100.\n\n- $100\\bmod3=1$: digit 1, $n=33$.\n- $33\\bmod3=0$: digit 0, $n=11$.\n- $11\\bmod3=2$: digit $-1$, $n=(11+1)/3=4$.\n- $4\\bmod3=1$: digit 1, $n=1$. Then digit 1.\n- $100=81+27-9+1$: four nonzero digits.\n\n**Answer:** 4 (checked)",
+  "uses": [
+   "Which $n$ can be weighed with only the weights $1,3,9$: all $|n|\\le13$.",
+   "Minimum number of weights with each power of 3 used at most once: nonzero digits.",
+   "Count integers in a range that need exactly $j$ weights: choose which places are nonzero and their signs."
+  ],
+  "trap": "Using plain base 3 and counting digits. $100=10201_3$ has 3 nonzero digits, but the weighing needs 4 (a digit 2 means two copies, which you do not have).",
+  "code": "typedef long long ll;\n// Balanced ternary digits of n, least significant first. Each digit is -1, 0 or 1.\nvector<int> toBalanced(ll n) {\n    vector<int> d;\n    while (n != 0) {\n        int r = (int)(((n % 3) + 3) % 3);      // remainder in 0..2 even for negative n\n        if (r == 2) { d.push_back(-1); n = (n + 1) / 3; }   // digit 2 becomes -1 and carries 1\n        else        { d.push_back(r);  n = (n - r) / 3; }\n    }\n    return d;\n}\n// Fewest weights from {1,3,9,...} (one of each) that weigh n with weights on both pans.\nint weightsNeeded(ll n) {\n    int c = 0;\n    for (int x : toBalanced(n)) c += (x != 0);   // each nonzero digit is one weight: left pan (+1) or right pan (-1)\n    return c;\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 3
+ },
+ "zeckendorf": {
+  "trigger": [
+   "pay or write $n$ with Fibonacci numbers, and the fewest needed",
+   "Fibonacci coding, a game with Fibonacci-sized moves (Fibonacci Nim)",
+   "count numbers whose representation has a given shape"
+  ],
+  "idea": "- List $1,2,3,5,8,13,\\dots$ (no repeated 1). Take the largest $F\\le n$, subtract, repeat.\n- After taking $F_k$ the remainder is below $F_{k-1}$, so the next term is not $F_{k-1}$: the terms are never neighbours.\n- Unique, and the number of terms is the fewest Fibonacci numbers summing to $n$.\n- Counting numbers with exactly $t$ terms up to a bound: choose $t$ non-neighbouring Fibonacci numbers whose sum is within the bound (each such set is exactly one number).\n- A number has about $\\log_\\varphi n$ candidate terms, so loops are tiny even for $n=10^{18}$.",
+  "example": "**Question:** The fewest Fibonacci numbers ($1,2,3,5,8,\\dots$, repeats allowed) that sum to 100.\n\n- Largest $\\le100$: 89. Remainder 11.\n- Largest $\\le11$: 8. Remainder 3.\n- Largest $\\le3$: 3. Remainder 0.\n- $100=89+8+3$.\n\n**Answer:** 3 (checked)",
+  "uses": [
+   "Fibonacci coins: the fewest coins to pay $n$ is the number of Zeckendorf terms.",
+   "Count $n\\le N$ with exactly $t$ terms: count non-adjacent index choices.",
+   "A game where a move removes a Fibonacci number: the losing positions follow the representation."
+  ],
+  "trap": "Using two neighbouring Fibonacci numbers: $5=3+2$ is not allowed (3 and 2 are neighbours in the list $1,2,3,5,\\dots$), the representation of 5 is just $5$. Greedy never makes such a pair, because after a term is taken the rest is smaller than the term just below it.",
+  "code": "typedef long long ll;\n// Zeckendorf representation of n >= 1: greedily take the largest Fibonacci number (1,2,3,5,8,...) that fits.\n// The terms are never neighbours in the Fibonacci list, and the representation is unique.\nvector<ll> zeckendorf(ll n) {\n    vector<ll> f = {1, 2};\n    while (f.back() <= n) f.push_back(f[f.size() - 1] + f[f.size() - 2]);\n    vector<ll> terms;\n    for (int i = (int)f.size() - 1; i >= 0; i--)\n        if (f[i] <= n) { terms.push_back(f[i]); n -= f[i]; }\n    return terms;      // size() = fewest Fibonacci numbers (repeats allowed) that sum to the original n\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 3
+ },
+ "erdos-ginzburg-ziv": {
+  "trigger": [
+   "choose exactly $n$ of $2n-1$ numbers with sum divisible by $n$",
+   "a guarantee that a selection exists, no matter the numbers",
+   "pick $k$ items with total divisible by $k$"
+  ],
+  "idea": "- Only the residues mod $n$ matter.\n- The guarantee holds for any integers, not only random ones. So \"print -1\" is never right for $2n-1$ numbers.\n- Tight: $n-1$ copies of 0 and $n-1$ copies of 1 ($2n-2$ numbers) has no good choice, because a choice of $n$ numbers must contain $j$ ones with $1\\le j\\le n-1$.\n- To produce the selection: `reach[i][c][s]` = can we take $c$ of the first $i$ numbers with sum $\\equiv s$. Size $O(n^3)$, fine for $n\\le150$.\n- To count selections or find the best total: same table with counts or minimum sums.",
+  "example": "**Question:** In $3,8,14,1,6,11,17$ ($2\\cdot4-1=7$ numbers), in how many ways can you pick exactly 4 numbers with sum divisible by 4?\n\n- There are $\\binom74=35$ subsets of size 4.\n- DP over (how many taken, sum mod 4) counts those ending at sum $\\equiv0$.\n- The theorem says at least one exists. The count:\n\n**Answer:** 9 (checked)",
+  "uses": [
+   "Prove a selection always exists: do not waste time on the \"impossible\" branch.",
+   "Find the cheapest or lexicographically smallest valid selection: DP with min instead of count.",
+   "Check whether $2n-2$ numbers can fail: only in the extreme two-residue pattern."
+  ],
+  "trap": "Applying it to $2n-2$ numbers or to a selection of a different size. The pair (count $n$, modulus $n$, total $2n-1$) is exact.",
+  "code": "typedef long long ll;\n// Number of ways to choose exactly k of the numbers with sum divisible by m (DP over count and sum mod m).\nll countGood(const vector<ll>& a, int k, int m) {\n    vector<vector<ll>> dp(k + 1, vector<ll>(m, 0));\n    dp[0][0] = 1;\n    for (ll x : a)\n        for (int c = k - 1; c >= 0; c--)           // descending count so each number is used once\n            for (int s = 0; s < m; s++)\n                if (dp[c][s]) dp[c + 1][(s + x) % m] += dp[c][s];\n    return dp[k][0];\n}\n// Given 2n-1 numbers, pick n of them with sum divisible by n. Erdos-Ginzburg-Ziv: this always exists.\nvector<int> pickN(const vector<ll>& a, int n) {\n    int T = a.size();                              // T = 2n-1\n    // reach[i][c][s]: using the first i numbers, can we take c of them with sum = s mod n?\n    vector<vector<vector<char>>> reach(T + 1, vector<vector<char>>(n + 1, vector<char>(n, 0)));\n    reach[0][0][0] = 1;\n    for (int i = 0; i < T; i++)\n        for (int c = 0; c <= n; c++)\n            for (int s = 0; s < n; s++) {\n                if (!reach[i][c][s]) continue;\n                reach[i + 1][c][s] = 1;                                      // skip number i\n                if (c < n) reach[i + 1][c + 1][(s + a[i]) % n] = 1;          // take number i\n            }\n    vector<int> chosen;\n    int c = n, s = 0;\n    if (!reach[T][c][s]) return chosen;            // cannot happen by the theorem\n    for (int i = T - 1; i >= 0; i--) {             // walk back: was number i taken?\n        if (reach[i][c][s]) continue;              // reachable without it: skip it\n        int ps = (int)(((s - a[i]) % n + n) % n);  // otherwise it was taken\n        chosen.push_back(i); c--; s = ps;\n    }\n    return chosen;\n}",
+  "level": "subtle",
+  "mode": "read",
+  "priority": 3
+ },
+ "mod-cycle-sum": {
+  "trigger": [
+   "a sum of $a\\cdot i\\bmod m$ over a full period",
+   "stepping around a ring of $m$ seats by $a$ each time and adding the positions",
+   "multiplicative hash over all inputs, total of the hash values"
+  ],
+  "idea": "- If $\\gcd(a,m)=1$, $i\\mapsto a\\,i\\bmod m$ permutes $0..m-1$ (that is the `mult-permutes` fact). The sum is $0+1+\\dots+(m-1)$.\n- General $g$: $a\\,i\\bmod m$ is always a multiple of $g$, and $i\\mapsto a\\,i$ mod $m$ has period $m/g$. The values are $0,g,2g,\\dots,m-g$, each $g$ times.\n- Sum: $g\\cdot g\\cdot\\frac{(m/g)(m/g-1)}{2}=\\frac{m(m-g)}{2}$.\n- Product can be about $m^2$: use `__int128` or reduce mod before multiplying if $m>3\\cdot10^9$.",
+  "example": "**Question:** $\\sum_{i=0}^{23}(15i\\bmod24)$.\n\n- $g=\\gcd(15,24)=3$.\n- The values are $0,3,6,\\dots,21$ (eight values), each three times.\n- $3\\cdot(0+3+\\dots+21)=3\\cdot84$. Same as $24\\cdot21/2$.\n\n**Answer:** 252 (checked)",
+  "uses": [
+   "Hash totals: $\\sum_x(a\\cdot x)\\,\\&\\,(2^k-1)$ over all $x<2^k$.",
+   "A pointer jumping $a$ steps on a cycle of $m$: the sum of visited positions over a full lap.",
+   "$\\sum_i\\lfloor a\\,i/m\\rfloor$ follows from this by $a\\,i=m\\lfloor a\\,i/m\\rfloor+(a\\,i\\bmod m)$."
+  ],
+  "trap": "Writing $m(m-1)/2$ when $\\gcd(a,m)>1$. With $a=15,m=24$ that gives 276, but the true sum is 252.",
+  "code": "typedef long long ll;\n// Sum over i = 0..m-1 of (a*i mod m).  With g = gcd(a,m) the values are the multiples of g,\n// each hit g times, so the sum is m*(m-g)/2.  If g = 1 this is m*(m-1)/2.\nll sumMulMod(ll a, ll m) {\n    ll g = __gcd(a, m);\n    return (ll)((__int128)m * (m - g) / 2);\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 2
  }
 }

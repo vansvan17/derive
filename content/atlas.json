@@ -5390,5 +5390,518 @@
   "level": "medium",
   "mode": "read",
   "priority": 2
+ },
+ "primitive-root-exist": {
+  "trigger": [
+   "a prime modulus where you need a generator (NTT, discrete log, \"is every residue a power of $g$\")",
+   "\"is the group of units mod $m$ cyclic?\"",
+   "counting numbers whose powers cover everything mod $m$"
+  ],
+  "idea": "- A **primitive root** $g$ mod $m$ has order exactly $\\varphi(m)$. Then $g^0,g^1,\\dots,g^{\\varphi(m)-1}$ are all the units mod $m$, each once.\n- It exists **only** for $m=1,2,4,p^k,2p^k$ with $p$ an odd prime. Not for $8$, $12$, $15$, $2^k$ with $k\\ge3$.\n- When it exists there are exactly $\\varphi(\\varphi(m))$ of them.\n- To test a candidate $g$ for a prime $p$: factor $p-1$. Then $g$ is a root iff $g^{(p-1)/q}\\ne1$ for **every** prime $q\\mid p-1$.\n- Why: the order of $g$ divides $p-1$. If it is smaller, it divides some $(p-1)/q$.\n- The smallest root is tiny in practice (a few tries), so just try $g=2,3,4,\\dots$.",
+  "example": "**Question:** What is the smallest primitive root mod 41?\n\n- $\\varphi(41)=40=2^3\\cdot5$. The primes are $q=2$ and $q=5$. So test $g^{20}$ and $g^8$.\n- $g=2$: $2^{20}\\equiv1$. Fail.\n- $g=3$: $3^{20}\\equiv40$, but $3^{8}\\equiv1$. Fail.\n- $g=4$ and $g=5$: $g^{20}\\equiv1$. Fail.\n- $g=6$: $6^{20}\\equiv40$ and $6^{8}\\equiv10$. Neither is 1. It works.\n- There are $\\varphi(40)=16$ primitive roots mod 41 in all.\n\n**Answer:** 6 (checked)",
+  "uses": [
+   "Count the $k$ for which $g^k$ is again a primitive root: those with $\\gcd(k,p-1)=1$, so $\\varphi(p-1)$ of them.",
+   "Is there a primitive root mod $2\\cdot 17^3$? Yes, the form $2p^k$. Mod $8\\cdot 17$? No.",
+   "The NTT modulus $998244353=2^{23}\\cdot7\\cdot17+1$ has primitive root 3."
+  ],
+  "trap": "Testing only $g^{p-1}=1$ (that is true for every $g$). You must test the **smaller** exponents $(p-1)/q$.",
+  "code": "typedef long long ll;\nll powmod(ll a, ll e, ll m) {                    // a^e mod m by repeated squaring\n    ll r = 1 % m; a %= m;\n    while (e) { if (e & 1) r = r * a % m; a = a * a % m; e >>= 1; }\n    return r;\n}\nll phiOf(ll n) {                                 // Euler's phi by trial division\n    ll r = n;\n    for (ll p = 2; p * p <= n; p++)\n        if (n % p == 0) { while (n % p == 0) n /= p; r -= r / p; }\n    if (n > 1) r -= r / n;\n    return r;\n}\nll primitiveRoot(ll p) {                         // smallest primitive root of a prime p\n    if (p == 2) return 1;\n    vector<ll> fs; ll n = p - 1;                 // distinct prime factors q of p-1\n    for (ll q = 2; q * q <= n; q++)\n        if (n % q == 0) { fs.push_back(q); while (n % q == 0) n /= q; }\n    if (n > 1) fs.push_back(n);\n    for (ll g = 2;; g++) {                       // g works if g^((p-1)/q) != 1 for every q\n        bool ok = true;\n        for (ll q : fs) if (powmod(g, (p - 1) / q, p) == 1) { ok = false; break; }\n        if (ok) return g;\n    }\n}\n// how many primitive roots modulo m, if any exist: phi(phi(m)); otherwise 0\nll countPrimitiveRoots(ll m, bool exists) { return exists ? phiOf(phiOf(m)) : 0; }\n",
+  "level": "medium",
+  "mode": "read",
+  "priority": 2
+ },
+ "order-of-power": {
+  "trigger": [
+   "the cycle length of $x\\to a^k x$ when the cycle of $x\\to ax$ is known",
+   "\"how many $k$ make $g^k$ have order exactly $d$?\"",
+   "elements of a cyclic group classified by their order"
+  ],
+  "idea": "- Let $d=\\mathrm{ord}(a)$. Then $a^k\\equiv1$ exactly when $d\\mid k$.\n- For $a^k$: we need the smallest $t$ with $d\\mid kt$. That is $t=d/\\gcd(d,k)$.\n- So $\\mathrm{ord}(a^k)=d/\\gcd(d,k)$.\n- If $\\gcd(\\mathrm{ord}(a),\\mathrm{ord}(b))=1$ then $\\mathrm{ord}(ab)=\\mathrm{ord}(a)\\,\\mathrm{ord}(b)$. Without coprime orders this fails: $a$ and $a^{-1}$ both have order $d$, but $a\\cdot a^{-1}=1$ has order 1.\n- With a primitive root $g$ (order $n=\\varphi$): $g^k$ has order $n/\\gcd(n,k)$. So the number of elements of order exactly $d$ (for $d\\mid n$) is $\\varphi(d)$.",
+  "example": "**Question:** Mod 101, the number 2 has order 100. What is the order of $2^{35}$?\n\n- $\\gcd(100,35)=5$.\n- Order $=100/5=20$.\n- Check by hand: $2^{35\\cdot20}=2^{700}=(2^{100})^7\\equiv1$, and no smaller multiple of 35 is a multiple of 100.\n\n**Answer:** 20 (checked)",
+  "uses": [
+   "Count the elements of order exactly $d$ in the units mod a prime $p$: $\\varphi(d)$ when $d\\mid p-1$, else 0.",
+   "A permutation power $\\sigma^k$: each cycle of length $L$ splits into $\\gcd(L,k)$ cycles of length $L/\\gcd(L,k)$ (the same formula).",
+   "The orbit size of $x\\to g^k x$ is the order of $g^k$."
+  ],
+  "trap": "Using $\\mathrm{ord}(ab)=\\mathrm{ord}(a)\\mathrm{ord}(b)$ without the coprime condition. Without it the order of $ab$ only divides the lcm of the two orders; $a$ and $a^{-1}$ show it can be 1.",
+  "code": "typedef long long ll;\nll powmod(ll a, ll e, ll m) {                    // a^e mod m\n    ll r = 1 % m; a %= m;\n    while (e) { if (e & 1) r = r * a % m; a = a * a % m; e >>= 1; }\n    return r;\n}\nll phiOf(ll n) {                                 // Euler's phi by trial division\n    ll r = n;\n    for (ll p = 2; p * p <= n; p++)\n        if (n % p == 0) { while (n % p == 0) n /= p; r -= r / p; }\n    if (n > 1) r -= r / n;\n    return r;\n}\nll orderMod(ll a, ll m) {                        // order of a mod m (gcd(a,m)=1): start at phi, shrink\n    ll o = phiOf(m), t = o;\n    for (ll q = 2; q * q <= t; q++) {\n        if (t % q) continue;\n        while (t % q == 0) t /= q;\n        while (o % q == 0 && powmod(a, o / q, m) == 1) o /= q;   // drop q while still 1\n    }\n    if (t > 1) while (o % t == 0 && powmod(a, o / t, m) == 1) o /= t;\n    return o;\n}\nll orderOfPower(ll ordA, ll k) { return ordA / __gcd(ordA, k); }   // ord(a^k)\nll orderOfProduct(ll ordA, ll ordB) { return ordA * ordB; }        // only if gcd(ordA, ordB) = 1\n",
+  "level": "medium",
+  "mode": "read",
+  "priority": 2
+ },
+ "roots-of-unity-mod-p": {
+  "trigger": [
+   "\"count $x$ with $x^k\\equiv1$ (mod a prime)\"",
+   "\"find all $k$-th roots of unity\" for an NTT of length $k$",
+   "the cycle structure of $x\\to x^k$ on the units"
+  ],
+  "idea": "- Write $x=g^j$ for a primitive root $g$. Then $x^k=1$ means $(p-1)\\mid jk$.\n- That holds exactly when $\\frac{p-1}{\\gcd(k,p-1)}\\mid j$. There are $\\gcd(k,p-1)$ such $j$ in $0..p-2$.\n- The roots themselves: $w^0,w^1,\\dots$ with $w=g^{(p-1)/d}$, $d=\\gcd(k,p-1)$. This is how an NTT gets a root of order $2^s$.\n- Case $k=2$: $d=\\gcd(2,p-1)=2$ for odd $p$, so only $+1$ and $-1$.\n- It is the **prime** case. For prime powers and composites see the CRT card.",
+  "example": "**Question:** How many $x$ in $1..998244352$ satisfy $x^{k}\\equiv1\\pmod{998244353}$ for $k=2^{30}\\cdot3^5$?\n\n- $p-1=2^{23}\\cdot7\\cdot17$.\n- $\\gcd(k,p-1)=2^{23}\\cdot\\gcd(3^5,7\\cdot17)=2^{23}$.\n- $2^{23}=8388608$.\n\n**Answer:** 8388608 (checked)",
+  "uses": [
+   "Does an NTT of length $2^s$ exist mod $p$? Yes exactly when $2^s\\mid p-1$ (then $\\gcd(2^s,p-1)=2^s$).",
+   "Count $x$ with $x^k=y^k$ pairs: for $y\\ne0$ there are $\\gcd(k,p-1)$ values $x/y$.",
+   "The number of fixed points of $x\\to x^{k+1}$ on the units is $\\gcd(k,p-1)$."
+  ],
+  "trap": "Forgetting $x=0$ (it never solves $x^k=1$) and using $\\gcd(k,p)$ instead of $\\gcd(k,p-1)$.",
+  "code": "typedef long long ll;\nll powmod(ll a, ll e, ll m) {                    // a^e mod m\n    ll r = 1 % m; a %= m;\n    while (e) { if (e & 1) r = r * a % m; a = a * a % m; e >>= 1; }\n    return r;\n}\nll primitiveRoot(ll p) {                         // smallest primitive root of prime p\n    if (p == 2) return 1;\n    vector<ll> fs; ll n = p - 1;\n    for (ll q = 2; q * q <= n; q++)\n        if (n % q == 0) { fs.push_back(q); while (n % q == 0) n /= q; }\n    if (n > 1) fs.push_back(n);\n    for (ll g = 2;; g++) {\n        bool ok = true;\n        for (ll q : fs) if (powmod(g, (p - 1) / q, p) == 1) { ok = false; break; }\n        if (ok) return g;\n    }\n}\n// number of x in [1,p-1] with x^k = 1 (mod p)\nll countRoots(ll k, ll p) { return __gcd(k, p - 1); }\n// all of them: with g a primitive root, they are g^(j*(p-1)/d) for j = 0..d-1\nvector<ll> rootsOfUnity(ll k, ll p) {\n    ll d = __gcd(k, p - 1), g = primitiveRoot(p);\n    ll w = powmod(g, (p - 1) / d, p);            // w has order exactly d\n    vector<ll> r; ll cur = 1;\n    for (ll j = 0; j < d; j++) { r.push_back(cur); cur = cur * w % p; }\n    return r;\n}\n",
+  "level": "medium",
+  "mode": "read",
+  "priority": 2
+ },
+ "discrete-log-bsgs": {
+  "trigger": [
+   "find the exponent $x$ with $a^x\\equiv b\\pmod m$, $m$ up to $10^9$ or $10^{12}$",
+   "\"smallest $k$ such that a repeated multiplication reaches a target\"",
+   "a hidden exponent in a story (a counter that multiplies by $a$ each tick)"
+  ],
+  "idea": "- Choose $n=\\lceil\\sqrt m\\rceil$. Write $x=ni-j$ with $1\\le i\\le n$ and $0\\le j<n$.\n- Then $a^{ni-j}\\equiv b$ means $a^{ni}\\equiv b\\cdot a^{j}$.\n- **Baby steps:** store $b\\,a^j\\to j$ for $j=0..n-1$ in a hash map. If two $j$ give the same key keep the **largest** $j$ (it gives the smallest $x$).\n- **Giant steps:** for $i=1,2,\\dots$ compute $a^{ni}$ and look it up.\n- The first hit gives the **smallest** $x$. If $b\\equiv1$ the answer is 0 (check first).\n- Time and memory $O(\\sqrt m)$. All solutions are $x_0+t\\cdot\\mathrm{ord}(a)$.\n- Needs $\\gcd(a,m)=1$. If not, divide out the common factor first (not shown here).",
+  "example": "**Question:** Mod $p=1000003$ (prime) a counter starts at 1 and is multiplied by 5 each tick. After $x$ ticks it shows 898648. What is the smallest $x$?\n\n- $n=\\lceil\\sqrt p\\rceil=1001$. Store $898648\\cdot5^j$ for $j=0..1000$.\n- Compute $5^{1001}\\bmod p$ and its powers (the giant steps).\n- The first giant step $i$ that matches a stored key gives $x=1001i-j$.\n- The code finds the match and prints $x$.\n\n**Answer:** 123457 (checked)",
+  "uses": [
+   "The multiplicative order of $a$: solve $a^x\\equiv1$ with $x\\ge1$ (adapt: search $x\\in[1,m]$).",
+   "Count the $x\\in[0,N)$ with $a^x\\equiv b$: find the smallest $x_0$, then add the period $\\mathrm{ord}(a)$.",
+   "Meet in the middle on any \"repeat a step $x$ times\" when steps compose by multiplication."
+  ],
+  "trap": "Keeping the first $j$ instead of the last when keys repeat, which can return a non-smallest $x$. Also: the table is $O(\\sqrt m)$ memory, so $m$ near $10^{12}$ is too much.",
+  "code": "typedef long long ll;\nll powmod(ll a, ll e, ll m) {                    // a^e mod m\n    ll r = 1 % m; a %= m;\n    while (e) { if (e & 1) r = r * a % m; a = a * a % m; e >>= 1; }\n    return r;\n}\n// smallest x >= 0 with a^x = b (mod m), needs gcd(a, m) = 1; returns -1 if none\nll bsgs(ll a, ll b, ll m) {\n    a %= m; b %= m;\n    if (b == 1 % m) return 0;\n    ll n = (ll)sqrtl((long double)m) + 1;        // block size, about sqrt(m)\n    unordered_map<ll, ll> baby;                  // baby steps: b * a^j  ->  j  (keep the largest j)\n    ll cur = b;\n    for (ll j = 0; j < n; j++) { baby[cur] = j; cur = cur * a % m; }\n    ll step = powmod(a, n, m), g = 1;            // giant steps: a^(n*i)\n    for (ll i = 1; i <= n + 1; i++) {\n        g = g * step % m;\n        auto it = baby.find(g);\n        if (it != baby.end()) return n * i - it->second;   // a^(n i) = b a^j  =>  x = n i - j\n    }\n    return -1;\n}\n",
+  "level": "medium",
+  "mode": "read",
+  "priority": 2
+ },
+ "quadratic-residue-count": {
+  "trigger": [
+   "\"is $a$ a perfect square mod $p$?\"",
+   "count $x$ with $x^2\\equiv a$ or pairs $(x,y)$ with a square relation",
+   "a product of two numbers is a square: who are the squares among $1..p-1$?"
+  ],
+  "idea": "- The squares $x^2$ and $(p-x)^2$ are equal, so the map $x\\to x^2$ is 2-to-1 on $1..p-1$. That gives $(p-1)/2$ squares.\n- **Euler's criterion:** $a^{(p-1)/2}\\equiv1$ if $a$ is a square, and $\\equiv-1$ if it is not. (Because $x^{p-1}=1$, and $a^{(p-1)/2}$ is a square root of 1, so $\\pm1$.)\n- If $a\\ne0$ is a square, its two roots are $\\pm x$. If not, none. For $a=0$ the one root is 0.\n- Products: square$\\times$square = square, non$\\times$non = square, square$\\times$non = non.\n- Use the primitive root view: $a=g^j$ is a square iff $j$ is even.",
+  "example": "**Question:** How many $x$ in $0..10006$ satisfy $x^2\\equiv1234\\pmod{10007}$? ($10007$ is prime.)\n\n- $1234\\not\\equiv0$. Compute $1234^{5003}\\bmod10007$ (since $(p-1)/2=5003$).\n- It equals 1. So 1234 is a square.\n- A square has exactly two roots, $x$ and $p-x$.\n\n**Answer:** 2 (checked)",
+  "uses": [
+   "How many $a\\in[1,p-1]$ have both $a$ and $a+1$ squares? A short count, using $\\sum$ of Euler symbols (about $p/4$).",
+   "Count pairs $(a,b)$ with $ab$ a square mod $p$: $2\\left(\\frac{p-1}{2}\\right)^2$.",
+   "When two numbers have the same quadratic character, their quotient is a square."
+  ],
+  "trap": "Applying it to a composite modulus. Mod $15$ the number 1 has four roots (1, 4, 11, 14). The rule \"0 or 2 roots\" is for primes only.",
+  "code": "typedef long long ll;\nll powmod(ll a, ll e, ll m) {                    // a^e mod m\n    ll r = 1 % m; a %= m;\n    while (e) { if (e & 1) r = r * a % m; a = a * a % m; e >>= 1; }\n    return r;\n}\n// Euler's criterion: for odd prime p and p not dividing a, a is a square iff a^((p-1)/2) = 1\nbool isQR(ll a, ll p) { a %= p; return a == 0 || powmod(a, (p - 1) / 2, p) == 1; }\n// number of x in [0,p) with x^2 = a (mod p): 1 if a = 0, otherwise 2 or 0\nint sqrtCount(ll a, ll p) {\n    a %= p;\n    if (a == 0) return 1;\n    return isQR(a, p) ? 2 : 0;\n}\n",
+  "level": "medium",
+  "mode": "read",
+  "priority": 2
+ },
+ "minus-one-square": {
+  "trigger": [
+   "prime divisors of numbers of the form $x^2+1$",
+   "\"is there $x$ with $x^2\\equiv-1\\pmod n$?\"",
+   "which primes can divide a sum of two coprime squares"
+  ],
+  "idea": "- Euler: $-1$ is a square iff $(-1)^{(p-1)/2}=1$. That is iff $(p-1)/2$ is even, i.e. $p\\equiv1\\pmod4$.\n- A prime $p\\equiv3\\pmod4$ **never** divides $x^2+y^2$ for coprime $x,y$.\n- For a composite $n$: $x^2\\equiv-1\\pmod n$ is solvable iff $4\\nmid n$ and every odd prime factor is $\\equiv1\\pmod 4$. (Solve mod each prime power, then CRT.)\n- To build a root: take a non-residue $c$. Then $c^{(p-1)/4}$ squares to $c^{(p-1)/2}=-1$.",
+  "example": "**Question:** How many primes below 100 divide at least one number of the form $x^2+1$?\n\n- The prime 2 divides $1^2+1$. Yes.\n- An odd prime must be $\\equiv1\\pmod4$: $5,13,17,29,37,41,53,61,73,89,97$. That is 11 primes.\n- Total with the prime 2: 12.\n\n**Answer:** 12 (checked)",
+  "uses": [
+   "Count the $n\\le N$ with $x^2\\equiv-1\\pmod n$ solvable: no factor 4, no prime $\\equiv3\\pmod4$.",
+   "Does $p\\mid a^2+b^2$ with $p\\nmid a$ force $p\\equiv1\\pmod4$? Yes (or $p=2$).",
+   "Square roots of $-1$ and Gaussian-integer questions: $p\\equiv1\\ (4)$ splits."
+  ],
+  "trap": "Using the criterion for $n$ that is not squarefree in the 2-part: $n=4$ has no solution even though 2 is fine. $x^2\\equiv-1\\pmod 4$ is impossible.",
+  "code": "typedef long long ll;\nll powmod(ll a, ll e, ll m) {                    // a^e mod m\n    ll r = 1 % m; a %= m;\n    while (e) { if (e & 1) r = r * a % m; a = a * a % m; e >>= 1; }\n    return r;\n}\n// does the prime p divide x^2+1 for some x?  (-1 is a square mod p)\nbool minusOneIsSquare(ll p) { return p == 2 || p % 4 == 1; }\n// a square root of -1 mod a prime p = 1 (mod 4): take a non-residue c, then c^((p-1)/4)\nll sqrtMinusOne(ll p) {\n    for (ll c = 2;; c++) {\n        if (powmod(c, (p - 1) / 2, p) == p - 1) {    // c is a non-residue\n            return powmod(c, (p - 1) / 4, p);        // its (p-1)/4 power squares to c^((p-1)/2) = -1\n        }\n    }\n}\n",
+  "level": "medium",
+  "mode": "read",
+  "priority": 3
+ },
+ "sum-two-squares": {
+  "trigger": [
+   "\"can $n$ be written as $x^2+y^2$?\"",
+   "lattice points on a circle $x^2+y^2=n$",
+   "count integer pairs or right triangles with a given hypotenuse"
+  ],
+  "idea": "- Factor $n$. Look at each prime $p\\equiv3\\pmod4$. If any has an **odd** exponent, there is no representation.\n- Otherwise the number of ordered pairs $(x,y)$ of integers, with signs counted, is $4\\prod(e+1)$ over primes $p\\equiv1\\pmod4$ with exponent $e$.\n- The prime 2 and the $3\\bmod4$ primes (with even exponent) do not change the count.\n- Why it is multiplicative: Gaussian integers. Each $p\\equiv1\\pmod4$ splits into two conjugate factors, so exponent $e$ gives $e+1$ ways.\n- Pairs of **non-negative** $x\\le y$: divide by 8 (and fix the cases $x=0$ and $x=y$ separately).",
+  "example": "**Question:** How many ordered integer pairs $(x,y)$ satisfy $x^2+y^2=325$?\n\n- $325=5^2\\cdot13$.\n- Both primes are $\\equiv1\\pmod4$. Exponents 2 and 1.\n- $r_2=4\\cdot(2+1)\\cdot(1+1)=24$.\n\n**Answer:** 24 (checked)",
+  "uses": [
+   "Right triangles: $a^2+b^2=c^2$ with a given $c$. Count from $r_2(c^2)$.",
+   "Which $n\\le N$ are sums of two squares? Sieve over the primes $\\equiv3\\pmod4$.",
+   "Points on a circle of radius $\\sqrt n$ around the origin that are lattice points."
+  ],
+  "trap": "Counting only $x,y\\ge0$ with the formula. The formula counts every sign and order: $x=3,y=4$ and $x=-4,y=3$ are different pairs.",
+  "code": "typedef long long ll;\n// number of ordered integer pairs (x,y) with x^2 + y^2 = n   (signs and order both count)\nll r2(ll n) {\n    ll res = 4;\n    for (ll p = 2; p * p <= n; p++) {\n        if (n % p) continue;\n        int e = 0;\n        while (n % p == 0) { n /= p; e++; }\n        if (p % 4 == 3) { if (e & 1) return 0; }     // a 3-mod-4 prime to an odd power: impossible\n        else if (p % 4 == 1) res *= (e + 1);         // each 1-mod-4 prime gives e+1 choices\n        // the prime 2 changes nothing\n    }\n    if (n > 1) {                                     // one prime factor left, to the first power\n        if (n % 4 == 3) return 0;\n        if (n % 4 == 1) res *= 2;\n    }\n    return res;\n}\n",
+  "level": "medium",
+  "mode": "read",
+  "priority": 3
+ },
+ "pythagorean-triples": {
+  "trigger": [
+   "integer right triangles, $a^2+b^2=c^2$, up to some bound",
+   "\"how many triples with hypotenuse at most $N$\"",
+   "a ladder, a rectangle with an integer diagonal"
+  ],
+  "idea": "- A **primitive** triple has $\\gcd(a,b,c)=1$. It is generated exactly once by a pair $m>n\\ge1$ with $\\gcd(m,n)=1$ and $m-n$ odd:\n  $a=m^2-n^2,\\ b=2mn,\\ c=m^2+n^2$.\n- Every triple is $k\\cdot$(primitive). So the triples with $c\\le N$ number $\\sum_{\\text{primitive }c_0\\le N}\\lfloor N/c_0\\rfloor$.\n- The loop is over $m<\\sqrt N$ and $n<m$: about $N/2$ pairs at most, and in fact $\\Theta(N)$ pairs give $\\Theta(N)$ primitive ones. The total with multiples is $\\Theta(N\\log N)$.\n- Count each triangle once: $a<b$ (a triple never has $a=b$).",
+  "example": "**Question:** How many integer right triangles $a<b$, $a^2+b^2=c^2$, have $c\\le100$ (any triple, not only primitive)?\n\n- List primitive hypotenuses $\\le100$ from coprime opposite-parity pairs $(m,n)$: $5,13,17,25,29,37,41,53,61,65,65,73,85,85,89,97$.\n- Each hypotenuse $c_0$ contributes $\\lfloor100/c_0\\rfloor$ triples. For 5 that is 20, for 13 it is 7, for 17 it is 5, and so on.\n- The code adds them all.\n\n**Answer:** 52 (checked)",
+  "uses": [
+   "Count triples by leg: for a fixed $a$, the number of $b$ from the factorisations of $a^2$.",
+   "A rectangle with integer sides and an integer diagonal.",
+   "Enumerating all triples up to $10^6$ in about $N\\log N$ steps."
+  ],
+  "trap": "Forgetting the \"opposite parity\" condition: two odd $m,n$ give an even triple, a double of a smaller one, and you count it twice.",
+  "code": "typedef long long ll;\n// number of integer triples a < b with a^2 + b^2 = c^2 and c <= N  (not only primitive ones)\nll countTriples(ll N) {\n    ll total = 0;\n    for (ll m = 2; m * m < N; m++)\n        for (ll n = 1; n < m; n++) {\n            ll c = m * m + n * n;\n            if (c > N) break;                        // c grows with n, stop this m\n            if ((m - n) % 2 == 1 && __gcd(m, n) == 1)\n                total += N / c;                      // the primitive triple and all its multiples\n        }\n    return total;\n}\n",
+  "level": "easy",
+  "mode": "read",
+  "priority": 2
+ },
+ "wilson": {
+  "trigger": [
+   "$n!\\bmod p$ with $n$ just below $p$ (e.g. $p=10^9+7$, $n\\ge10^9$)",
+   "a square root of $-1$ mod $p\\equiv1\\ (4)$",
+   "a product of all numbers coprime to something, or of a whole residue system"
+  ],
+  "idea": "- The pairs $x$ and $x^{-1}$ in $1..p-1$ cancel, except $1$ and $-1$ (the only self-inverses). So the product of all is $-1$: $(p-1)!\\equiv-1$.\n- The top $k$ factors of $(p-1)!$ are $p-1,p-2,\\dots,p-k\\equiv-1,-2,\\dots,-k$. Their product is $(-1)^k k!$. So $-1\\equiv(p-1-k)!\\cdot(-1)^k k!$, which gives $(p-1-k)!\\,k!\\equiv(-1)^{k+1}$.\n- **Use:** $n!$ for $n=p-1-k$ with small $k$: compute $k!$ (short loop), invert it, fix the sign.\n- Special case $k=(p-1)/2$: $\\left(\\frac{p-1}2!\\right)^2\\equiv(-1)^{(p+1)/2}$. For $p\\equiv1\\pmod4$ this gives $\\left(\\frac{p-1}{2}\\right)!$ as a square root of $-1$.\n- For composite $n>4$: $(n-1)!\\equiv0\\pmod n$.",
+  "example": "**Question:** Find $(10^9+7-8)!\\bmod(10^9+7)$.\n\n- $p=10^9+7$, $n=p-8$, so $k=p-1-n=7$.\n- $n!\\cdot7!\\equiv(-1)^{8}=1$, so $n!\\equiv1/7!=1/5040$.\n- The inverse of 5040 is 900198419 (check: $5040\\cdot900198419\\equiv1$).\n\n**Answer:** 900198419 (checked)",
+  "uses": [
+   "Find $x$ with $x^2\\equiv-1\\pmod p$ for a prime $p\\equiv1\\ (4)$ without searching: $x=\\left(\\frac{p-1}{2}\\right)!$.",
+   "A binomial like $\\binom{p-1}{k}\\equiv(-1)^k$ and its relatives.",
+   "Primality of small $n$ via $(n-1)!\\bmod n$ (too slow in practice, but a classic cue)."
+  ],
+  "trap": "Using it for $n\\ge p$: then $n!\\equiv0\\pmod p$ and none of this applies. Also keep the sign: it flips with the parity of $k$.",
+  "code": "typedef long long ll;\nll powmod(ll a, ll e, ll m) {                    // a^e mod m\n    ll r = 1 % m; a %= m;\n    while (e) { if (e & 1) r = r * a % m; a = a * a % m; e >>= 1; }\n    return r;\n}\n// n! mod prime p for 0 <= n < p, cheap when n is close to p:\n// with k = p-1-n,  n! * k! = (-1)^(k+1) (mod p),  so n! = (-1)^(k+1) / k!\nll factMod(ll n, ll p) {\n    ll k = p - 1 - n;\n    if (k >= n) {                                // n is the small side: multiply directly\n        ll r = 1;\n        for (ll i = 2; i <= n; i++) r = r * i % p;\n        return r;\n    }\n    ll f = 1;\n    for (ll i = 2; i <= k; i++) f = f * i % p;   // k!\n    ll inv = powmod(f, p - 2, p);                // 1 / k! by Fermat\n    ll r = inv;\n    if ((k + 1) % 2) r = (p - r) % p;            // sign (-1)^(k+1)\n    return r;\n}\n",
+  "level": "medium",
+  "mode": "read",
+  "priority": 2
+ },
+ "freshman-dream": {
+  "trigger": [
+   "a polynomial or a binomial raised to a huge power mod a small prime",
+   "which coefficients of $(1+x)^n$ are non-zero mod $p$",
+   "an identity that must hold for all $x$ in the field with $p$ elements"
+  ],
+  "idea": "- $\\binom pk=\\frac{p!}{k!(p-k)!}$ has the factor $p$ on top and none below when $0<k<p$. So it is $0$ mod $p$.\n- So $(a+b)^p\\equiv a^p+b^p$, and by Fermat $a^p\\equiv a$ for integers.\n- For polynomials mod $p$: $f(x)^p\\equiv f(x^p)$. Repeat: $f(x)^{p^i}\\equiv f(x^{p^i})$.\n- Write $e$ in base $p$: $e=\\sum d_ip^i$. Then $f(x)^e\\equiv\\prod_i f(x^{p^i})^{d_i}$. This is **Lucas' theorem** in one line.\n- Example consequence: $(1+x)^n\\bmod p$ has $\\prod(d_i+1)$ non-zero coefficients (the blocks never overlap for $1+x$ because each digit is below $p$).",
+  "example": "**Question:** How many coefficients of $(1+x)^{100}$ are not divisible by 3?\n\n- $100=1\\cdot81+0\\cdot27+2\\cdot9+0\\cdot3+1$. Digits (from the top): $1,0,2,0,1$.\n- Mod 3: $(1+x)^{100}\\equiv(1+x^{81})\\cdot(1+x^{9})^{2}\\cdot(1+x)$.\n- Each factor lives on its own block of exponents, so no overlap. Count: $2\\cdot3\\cdot2=12$.\n\n**Answer:** 12 (checked)",
+  "uses": [
+   "Parity of $\\binom nk$: $\\binom nk$ is odd iff the bits of $k$ are inside the bits of $n$. Count $=2^{\\text{popcount}(n)}$.",
+   "$\\sum_{i}\\binom{p}{i}x^i\\equiv1+x^p$: show a coefficient is divisible by $p$.",
+   "Evaluate $(a+b+c)^p-a^p-b^p-c^p$ mod $p$: it is $0$."
+  ],
+  "trap": "Using it mod a composite or for $(a+b)^n$ with $n$ not a power of the prime. Mod 4, $(a+b)^2\\ne a^2+b^2$ in general ($2ab$ is not 0).",
+  "code": "typedef long long ll;\ntypedef vector<ll> poly;\npoly mul(const poly& a, const poly& b, ll p) {   // plain polynomial product, coefficients mod p\n    poly c(a.size() + b.size() - 1, 0);\n    for (size_t i = 0; i < a.size(); i++) if (a[i])\n        for (size_t j = 0; j < b.size(); j++) c[i + j] = (c[i + j] + a[i] * b[j]) % p;\n    return c;\n}\n// f(x)^e mod p.  Write e in base p: e = sum d_i p^i.  Because (u+v)^p = u^p + v^p (mod p),\n// f(x)^(p^i) = f(x^(p^i)) (the coefficients are a^p = a).  So f^e = product of f(x^(p^i))^(d_i).\npoly polyPowModP(poly f, ll e, ll p) {\n    poly res = {1};\n    ll pw = 1;                                   // p^i\n    while (e) {\n        ll d = e % p; e /= p;\n        poly g((f.size() - 1) * pw + 1, 0);      // g(x) = f(x^pw): spread the coefficients out\n        for (size_t j = 0; j < f.size(); j++) g[j * pw] = f[j] % p;\n        for (ll t = 0; t < d; t++) res = mul(res, g, p);   // digit d: multiply d times (d < p)\n        pw *= p;\n    }\n    return res;\n}\n",
+  "level": "medium",
+  "mode": "read",
+  "priority": 2
+ },
+ "crt-split-modulus": {
+  "trigger": [
+   "\"count $x$ mod $m$ with a property\" and $m$ is composite",
+   "$x^k\\equiv1$ or $x^2\\equiv x$ modulo a big composite",
+   "combine answers mod coprime pieces into one answer"
+  ],
+  "idea": "- By the CRT, $x\\bmod m\\leftrightarrow(x\\bmod p_1^{e_1},\\dots,x\\bmod p_r^{e_r})$, one to one. So solutions of a property that is checked per prime power **multiply**.\n- For odd $p$ the units mod $p^e$ form a cyclic group of order $p^{e-1}(p-1)$. So the number of $x$ with $x^k\\equiv1$ is $\\gcd(k,\\varphi(p^e))$.\n- For $2^e$: $e=1$: 1 solution. $e=2$: $\\gcd(k,2)$. $e\\ge3$: $\\gcd(k,2)\\cdot\\gcd(k,2^{e-2})$ (the group is not cyclic).\n- $x^2\\equiv x$ (idempotents): each prime power gives exactly $0$ or $1$, so there are $2^{\\omega(m)}$.\n- To get an actual $x$, combine the pieces two at a time with CRT.",
+  "example": "**Question:** How many $x$ in $0..10079$ satisfy $x^2\\equiv1\\pmod{10080}$? Note $10080=2^5\\cdot3^2\\cdot5\\cdot7$.\n\n- Mod $2^5$: $\\gcd(2,2)\\cdot\\gcd(2,2^3)=2\\cdot2=4$.\n- Mod $3^2$: group of order 6, $\\gcd(2,6)=2$.\n- Mod 5: 2. Mod 7: 2.\n- Multiply: $4\\cdot2\\cdot2\\cdot2=32$.\n\n**Answer:** 32 (checked)",
+  "uses": [
+   "$\\binom nk\\bmod m$ for composite $m$: do it mod each prime power, then CRT.",
+   "Count $x$ in a range with $x\\equiv r_1\\ (m_1)$ and $x\\equiv r_2\\ (m_2)$: one per block of $m_1m_2$.",
+   "$-1$ is a square mod $n$ iff it is a square mod every prime power of $n$."
+  ],
+  "trap": "Treating $2^e$ like an odd prime power. The count of $x^2\\equiv1\\pmod{2^e}$ is 4 for $e\\ge3$, not 2.",
+  "code": "typedef long long ll;\n// number of x in [0,m) with x^k = 1 (mod m), found prime power by prime power and multiplied\nll countKthRootsOne(ll k, ll m) {\n    ll res = 1;\n    for (ll p = 2; p * p <= m; p++) {\n        if (m % p) continue;\n        int e = 0; ll pe = 1;\n        while (m % p == 0) { m /= p; e++; pe *= p; }\n        if (p == 2) {                            // the group mod 2^e is not cyclic for e >= 3\n            if (e == 1) res *= 1;\n            else if (e == 2) res *= __gcd(k, 2LL);\n            else res *= __gcd(k, 2LL) * __gcd(k, pe / 4);\n        } else res *= __gcd(k, pe / p * (p - 1));   // cyclic of order phi(p^e)\n    }\n    if (m > 1) res *= (m == 2 ? 1 : __gcd(k, m - 1));   // leftover prime\n    return res;\n}\n// number of x with x^2 = x (mod m): each prime power gives 0 or 1, so 2^(number of primes)\nll countIdempotents(ll m) {\n    ll res = 1;\n    for (ll p = 2; p * p <= m; p++)\n        if (m % p == 0) { while (m % p == 0) m /= p; res *= 2; }\n    if (m > 1) res *= 2;\n    return res;\n}\n// combine x = r1 (mod m1), x = r2 (mod m2) for coprime m1, m2: the one answer mod m1*m2\nll crt2(ll r1, ll m1, ll r2, ll m2) {\n    // x = r1 + m1 * t with m1 * t = r2 - r1 (mod m2); inverse of m1 mod m2 by extended Euclid\n    ll a = m1 % m2, b = m2, x0 = 1, x1 = 0;\n    while (b) { ll q = a / b; tie(a, b) = make_pair(b, a - q * b); tie(x0, x1) = make_pair(x1, x0 - q * x1); }\n    ll inv = ((x0 % m2) + m2) % m2;\n    ll t = ((r2 - r1) % m2 + m2) % m2 * inv % m2;\n    return r1 + m1 * t;\n}\n",
+  "level": "medium",
+  "mode": "read",
+  "priority": 2
+ },
+ "repunit-divisibility": {
+  "trigger": [
+   "length of the repeating part of a decimal fraction",
+   "numbers like $11\\ldots1$ or $99\\ldots9$ and divisibility between them",
+   "\"smallest $k$ with $n\\mid 10^k-1$\""
+  ],
+  "idea": "- Remove the factors 2 and 5 from $n$ first. They only add a non-repeating start. If nothing is left, the decimal stops.\n- With $n'$ left (coprime to 10), the block length is $\\mathrm{ord}_{n'}(10)$: the least $k$ with $10^k\\equiv1\\pmod{n'}$.\n- For $n'=\\prod q_i^{e_i}$ the order is the **lcm** of the orders mod each prime power.\n- $R_k=(10^k-1)/9$. Since $\\gcd(10^a-1,10^b-1)=10^{\\gcd(a,b)}-1$, we get $R_a\\mid R_b$ iff $a\\mid b$.\n- $n\\mid R_k$ (for $\\gcd(n,10)=1$, $3\\nmid n$) iff the period of $1/n$ divides $k$.",
+  "example": "**Question:** What is the length of the repeating block of $1/n$ for $n=2^3\\cdot3^4\\cdot7\\cdot13\\cdot101=5955768$?\n\n- Drop $2^3$. Left: $81\\cdot7\\cdot13\\cdot101$.\n- Orders of 10: mod 81 it is 9, mod 7 it is 6, mod 13 it is 6, mod 101 it is 4.\n- lcm$(9,6,6,4)=36$.\n\n**Answer:** 36 (checked)",
+  "uses": [
+   "The first repunit divisible by $n$ (coprime to 10, and not by 3): its length is the period of $1/n$.",
+   "Pairs $(a,b)$ with $R_a\\mid R_b$: pairs with $a\\mid b$, counted with $\\sum\\lfloor N/a\\rfloor$.",
+   "Cycle length of the digit string of $k/n$."
+  ],
+  "trap": "Using the order mod $n$ when $n$ still has factors 2 or 5. The order of 10 is undefined there. Strip them first.",
+  "code": "typedef long long ll;\nll powmod(ll a, ll e, ll m) {                    // a^e mod m\n    ll r = 1 % m; a %= m;\n    while (e) { if (e & 1) r = r * a % m; a = a * a % m; e >>= 1; }\n    return r;\n}\nll phiOf(ll n) {                                 // Euler's phi\n    ll r = n;\n    for (ll p = 2; p * p <= n; p++)\n        if (n % p == 0) { while (n % p == 0) n /= p; r -= r / p; }\n    if (n > 1) r -= r / n;\n    return r;\n}\n// length of the repeating block of 1/n in decimal (0 if the decimal stops)\nll decimalPeriod(ll n) {\n    while (n % 2 == 0) n /= 2;                   // factors 2 and 5 only delay the repeat\n    while (n % 5 == 0) n /= 5;\n    if (n == 1) return 0;\n    ll o = phiOf(n), t = o;                      // order of 10 mod n: shrink phi(n)\n    for (ll q = 2; q * q <= t; q++) {\n        if (t % q) continue;\n        while (t % q == 0) t /= q;\n        while (o % q == 0 && powmod(10, o / q, n) == 1) o /= q;\n    }\n    if (t > 1) while (o % t == 0 && powmod(10, o / t, n) == 1) o /= t;\n    return o;\n}\n// R_a divides R_b (R_k = 11...1 with k ones) exactly when a divides b\nbool repunitDivides(ll a, ll b) { return b % a == 0; }\n",
+  "level": "easy",
+  "mode": "read",
+  "priority": 3
+ },
+ "lte-odd": {
+  "trigger": [
+   "\"largest power of $p$ dividing $x^n-y^n$\" with $n$ up to $10^{18}$",
+   "a count of $n$ for which $p^k$ divides $a^n-1$",
+   "the exact exponent of a prime in $a^n\\pm b^n$"
+  ],
+  "idea": "- $v_p(z)$ means how many times $p$ divides $z$.\n- **Conditions:** $p$ is an **odd** prime, $p\\mid x-y$, and $p\\nmid x$, $p\\nmid y$.\n- Then $v_p(x^n-y^n)=v_p(x-y)+v_p(n)$. Raising to the power $n$ adds exactly the $p$-part of $n$.\n- For a **sum** with **odd** $n$: replace $y$ by $-y$. If $p\\mid x+y$ then $v_p(x^n+y^n)=v_p(x+y)+v_p(n)$.\n- Why: $\\frac{x^n-y^n}{x-y}=x^{n-1}+x^{n-2}y+\\dots+y^{n-1}$. If $x\\equiv y$ each term is $\\equiv x^{n-1}$, so the sum is $\\equiv nx^{n-1}$. It has the factor $p$ only if $p\\mid n$, and then exactly once per factor $p$ of $n$.\n- So it is the same as: a factor $p$ of $n$ in the exponent lifts the valuation by 1.",
+  "example": "**Question:** Find $v_5\\!\\left(19^{n}-4^{n}\\right)$ for $n=1\\,093\\,750=2\\cdot5^7\\cdot7$.\n\n- $19-4=15$, so $5\\mid x-y$, and $5\\nmid19\\cdot4$. LTE applies.\n- $v_5(15)=1$.\n- $v_5(n)=7$ (since $n=2\\cdot5^7\\cdot7$).\n- Total: $1+7=8$.\n\n**Answer:** 8 (checked)",
+  "uses": [
+   "How many $n\\le N$ have $3^k\\mid4^n-1$? Since $v_3(4^n-1)=1+v_3(n)$, those $n$ are the multiples of $3^{k-1}$.",
+   "$v_p$ of $a^{n}+1$ for odd $n$ (write it as $a^n-(-1)^n$).",
+   "Show $p^{k}\\mid x^{n}-y^{n}$ implies something about $n$: take $v_p$ of both sides."
+  ],
+  "trap": "Forgetting the condition $p\\mid x-y$. If $p\\nmid x-y$ then $p$ divides $x^n-y^n$ only when $\\mathrm{ord}$ divides $n$, and LTE does not apply. Also: for **even** $n$ the sum $x^n+y^n$ is not covered ($p\\mid x+y$ gives $x^n+y^n\\equiv2x^n$).",
+  "code": "typedef long long ll;\nint vp(ll x, ll p) { int c = 0; while (x % p == 0) { x /= p; c++; } return c; }   // how many times p divides x\n// v_p(x^n - y^n) for an odd prime p with p | x-y and p not dividing x*y  (n any size)\nll lteDiff(ll x, ll y, ll n, ll p) { return vp(x - y, p) + vp(n, p); }\n// v_p(x^n + y^n) for odd n, p | x+y, p not dividing x*y:  same rule with y replaced by -y\nll lteSum(ll x, ll y, ll n, ll p) { return vp(x + y, p) + vp(n, p); }\n",
+  "level": "subtle",
+  "mode": "read",
+  "priority": 2
+ },
+ "lte-two": {
+  "trigger": [
+   "the power of 2 dividing $x^n-y^n$ with $x,y$ odd",
+   "\"how many times does 2 divide $a^{n}-1$?\"",
+   "trailing zeros in binary of a difference of high powers"
+  ],
+  "idea": "- Conditions: $x$ and $y$ both **odd**.\n- **Odd $n$:** $v_2(x^n-y^n)=v_2(x-y)$. (The other factor is a sum of an odd number of odd terms, so it is odd.)\n- **Even $n$:** $v_2(x^n-y^n)=v_2(x-y)+v_2(x+y)+v_2(n)-1$.\n- Why: $x^n-y^n=(x^2)^{n/2}-(y^2)^{n/2}$. Both $x^2,y^2$ are $\\equiv1\\pmod8$, so the odd-prime rule works for the 2-adic valuation of $x^2-y^2=(x-y)(x+y)$ once the exponent is $n/2$. That gives (the rule needs $X\\equiv Y\\pmod4$, true here since $X,Y\\equiv1\\pmod8$) $v_2(x^2-y^2)+v_2(n/2)=v_2(x-y)+v_2(x+y)+v_2(n)-1$.\n- Special case $y=1$: $v_2(x^n-1)=v_2(x-1)+v_2(x+1)+v_2(n)-1$ for even $n$.",
+  "example": "**Question:** Find $v_2\\!\\left(7^{1024}-3^{1024}\\right)$.\n\n- $x=7,y=3$ are odd, $n=1024=2^{10}$ is even.\n- $v_2(7-3)=v_2(4)=2$.\n- $v_2(7+3)=v_2(10)=1$.\n- $v_2(n)=10$.\n- Sum: $2+1+10-1=12$.\n\n**Answer:** 12 (checked)",
+  "uses": [
+   "$v_2(3^{2^k}-1)=k+2$ for $k\\ge1$: the standard chain of divisibility.",
+   "How many $n\\le N$ with $2^{20}\\mid 7^n-3^n$: only even $n$ with large $v_2(n)$.",
+   "The order of an odd number mod $2^e$: it is $2^{\\text{something}}$ determined by this rule."
+  ],
+  "trap": "Using the odd-prime formula for $p=2$ (it would give $v_2(x-y)+v_2(n)$, which is wrong for even $n$). Also check $n$ is even before using the $-1$ rule.",
+  "code": "typedef long long ll;\nint vp(ll x, ll p) { int c = 0; while (x % p == 0) { x /= p; c++; } return c; }   // how many times p divides x\n// v_2(x^n - y^n) for odd x, y.  Odd n: only x-y matters.  Even n: the extra x+y and n terms appear.\nll lteTwoDiff(ll x, ll y, ll n) {\n    if (n % 2 == 1) return vp(x - y, 2);\n    return vp(x - y, 2) + vp(x + y, 2) + vp(n, 2) - 1;\n}\n",
+  "level": "subtle",
+  "mode": "read",
+  "priority": 3
+ },
+ "zsigmondy": {
+  "trigger": [
+   "\"a prime $p$ with $\\mathrm{ord}_p(a)=n$ exists\"",
+   "the number of distinct primes dividing $a^1-1,a^2-1,\\dots,a^n-1$",
+   "a sequence $a^n-1$ where each term must bring a new prime"
+  ],
+  "idea": "- A prime $p$ is **primitive** for $a^n-1$ if $p\\mid a^n-1$ but $p\\nmid a^k-1$ for every $k<n$. Equivalently $\\mathrm{ord}_p(a)=n$.\n- **Zsigmondy:** for $n\\ge2$ and coprime $a>b\\ge1$, a primitive prime of $a^n-b^n$ always exists, except two cases: $(a,b,n)=(2,1,6)$, and $n=2$ when $a+b$ is a power of 2.\n- A primitive prime $p$ has $\\mathrm{ord}_p(a)=n$, so $n\\mid p-1$, so $p\\equiv1\\pmod n$ and $p>n$.\n- Consequence: $a^1-1,a^2-1,\\dots,a^n-1$ together have about $n$ different primes, one new one per index (minus the exception indices).\n- Use it as a **bound**: you rarely compute the prime, you only know it exists.",
+  "example": "**Question:** For $2\\le a\\le20$ and $2\\le n\\le25$, how many pairs $(a,n)$ have **no** primitive prime divisor of $a^n-1$?\n\n- Zsigmondy says the only exceptions are $(2,6)$ and $(a,2)$ with $a+1$ a power of 2.\n- $a+1\\in\\{4,8,16\\}$ gives $a=3,7,15$ (and $a+1=2$ is outside the range).\n- So the pairs are $(2,6),(3,2),(7,2),(15,2)$: four.\n- The code strips from $a^n-1$ every prime shared with some $a^k-1$ and confirms exactly these four.\n\n**Answer:** 4 (checked)",
+  "uses": [
+   "Prove that infinitely many primes are $\\equiv1\\pmod n$: use a primitive prime of $a^n-1$.",
+   "Divisibility chains $2^1-1,2^2-1,\\dots$: each index brings a new prime, so a product of the first $n$ terms has at least about $n-2$ distinct primes.",
+   "$a^n-b^n$ cannot be a perfect power or a small set of primes for large $n$."
+  ],
+  "trap": "Using it for non-coprime $a,b$, or missing the second exception $n=2$ when $a+b$ is a power of 2 (for example $a=7$: $7^2-1=48$ has only the primes 2 and 3, both already dividing $7-1=6$).",
+  "code": "typedef long long ll;\ntypedef __int128 LL;\nLL ipow(LL a, int n) { LL r = 1; while (n--) r *= a; return r; }\nLL gcdL(LL a, LL b) { while (b) { LL t = a % b; a = b; b = t; } return a; }\n// does a^n - 1 have a prime factor that divides no a^k - 1 with k < n ?   (small a, n only)\nbool hasNewPrime(int a, int n) {\n    LL x = ipow(a, n) - 1;                        // the number we strip\n    for (int k = 1; k < n; k++) {\n        LL y = ipow(a, k) - 1, g;\n        while (y > 0 && (g = gcdL(x, y)) > 1) x /= g;   // remove every prime shared with a^k - 1\n    }\n    return x > 1;                                 // something is left: a new prime exists\n}\n",
+  "level": "subtle",
+  "mode": "read",
+  "priority": 3
+ },
+ "prime-gaps": {
+  "trigger": [
+   "\"find the smallest prime at least $x$\" with $x$ up to $10^{18}$",
+   "a loop that tests numbers one by one until a prime appears",
+   "the biggest gap, or the distance to the next prime"
+  ],
+  "idea": "- The average gap near $x$ is $\\ln x$: about 41 near $10^{18}$.\n- The **largest** gaps are much smaller than you fear: 72 up to $10^5$ (at 31397), 282 up to $10^9$, 1442 up to $10^{18}$.\n- So \"test $x,x+1,x+2,\\dots$ until a prime\" does at most about 1500 primality tests, not millions.\n- Use a fast test (Miller-Rabin with the fixed bases) for each. Skip even numbers to halve the work.\n- Typical cost: about $\\ln x/2\\approx20$ tests.\n- Also true going down: the previous prime is within the same distance.",
+  "example": "**Question:** What is the smallest prime above $10^{18}$, minus $10^{18}$?\n\n- Test $10^{18}+1,10^{18}+2,\\dots$ with Miller-Rabin.\n- $10^{18}+1$ is divisible by 101, $+2$ is even, $+3$ is prime.\n- Distance: 3.\n\n**Answer:** 3 (checked)",
+  "uses": [
+   "An interactive or constructive task: \"output a prime in $[L,L+10^6]$\" is always possible.",
+   "Choose a random-looking prime modulus above $10^{17}$ in a few dozen tests.",
+   "Bound a search for primes $p,q$ near a target (for example $p\\cdot q\\approx N$)."
+  ],
+  "trap": "Believing the gap could be $10^6$. It is a few hundred. The opposite trap: a prime power or a special form (like $2^k+1$) has no such guarantee; this is about arbitrary integers.",
+  "code": "typedef long long ll;\ntypedef unsigned long long ull;\null mulmod(ull a, ull b, ull m) { return (unsigned __int128)a * b % m; }   // 128-bit product, then reduce\null powmod(ull a, ull e, ull m) {                // a^e mod m with safe multiplication\n    ull r = 1 % m; a %= m;\n    while (e) { if (e & 1) r = mulmod(r, a, m); a = mulmod(a, a, m); e >>= 1; }\n    return r;\n}\nbool isPrime(ull n) {                            // deterministic Miller-Rabin for n < 3.3e24, so all 64-bit\n    if (n < 2) return false;\n    for (ull p : {2ULL,3ULL,5ULL,7ULL,11ULL,13ULL,17ULL,19ULL,23ULL,29ULL,31ULL,37ULL}) {\n        if (n % p == 0) return n == p;           // small primes: answer directly\n    }\n    ull d = n - 1; int s = 0;\n    while ((d & 1) == 0) { d >>= 1; s++; }       // n-1 = d * 2^s with d odd\n    for (ull a : {2ULL,3ULL,5ULL,7ULL,11ULL,13ULL,17ULL,19ULL,23ULL,29ULL,31ULL,37ULL}) {\n        ull x = powmod(a, d, n);\n        if (x == 1 || x == n - 1) continue;      // this base sees nothing wrong\n        bool comp = true;\n        for (int r = 1; r < s && comp; r++) {\n            x = mulmod(x, x, n);\n            if (x == n - 1) comp = false;        // reached -1: still probably prime\n        }\n        if (comp) return false;                  // base a proves n composite\n    }\n    return true;\n}\n// smallest prime strictly greater than x (x up to about 1e18)\null nextPrime(ull x) {\n    x++;\n    while (!isPrime(x)) x++;                     // a prime shows up within about 1500 steps\n    return x;\n}\n",
+  "level": "easy",
+  "mode": "read",
+  "priority": 2
+ },
+ "bertrand": {
+  "trigger": [
+   "a process that repeatedly subtracts or replaces by a prime and must end in $O(\\log)$ steps",
+   "\"does a prime exist in this range?\" with range $(n,2n]$",
+   "pair up each number $i$ with a prime between $i$ and $2i$"
+  ],
+  "idea": "- **Bertrand's postulate:** for $n\\ge1$ the interval $(n,2n]$ contains a prime.\n- Equivalent form: for $m\\ge2$ the largest prime $p\\le m$ satisfies $p>m/2$.\n- So the step $m\\to m-p$ (remove the largest prime) gives $m-p<m/2$: **at least halving**. That is $O(\\log m)$ steps. In practice $m-p$ is tiny (a prime gap), so it takes 2 or 3 steps.\n- Another use: the largest prime $p\\le n$ has $p>n/2$, so it divides $n!$ exactly once ($v_p(n!)=1$).\n- It is a *guarantee*, not a method: you still find the prime by testing, which a gap bound (about 1500) keeps cheap.",
+  "example": "**Question:** Repeat $m\\leftarrow m-(\\text{largest prime}\\le m)$ starting at $m=1000$, stopping when $m<2$. How many steps?\n\n- The largest prime $\\le1000$ is 997. $1000-997=3$.\n- The largest prime $\\le3$ is 3. $3-3=0$. Stop.\n- 2 steps. Bertrand says each step at least halves $m$, so at most about $\\log_2 m$ steps for any start.\n\n**Answer:** 2 (checked)",
+  "uses": [
+   "Existence arguments: a prime $p$ with $n<p\\le2n$ exists, so $p\\nmid n!$ but $p\\mid(2n)!$.",
+   "Bounding the number of rounds of a process that strips the largest prime.",
+   "Any process that removes a prime of at least half the current value ends in $O(\\log n)$ rounds."
+  ],
+  "trap": "Using it as an algorithm to find the prime. It only says one exists. Also the range is $(n,2n]$: the left end is open.",
+  "code": "typedef long long ll;\ntypedef unsigned long long ull;\null mulmod(ull a, ull b, ull m) { return (unsigned __int128)a * b % m; }   // 128-bit product, then reduce\null powmod(ull a, ull e, ull m) {                // a^e mod m with safe multiplication\n    ull r = 1 % m; a %= m;\n    while (e) { if (e & 1) r = mulmod(r, a, m); a = mulmod(a, a, m); e >>= 1; }\n    return r;\n}\nbool isPrime(ull n) {                            // deterministic Miller-Rabin for n < 3.3e24, so all 64-bit\n    if (n < 2) return false;\n    for (ull p : {2ULL,3ULL,5ULL,7ULL,11ULL,13ULL,17ULL,19ULL,23ULL,29ULL,31ULL,37ULL}) {\n        if (n % p == 0) return n == p;           // small primes: answer directly\n    }\n    ull d = n - 1; int s = 0;\n    while ((d & 1) == 0) { d >>= 1; s++; }       // n-1 = d * 2^s with d odd\n    for (ull a : {2ULL,3ULL,5ULL,7ULL,11ULL,13ULL,17ULL,19ULL,23ULL,29ULL,31ULL,37ULL}) {\n        ull x = powmod(a, d, n);\n        if (x == 1 || x == n - 1) continue;      // this base sees nothing wrong\n        bool comp = true;\n        for (int r = 1; r < s && comp; r++) {\n            x = mulmod(x, x, n);\n            if (x == n - 1) comp = false;        // reached -1: still probably prime\n        }\n        if (comp) return false;                  // base a proves n composite\n    }\n    return true;\n}\n// n -> n - (largest prime <= n), repeated while n >= 2; returns the number of steps\nint stepsToSmall(ull n) {\n    int steps = 0;\n    while (n >= 2) {\n        ull p = n;\n        while (!isPrime(p)) p--;                 // largest prime <= n (Bertrand: p > n/2, so n at least halves)\n        n -= p; steps++;\n    }\n    return steps;\n}\n",
+  "level": "easy",
+  "mode": "read",
+  "priority": 2
+ },
+ "goldbach-cf": {
+  "trigger": [
+   "\"split $n$ into the fewest primes\"",
+   "$n$ up to $10^{18}$, split into primes constructively",
+   "a sum of $k$ primes for a very large target"
+  ],
+  "idea": "- It is **not proved**, but verified to far beyond $4\\cdot10^{18}$. In a contest you treat it as true.\n- Fewest primes with sum $n\\ge2$:\n  - $n$ prime: **1**.\n  - $n$ even (not prime): **2** (Goldbach).\n  - $n$ odd, $n-2$ prime: **2** ($2+(n-2)$).\n  - $n$ odd otherwise: **3** ($3+$ even, the even part split in two).\n- To output the actual primes of an even $n$: try $p=2,3,5,\\dots$ and test $n-p$ with Miller-Rabin. A hit comes almost at once.\n- For $n=1$ there is no representation.",
+  "example": "**Question:** Let $f(n)$ be the fewest primes that sum to $n$. Find $f(2)+f(3)+\\dots+f(100)$.\n\n- 25 numbers up to 100 are prime: $f=1$.\n- The even composites and the odd composites with $n-2$ prime: $f=2$. That is 65 numbers.\n- The odd composites with $n-2$ not prime ($27,35,51,57,65,77,87,93,95$): $f=3$. That is 9 numbers.\n- Total: $25\\cdot1+65\\cdot2+9\\cdot3=182$.\n\n**Answer:** 182 (checked)",
+  "uses": [
+   "Constructive: print two primes that sum to an even $n\\le10^{18}$ by scanning $p$ upward.",
+   "Minimum number of primes in a representation of $n$: 1, 2 or 3 as above.",
+   "Splitting a total into parts that must each be prime (a bill, a group size)."
+  ],
+  "trap": "Forgetting the cases $n=1$ (impossible) and $n=2,3$ (prime, answer 1), and treating an odd $n$ as \"always 3\" when $n-2$ may be prime.",
+  "code": "typedef long long ll;\ntypedef unsigned long long ull;\null mulmod(ull a, ull b, ull m) { return (unsigned __int128)a * b % m; }   // 128-bit product, then reduce\null powmod(ull a, ull e, ull m) {                // a^e mod m with safe multiplication\n    ull r = 1 % m; a %= m;\n    while (e) { if (e & 1) r = mulmod(r, a, m); a = mulmod(a, a, m); e >>= 1; }\n    return r;\n}\nbool isPrime(ull n) {                            // deterministic Miller-Rabin for n < 3.3e24, so all 64-bit\n    if (n < 2) return false;\n    for (ull p : {2ULL,3ULL,5ULL,7ULL,11ULL,13ULL,17ULL,19ULL,23ULL,29ULL,31ULL,37ULL}) {\n        if (n % p == 0) return n == p;           // small primes: answer directly\n    }\n    ull d = n - 1; int s = 0;\n    while ((d & 1) == 0) { d >>= 1; s++; }       // n-1 = d * 2^s with d odd\n    for (ull a : {2ULL,3ULL,5ULL,7ULL,11ULL,13ULL,17ULL,19ULL,23ULL,29ULL,31ULL,37ULL}) {\n        ull x = powmod(a, d, n);\n        if (x == 1 || x == n - 1) continue;      // this base sees nothing wrong\n        bool comp = true;\n        for (int r = 1; r < s && comp; r++) {\n            x = mulmod(x, x, n);\n            if (x == n - 1) comp = false;        // reached -1: still probably prime\n        }\n        if (comp) return false;                  // base a proves n composite\n    }\n    return true;\n}\n// fewest primes whose sum is n (n >= 2), assuming Goldbach holds for the numbers asked\nint minPrimes(ull n) {\n    if (isPrime(n)) return 1;\n    if (n % 2 == 0) return 2;                    // even: Goldbach\n    if (isPrime(n - 2)) return 2;                // odd: 2 + prime\n    return 3;                                    // odd: 3 + (even, two primes)\n}\n",
+  "level": "medium",
+  "mode": "read",
+  "priority": 2
+ },
+ "sum-two-primes-parity": {
+  "trigger": [
+   "\"can $n$ be written as a sum of two primes?\" with odd $n$",
+   "counting such $n$ in a range",
+   "pairs of primes with a given odd sum or difference"
+  ],
+  "idea": "- Two odd primes add to an **even** number. So an odd sum needs the prime 2.\n- Odd $n$ is a sum of two primes iff $n-2$ is prime. **One** primality test.\n- Even $n\\ge4$: yes by Goldbach (contest assumption). $n=2$: no.\n- Counting odd $n\\le N$ with this property is counting primes: the odd $n$ are $p+2$ for odd primes $p\\le N-2$.\n- Same reasoning for a **difference**: two primes differing by an odd number must be $2$ and $2+d$ (e.g. $p-q=5$ only $7-2$).",
+  "example": "**Question:** How many odd $n$ with $5\\le n\\le99$ are a sum of two primes?\n\n- $n$ works iff $n-2$ is prime, so $n=p+2$ for a prime $p$ with $3\\le p\\le97$.\n- There are 25 primes up to 97 (2 through 97), and we drop $p=2$ (it would give $n=4$, even): 24 primes.\n\n**Answer:** 24 (checked)",
+  "uses": [
+   "Pairs of primes whose difference is a given odd number: only $(2,2+d)$.",
+   "Decide in $O(1)$ primality tests if $n$ up to $10^{18}$ is a sum of two primes.",
+   "A set of primes with all pairwise sums prime: it cannot contain two odd primes."
+  ],
+  "trap": "Applying it to even $n$: for even $n$ both primes are usually odd. The only even case with a 2 is $n=4=2+2$.",
+  "code": "typedef long long ll;\ntypedef unsigned long long ull;\null mulmod(ull a, ull b, ull m) { return (unsigned __int128)a * b % m; }   // 128-bit product, then reduce\null powmod(ull a, ull e, ull m) {                // a^e mod m with safe multiplication\n    ull r = 1 % m; a %= m;\n    while (e) { if (e & 1) r = mulmod(r, a, m); a = mulmod(a, a, m); e >>= 1; }\n    return r;\n}\nbool isPrime(ull n) {                            // deterministic Miller-Rabin for n < 3.3e24, so all 64-bit\n    if (n < 2) return false;\n    for (ull p : {2ULL,3ULL,5ULL,7ULL,11ULL,13ULL,17ULL,19ULL,23ULL,29ULL,31ULL,37ULL}) {\n        if (n % p == 0) return n == p;           // small primes: answer directly\n    }\n    ull d = n - 1; int s = 0;\n    while ((d & 1) == 0) { d >>= 1; s++; }       // n-1 = d * 2^s with d odd\n    for (ull a : {2ULL,3ULL,5ULL,7ULL,11ULL,13ULL,17ULL,19ULL,23ULL,29ULL,31ULL,37ULL}) {\n        ull x = powmod(a, d, n);\n        if (x == 1 || x == n - 1) continue;      // this base sees nothing wrong\n        bool comp = true;\n        for (int r = 1; r < s && comp; r++) {\n            x = mulmod(x, x, n);\n            if (x == n - 1) comp = false;        // reached -1: still probably prime\n        }\n        if (comp) return false;                  // base a proves n composite\n    }\n    return true;\n}\n// can n be written as a sum of exactly two primes?  (n up to 1e18; even n >= 4 trusted by Goldbach)\nbool sumOfTwoPrimes(ull n) {\n    if (n < 4) return false;\n    if (n % 2 == 0) return true;                 // even: Goldbach\n    return isPrime(n - 2);                       // odd: one of the primes must be 2\n}\n",
+  "level": "easy",
+  "mode": "read",
+  "priority": 2
+ },
+ "fast-factor-1e18": {
+  "trigger": [
+   "$n$ up to $10^{18}$ to factor (divisors, $\\varphi$, $\\sigma$, squarefree part)",
+   "many numbers up to $10^{18}$ to test for primality",
+   "trial division would need $10^9$ steps"
+  ],
+  "idea": "- **Primality (Miller-Rabin):** write $n-1=d\\cdot2^s$ with $d$ odd. For a base $a$ compute $a^d$; it must be $1$ or $-1$, or hit $-1$ after some squarings. Test the bases $2,3,5,7,11,13,17,19,23,29,31,37$: this is exact for all $n<3.3\\cdot10^{24}$.\n- **Factor (Pollard rho):** walk $x\\leftarrow x^2+c\\pmod n$. Two copies (one twice as fast) will meet modulo a prime factor $p$ after about $\\sqrt p$ steps, before meeting modulo $n$. The gcd $\\gcd(|x-y|,n)$ then reveals the factor.\n- Cost for $n\\le10^{18}$: at most about $n^{1/4}\\approx3\\cdot10^4$ steps.\n- Plan: strip tiny primes by trial division, then split recursively: if $n$ is prime, keep it; else find a factor $d$ and recurse on $d$ and $n/d$.\n- Multiplication mod $n$ needs 128-bit (see the mulmod card).",
+  "example": "**Question:** How many divisors does $10^{18}-1$ have?\n\n- Factor it (the code does this at once): $10^{18}-1=3^4\\cdot7\\cdot11\\cdot13\\cdot19\\cdot37\\cdot52579\\cdot333667$.\n- Divisor count: $(4+1)\\cdot2^7=640$.\n\n**Answer:** 640 (checked)",
+  "uses": [
+   "$\\varphi(n)$, $\\sigma(n)$, number of divisors, or squarefree part of a number up to $10^{18}$.",
+   "The order of $a$ modulo $n$ (needs the factorisation of $\\varphi(n)$).",
+   "Count $x$ mod $n$ with $x^2\\equiv1$ (needs the primes of $n$)."
+  ],
+  "trap": "Writing Miller-Rabin with ordinary 64-bit multiplication: for $n$ near $10^{18}$ the product overflows. Use `unsigned __int128`. Also: Pollard rho loops forever on a prime, so test primality first.",
+  "code": "typedef long long ll;\ntypedef unsigned long long ull;\null mulmod(ull a, ull b, ull m) { return (unsigned __int128)a * b % m; }   // safe 64-bit modular product\null powmod(ull a, ull e, ull m) {\n    ull r = 1 % m; a %= m;\n    while (e) { if (e & 1) r = mulmod(r, a, m); a = mulmod(a, a, m); e >>= 1; }\n    return r;\n}\nbool isPrime(ull n) {                            // deterministic Miller-Rabin for 64-bit n\n    if (n < 2) return false;\n    for (ull p : {2ULL,3ULL,5ULL,7ULL,11ULL,13ULL,17ULL,19ULL,23ULL,29ULL,31ULL,37ULL})\n        if (n % p == 0) return n == p;\n    ull d = n - 1; int s = 0;\n    while ((d & 1) == 0) { d >>= 1; s++; }\n    for (ull a : {2ULL,3ULL,5ULL,7ULL,11ULL,13ULL,17ULL,19ULL,23ULL,29ULL,31ULL,37ULL}) {\n        ull x = powmod(a, d, n);\n        if (x == 1 || x == n - 1) continue;\n        bool comp = true;\n        for (int r = 1; r < s && comp; r++) { x = mulmod(x, x, n); if (x == n - 1) comp = false; }\n        if (comp) return false;\n    }\n    return true;\n}\null rho(ull n) {                                 // one non-trivial factor of a composite n (Pollard rho)\n    if (n % 2 == 0) return 2;\n    for (ull c = 1;; c++) {\n        ull x = 2, y = 2, d = 1;\n        auto f = [&](ull v) { return (mulmod(v, v, n) + c) % n; };   // pseudo-random walk mod n\n        while (d == 1) {\n            x = f(x); y = f(f(y));               // tortoise and hare\n            d = __gcd(x > y ? x - y : y - x, n); // a gcd > 1 means the walks met modulo a factor\n        }\n        if (d != n) return d;                    // d == n: unlucky, change c and retry\n    }\n}\nvoid factorRec(ull n, vector<ull>& out) {        // split until only primes remain\n    if (n == 1) return;\n    if (isPrime(n)) { out.push_back(n); return; }\n    ull d = rho(n);\n    factorRec(d, out); factorRec(n / d, out);\n}\nvector<pair<ull,int>> factorize(ull n) {         // sorted (prime, exponent) list\n    vector<ull> ps;\n    for (ull p = 2; p < 1000 && p * p <= n; p++)   // small primes by trial division first\n        while (n % p == 0) { ps.push_back(p); n /= p; }\n    factorRec(n, ps);\n    sort(ps.begin(), ps.end());\n    vector<pair<ull,int>> r;\n    for (ull p : ps) { if (!r.empty() && r.back().first == p) r.back().second++; else r.push_back({p, 1}); }\n    return r;\n}\n",
+  "level": "medium",
+  "mode": "read",
+  "priority": 2
+ },
+ "segmented-sieve": {
+  "trigger": [
+   "primes in a window like $[10^{12},10^{12}+10^6]$",
+   "a function of the primes between two huge numbers (largest gap, count, sum)",
+   "factoring every number in a short interval"
+  ],
+  "idea": "- Any composite in $[L,R]$ has a prime factor $\\le\\sqrt R$.\n- Sieve the small primes up to $\\sqrt R$ (at most $10^6$ if $R\\le10^{12}$).\n- Make a flag array of length $R-L+1$. For each small prime $p$, start at the first multiple of $p$ that is $\\ge L$ (and $\\ge p^2$) and cross out every $p$-th cell.\n- What remains is prime. Mind $L\\le1$: cells for 0 and 1 are not prime.\n- Cost: about $(R-L)\\log\\log R+\\sqrt R$.\n- To factor: keep a copy of the number in each cell and divide out each small prime. What is left over is 1 or one big prime.",
+  "example": "**Question:** How many primes lie in $[10^{12},10^{12}+100]$?\n\n- $\\sqrt R\\approx10^6$: sieve the primes up to $10^6$.\n- Cross out their multiples inside the 101 cells.\n- The survivors are $10^{12}+39$, $+61$, $+63$, $+91$. That is 4 primes.\n\n**Answer:** 4 (checked)",
+  "uses": [
+   "Largest gap between consecutive primes in $[L,R]$.",
+   "Count of numbers in $[L,R]$ with no divisor in a given set of small primes.",
+   "Sum of the smallest prime factors in a window."
+  ],
+  "trap": "Starting the crossing at $p$ itself or at $2p$ when $L$ is small: you cross out the prime. Start from $\\max(p^2,\\lceil L/p\\rceil p)$.",
+  "code": "typedef long long ll;\n// flags for [L, R]: prime[i] says whether L+i is prime.  Needs R - L about 1e6 or less.\nvector<char> segmentedPrimes(ll L, ll R) {\n    ll lim = (ll)sqrtl((long double)R) + 1;\n    vector<char> small(lim + 1, 1);              // ordinary sieve up to sqrt(R)\n    vector<ll> ps;\n    for (ll i = 2; i <= lim; i++) {\n        if (!small[i]) continue;\n        ps.push_back(i);\n        for (ll j = i * i; j <= lim; j += i) small[j] = 0;\n    }\n    vector<char> seg(R - L + 1, 1);\n    for (ll p : ps) {\n        ll start = max(p * p, (L + p - 1) / p * p);   // first multiple of p in [L,R] (not p itself)\n        for (ll j = start; j <= R; j += p) seg[j - L] = 0;\n    }\n    for (ll v = L; v < 2 && v <= R; v++) seg[v - L] = 0;   // 0 and 1 are not prime\n    return seg;\n}\n",
+  "level": "medium",
+  "mode": "read",
+  "priority": 2
+ },
+ "mod-mult-overflow": {
+  "trigger": [
+   "a modulus bigger than about $3\\cdot10^9$",
+   "Miller-Rabin, Pollard rho, or a hash modulo a 61-bit prime",
+   "`a*b%m` gives a wrong answer for large $m$"
+  ],
+  "idea": "- `long long` holds up to about $9.2\\cdot10^{18}$. A product $a\\cdot b$ with $a,b<m$ is safe only if $m\\lesssim3\\cdot10^9$.\n- For a larger $m$ (up to $10^{18}$ or even $2^{63}$) do `(unsigned __int128)a*b % m`. It is a few times slower, still fast.\n- No `__int128`? Add $a$ to the result for every set bit of $b$, doubling $a$ each time, reducing after every addition. That takes 60 steps per product.\n- `fast power` with this multiply is the safe way to compute $a^e\\bmod m$ for big $m$.\n- Also reduce $a$ mod $m$ first so that the sum $r+a$ cannot overflow.",
+  "example": "**Question:** Compute $123456789012345678\\cdot987654321098765432\\bmod(10^{18}+9)$.\n\n- The exact product has 35 digits, far above $2^{64}$.\n- With the 128-bit multiply and one `%` we get the remainder directly.\n\n**Answer:** 225118131987806759 (checked)",
+  "uses": [
+   "Power of 2 mod $10^{18}+9$ for exponent $10^{18}$.",
+   "Hashing modulo $2^{61}-1$.",
+   "Miller-Rabin and Pollard rho on 64-bit inputs."
+  ],
+  "trap": "Using `long long` for the product \"because the answer fits\". The **product** is the thing that overflows, not the answer. Also: a modulus near $2^{63}$ overflows $r+a$ even in the doubling method.",
+  "code": "typedef long long ll;\ntypedef unsigned long long ull;\null mulmod128(ull a, ull b, ull m) { return (unsigned __int128)a * b % m; }   // easy: 128-bit product\null mulmodDouble(ull a, ull b, ull m) {          // no __int128: add a, doubled, along the bits of b\n    ull r = 0; a %= m;\n    while (b) {\n        if (b & 1) { r += a; if (r >= m) r -= m; }   // m < 2^63 so r + a cannot overflow\n        a += a; if (a >= m) a -= m;\n        b >>= 1;\n    }\n    return r;\n}\null powmod(ull a, ull e, ull m) {                // a^e mod m for m up to 1e18\n    ull r = 1 % m; a %= m;\n    while (e) { if (e & 1) r = mulmod128(r, a, m); a = mulmod128(a, a, m); e >>= 1; }\n    return r;\n}\n",
+  "level": "easy",
+  "mode": "read",
+  "priority": 2
+ },
+ "geometric-series-dc": {
+  "trigger": [
+   "$\\sum r^i$ mod a composite (like $10^6$ or 12)",
+   "a number made by repeating a block $k$ times (repunits, concatenations) mod $m$",
+   "$\\frac{r^k-1}{r-1}$ where $r-1$ is not invertible"
+  ],
+  "idea": "- The formula $\\frac{r^k-1}{r-1}$ needs an inverse of $r-1$. A composite $m$ often has none.\n- Instead keep a pair: $S(k)=\\sum_{i<k}r^i$ and $r^k$.\n- **Even $k=2j$:** $S(2j)=S(j)\\cdot(1+r^j)$.\n- **Odd $k$:** $S(k)=1+r\\cdot S(k-1)$.\n- Each halving is one or two steps, so about $2\\log_2k$ steps. All products mod $m$ (use 128-bit if $m>3\\cdot10^9$).\n- Alternative: one $2\\times2$ matrix power $\\begin{pmatrix}r&1\\\\0&1\\end{pmatrix}^k$.\n- Repeating a block $B$ of $d$ digits $k$ times: value $=B\\cdot S(k)$ with $r=10^d$.",
+  "example": "**Question:** Find $1+3+3^2+\\dots+3^{k-1}\\bmod12$ for $k=10^{18}$.\n\n- $r-1=2$ has no inverse mod 12, so use the halving recursion.\n- By hand: $3^i\\bmod12$ is $1,3,9,3,9,\\dots$ After the first term the pair $3+9=12\\equiv0$ repeats.\n- $k-1=10^{18}-1$ terms are odd in number, so one 3 is left over: $1+3=4$.\n- The recursion gives the same.\n\n**Answer:** 4 (checked)",
+  "uses": [
+   "The number formed by writing the block 2024 exactly $10^{15}$ times, modulo $10^9+7\\cdot$something composite.",
+   "$\\sum_{i<k}i\\,r^i$ via a $3\\times3$ matrix (same idea).",
+   "$\\sum_{i<k}r^{i}$ mod $m$ when $m$ shares factors with $r-1$."
+  ],
+  "trap": "Writing $(r^k-1)\\cdot(r-1)^{-1}$ with a modular inverse that does not exist. Also: $k=0$ gives sum 0 and power 1.",
+  "code": "typedef long long ll;\ntypedef unsigned long long ull;\null mulmod(ull a, ull b, ull m) { return (unsigned __int128)a * b % m; }\n// returns {1 + r + ... + r^(k-1), r^k} both mod m, with NO division, so any m works\npair<ull, ull> geo(ull r, ull k, ull m) {\n    if (k == 0) return {0, 1 % m};\n    if (k % 2 == 1) {                            // S(k) = 1 + r * S(k-1)\n        auto h = geo(r, k - 1, m);\n        return {(1 + mulmod(r, h.first, m)) % m, mulmod(h.second, r, m)};\n    }\n    auto h = geo(r, k / 2, m);                   // S(2j) = S(j) * (1 + r^j)\n    return {mulmod(h.first, (1 + h.second) % m, m), mulmod(h.second, h.second, m)};\n}\null geoSum(ull r, ull k, ull m) { return geo(r % m, k, m).first; }\n",
+  "level": "medium",
+  "mode": "read",
+  "priority": 2
+ },
+ "lagrange-interpolation": {
+  "trigger": [
+   "$\\sum_{i=1}^{N}i^k$ with $N$ up to $10^{18}$ and $k$ up to $10^5$ or $10^6$",
+   "a sum $\\sum_{i\\le N}f(i)$ where $f$ is a polynomial of known degree",
+   "\"the answer is a polynomial in $n$ of degree about 5\" found by brute force on small $n$"
+  ],
+  "idea": "- A polynomial $f$ of degree at most $d$ is determined by $f(0),f(1),\\dots,f(d)$.\n- Prefix sums raise the degree by one: $\\sum_{i\\le N}i^k$ has degree $k+1$. So compute it for $N=0..k+1$ ($k+2$ points) and interpolate.\n- **Formula** with $x_i=i$:\n  $f(N)=\\sum_{i=0}^{d}y_i\\cdot\\frac{\\prod_{j\\ne i}(N-j)}{i!\\,(d-i)!\\,(-1)^{d-i}}$.\n- Build the products $\\prod_{j\\ne i}(N-j)$ from a prefix product times a suffix product. Then each term is $O(1)$ with precomputed inverse factorials. Total $O(d)$ (plus one inverse per term, or inverse factorials in $O(d)$).\n- If $N\\le d$ just read $y_N$.\n- Needs the modulus to be a prime larger than $d$ (so $i!$ and $(d-i)!$ are invertible).\n- Use it as a *guess-and-fit tool*: brute force a few values, fit a polynomial, check one more point.",
+  "example": "**Question:** Compute $\\sum_{i=1}^{N}i^4\\bmod(10^9+7)$ for $N=10^{12}$.\n\n- The sum has degree 5 in $N$, so 6 points are needed: $N=0,\\dots,5$.\n- Values: $0,1,17,98,354,979$.\n- Interpolate at $N=10^{12}$ (take $N\\bmod p$ in the products).\n\n**Answer:** 188064037 (checked)",
+  "uses": [
+   "$\\sum_{i\\le N}i^k r^i$ for $r\\ne1$ equals $r^N P(N)+C$ with $P$ of degree $k$: fit $P$ and $C$ from small values.",
+   "The number of lattice points in a growing shape that follows a polynomial in the size.",
+   "Guess the formula for a DP count that is polynomial in $n$ from its first terms."
+  ],
+  "trap": "Taking $N$ modulo $p$ before comparing it with $d$: if $N\\bmod p\\le d$ the product formula has a zero factor; handle it by returning $y_{N\\bmod p}$. Also: the number of points must be **degree + 1**, and the degree of a prefix sum is one more than the summand.",
+  "code": "typedef long long ll;\nconst ll MOD = 1000000007;\nll powmod(ll a, ll e, ll m) {\n    ll r = 1; a %= m;\n    while (e) { if (e & 1) r = r * a % m; a = a * a % m; e >>= 1; }\n    return r;\n}\n// y[i] = f(i) for i = 0..d, f a polynomial of degree <= d. Returns f(N) mod MOD in O(d) (MOD prime).\nll lagrangeEval(const vector<ll>& y, ll N) {\n    int d = (int)y.size() - 1;\n    N %= MOD;\n    if (N <= d) return y[N] % MOD;               // N is one of the known points\n    vector<ll> pre(d + 2, 1), suf(d + 2, 1), fact(d + 1, 1);\n    for (int i = 0; i <= d; i++) pre[i + 1] = pre[i] * ((N - i + MOD) % MOD) % MOD;   // (N-0)...(N-i)\n    for (int i = d; i >= 0; i--) suf[i] = suf[i + 1] * ((N - i + MOD) % MOD) % MOD;   // (N-i)...(N-d)\n    for (int i = 1; i <= d; i++) fact[i] = fact[i - 1] * i % MOD;\n    ll res = 0;\n    for (int i = 0; i <= d; i++) {\n        // term = y_i * prod_{j!=i}(N-j) / ( i! * (d-i)! * (-1)^(d-i) )\n        ll num = pre[i] * suf[i + 1] % MOD;      // product of all (N-j) except j = i\n        ll den = fact[i] * fact[d - i] % MOD;\n        ll term = y[i] % MOD * num % MOD * powmod(den, MOD - 2, MOD) % MOD;\n        if ((d - i) & 1) term = (MOD - term) % MOD;\n        res = (res + term) % MOD;\n    }\n    return res;\n}\n",
+  "level": "medium",
+  "mode": "read",
+  "priority": 2
+ },
+ "sum-floor-linear-euclid": {
+  "trigger": [
+   "$\\sum\\lfloor(ai+b)/m\\rfloor$ with $n$ up to $10^9$ or $10^{18}$",
+   "lattice points under a line, or counting $i<n$ with $(ai+b)\\bmod m<t$",
+   "sums of $(ai\\bmod m)$"
+  ],
+  "idea": "- Goal: $F=\\sum_{i=0}^{n-1}\\lfloor(ai+b)/m\\rfloor$.\n- **Step 1:** if $a\\ge m$, write $a=qm+a'$. Each term gains $q\\,i$, so $F$ gains $q\\cdot\\frac{n(n-1)}2$. Keep $a'=a\\bmod m$. Likewise if $b\\ge m$ add $n\\lfloor b/m\\rfloor$.\n- **Step 2** ($a,b<m$): count lattice points under the line. Let $y_{\\max}=an+b$. The rest is the same problem with $n'=\\lfloor y_{\\max}/m\\rfloor$, $b'=y_{\\max}\\bmod m$ and the roles of $m$ and $a$ swapped.\n- It stops when $y_{\\max}<m$. Cost $O(\\log m)$, like Euclid.\n- **Useful rewrites:**\n  - $\\sum(ai+b)\\bmod m=\\sum(ai+b)-m\\cdot F$.\n  - For $0<t\\le m$: $\\lfloor x/m\\rfloor-\\lfloor(x-t)/m\\rfloor$ is 1 exactly when $x\\bmod m<t$, else 0. So the number of $i<n$ with $(ai+b)\\bmod m<t$ is $n+F(b)-F(b+m-t)$.\n- Watch overflow: the answer can reach $a n^2/(2m)$; use `unsigned long long` or `__int128`.",
+  "example": "**Question:** Compute $\\sum_{i=0}^{10^8-1}\\left\\lfloor\\frac{12345\\,i+77}{1000003}\\right\\rfloor$.\n\n- A direct loop is $10^8$ steps: slow but the point is the method.\n- $a=12345<m$ and $b=77<m$, so step 1 adds nothing.\n- $y_{\\max}=12345\\cdot10^8+77$, new $n=\\lfloor y_{\\max}/m\\rfloor$, swap $m,a$, and repeat about 8 times.\n- The code gives the sum.\n\n**Answer:** 61724764216064 (checked)",
+  "uses": [
+   "Count $i\\in[0,n)$ with $(ai+b)\\bmod m<t$.",
+   "Number of integer points $(x,y)$, $1\\le x\\le n$, $1\\le y\\le(ax+b)/m$.",
+   "$\\sum_i(ai\\bmod m)$ and $\\sum_i i\\lfloor ai/m\\rfloor$ (with the extended version)."
+  ],
+  "trap": "Using `long long` and overflowing in $n(n-1)/2\\cdot(a/m)$. Do the multiplication in `unsigned long long` or reduce modulo the target if only a remainder is wanted (divide $n(n-1)$ by 2 first).",
+  "code": "typedef long long ll;\ntypedef unsigned long long ull;\n// sum over i = 0..n-1 of floor((a*i + b) / m), exact in 64 bits if the answer fits\null floorSum(ull n, ull m, ull a, ull b) {\n    ull ans = 0;\n    while (true) {\n        if (a >= m) { ans += n * (n - 1) / 2 * (a / m); a %= m; }   // pull out the whole parts of a/m\n        if (b >= m) { ans += n * (b / m); b %= m; }                 // and of b/m\n        ull yMax = a * n + b;                                       // now 0 <= a,b < m\n        if (yMax < m) break;                                        // line stays below m: nothing left\n        n = yMax / m; b = yMax % m;                                 // swap roles of x and y\n        swap(m, a);\n    }\n    return ans;\n}\n",
+  "level": "medium",
+  "mode": "read",
+  "priority": 2
+ },
+ "lucy-prime-sum": {
+  "trigger": [
+   "number of primes up to $10^{10}$ to $10^{12}$",
+   "sum of primes (or of $p^k$) up to a huge $n$",
+   "a sum over $i\\le n$ of a completely multiplicative function on primes"
+  ],
+  "idea": "- Let $S(v)$ be the number of integers in $[2,v]$ that are still \"not crossed out\". Start with $S(v)=v-1$ (everyone).\n- Only the $\\approx2\\sqrt n$ values $v=\\lfloor n/i\\rfloor$ are ever needed.\n- For each prime $p\\le\\sqrt n$ (found when $S(p)>S(p-1)$): for all $v\\ge p^2$, subtract the numbers whose smallest prime factor is $p$:\n  $S(v)\\leftarrow S(v)-\\big(S(\\lfloor v/p\\rfloor)-S(p-1)\\big)$.\n- Process $v$ from large to small so $S(\\lfloor v/p\\rfloor)$ is still the old value.\n- At the end $S(n)=\\pi(n)$. Time $O(n^{3/4})$: about $2\\cdot10^8$ steps at $n=10^{11}$ and $10^9$ at $n=10^{12}$ (slow but possible in C++).\n- For **prime sums** start with the sum $2+\\dots+v$ and subtract $p\\cdot(S(\\lfloor v/p\\rfloor)-S(p-1))$.",
+  "example": "**Question:** How many primes are there up to $10^8$?\n\n- $\\sqrt{10^8}=10^4$, so there are about $2\\cdot10^4$ table entries and about $10^6$ updates.\n- Run the sieve over the primes up to $10^4$.\n- $S(10^8)=\\pi(10^8)$.\n\n**Answer:** 5761455 (checked)",
+  "uses": [
+   "Sum of all primes up to $10^{10}$ (same loop with sums).",
+   "Count numbers $\\le n$ that are a prime times a fixed small cofactor.",
+   "A \"primes up to $n$\" subroutine inside a divisor-sum or multiplicative-function sum."
+  ],
+  "trap": "Updating the table in increasing order of $v$ (it then uses already-updated values). Go from the largest $v$ down. Also: $n^{3/4}$ is about $5.6\\cdot10^6$ for $n=10^9$ but $10^{9}$ for $n=10^{12}$, so check the limit.",
+  "code": "typedef long long ll;\n// number of primes <= n by Lucy_Hedgehog, about n^(3/4) steps\nll lucyCount(ll n) {\n    ll r = (ll)sqrtl((long double)n);\n    while (r * r > n) r--;\n    while ((r + 1) * (r + 1) <= n) r++;\n    vector<ll> lo(r + 2), hi(r + 2);             // lo[v] = count for v, hi[i] = count for n/i\n    for (ll v = 1; v <= r; v++) { lo[v] = v - 1; hi[v] = n / v - 1; }   // start: all numbers >= 2\n    for (ll p = 2; p <= r; p++) {\n        if (lo[p] == lo[p - 1]) continue;        // p is not prime\n        ll cnt = lo[p - 1], p2 = p * p;\n        for (ll i = 1; i <= min(r, n / p2); i++) {\n            ll d = i * p;                        // n/i divided by p equals n/(i*p)\n            ll sub = (d <= r) ? hi[d] : lo[n / d];\n            hi[i] -= sub - cnt;                  // remove numbers whose smallest prime factor is p\n        }\n        for (ll v = r; v >= p2; v--) lo[v] -= lo[v / p] - cnt;\n    }\n    return hi[1];\n}\n",
+  "level": "subtle",
+  "mode": "read",
+  "priority": 3
+ },
+ "perfect-power-count": {
+  "trigger": [
+   "\"how many $x\\le n$ are of the form $b^k$ with $k\\ge2$\", $n$ up to $10^{18}$",
+   "numbers that are not perfect powers, or enumeration of cubes and higher",
+   "counting values $b^k$ without double counting (like 64 = $8^2=4^3=2^6$)"
+  ],
+  "idea": "- A number is a perfect power if it is $b^k$ for some $k\\ge2$. A value like $64$ can be written several ways, so we must count each **once**.\n- Count by the largest exponent: inclusion-exclusion over $k$ gives\n  $\\#=-\\sum_{k\\ge2}\\mu(k)\\,(\\lfloor n^{1/k}\\rfloor-1)$ (bases $b\\ge2$), then **add 1** for the number 1.\n- $k$ runs up to $\\log_2n\\le60$. Only $k$ with $\\mu(k)\\ne0$ matter.\n- Compute $\\lfloor n^{1/k}\\rfloor$ **exactly**: take a floating estimate, then fix it by $\\pm1$ with an overflow-safe power check.\n- To **enumerate** them (to sort or sieve): squares are about $\\sqrt n=10^9$ (too many), so handle squares by formula and list only the non-square powers: cubes, fifth powers, and so on, up to $n^{1/3}=10^6$ values.",
+  "example": "**Question:** How many perfect powers $x$ with $1\\le x\\le100$ are there (counting 1)?\n\n- $k=2$: $\\lfloor\\sqrt{100}\\rfloor-1=9$ (bases $2..10$), $\\mu(2)=-1$, so add 9.\n- $k=3$: $\\lfloor100^{1/3}\\rfloor-1=3$ (bases 2, 3, 4), $\\mu(3)=-1$, add 3.\n- $k=4$: $\\mu(4)=0$, skip.\n- $k=5$: base 2 only ($32$), $\\mu(5)=-1$, add 1.\n- $k=6$: base 2 only ($64$), $\\mu(6)=+1$, subtract 1 (64 was already counted as a square and a cube).\n- $k=7$: $2^7=128>100$, nothing left.\n- Total $9+3+1-1=12$, plus 1 for the number 1.\n\n**Answer:** 13 (checked)",
+  "uses": [
+   "Count of $x\\le10^{18}$ that are not perfect powers (the complement).",
+   "Count squarefree-exponent forms $b^k$ with $b$ itself not a perfect power.",
+   "$\\sum$ over perfect powers (cubes are only $10^6$ values): enumerate and sum."
+  ],
+  "trap": "Floating-point roots: `powl(n, 1.0/k)` can be off by one for $n$ near $10^{18}$. Fix it with an exact integer check. Also forgetting the number 1, or counting $64$ three times.",
+  "code": "typedef long long ll;\ntypedef unsigned long long ull;\null iroot(ull n, int k) {                        // floor of the k-th root of n, exactly\n    ull r = (ull)powl((long double)n, 1.0L / k);\n    auto pw = [&](ull b) { unsigned __int128 v = 1; for (int i = 0; i < k; i++) { v *= b; if (v > n) return n + 1; } return (ull)v; };\n    while (pw(r) > n) r--;                       // fix floating point error both ways\n    while (pw(r + 1) <= n) r++;\n    return r;\n}\n// how many x in [1, n] are perfect powers (x = b^k, k >= 2, including 1)\null countPerfectPowers(ull n) {\n    int mu[64]; for (int k = 1; k < 64; k++) {   // Moebius of k by trial division\n        int x = k, m = 1;\n        for (int p = 2; p <= x; p++) if (x % p == 0) { x /= p; if (x % p == 0) { m = 0; break; } m = -m; }\n        mu[k] = m;\n    }\n    long long total = 0;\n    for (int k = 2; k < 64; k++) {\n        ull r = iroot(n, k);\n        if (r < 2) break;                        // no base left for this exponent\n        total -= mu[k] * (long long)(r - 1);     // inclusion-exclusion over exponents (counts bases >= 2)\n    }\n    return (ull)total + 1;                       // plus the number 1\n}\n",
+  "level": "subtle",
+  "mode": "read",
+  "priority": 3
  }
 }

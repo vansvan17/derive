@@ -4497,5 +4497,480 @@
   "level": "subtle",
   "mode": "read",
   "priority": 2
+ },
+ "binom-k2": {
+  "trigger": [
+   "Sum (or average) of the square of a subset size over all subsets",
+   "Triples (subset, a, b) where a and b are members of the subset",
+   "Pairs of members of a chosen group, summed over all groups"
+  ],
+  "idea": "- $\\sum_k k\\binom nk = n2^{n-1}$ (known). The next step is\n- $\\sum_k k^2\\binom nk = n(n+1)2^{n-2}$ and $\\sum_k \\binom k2\\binom nk=\\binom n2 2^{n-2}$ (for $n\\ge 2$).\n- Why: $k^2$ counts pairs $(a,b)$ of members, $a=b$ allowed. Fix the pair:\n  - $a=b$: $n$ choices, the other $n-1$ people are free: $n\\,2^{n-1}$.\n  - $a\\ne b$: $n(n-1)$ choices, the other $n-2$ people are free: $n(n-1)2^{n-2}$.\n  - Total $n2^{n-1}+n(n-1)2^{n-2}=n(n+1)2^{n-2}$.\n- Same trick for cubes: count triples $(a,b,c)$ by how many different people they use.",
+  "example": "**Question:** Over all subsets of $\\{1,\\dots,10\\}$ (the empty set included), what is the sum of (subset size)$^2$?\n\n- Use $n(n+1)2^{n-2}$ with $n=10$.\n- $10\\cdot 11\\cdot 2^{8}=110\\cdot 256$.\n- The test program also adds up all 1024 subsets one by one and gets the same value.\n\n**Answer:** 28160 (checked)",
+  "uses": [
+   "Expected value of (size)$^2$ for a random subset: divide by $2^n$.",
+   "Sum over all subsets of the number of pairs inside the subset: $\\binom n2 2^{n-2}$.",
+   "Variance of a binomial count: it comes from exactly this sum."
+  ],
+  "trap": "Using $2^{n-2}$ when $n<2$ (the formula breaks: $n=1$ gives $1$, $n=0$ gives $0$). For huge $n$ reduce the exponent with fast power, and take $n(n+1)$ in 128 bits before the mod.",
+  "code": "// Fast power: b^e mod m. Works for e up to 1e18 (square and multiply).\nlong long pw(long long b, long long e, long long m) {\n    long long r = 1 % m;\n    b %= m;\n    while (e > 0) {\n        if (e & 1) r = (__int128)r * b % m;   // use this bit of the exponent\n        b = (__int128)b * b % m;              // square for the next bit\n        e >>= 1;\n    }\n    return r;\n}\n// Sum, over ALL subsets of {1..n}, of (subset size)^2, taken mod m. n up to 1e18.\n// Formula: n(n+1) * 2^(n-2) when n >= 2.\nlong long sumSizeSquared(long long n, long long m) {\n    if (n == 0) return 0;\n    if (n == 1) return 1 % m;                         // only the subset {1}, size 1\n    long long top = (long long)((__int128)n * (n + 1) % m);   // n(n+1) mod m\n    return (__int128)top * pw(2, n - 2, m) % m;       // times 2^(n-2)\n}\n// Sum, over ALL subsets, of C(size, 2): that is C(n,2) * 2^(n-2).\nlong long sumSizeChoose2(long long n, long long m) {\n    if (n < 2) return 0;\n    long long c2 = (long long)((__int128)n * (n - 1) / 2 % m);   // C(n,2) mod m, exact first\n    return (__int128)c2 * pw(2, n - 2, m) % m;\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 2
+ },
+ "chu-vandermonde-negative": {
+  "trigger": [
+   "Pick the same number from two groups (equal boys and girls)",
+   "Two binomials in a sum with the same lower index",
+   "Pick $k$ from one group and $k+r$ from another"
+  ],
+  "idea": "- Turn the first binomial around: $\\binom nk=\\binom n{n-k}$.\n- Then $\\sum_k\\binom n{n-k}\\binom mk=\\binom{n+m}{n}$ is ordinary Vandermonde: total picked is $n$.\n- Story: choose $n$ people from the $n+m$ in total. If $k$ of them come from group two, then $n-k$ come from group one. Equal teams (size $k$ from each) is the same as complementing group one.\n- With a shift: $\\binom nk\\binom m{k+r}=\\binom n{n-k}\\binom m{k+r}$, the lower numbers add up to $n+r$. So the answer is $\\binom{n+m}{n+r}$.\n- One binomial with factorial tables: $O(1)$ per query.",
+  "example": "**Question:** 6 boys and 5 girls. A team has the same number of boys as girls (an empty team counts). How many teams?\n\n- Teams with $k$ of each: $\\binom 6k\\binom 5k$. Add over $k=0..5$.\n- Shortcut: $\\binom{6+5}{6}=\\binom{11}{6}$.\n- The test program checks the formula for all $n,m\\le12$ and shifts $r\\le 3$.\n\n**Answer:** 462 (checked)",
+  "uses": [
+   "Count pairs of equal-size subsets $(A\\subseteq X,\\ B\\subseteq Y)$ with $|A|=|B|$.",
+   "Number of lattice paths that cross a line at a chosen place, summed over places.",
+   "Teams where girls outnumber boys by exactly $r$."
+  ],
+  "trap": "Forgetting that the lower indices must match: $\\sum_k\\binom nk\\binom mk$ works, but $\\sum_k\\binom nk\\binom m{2k}$ has no such closed form.",
+  "code": "const long long MOD = 1000000007;\nlong long pw(long long b, long long e) {          // b^e mod MOD\n    long long r = 1; b %= MOD;\n    for (; e > 0; e >>= 1, b = b * b % MOD) if (e & 1) r = r * b % MOD;\n    return r;\n}\n// Factorial tables up to N, so that C(a,b) mod MOD is O(1).\nstruct Binom {\n    vector<long long> f, inv;\n    Binom(int N) : f(N + 1, 1), inv(N + 1, 1) {\n        for (int i = 1; i <= N; i++) f[i] = f[i - 1] * i % MOD;    // i!\n        inv[N] = pw(f[N], MOD - 2);                                // 1/N!\n        for (int i = N; i > 0; i--) inv[i - 1] = inv[i] * i % MOD; // 1/(i-1)!\n    }\n    long long C(int a, int b) const {\n        if (b < 0 || b > a) return 0;                              // outside the triangle\n        return f[a] * inv[b] % MOD * inv[a - b] % MOD;\n    }\n};\n// sum over k of C(n,k) * C(m,k+r)  =  C(n+m, n+r)   (r >= 0). With r = 0: equal picks from both groups.\nlong long equalPicks(int n, int m, int r, const Binom& B) {\n    return B.C(n + m, n + r);\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 2
+ },
+ "binom-upper-negation": {
+  "trigger": [
+   "Choose a group, then choose some members of it for a role",
+   "Sum over $k$ of $\\binom nk\\binom kr$",
+   "Pairs of nested subsets $R\\subseteq K$"
+  ],
+  "idea": "- Both sides count pairs $(R,K)$ with $R\\subseteq K\\subseteq[n]$, $|R|=r$, $|K|=k$.\n  - Left side: pick $K$ first, then $R$ inside.\n  - Right side: pick $R$ first, then the other $k-r$ members of $K$ from the $n-r$ left over.\n- Sum over every size $k$: after $R$ is fixed, each of the other $n-r$ people is in or out of $K$.\n- So $\\sum_k\\binom nk\\binom kr=\\binom nr2^{n-r}$.\n- The special case $r=1$ is the known $k\\binom nk=n\\binom{n-1}{k-1}$.",
+  "example": "**Question:** A club of 8 chooses a board of any size and names exactly 3 of the board as officers. How many (board, officers) outcomes are there?\n\n- Choose the 3 officers first: $\\binom83=56$.\n- Each of the other 5 members is on the board or not: $2^5=32$.\n- $56\\cdot 32$.\n- The test program sums $\\binom8k\\binom k3$ over all $k$ and agrees.\n\n**Answer:** 1792 (checked)",
+  "uses": [
+   "Pairs of nested subsets, counted from the small one outward.",
+   "Sum of $\\binom k3$ over all subsets (triples inside a group): $\\binom n32^{n-3}$.",
+   "Rewrite $\\binom nk\\binom kr$ so only one factor depends on $k$ (then $k$ can be summed)."
+  ],
+  "trap": "Using $2^{n-k}$ instead of $2^{n-r}$ in the sum over all $k$. The free people are those outside $R$, not outside $K$.",
+  "code": "const long long MOD = 998244353;\nlong long pw(long long b, long long e) {          // b^e mod MOD\n    long long r = 1; b %= MOD;\n    for (; e > 0; e >>= 1, b = b * b % MOD) if (e & 1) r = r * b % MOD;\n    return r;\n}\n// C(n, r) mod MOD for HUGE n (up to 1e18) and small r (up to 1e6): multiply r terms, divide by r!.\nlong long smallChoose(long long n, long long r) {\n    if (r < 0 || r > n) return 0;\n    long long num = 1, den = 1;\n    for (long long i = 0; i < r; i++) {\n        num = num * ((n - i) % MOD) % MOD;     // n (n-1) ... (n-r+1)\n        den = den * ((i + 1) % MOD) % MOD;     // r!\n    }\n    return num * pw(den, MOD - 2) % MOD;\n}\n// Pairs (R, K) with R inside K inside [n], |R| = r, |K| = k:   C(n,k)C(k,r) = C(n,r) C(n-r,k-r).\nlong long pairsExact(long long n, long long k, long long r) {\n    return smallChoose(n, r) * smallChoose(n - r, k - r) % MOD;\n}\n// Same pairs when K may have ANY size: sum over k of C(n,k)C(k,r) = C(n,r) * 2^(n-r).\nlong long pairsAnySize(long long n, long long r) {\n    if (r > n) return 0;\n    return smallChoose(n, r) * pw(2, n - r) % MOD;\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 2
+ },
+ "binom-alt-sum": {
+  "trigger": [
+   "(even-size subsets) minus (odd-size subsets), only sizes up to $m$",
+   "Alternating signs on binomials with a cut-off",
+   "Inclusion-exclusion that stops early"
+  ],
+  "idea": "- The full alternating sum ($m=n$) is $0$. Cutting off at $m$ leaves one term.\n- Proof by Pascal: $\\binom nk=\\binom{n-1}k+\\binom{n-1}{k-1}$. In the signed sum the pieces cancel in pairs and only $(-1)^m\\binom{n-1}m$ survives.\n- Use it for the number of even-size subsets of size $\\le m$: $\\tfrac12\\Big(\\sum_{k\\le m}\\binom nk+(-1)^m\\binom{n-1}m\\Big)$.\n- Needs $n\\ge1$. It costs one binomial instead of a loop.",
+  "example": "**Question:** For a set of 12 people, count the even-size subsets of size at most 5, and subtract the number of odd-size subsets of size at most 5. What is the result?\n\n- Sizes 0 to 5 with signs $+,-,+,-,+,-$ on $\\binom{12}{k}$: $1-12+66-220+495-792$.\n- By the formula it is $(-1)^5\\binom{11}{5}=-462$.\n- The test program checks all $n\\le40$, all $m<n$.\n\n**Answer:** -462 (checked)",
+  "uses": [
+   "Signed sums in inclusion-exclusion where only the first $m$ layers are needed.",
+   "Even-size minus odd-size subsets under a size cap.",
+   "Telescoping a row of Pascal's triangle."
+  ],
+  "trap": "Mixing up $n$ and $n-1$ in the answer: it is $\\binom{n-1}{m}$, not $\\binom nm$. Also the sign is $(-1)^m$, so odd $m$ gives a negative number.",
+  "code": "const long long MOD = 1000000007;\nlong long pw(long long b, long long e) {          // b^e mod MOD\n    long long r = 1; b %= MOD;\n    for (; e > 0; e >>= 1, b = b * b % MOD) if (e & 1) r = r * b % MOD;\n    return r;\n}\n// Exact C(a,b) for small a (a <= 60): multiply and divide step by step.\nlong long exactChoose(int a, int b) {\n    if (b < 0 || b > a) return 0;\n    __int128 r = 1;\n    for (int i = 1; i <= b; i++) r = r * (a - b + i) / i;   // stays an integer at every step\n    return (long long)r;\n}\n// sum_{k=0..m} (-1)^k C(n,k) = (-1)^m C(n-1,m).  Exact version for small n (n >= 1).\nlong long altPrefix(int n, int m) {\n    long long c = exactChoose(n - 1, m);\n    return (m % 2 == 0) ? c : -c;\n}\n// Same value mod 1e9+7 for n up to 1e6 (factorial tables), answer in [0, MOD).\nlong long altPrefixMod(int n, int m) {\n    vector<long long> f(n + 1, 1);\n    for (int i = 1; i <= n; i++) f[i] = f[i - 1] * i % MOD;\n    long long c = f[n - 1] * pw(f[m], MOD - 2) % MOD * pw(f[n - 1 - m], MOD - 2) % MOD;   // C(n-1,m)\n    return (m % 2 == 0) ? c : (MOD - c) % MOD;\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 3
+ },
+ "stars-bars-gap-d": {
+  "trigger": [
+   "Pick positions with a minimum distance between any two",
+   "No two chosen within $d-1$ of each other",
+   "Place $k$ objects in a row, each needing room around it"
+  ],
+  "idea": "- Between two neighbouring chosen positions there must be at least $d-1$ unchosen ones.\n- Squeeze: delete $d-1$ spots right after each chosen position, except the last chosen one. That is $(k-1)(d-1)$ spots deleted.\n- What remains is any choice of $k$ from $n-(k-1)(d-1)$ spots, and the squeeze can be undone. So the count is $\\binom{n-(k-1)(d-1)}{k}$.\n- $d=2$ is the known \"no two adjacent\": $\\binom{n-k+1}{k}$.\n- For a circle of $n$ seats, fix one seat and handle the two cases (it is chosen or not).",
+  "example": "**Question:** Choose 5 of the stations numbered 1 to 30 so that any two chosen numbers differ by at least 4. How many ways?\n\n- Squeeze: remove $(5-1)(4-1)=12$ stations.\n- Left: choose 5 from $30-12=18$.\n- $\\binom{18}{5}$.\n- The test program tries all subsets for $n\\le14$, $k\\le5$, $d\\le4$.\n\n**Answer:** 8568 (checked)",
+  "uses": [
+   "Seat people in a row so that no two sit within $d-1$ seats of each other.",
+   "Choose days with at least $d$ days between events.",
+   "Count subsets of $\\{1..n\\}$ with consecutive elements differing by at least $d$."
+  ],
+  "trap": "Using $d$ instead of $d-1$ in the squeeze: two chosen numbers differ by at least $d$ means $d-1$ numbers sit between them.",
+  "code": "const long long MOD = 1000000007;\nlong long pw(long long b, long long e) {          // b^e mod MOD\n    long long r = 1; b %= MOD;\n    for (; e > 0; e >>= 1, b = b * b % MOD) if (e & 1) r = r * b % MOD;\n    return r;\n}\n// C(N, k) mod MOD, N below MOD, k up to ~1e6.\nlong long chooseSmallK(long long N, long long k) {\n    if (k < 0 || k > N) return 0;\n    long long num = 1, den = 1;\n    for (long long i = 0; i < k; i++) {\n        num = num * ((N - i) % MOD) % MOD;\n        den = den * (i + 1) % MOD;\n    }\n    return num * pw(den, MOD - 2) % MOD;\n}\n// Choose k of the positions 1..n so that any two chosen are at least d apart.\n// Squeeze: remove d-1 unchosen spots after each chosen one except the last. Left: C(n-(k-1)(d-1), k).\nlong long gapChoose(long long n, long long k, long long d) {\n    if (k == 0) return 1;\n    long long N = n - (k - 1) * (d - 1);\n    return chooseSmallK(N, k);\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 2
+ },
+ "twelvefold-way": {
+  "trigger": [
+   "Distribute items into groups: are the items different? are the groups different?",
+   "A problem says people are \"indistinguishable\" or teams are \"unlabelled\"",
+   "Split into non-empty parts and the order of the parts does not matter"
+  ],
+  "idea": "Ask two questions: are the balls different? are the boxes different? Then pick the column.\n\n| balls / boxes | any | at most 1 per box | at least 1 per box |\n|---|---|---|---|\n| different / different | $k^n$ | $k(k-1)\\cdots(k-n+1)$ | $k!\\,S(n,k)$ |\n| different / identical | $S(n,1)+\\dots+S(n,k)$ | $1$ if $n\\le k$ | $S(n,k)$ |\n| identical / different | $\\binom{n+k-1}{k-1}$ | $\\binom kn$ | $\\binom{n-1}{k-1}$ |\n| identical / identical | partitions of $n$ into $\\le k$ parts | $1$ if $n\\le k$ | partitions of $n$ into exactly $k$ parts |\n\n- $S(n,k)$ is the Stirling number of the second kind: $S(n,k)=S(n-1,k-1)+k\\,S(n-1,k)$.\n- Identical boxes means you divide the \"different boxes\" answer by $k!$ only when all boxes are used (non-empty).",
+  "example": "**Question:** Split 7 different people into 3 non-empty teams that have no names (the teams are identical). How many ways?\n\n- Different balls, identical boxes, at least one per box: $S(7,3)$.\n- Recurrence: $S(7,3)=S(6,2)+3\\,S(6,3)=31+3\\cdot 90$.\n- The test program checks all twelve cells against full enumeration for $n\\le6$, $k\\le5$.\n\n**Answer:** 301 (checked)",
+  "uses": [
+   "Counting set partitions into exactly $k$ blocks.",
+   "Gift problems: identical gifts to different kids, with a minimum each.",
+   "Number of ways to write $n$ as a sum of $k$ positive parts, order ignored."
+  ],
+  "trap": "Dividing by $k!$ when some boxes may stay empty. Empty boxes of identical boxes are not told apart, so use the sum $S(n,1)+\\dots+S(n,k)$.",
+  "code": "typedef long long ll;\n// All twelve answers for n balls and k boxes (small n, k; n >= 1, k >= 1). Exact numbers.\nstruct Twelve {\n    ll dd_any, dd_inj, dd_surj;   // balls DIFFERENT, boxes DIFFERENT\n    ll di_any, di_inj, di_surj;   // balls different, boxes IDENTICAL\n    ll id_any, id_inj, id_surj;   // balls IDENTICAL, boxes different\n    ll ii_any, ii_inj, ii_surj;   // balls identical, boxes identical\n};\nll choose(int a, int b) {         // exact C(a,b), small a\n    if (b < 0 || b > a) return 0;\n    ll r = 1;\n    for (int i = 1; i <= b; i++) r = r * (a - b + i) / i;\n    return r;\n}\nTwelve twelve(int n, int k) {\n    // S[i][j] = Stirling number: split i different balls into j non-empty identical boxes.\n    vector<vector<ll>> S(n + 1, vector<ll>(k + 1, 0));\n    S[0][0] = 1;\n    for (int i = 1; i <= n; i++)\n        for (int j = 1; j <= k; j++) S[i][j] = S[i - 1][j - 1] + (ll)j * S[i - 1][j];\n    // P[i][j] = ways to write i as a sum of exactly j positive parts (order ignored).\n    vector<vector<ll>> P(n + 1, vector<ll>(k + 1, 0));\n    P[0][0] = 1;\n    for (int i = 1; i <= n; i++)\n        for (int j = 1; j <= k; j++) P[i][j] = P[i - 1][j - 1] + (i >= j ? P[i - j][j] : 0);\n    Twelve t;\n    ll kn = 1, fall = 1, fk = 1;\n    for (int i = 0; i < n; i++) { kn *= k; fall *= (k - i > 0 ? k - i : 0); }   // k^n and k(k-1)...(k-n+1)\n    for (int i = 2; i <= k; i++) fk *= i;                                       // k!\n    t.dd_any = kn; t.dd_inj = fall; t.dd_surj = fk * S[n][k];\n    t.di_any = 0; for (int j = 1; j <= k; j++) t.di_any += S[n][j];\n    t.di_inj = n <= k ? 1 : 0; t.di_surj = S[n][k];\n    t.id_any = choose(n + k - 1, k - 1); t.id_inj = choose(k, n); t.id_surj = choose(n - 1, k - 1);\n    t.ii_any = 0; for (int j = 1; j <= k; j++) t.ii_any += P[n][j];\n    t.ii_inj = n <= k ? 1 : 0; t.ii_surj = P[n][k];\n    return t;\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 2
+ },
+ "number-of-binary-strings-constraints": {
+  "trigger": [
+   "Strings with exactly $k$ groups of consecutive 1s",
+   "Lamps on a line, count the lit groups",
+   "No three equal digits in a row"
+  ],
+  "idea": "- A block of ones starts and ends somewhere. Look at the $n+1$ gaps (including both ends) between and around the digits.\n- Choose $2k$ of the gaps, in order: they are the starts and ends of the $k$ blocks. This gives $\\binom{n+1}{2k}$.\n- If the string must start and end with 0, the two end gaps are not allowed: $\\binom{n-1}{2k}$.\n- For \"no run of $L$ equal digits\", use a DP on (last digit, current run length). For $L=3$ the count is $2F_{n+1}$.\n- $k$ blocks of ones and $n$ large: the binomial with a huge top and small bottom is easy (multiply $2k$ terms).",
+  "example": "**Question:** How many binary strings of length 12 have exactly 3 blocks of consecutive 1s?\n\n- Gaps: there are $12+1=13$.\n- Choose $2\\cdot3=6$ of them as starts and ends of blocks.\n- $\\binom{13}{6}$.\n- The test program counts all $2^n$ strings for each $n\\le16$ and $k\\le8$.\n\n**Answer:** 1716 (checked)",
+  "uses": [
+   "Lamps or houses in a row, counting lit groups.",
+   "Strings with exactly $k$ changes between 0 and 1: $\\binom{n-1}{k}$ (a close cousin).",
+   "Number of ways to place $k$ non-touching segments on a line."
+  ],
+  "trap": "Counting $\\binom{n}{2k}$ instead of $\\binom{n+1}{2k}$: a block can touch the end of the string, so the end gaps count too.",
+  "code": "const long long MOD = 998244353;\nlong long pw(long long b, long long e) {          // b^e mod MOD\n    long long r = 1; b %= MOD;\n    for (; e > 0; e >>= 1, b = b * b % MOD) if (e & 1) r = r * b % MOD;\n    return r;\n}\n// C(N, r) mod MOD for huge N (up to 1e18) and r up to ~1e6.\nlong long chooseBigN(long long N, long long r) {\n    if (r < 0 || r > N) return 0;\n    long long num = 1, den = 1;\n    for (long long i = 0; i < r; i++) {\n        num = num * ((N - i) % MOD) % MOD;\n        den = den * ((i + 1) % MOD) % MOD;\n    }\n    return num * pw(den, MOD - 2) % MOD;\n}\n// Binary strings of length n with exactly k maximal blocks of 1s: C(n+1, 2k).\n// (Mark the 2k places where a block starts or ends among the n+1 gaps between and around the digits.)\nlong long exactlyKBlocksOfOnes(long long n, long long k) {\n    return chooseBigN(n + 1, 2 * k);\n}\n// Binary strings of length n with no L equal digits in a row (a run is at most L-1): DP over\n// (last digit, current run length). Returns the exact count (n small) .\nlong long noLongRun(int n, int L) {\n    vector<vector<long long>> dp(2, vector<long long>(L + 1, 0));   // dp[digit][run length]\n    dp[0][1] = dp[1][1] = 1;                                        // first digit\n    for (int i = 2; i <= n; i++) {\n        vector<vector<long long>> nd(2, vector<long long>(L + 1, 0));\n        for (int d = 0; d < 2; d++)\n            for (int r = 1; r < L; r++) {\n                nd[d][r + 1 < L ? r + 1 : L] += (r + 1 < L ? dp[d][r] : 0);  // same digit, longer run\n                nd[1 - d][1] += dp[d][r];                                      // other digit, run restarts\n            }\n        dp = nd;\n    }\n    long long s = 0;\n    for (int d = 0; d < 2; d++) for (int r = 1; r < L; r++) s += dp[d][r];\n    return s;\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 2
+ },
+ "binom-fibonacci-diagonal": {
+  "trigger": [
+   "Subsets of a row with no two neighbours, over all sizes",
+   "A sum of $\\binom{n-k}{k}$ over $k$",
+   "A sum of $\\binom{n+k}{k}$ over $k$ (diagonal of Pascal's triangle)"
+  ],
+  "idea": "- Subsets of $n$ seats in a row with no two neighbours chosen, of size $k$: $\\binom{n-k+1}{k}$.\n- Over all sizes: $\\sum_k\\binom{n+1-k}{k}=F_{n+2}$ (with $F_1=F_2=1$). Same thing as $\\sum_k\\binom{n-k}{k}=F_{n+1}$ one step down.\n- Why Fibonacci: the last seat is empty (rest: $n-1$ seats) or chosen (then the seat before is empty, rest: $n-2$ seats). So $a_n=a_{n-1}+a_{n-2}$.\n- Diagonal sum: $\\sum_{k=0}^m\\binom{n+k}{k}=\\binom{n+m+1}{m}$ is the hockey stick written along the other diagonal.\n- Big $n$: use fast doubling for $F$ in $O(\\log n)$.",
+  "example": "**Question:** 20 seats in a row. Count the ways to choose any number of seats (none included) so that no two chosen seats are neighbours.\n\n- It is $F_{22}$.\n- $F$: 1, 1, 2, 3, 5, 8, 13, 21, 34, 55, 89, 144, 233, 377, 610, 987, 1597, 2584, 4181, 6765, 10946, 17711.\n- The test program tries all subsets for each $n\\le22$.\n\n**Answer:** 17711 (checked)",
+  "uses": [
+   "Tilings of a $1\\times n$ strip with squares and dominoes.",
+   "Binary strings with no two adjacent 1s: $F_{n+2}$.",
+   "Sum of path counts along a diagonal of a grid."
+  ],
+  "trap": "Off-by-one on the index: $n$ seats give $F_{n+2}$ (with $F_1=F_2=1$). Check $n=1$: 2 subsets, $F_3=2$.",
+  "code": "const long long MOD = 1000000007;\nlong long pw(long long b, long long e) {          // b^e mod MOD\n    long long r = 1; b %= MOD;\n    for (; e > 0; e >>= 1, b = b * b % MOD) if (e & 1) r = r * b % MOD;\n    return r;\n}\n// Fast doubling: returns (F(n), F(n+1)) mod MOD, with F(0)=0, F(1)=1. n up to 1e18.\npair<long long, long long> fibPair(long long n) {\n    if (n == 0) return {0, 1};\n    auto h = fibPair(n / 2);                       // (F(k), F(k+1)) for k = n/2\n    long long a = h.first, b = h.second;\n    long long c = a * ((2 * b - a + MOD) % MOD) % MOD;   // F(2k)\n    long long d = (a * a + b * b) % MOD;                  // F(2k+1)\n    if (n % 2 == 0) return {c, d};\n    return {d, (c + d) % MOD};\n}\n// Subsets of seats 1..n in a row with no two neighbours both chosen (empty set counts):\n//   sum over k of C(n+1-k, k)  =  F(n+2).\nlong long noAdjacentSubsets(long long n) { return fibPair(n + 1).second; }   // F(n+2)\n// sum_{k=0..m} C(n+k, k) = C(n+m+1, m)   (m small, n up to 1e18)\nlong long sumDiagonal(long long n, long long m) {\n    long long N = n + m + 1, num = 1, den = 1;\n    for (long long i = 0; i < m; i++) { num = num * ((N - i) % MOD) % MOD; den = den * (i + 1) % MOD; }\n    return num * pw(den, MOD - 2) % MOD;\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 2
+ },
+ "pisano": {
+  "trigger": [
+   "$F_n \\bmod m$ for $n$ up to $10^{18}$",
+   "Count of indices where $F_i$ has a property mod $m$",
+   "Fibonacci-like recurrence modulo a small number"
+  ],
+  "idea": "- Pairs $(F_i,F_{i+1})\\bmod m$ can take only $m^2$ values, and the rule is reversible, so the sequence returns to the start $(0,1)$. The distance is the period $\\pi(m)$.\n- Always $\\pi(m)\\le 6m$. Known: $\\pi(10)=60$, $\\pi(100)=300$, $\\pi(10^k)=15\\cdot10^{k-1}$ for $k\\ge3$.\n- To find it: walk pairs mod $m$ until $(0,1)$ comes back (only if $m$ is small, up to about $10^6$).\n- To get $F_n\\bmod m$ for huge $n$: use $n\\bmod\\pi(m)$, or fast doubling in $O(\\log n)$ (works for any $m$).\n- To count a property over $i\\in[1,N]$: count it in one period, multiply by $\\lfloor N/\\pi\\rfloor$, add the leftover part.",
+  "example": "**Question:** What is the period of the Fibonacci numbers modulo 10?\n\n- Last digits: 0, 1, 1, 2, 3, 5, 8, 3, 1, 4, 5, 9, 4, 3, 7, 0, 7, 7, 4, 1, 5, 6, 1, 7, 8, 5, 3, 8, 1, 9, 0, 9, 9, 8, 7, 5, 2, 7, 9, 6, 5, 1, 6, 7, 3, 0, 3, 3, 6, 9, 5, 4, 9, 3, 2, 5, 7, 2, 9, 1 ...\n- The pair $(0,1)$ comes back for the first time after 60 steps.\n- The test program checks the period for $m\\le60$ and $m=1000,10^4,10^5$.\n\n**Answer:** 60 (checked)",
+  "uses": [
+   "Last digits of huge Fibonacci numbers.",
+   "How many Fibonacci numbers up to $10^{18}$ are divisible by $m$?",
+   "Sums of Fibonacci numbers mod a small $m$ over a huge range."
+  ],
+  "trap": "Assuming the period is $m$ or $2m$. It can be much larger ($\\pi(10)=60$) and no formula covers all $m$: compute it by walking, or avoid it with fast doubling.",
+  "code": "typedef long long ll;\ntypedef unsigned long long ull;\n// Fast doubling mod m (m up to 1e18): returns (F(n), F(n+1)) mod m. Needs m >= 1.\npair<ll, ll> fibPair(ull n, ull m) {\n    if (n == 0) return {0, 1 % m};\n    auto h = fibPair(n / 2, m);\n    ull a = h.first, b = h.second;\n    ull t = (2 * (unsigned __int128)b + m - a) % m;                  // 2b - a mod m\n    ull c = (unsigned __int128)a * t % m;                            // F(2k)\n    ull d = ((unsigned __int128)a * a + (unsigned __int128)b * b) % m;   // F(2k+1)\n    if (n % 2 == 0) return {(ll)c, (ll)d};\n    return {(ll)d, (ll)((c + d) % m)};\n}\nll fibMod(ull n, ull m) { return fibPair(n, m).first; }\n// Pisano period of m (small m, up to ~1e6): walk the pairs (F(i), F(i+1)) mod m until (0,1) returns.\nll pisano(ll m) {\n    ll a = 0, b = 1 % m;\n    for (ll i = 1; i <= 6 * m + 6; i++) {\n        ll c = (a + b) % m;\n        a = b; b = c;\n        if (a == 0 && b == 1 % m) return i;      // back at the start: the period is i\n    }\n    return -1;\n}\n// F(n) mod m for n up to 1e18 by shrinking n modulo the period first (same answer as fibMod).\nll fibModViaPeriod(ull n, ll m) {\n    ll p = pisano(m);\n    return fibMod(n % p, m);\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 2
+ },
+ "fib-sum-index": {
+  "trigger": [
+   "Sum of Fibonacci numbers over a range of indices",
+   "Sum over many $n$ of a quantity that is itself Fibonacci",
+   "Telescoping with $F_i=F_{i+2}-F_{i+1}$"
+  ],
+  "idea": "- $F_i=F_{i+2}-F_{i+1}$, so the sum $F_l+\\dots+F_r$ telescopes to $F_{r+2}-F_{l+1}$.\n- Check: $l=1$ gives $F_1+\\dots+F_r=F_{r+2}-F_2=F_{r+2}-1$.\n- Even indices: $F_2+F_4+\\dots+F_{2n}=F_{2n+1}-1$. Odd indices: $F_1+F_3+\\dots+F_{2n-1}=F_{2n}$.\n- Two fast-doubling calls give any range sum, even for indices near $10^{18}$.\n- \"Sum over $n=1..N$ of $F_{n+c}$\" is the same sum with shifted indices.",
+  "example": "**Question:** Compute $F_5+F_6+\\dots+F_{20}$.\n\n- Formula: $F_{22}-F_{6}$.\n- $F_{22}=17711$ and $F_6=8$.\n- $17711-8$.\n- The test program adds the terms one by one for many ranges (mod $10^9+7$).\n\n**Answer:** 17703 (checked)",
+  "uses": [
+   "Total number of tilings of strips of every length from 1 to $N$.",
+   "Sum of Fibonacci numbers over a range of $10^{18}$ indices, mod $m$.",
+   "Sums of every second Fibonacci number."
+  ],
+  "trap": "Using $F_{r+1}-F_l$ (the formula for the sum of $F_1..F_r$ shifted wrongly). The right end is $r+2$ and the left end is $l+1$.",
+  "code": "typedef long long ll;\n// Fast doubling mod m (m up to 1e9 so products fit in 64 bits): returns (F(n), F(n+1)) mod m.\npair<ll, ll> fibPair(ll n, ll m) {\n    if (n == 0) return {0, 1 % m};\n    auto h = fibPair(n / 2, m);\n    ll a = h.first, b = h.second;\n    ll c = a * ((2 * b - a + m) % m) % m;       // F(2k)\n    ll d = (a * a + b * b) % m;                 // F(2k+1)\n    if (n % 2 == 0) return {c, d};\n    return {d, (c + d) % m};\n}\nll F(ll n, ll m) { return fibPair(n, m).first; }\n// F(l) + F(l+1) + ... + F(r)  =  F(r+2) - F(l+1)    (mod m, l >= 0)\nll fibRangeSum(ll l, ll r, ll m) {\n    return ((F(r + 2, m) - F(l + 1, m)) % m + m) % m;\n}\n// F(2) + F(4) + ... + F(2n) = F(2n+1) - 1;   F(1) + F(3) + ... + F(2n-1) = F(2n).\nll evenIndexSum(ll n, ll m) { return ((F(2 * n + 1, m) - 1) % m + m) % m; }\nll oddIndexSum(ll n, ll m) { return F(2 * n, m); }",
+  "level": "medium",
+  "mode": "read",
+  "priority": 2
+ },
+ "lucas-sum-subsets": {
+  "trigger": [
+   "Count subsets whose sum is divisible by $m$",
+   "Choose $k$ numbers, the total must have a given remainder",
+   "Subsets with an even sum, or even size and even sum"
+  ],
+  "idea": "- DP: `dp[j][s]` = ways to choose $j$ numbers with sum remainder $s$. For each number $x$, update $j$ downwards: `dp[j][s] += dp[j-1][(s-x) mod m]`. Cost $O(nkm)$.\n- Parity facts for $\\{1..n\\}$ (any size):\n  - Toggling the number 1 changes the sum's parity. So exactly half of the $2^n$ subsets have an even sum: $2^{n-1}$ ($n\\ge1$).\n  - Toggling 1 flips (size parity and sum parity). Toggling 2 flips only the size parity. Together they reach all four combinations, so each (size parity, sum parity) pair has $2^{n-2}$ subsets ($n\\ge2$).\n- The same pairing idea works for any $m$ when you can find an element to toggle that moves the remainder.",
+  "example": "**Question:** How many 4-element subsets of $\\{1,\\dots,12\\}$ have a sum divisible by 3?\n\n- Run the DP with $m=3$, $k=4$ over $x=1..12$.\n- Read `dp[4][0]`.\n- The test program compares the DP with all subsets for $n\\le14$, $k\\le5$, $m\\le5$.\n\n**Answer:** 165 (checked)",
+  "uses": [
+   "Raffle: choose numbers whose total is divisible by a given number.",
+   "Subsets with even sum when $n$ is $10^{18}$: use the pairing, not the DP.",
+   "Pair parity statistics (even size and odd sum) over all subsets."
+  ],
+  "trap": "Looping $j$ upwards in the DP: then the number $x$ can be used twice. Go downwards so each number is used at most once.",
+  "code": "typedef long long ll;\n// Number of k-subsets of {1..n} whose sum leaves remainder r when divided by m, counted mod P.\n// dp[j][s] = ways to have chosen j numbers so far with sum remainder s. Cost O(n * k * m).\nll kSubsetsWithSum(int n, int k, int m, int r, ll P) {\n    vector<vector<ll>> dp(k + 1, vector<ll>(m, 0));\n    dp[0][0] = 1;                                           // empty choice, sum 0\n    for (int x = 1; x <= n; x++)                            // consider number x\n        for (int j = min(k, x) ; j >= 1; j--)               // j downwards so x is used at most once\n            for (int s = 0; s < m; s++) {\n                int from = ((s - x) % m + m) % m;           // remainder before adding x\n                dp[j][s] = (dp[j][s] + dp[j - 1][from]) % P;\n            }\n    return dp[k][r];\n}\n// Fast power: b^e mod P (e up to 1e18).\nll pw(ll b, ll e, ll P) {\n    ll r = 1 % P; b %= P;\n    for (; e > 0; e >>= 1, b = b * b % P) if (e & 1) r = r * b % P;\n    return r;\n}\n// Subsets of {1..n} of ANY size whose sum is even: toggling the number 1 flips the sum's parity,\n// so exactly half of the 2^n subsets: 2^(n-1).  (n >= 1)\nll evenSumSubsets(ll n, ll P) { return n == 0 ? 1 % P : pw(2, n - 1, P); }\n// Pairs of parities: toggling 1 flips (size parity AND sum parity), toggling 2 flips only size parity.\n// Together they reach all four combinations, so each combination has 2^(n-2) subsets (n >= 2).\nll parityPairSubsets(ll n, ll P) { return pw(2, n - 2, P); }",
+  "level": "medium",
+  "mode": "read",
+  "priority": 3
+ },
+ "catalan-parity": {
+  "trigger": [
+   "Parity of the number of balanced brackets, binary trees, or triangulations",
+   "Number of $n$ up to $N$ for which a Catalan count is odd",
+   "Power of 2 in a Catalan number"
+  ],
+  "idea": "- $C_n=\\binom{2n}n/(n+1)$. By Kummer (see 'kummer'): the number of 2s in $\\binom{2n}{n}$ equals the number of carries when adding $n+n$ in binary, which is the number of 1-bits of $n$.\n- So $v_2(C_n)=\\text{popcount}(n)-v_2(n+1)$. Check: $\\text{popcount}(n)-v_2(n+1)=\\text{popcount}(n+1)-1$. (Adding 1 to $n$ turns $v_2(n+1)$ trailing ones into zeros and creates one 1.)\n- $C_n$ is odd $\\iff \\text{popcount}(n+1)=1\\iff n+1$ is a power of two.\n- Number of odd $C_n$ with $0\\le n\\le N$: the count of $k\\ge0$ with $2^k-1\\le N$, which is $\\lfloor\\log_2(N+1)\\rfloor+1$.\n- $\\binom{2n}{n}$ is even for every $n\\ge1$ (popcount at least 1).",
+  "example": "**Question:** For how many $n$ with $0\\le n\\le1000$ is the Catalan number $C_n$ odd?\n\n- Odd exactly when $n\\in\\{0,1,3,7,15,31,63,127,255,511\\}$.\n- The next one, 1023, is above 1000.\n- The test program computes $C_n$ exactly up to $n=60$ and compares parity and the power of 2 with the rule.\n\n**Answer:** 10 (checked)",
+  "uses": [
+   "Parity of the number of triangulations of an $(n+2)$-gon.",
+   "Sum of the 2-adic valuations of Catalan numbers over a range.",
+   "Is $\\binom{2n}{n}/(n+1)$ odd? Decide by bits, not by division."
+  ],
+  "trap": "Testing $n$ itself for a power of two. It is $n+1$ that must be a power of two ($C_3=5$ is odd, $C_4=14$ is even).",
+  "code": "typedef long long ll;\n// C(n) is odd exactly when n = 2^k - 1, i.e. when n+1 is a power of two (n has only 1-bits).\nbool catalanIsOdd(ll n) { return ((n + 1) & n) == 0; }\n// Exponent of 2 in C(n): popcount(n+1) - 1.\nint v2Catalan(ll n) { return __builtin_popcountll(n + 1) - 1; }\n// Exponent of 2 in C(2n, n): popcount(n)  (Kummer: carries when adding n + n in binary).\nint v2CentralBinom(ll n) { return __builtin_popcountll(n); }\n// How many n in [0, N] have C(n) odd: the numbers 2^k - 1 that are <= N.\nll countOddCatalan(ll N) {\n    ll c = 0;\n    for (int k = 0; k < 62 && (1LL << k) - 1 <= N; k++) c++;\n    return c;\n}",
+  "level": "subtle",
+  "mode": "read",
+  "priority": 3
+ },
+ "narayana": {
+  "trigger": [
+   "Balanced bracket strings counted by how many `()` pairs they contain",
+   "Paths that never go below 0, counted by number of peaks (or valleys)",
+   "A Catalan count split by one statistic"
+  ],
+  "idea": "- A peak is an up-step followed by a down-step. In brackets: the substring `()`.\n- $N(n,k)=\\frac1n\\binom nk\\binom n{k-1}$ for $1\\le k\\le n$.\n- Adding over all $k$ gives the Catalan number: $\\sum_kN(n,k)=C_n$.\n- Symmetry: $N(n,k)=N(n,n+1-k)$ (peaks and valleys swap).\n- With factorial tables each value is $O(1)$, so a whole row costs $O(n)$.",
+  "example": "**Question:** How many balanced bracket strings with 6 pairs contain the substring `()` exactly 3 times?\n\n- $N(6,3)=\\frac16\\binom63\\binom62$.\n- $\\binom63=20$, $\\binom62=15$, so $\\frac{20\\cdot15}{6}$.\n- The test program lists all Dyck paths for $n\\le11$, counts peaks, and checks every value and the total $C_n$.\n\n**Answer:** 50 (checked)",
+  "uses": [
+   "Number of non-crossing partitions of $n$ points into $k$ blocks (same numbers).",
+   "Plane trees with $n$ edges and $k$ leaves (same numbers).",
+   "Dyck paths with $k$ returns or $k$ valleys (shift $k$ by one)."
+  ],
+  "trap": "Writing $\\binom nk\\binom n{k-1}$ without the $\\frac1n$: you get $n$ times too many. The division is exact, so with a prime modulus use the inverse of $n$.",
+  "code": "const long long MOD = 998244353;\nlong long pw(long long b, long long e) {          // b^e mod MOD\n    long long r = 1; b %= MOD;\n    for (; e > 0; e >>= 1, b = b * b % MOD) if (e & 1) r = r * b % MOD;\n    return r;\n}\n// Factorial tables up to N, so that C(a,b) mod MOD is O(1).\nstruct Binom {\n    vector<long long> f, inv;\n    Binom(int N) : f(N + 1, 1), inv(N + 1, 1) {\n        for (int i = 1; i <= N; i++) f[i] = f[i - 1] * i % MOD;\n        inv[N] = pw(f[N], MOD - 2);\n        for (int i = N; i > 0; i--) inv[i - 1] = inv[i] * i % MOD;\n    }\n    long long C(int a, int b) const {\n        if (b < 0 || b > a) return 0;\n        return f[a] * inv[b] % MOD * inv[a - b] % MOD;\n    }\n};\n// Narayana number N(n,k) = C(n,k) * C(n,k-1) / n : Dyck paths of 2n steps with exactly k peaks (UD pairs).\nlong long narayana(int n, int k, const Binom& B) {\n    if (k < 1 || k > n) return 0;\n    return B.C(n, k) * B.C(n, k - 1) % MOD * pw(n, MOD - 2) % MOD;   // divide by n with a modular inverse\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 3
+ },
+ "motzkin-schroder": {
+  "trigger": [
+   "Up, down or stay at each step, never below the ground, ending on the ground",
+   "Catalan-like but each step may also be neutral",
+   "A Dyck path where flat steps of width 2 are also allowed"
+  ],
+  "idea": "- Motzkin $M_n$: look at the first step.\n  - Flat: the rest is $M_{n-1}$.\n  - Up: it is matched by a down step later. Between them is a Motzkin path of length $i$, after them one of length $n-2-i$.\n  - So $M_n=M_{n-1}+\\sum_{i=0}^{n-2}M_iM_{n-2-i}$. This is $O(n^2)$.\n- Large Schroeder $S_n$ (half-length $n$, flat step covers 2 units): $S_n=S_{n-1}+\\sum_{i=0}^{n-1}S_iS_{n-1-i}$.\n- Two kinds of flat step instead of one gives exactly the Catalan number $C_{n+1}$. Why: take a Dyck path of $2n+2$ steps, drop its first and last step, and read the $2n$ steps in pairs: UU is up, DD is down, UD is flat of kind 1, DU is flat of kind 2.",
+  "example": "**Question:** A robot makes 8 steps. Each step is up 1, down 1, or stay. It never goes below ground and ends on the ground. How many step sequences?\n\n- Motzkin numbers: $M_0..M_8=1,1,2,4,9,21,51,127,323$.\n- Using $M_8=M_7+\\sum_{i=0}^{6}M_iM_{6-i}$ with $M_7=127$ and the sum 196.\n- The test program lists all $3^n$ step sequences for $n\\le13$ and all Schroeder paths for $n\\le8$.\n\n**Answer:** 323 (checked)",
+  "uses": [
+   "Count of non-crossing matchings where some points may stay unmatched.",
+   "Number of ways to draw non-crossing chords on $n$ points on a circle.",
+   "Paths in a grid with diagonal steps, staying under a line."
+  ],
+  "trap": "Treating the flat step like an up or a down in the split: it is a single step with no partner. Only up/down steps are matched, so only they get the product term.",
+  "code": "const long long MOD = 998244353;\n// Motzkin numbers: paths of n steps (up, down, flat) that never go below 0 and end at 0.\n// M[n] = M[n-1] (last step is flat) + sum over i of M[i] * M[n-2-i] (first up-step is matched by a down-step later).\nvector<long long> motzkin(int N) {\n    vector<long long> M(N + 1, 0);\n    M[0] = 1;\n    for (int n = 1; n <= N; n++) {\n        M[n] = M[n - 1];                                    // the first step is flat\n        for (int i = 0; i + 2 <= n; i++) M[n] = (M[n] + M[i] * M[n - 2 - i]) % MOD;  // up ... down split\n    }\n    return M;\n}\n// Large Schroeder numbers: Dyck-like paths with steps up(1,1), down(1,-1) and a flat step of length 2.\n// S[n] = S[n-1] + sum over i of S[i] * S[n-1-i]   (n = half-length).\nvector<long long> schroder(int N) {\n    vector<long long> S(N + 1, 0);\n    S[0] = 1;\n    for (int n = 1; n <= N; n++) {\n        S[n] = S[n - 1];\n        for (int i = 0; i < n; i++) S[n] = (S[n] + S[i] * S[n - 1 - i]) % MOD;\n    }\n    return S;\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 3
+ },
+ "catalan-gf": {
+  "trigger": [
+   "A structure that is empty or splits into ordered smaller copies of itself",
+   "Trees where each node has 0 or exactly $k$ ordered children",
+   "Derive a recurrence of the form $a_{n+1}=\\sum a_ia_{n-i}$"
+  ],
+  "idea": "- Write $F(x)=\\sum a_nx^n$ ($n$ = marked elements). \"Empty, or one marked element and $k$ ordered parts\" means $F=1+xF^k$.\n- $k=2$: $F=1+xF^2$, so $a_{n+1}=\\sum_ia_ia_{n-i}$ (Catalan), and $a_n=\\frac1{n+1}\\binom{2n}n$.\n- $k=3$ (ternary trees: every node has 0 or 3 children): $a_n=\\frac1{2n+1}\\binom{3n}{n}$.\n- General $k$: $a_n=\\frac1{(k-1)n+1}\\binom{kn}n$ (Fuss-Catalan). Why: by Lagrange inversion.\n- To trust a new recurrence: expand $F=1+xF^k$ by repeated substitution for a few terms and compare.",
+  "example": "**Question:** Ordered trees where every node has either 0 or exactly 3 children. How many such trees have exactly 5 nodes with children?\n\n- $F=1+xF^3$, so $a_5=\\frac1{11}\\binom{15}{5}$.\n- $\\binom{15}5=3003$, and $3003/11=273$.\n- The test program expands $F=1+xF^k$ by repeated substitution for $k=2..5$ up to degree 12 and compares with the formula.\n\n**Answer:** 273 (checked)",
+  "uses": [
+   "Preorder strings of 0-or-$k$-ary trees: a sequence with steps $+(k-1)$ and $-1$.",
+   "Ways to fully bracket a product of $n$ factors when each operation takes $k$ arguments.",
+   "Non-crossing partitions of $kn$ points into blocks of size $k$."
+  ],
+  "trap": "Counting leaves instead of internal nodes: the formula is in the number of nodes that have children. A full $k$-ary tree with $n$ internal nodes has $(k-1)n+1$ leaves.",
+  "code": "const long long MOD = 998244353;\nlong long pw(long long b, long long e) {          // b^e mod MOD\n    long long r = 1; b %= MOD;\n    for (; e > 0; e >>= 1, b = b * b % MOD) if (e & 1) r = r * b % MOD;\n    return r;\n}\n// Catalan by the splitting rule C(n+1) = sum_i C(i) C(n-i): an empty structure, or one marked element\n// that splits the rest into a left part and a right part. O(N^2).\nvector<long long> catalanSplit(int N) {\n    vector<long long> C(N + 1, 0);\n    C[0] = 1;\n    for (int n = 1; n <= N; n++)\n        for (int i = 0; i < n; i++) C[n] = (C[n] + C[i] * C[n - 1 - i]) % MOD;\n    return C;\n}\n// If a structure is empty or has one marked element with k ordered parts (F = 1 + x F^k),\n// the count with n marked elements is C(k n, n) / ((k-1) n + 1)   (Fuss-Catalan). k=2 is Catalan.\n// Small n only here (exact big binomials are avoided by using mod and an inverse).\nlong long fussCatalan(int n, int k) {\n    long long top = 1, den = 1;\n    for (int i = 0; i < n; i++) {\n        top = top * ((long long)(k * n - i) % MOD) % MOD;     // k n (k n - 1) ... (k n - n + 1)\n        den = den * (i + 1) % MOD;                            // n!\n    }\n    long long c = top * pw(den, MOD - 2) % MOD;               // C(k n, n)\n    return c * pw((long long)(k - 1) * n + 1, MOD - 2) % MOD;\n}",
+  "level": "subtle",
+  "mode": "read",
+  "priority": 3
+ },
+ "catalan-two-colored": {
+  "trigger": [
+   "Walks of up and down steps that never go negative and end at a given height",
+   "Count paths that stay on one side of a line",
+   "Stay in a corridor of fixed width"
+  ],
+  "idea": "- All walks from $a$ to $b$ in $n$ steps: $\\binom{n}{u}$ with $u=(n+b-a)/2$ up-steps (needs $n+b-a$ even and $\\ge0$).\n- Walks that touch $-1$: reflect the start across $-1$, from $a$ to $-a-2$. Those walks from $-a-2$ to $b$ are as many as $\\binom{n}{(n+a+b+2)/2}$.\n- So the good walks are $\\binom{n}{(n+b-a)/2}-\\binom{n}{(n+a+b+2)/2}$.\n- Start at 0, end at $k$: $\\binom n{(n-k)/2}-\\binom n{(n-k)/2-1}$. For $k=0$ this is the Catalan number.\n- A band $0\\le x\\le h$ has two walls, and the reflection sum is long. A DP over height costs $O(nh)$ and is safer.",
+  "example": "**Question:** A walk makes 10 steps of $+1$ or $-1$, starts at 0, never goes below 0, and ends at height 2. How many walks?\n\n- Up-steps: $u=(10+2)/2=6$. All walks: $\\binom{10}{6}=210$.\n- Walks touching $-1$: $\\binom{10}{7}=120$.\n- $210-120$.\n- The test program tries all walks for $n\\le14$, starts $a\\le4$, ends $b\\le6$, and also checks bands $h\\le5$.\n\n**Answer:** 90 (checked)",
+  "uses": [
+   "Ballot problems: candidate A never behind B.",
+   "A bank account that may never go negative.",
+   "Two non-crossing paths, as the entries of an LGV determinant."
+  ],
+  "trap": "Reflecting around 0 instead of $-1$. The forbidden line is $-1$, the first negative height, so the start is reflected to $-a-2$.",
+  "code": "const long long MOD = 998244353;\nlong long pw(long long b, long long e) {          // b^e mod MOD\n    long long r = 1; b %= MOD;\n    for (; e > 0; e >>= 1, b = b * b % MOD) if (e & 1) r = r * b % MOD;\n    return r;\n}\nstruct Binom {                                     // factorial tables\n    vector<long long> f, inv;\n    Binom(int N) : f(N + 1, 1), inv(N + 1, 1) {\n        for (int i = 1; i <= N; i++) f[i] = f[i - 1] * i % MOD;\n        inv[N] = pw(f[N], MOD - 2);\n        for (int i = N; i > 0; i--) inv[i - 1] = inv[i] * i % MOD;\n    }\n    long long C(int a, int b) const {\n        if (b < 0 || b > a) return 0;\n        return f[a] * inv[b] % MOD * inv[a - b] % MOD;\n    }\n};\n// Walks of n steps (+1 or -1) from height a to height b that never go below 0 (a, b >= 0).\n// All walks minus those that touch -1 (reflect the start across -1: height -a-2).\nlong long nonNegWalks(int n, int a, int b, const Binom& B) {\n    if ((n + b - a) % 2 != 0 || n + b - a < 0) return 0;\n    long long all = B.C(n, (n + b - a) / 2);                       // ups = (n + b - a) / 2\n    long long bad = B.C(n, (n + a + b + 2) / 2);                   // walks that touch -1\n    return ((all - bad) % MOD + MOD) % MOD;\n}\n// Starting at 0, ending at height k: the formula C(n,(n-k)/2) - C(n,(n-k)/2-1) from above.\nlong long walkEnd(int n, int k, const Binom& B) { return nonNegWalks(n, 0, k, B); }\n// Walks that stay inside the band 0..h, from 0 back to 0, by a plain DP over heights. O(n h).\nlong long bandWalks(int n, int h) {\n    vector<long long> d(h + 1, 0); d[0] = 1;\n    for (int s = 0; s < n; s++) {\n        vector<long long> e(h + 1, 0);\n        for (int x = 0; x <= h; x++) {\n            if (x > 0) e[x - 1] = (e[x - 1] + d[x]) % MOD;     // step down\n            if (x < h) e[x + 1] = (e[x + 1] + d[x]) % MOD;     // step up\n        }\n        d = e;\n    }\n    return d[0];\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 3
+ },
+ "catalan-polygon-triang": {
+  "trigger": [
+   "Cut a convex polygon into triangles with non-crossing diagonals",
+   "Some diagonals are forbidden or must be present",
+   "A product of Catalan numbers when a diagonal is forced"
+  ],
+  "idea": "- Take the base side $(i,j)$. In every triangulation it lies in exactly one triangle $(i,k,j)$.\n- The triangle splits the polygon into two smaller polygons $i..k$ and $k..j$.\n- So $dp[i][j]=\\sum_k dp[i][k]\\cdot dp[k][j]$, using $k$ only if $(i,k)$ and $(k,j)$ are sides or allowed diagonals. Cost $O(N^3)$.\n- With nothing forbidden $dp[0][N-1]=C_{N-2}$.\n- A forced diagonal cuts the polygon in two; multiply the Catalan numbers of the pieces. A forced triangle gives three pieces. A polygon with $m$ vertices has $C_{m-2}$ triangulations.",
+  "example": "**Question:** How many ways are there to triangulate a convex heptagon (7 vertices)?\n\n- A heptagon is a $(5+2)$-gon, so the answer is $C_5$.\n- $C_5=42$.\n- The test program runs the interval DP, and checks it against a brute force that picks $N-3$ non-crossing diagonals, for $N\\le9$ and random forbidden diagonals.\n\n**Answer:** 42 (checked)",
+  "uses": [
+   "Count ways to fully parenthesise a product of $n+1$ factors: same $C_n$.",
+   "Count triangulations that contain a given triangle (product of three Catalan numbers).",
+   "Minimum-cost triangulation uses the same DP with min instead of sum."
+  ],
+  "trap": "Using $C_N$ for an $N$-gon: it is $C_{N-2}$. A triangle ($N=3$) has exactly 1 triangulation, $C_1=1$.",
+  "code": "const long long MOD = 998244353;\n// Count triangulations of a convex polygon with vertices 0..N-1 (N >= 3), using only the diagonals\n// marked ok[i][j] = true (sides are always there). Interval DP, O(N^3).\n// dp[i][j] = triangulations of the sub-polygon i, i+1, ..., j (its base is the segment i-j).\nlong long countTriangulations(int N, const vector<vector<bool>>& ok) {\n    vector<vector<long long>> dp(N, vector<long long>(N, 0));\n    for (int i = 0; i + 1 < N; i++) dp[i][i + 1] = 1;                  // a single side: nothing to cut\n    for (int len = 2; len < N; len++)\n        for (int i = 0; i + len < N; i++) {\n            int j = i + len;\n            for (int k = i + 1; k < j; k++) {                          // the third vertex of the triangle on base i-j\n                bool left = (k == i + 1) || ok[i][k];                  // segment i-k is a side or an allowed diagonal\n                bool right = (k == j - 1) || ok[k][j];\n                if (left && right) dp[i][j] = (dp[i][j] + dp[i][k] * dp[k][j]) % MOD;\n            }\n        }\n    return dp[0][N - 1];\n}\n// With every diagonal allowed the answer is the Catalan number C(N-2).\nlong long triangulationsAll(int N) {\n    vector<vector<bool>> ok(N, vector<bool>(N, true));\n    return countTriangulations(N, ok);\n}",
+  "level": "easy",
+  "mode": "read",
+  "priority": 3
+ },
+ "count-bst": {
+  "trigger": [
+   "Count permutations that give the same BST (or the same Cartesian tree)",
+   "Insert keys into a binary search tree and ask how many orders give the identical tree",
+   "Number of distinct tree shapes from all permutations"
+  ],
+  "idea": "- Distinct shapes of BST on $n$ keys: $C_n$ (the root splits the keys into left and right parts).\n- A permutation builds a tree. The root must be inserted first. Then the left and right subtrees are inserted in any interleaving, each in a valid order.\n- So orders$(T)=\\binom{n-1}{|L|}\\cdot\\text{orders}(L)\\cdot\\text{orders}(R)$, which unrolls to $n!/\\prod_v\\text{size}(v)$.\n- Sizes without building the tree: the subtree of key $v$ is the range of keys between the nearest keys on each side that were inserted earlier than $v$. Two monotone-stack passes, $O(n)$.\n- Summed over all shapes this gives $n!$ (every permutation builds exactly one tree).",
+  "example": "**Question:** Keys $1..7$ are inserted in the order 4, 2, 6, 1, 3, 5, 7. How many insertion orders (of all $7!$) build exactly the same tree?\n\n- The tree is perfect: root 4, children 2 and 6, leaves 1, 3, 5, 7.\n- Subtree sizes: 7, 3, 3 and four leaves of size 1. Product $63$.\n- $5040/63$.\n- The test program checks all permutations for $n\\le7$: $C_n$ shapes and the formula for each permutation.\n\n**Answer:** 80 (checked)",
+  "uses": [
+   "Number of heap-ordered labellings of a tree (same formula, general trees).",
+   "Expected depth or number of comparisons in random BSTs.",
+   "Treap or Cartesian tree: counting arrays with the same tree."
+  ],
+  "trap": "Counting all orders where each subtree is only internally ordered (product of factorials). The two sides can interleave, which is why the formula divides $n!$ by the sizes.",
+  "code": "const long long MOD = 998244353;\nlong long pw(long long b, long long e) {          // b^e mod MOD\n    long long r = 1; b %= MOD;\n    for (; e > 0; e >>= 1, b = b * b % MOD) if (e & 1) r = r * b % MOD;\n    return r;\n}\n// ins = an insertion order: a permutation of 0..n-1. Inserting the keys into an empty BST in this order\n// builds one tree. How many permutations build EXACTLY THE SAME tree?   Answer: n! / product of subtree sizes.\n// Subtree of key v = the keys in the range (L, R) where L, R are the nearest keys on each side that were\n// inserted EARLIER than v. So size(v) = R - L - 1. Two monotone-stack passes, O(n).\nlong long sameTreeOrders(const vector<int>& ins) {\n    int n = ins.size();\n    vector<int> pos(n);                                  // pos[v] = when key v is inserted\n    for (int i = 0; i < n; i++) pos[ins[i]] = i;\n    vector<int> L(n), R(n);\n    vector<int> st;\n    for (int v = 0; v < n; v++) {                        // nearest smaller-time key to the left\n        while (!st.empty() && pos[st.back()] > pos[v]) st.pop_back();\n        L[v] = st.empty() ? -1 : st.back();\n        st.push_back(v);\n    }\n    st.clear();\n    for (int v = n - 1; v >= 0; v--) {                   // nearest smaller-time key to the right\n        while (!st.empty() && pos[st.back()] > pos[v]) st.pop_back();\n        R[v] = st.empty() ? n : st.back();\n        st.push_back(v);\n    }\n    long long fact = 1, prod = 1;\n    for (int i = 1; i <= n; i++) fact = fact * i % MOD;\n    for (int v = 0; v < n; v++) prod = prod * (R[v] - L[v] - 1) % MOD;   // subtree sizes\n    return fact * pw(prod, MOD - 2) % MOD;\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 2
+ },
+ "tree-labelings-hook": {
+  "trigger": [
+   "Count orderings of tasks where each task needs its parent task first",
+   "Number of linear extensions of a forest order",
+   "Heap-ordered labelings of a given tree"
+  ],
+  "idea": "- The root of a tree must get the smallest number. Each of the other numbers goes into some child's subtree, and subtrees do not interact, except that their numbers are interleaved.\n- For a tree: $\\text{ways}(T)=\\binom{n-1}{s_1,s_2,\\dots}\\prod\\text{ways}(T_i)$ where $s_i$ are the sizes of the root's child subtrees.\n- It unrolls to $n!/\\prod_v\\text{size}(v)$.\n- For a forest, use the same formula with $n$ equal to the total number of nodes (each root counts its own size).\n- Compute sizes with a DFS and take the product with modular inverses.",
+  "example": "**Question:** A rooted tree has 7 nodes: node 0 is the root with children 1, 2, 3; node 1 has children 4 and 5; node 2 has child 6. How many ways to number the nodes $1..7$ so every node is smaller than all its children?\n\n- Subtree sizes: node 0: 7, node 1: 3, node 2: 2, all others 1.\n- Product $7\\cdot3\\cdot2=42$.\n- $7!/42=5040/42$.\n- The test program compares the formula with a bitmask DP over 300 random forests of up to 12 nodes.\n\n**Answer:** 120 (checked)",
+  "uses": [
+   "Order of a project where each task depends on one parent task.",
+   "Number of ways to build a random recursive tree in layers.",
+   "Count BST insertion orders (a binary tree is a special case)."
+  ],
+  "trap": "Using the sizes of the child subtrees only (forgetting the root's own size). The root contributes a factor $n$ in the product.",
+  "code": "const long long MOD = 998244353;\nlong long pw(long long b, long long e) {          // b^e mod MOD\n    long long r = 1; b %= MOD;\n    for (; e > 0; e >>= 1, b = b * b % MOD) if (e & 1) r = r * b % MOD;\n    return r;\n}\n// parent[v] = parent of node v, or -1 for a root (a forest has several roots). Nodes are 0..n-1.\n// Count the ways to give the nodes the numbers 1..n (all different) so every node is smaller than its\n// children: n! / (product of subtree sizes).\nlong long labelings(const vector<int>& parent) {\n    int n = parent.size();\n    vector<vector<int>> ch(n);\n    vector<int> roots;\n    for (int v = 0; v < n; v++) { if (parent[v] < 0) roots.push_back(v); else ch[parent[v]].push_back(v); }\n    // iterative DFS gives an order where parents come before children\n    vector<int> order, st = roots;\n    while (!st.empty()) { int v = st.back(); st.pop_back(); order.push_back(v); for (int c : ch[v]) st.push_back(c); }\n    vector<long long> sz(n, 1);\n    for (int i = n - 1; i >= 0; i--) { int v = order[i]; if (parent[v] >= 0) sz[parent[v]] += sz[v]; }  // children first\n    long long fact = 1, prod = 1;\n    for (int i = 1; i <= n; i++) fact = fact * i % MOD;\n    for (int v = 0; v < n; v++) prod = prod * sz[v] % MOD;\n    return fact * pw(prod, MOD - 2) % MOD;\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 2
+ },
+ "catalan-recurrence-mod": {
+  "trigger": [
+   "Many Catalan numbers mod a prime",
+   "$C_n$ for $n$ up to $10^6$ or $10^7$",
+   "A formula that needs $C_n$ at a huge index inside another sum"
+  ],
+  "idea": "- $C_n=\\binom{2n}{n}/(n+1)$. Divide consecutive values: $C_{n+1}/C_n=\\frac{2(2n+1)}{n+2}$.\n- Table of inverses in $O(N)$: $inv[i]=-(p/i)\\cdot inv[p\\bmod i]\\pmod p$ (needs $i<p$).\n- Then $C_{n+1}=C_n\\cdot2(2n+1)\\cdot inv[n+2]$ for each $n$.\n- One value only: from factorials, $C_n=\\binom{2n}n-\\binom{2n}{n+1}$. Needs factorials up to $2n$.\n- Do not use $O(n^2)$ splitting for $n\\ge5000$ or so.",
+  "example": "**Question:** Compute $C_{12}$ with the ratio rule (all numbers are small, so no modulus changes it).\n\n- $C_0=1$, then multiply by $\\frac{2(2n+1)}{n+2}$: 1, 1, 2, 5, 14, 42, 132, 429, 1430, 4862, 16796, 58786, 208012.\n- Each step stays an integer.\n- The test program checks a table of 61 values against the splitting recurrence, and the factorial formula up to $n=30$.\n\n**Answer:** 208012 (checked)",
+  "uses": [
+   "Counting bracket sequences of length $2n$ for $n$ up to $10^6$.",
+   "Triangulation or tree counts as a factor in a larger product.",
+   "Answers asked for every $n\\le N$ in one run."
+  ],
+  "trap": "Dividing by $n+2$ with plain integer division, or building the inverse table for $1..N$ only (the ratio needs $n+2$, so go up to $N+2$).",
+  "code": "const long long MOD = 998244353;\n// C(0..N) mod MOD in O(N) using C(n+1) = C(n) * 2(2n+1) / (n+2).\n// Inverses of 1..N+2 come from the linear rule inv[i] = -(MOD/i) * inv[MOD % i].\nvector<long long> catalanTable(int N) {\n    vector<long long> inv(N + 3, 1);\n    for (int i = 2; i <= N + 2; i++) inv[i] = (MOD - (MOD / i) * inv[MOD % i] % MOD) % MOD;\n    vector<long long> C(N + 1, 1);\n    for (int n = 0; n < N; n++)\n        C[n + 1] = C[n] * (2 * (2 * n + 1) % MOD) % MOD * inv[n + 2] % MOD;   // multiply by the ratio\n    return C;\n}\n// Another way (one value): C(n) = C(2n,n) - C(2n,n+1), from factorials up to 2n.\nlong long catalanByFactorials(int n) {\n    vector<long long> f(2 * n + 2, 1);\n    for (int i = 1; i <= 2 * n + 1; i++) f[i] = f[i - 1] * i % MOD;\n    auto pw = [&](long long b, long long e) { long long r = 1; for (; e > 0; e >>= 1, b = b * b % MOD) if (e & 1) r = r * b % MOD; return r; };\n    auto C = [&](int a, int b) { return b < 0 || b > a ? 0LL : f[a] * pw(f[b] * f[a - b] % MOD, MOD - 2) % MOD; };\n    return ((C(2 * n, n) - C(2 * n, n + 1)) % MOD + MOD) % MOD;\n}",
+  "level": "easy",
+  "mode": "read",
+  "priority": 2
+ },
+ "forest-cayley": {
+  "trigger": [
+   "Count spanning trees of the complete graph that contain some chosen edges",
+   "Join several clusters into one tree by adding edges",
+   "Labelled trees or forests with given roots"
+  ],
+  "idea": "- Cayley: $K_n$ has $n^{n-2}$ spanning trees. This is the case where the forest has $n$ single-vertex components: $n^{n-2}\\cdot1$.\n- Generalisation: if the forest has components of sizes $s_1,\\dots,s_c$, the trees containing it number $n^{c-2}\\prod_is_i$.\n- For $c=1$ the forest is already a tree: the answer is 1.\n- Think of it as a tree on $c$ super-vertices. An edge between components $i$ and $j$ can be placed in $s_is_j$ ways.\n- Rooted forests on $n$ labelled vertices with $k$ prescribed roots: $k\\,n^{n-k-1}$.",
+  "example": "**Question:** 8 villages are labelled 1..8. Roads already join them into clusters of sizes 3, 2, 1, 1, 1. In how many ways can new roads be added so that all villages form one tree (counting the set of all edges, existing ones included)?\n\n- Number of clusters $c=5$. Product of sizes $3\\cdot2\\cdot1\\cdot1\\cdot1=6$.\n- $8^{5-2}\\cdot6=512\\cdot6$.\n- The test program lists all labelled trees for $n\\le7$ (via Pruefer sequences) and checks random forests.\n\n**Answer:** 3072 (checked)",
+  "uses": [
+   "Count spanning trees of $K_n$ that use every edge of a given matching.",
+   "Number of ways to connect $c$ components of sizes $s_i$ with $c-1$ edges.",
+   "Probability that a random labelled tree contains a given set of edges."
+  ],
+  "trap": "Using the number of vertices $n$ in the exponent: the exponent is $c-2$ with $c$ the number of components.",
+  "code": "const long long MOD = 998244353;\nlong long pw(long long b, long long e) {          // b^e mod MOD\n    long long r = 1; b %= MOD;\n    for (; e > 0; e >>= 1, b = b * b % MOD) if (e & 1) r = r * b % MOD;\n    return r;\n}\n// Labelled trees on n vertices (complete graph K_n) that contain a given forest whose components have\n// sizes s_1..s_c (single vertices count as size 1):   n^(c-2) * s_1 * ... * s_c.\n// Special case c = 1 (the forest is already a tree): exactly 1.\nlong long treesContainingForest(long long n, const vector<long long>& sizes) {\n    long long c = sizes.size();\n    if (c == 1) return 1;\n    long long prod = 1;\n    for (long long s : sizes) prod = prod * (s % MOD) % MOD;\n    return pw(n, c - 2) * prod % MOD;\n}\n// Rooted forests on n labelled vertices where k chosen vertices must be the roots of k different trees:\n// k * n^(n-k-1)  (for k < n; if k = n every vertex is its own tree: 1).\nlong long rootedForests(long long n, long long k) {\n    if (k == n) return 1;\n    return k % MOD * pw(n, n - k - 1) % MOD;\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 3
+ },
+ "matrix-tree": {
+  "trigger": [
+   "Count spanning trees of a general graph, grid, or small dense graph",
+   "Count connected acyclic edge sets",
+   "A product or ratio of spanning tree counts"
+  ],
+  "idea": "- Build the matrix $L$: $L_{vv}=\\deg(v)$ and $L_{uv}=-(\\text{number of edges between }u,v)$.\n- Delete the last row and column. The determinant of what is left is the number of spanning trees.\n- Compute the determinant by Gaussian elimination: $O(n^3)$. Mod a prime it is exact if the true count is below the prime, and correct mod the prime in any case.\n- Parallel edges count separately (put them into the matrix). Self-loops are ignored.\n- For $K_n$ the determinant equals $n^{n-2}$ (Cayley).",
+  "example": "**Question:** A $3\\times4$ grid of 12 points has an edge between horizontally or vertically adjacent points. How many spanning trees does this graph have?\n\n- Build the $12\\times12$ Laplacian, drop the last row and column.\n- Take the $11\\times11$ determinant.\n- The test program checks the 3x3 grid (192) against a brute force over all edge subsets, random small multigraphs, and $K_n$ against Cayley.\n\n**Answer:** 2415 (checked)",
+  "uses": [
+   "Count ways to keep a minimum cable network of a given layout.",
+   "Spanning trees of a graph with edge multiplicities (weights as counts).",
+   "Probability that a given edge is in a random spanning tree."
+  ],
+  "trap": "Deleting a row but not the same column, or using the adjacency matrix: only the Laplacian $D-A$ works.",
+  "code": "const long long MOD = 998244353;\nlong long pw(long long b, long long e) {          // b^e mod MOD\n    long long r = 1; b %= MOD;\n    for (; e > 0; e >>= 1, b = b * b % MOD) if (e & 1) r = r * b % MOD;\n    return r;\n}\n// Determinant of a square matrix mod MOD by Gaussian elimination.\nlong long detMod(vector<vector<long long>> a) {\n    int n = a.size();\n    long long det = 1;\n    for (int c = 0; c < n; c++) {\n        int p = -1;\n        for (int r = c; r < n; r++) if (a[r][c] != 0) { p = r; break; }   // find a pivot row\n        if (p < 0) return 0;\n        if (p != c) { swap(a[p], a[c]); det = (MOD - det) % MOD; }         // a row swap flips the sign\n        det = det * a[c][c] % MOD;\n        long long inv = pw(a[c][c], MOD - 2);\n        for (int r = c + 1; r < n; r++) {\n            long long f = a[r][c] * inv % MOD;\n            for (int j = c; j < n; j++) a[r][j] = ((a[r][j] - f * a[c][j]) % MOD + MOD) % MOD;\n        }\n    }\n    return det;\n}\n// Number of spanning trees of a graph with vertices 0..n-1 and the given edges (parallel edges allowed,\n// loops ignored). Build the Laplacian D - A, delete the last row and column, take the determinant.\nlong long spanningTrees(int n, const vector<pair<int,int>>& edges) {\n    vector<vector<long long>> L(n, vector<long long>(n, 0));\n    for (auto& e : edges) {\n        int u = e.first, v = e.second;\n        if (u == v) continue;\n        L[u][u]++; L[v][v]++;                      // degrees on the diagonal\n        L[u][v]--; L[v][u]--;                      // minus the adjacency\n    }\n    vector<vector<long long>> M(n - 1, vector<long long>(n - 1));\n    for (int i = 0; i < n - 1; i++) for (int j = 0; j < n - 1; j++) M[i][j] = ((L[i][j] % MOD) + MOD) % MOD;\n    return detMod(M);\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 3
+ },
+ "lindstrom-gessel-viennot": {
+  "trigger": [
+   "$k$ paths in a grid (or DAG) that may not share a vertex",
+   "Several walkers or hikers whose routes may not touch",
+   "Two non-crossing paths: a $2\\times2$ determinant"
+  ],
+  "idea": "- Build the matrix $M_{ij}$ = number of paths from $A_i$ to $B_j$ (by Pascal's triangle or a DP).\n- The answer is $\\det M$ (mod a prime). Cost $O(k^3)$ plus the path counts.\n- Needs a planar-style setup: every disjoint system must pair $A_i$ with $B_i$. In a grid with steps right/up, put the sources in a line along the bottom, left to right, and the sinks along the top, left to right.\n- For $k=2$: $M_{11}M_{22}-M_{12}M_{21}$. The second product counts the pairs that cross, and every crossing pair can be swapped into a path pair that touches.\n- Works for any acyclic graph, not only grids.",
+  "example": "**Question:** Two paths use steps right or up. Path 1 goes from $(0,0)$ to $(2,3)$, path 2 from $(1,0)$ to $(3,3)$. No lattice point may be on both paths. How many pairs of paths?\n\n- $M_{11}=\\binom52=10$, $M_{12}=\\binom63=20$ (from $(0,0)$ to $(3,3)$).\n- $M_{21}=\\binom41=4$ (from $(1,0)$ to $(2,3)$), $M_{22}=\\binom52=10$.\n- $\\det=10\\cdot10-20\\cdot4=100-80$.\n- The test program lists all path pairs and triples on small grids and checks the determinant.\n\n**Answer:** 20 (checked)",
+  "uses": [
+   "Domino or lozenge tilings as non-intersecting paths.",
+   "Pairs of non-crossing Dyck paths (a determinant of Catalan numbers).",
+   "Count plane partitions or semistandard tableaux (small determinants)."
+  ],
+  "trap": "Placing sources and sinks so that other pairings can also be disjoint: the determinant then counts them with signs, and it is not the answer you want.",
+  "code": "typedef long long ll;\nconst ll MOD = 998244353;\nll pw(ll b, ll e) {                                  // b^e mod MOD\n    ll r = 1; b %= MOD;\n    for (; e > 0; e >>= 1, b = b * b % MOD) if (e & 1) r = r * b % MOD;\n    return r;\n}\nll detMod(vector<vector<ll>> a) {                    // determinant mod MOD by elimination\n    int n = a.size(); ll det = 1;\n    for (int c = 0; c < n; c++) {\n        int p = -1;\n        for (int r = c; r < n; r++) if (a[r][c] != 0) { p = r; break; }\n        if (p < 0) return 0;\n        if (p != c) { swap(a[p], a[c]); det = (MOD - det) % MOD; }\n        det = det * a[c][c] % MOD;\n        ll inv = pw(a[c][c], MOD - 2);\n        for (int r = c + 1; r < n; r++) {\n            ll f = a[r][c] * inv % MOD;\n            for (int j = c; j < n; j++) a[r][j] = ((a[r][j] - f * a[c][j]) % MOD + MOD) % MOD;\n        }\n    }\n    return det;\n}\n// Paths with steps right (x+1) or up (y+1). paths(P, Q) = number of paths from P to Q (0 if Q is not up-right of P).\nll paths(pair<int,int> P, pair<int,int> Q, const vector<vector<ll>>& binom) {\n    int dx = Q.first - P.first, dy = Q.second - P.second;\n    if (dx < 0 || dy < 0) return 0;\n    return binom[dx + dy][dx];\n}\n// LGV: k sources A[i] and k sinks B[i] placed so that only the identity pairing can be vertex-disjoint\n// (for example sources along the bottom edge left to right, sinks along the top edge left to right).\n// The number of ways to choose paths A[i] -> B[i] that share no vertex = det of the matrix M[i][j] = paths(A[i], B[j]).\nll nonIntersecting(const vector<pair<int,int>>& A, const vector<pair<int,int>>& B) {\n    int k = A.size();\n    int top = 0;\n    for (auto& p : A) top = max(top, p.first + p.second);\n    for (auto& p : B) top = max(top, p.first + p.second);\n    vector<vector<ll>> binom(top + 1, vector<ll>(top + 1, 0));       // Pascal triangle mod MOD\n    for (int i = 0; i <= top; i++) { binom[i][0] = 1; for (int j = 1; j <= i; j++) binom[i][j] = (binom[i-1][j-1] + binom[i-1][j]) % MOD; }\n    vector<vector<ll>> M(k, vector<ll>(k));\n    for (int i = 0; i < k; i++) for (int j = 0; j < k; j++) M[i][j] = paths(A[i], B[j], binom);\n    return detMod(M);\n}",
+  "level": "subtle",
+  "mode": "read",
+  "priority": 3
+ },
+ "pigeon-sum-differences": {
+  "trigger": [
+   "Does a sequence of $n$ distinct numbers have a long increasing or decreasing subsequence?",
+   "Find the smallest $n$ that forces a monotone pattern",
+   "Bound $\\max(\\text{LIS},\\text{LDS})$ for a permutation"
+  ],
+  "idea": "- Give each element a pair (length of the longest increasing subsequence ending here, length of the longest decreasing one ending here).\n- Two different elements can never have the same pair (the later one would extend one of the two).\n- If LIS $\\le a$ and LDS $\\le b$, there are only $ab$ possible pairs. So at most $ab$ elements.\n- Sharp: $ab$ elements can avoid both. Use $b$ blocks, each block increasing of length $a$, with the blocks going down.\n- So $\\max(\\text{LIS},\\text{LDS})\\ge\\lceil\\sqrt n\\rceil$ always, and this is reached.\n- LIS and LDS cost $O(n\\log n)$.",
+  "example": "**Question:** What is the smallest $n$ such that every ordering of $n$ different numbers contains an increasing subsequence of length 5 or a decreasing subsequence of length 5?\n\n- Avoiding both means LIS $\\le4$ and LDS $\\le4$, which allows at most $4\\cdot4=16$ numbers.\n- 16 numbers can do it (4 blocks of 4).\n- With 17 it is impossible.\n- The test program checks all permutations up to 9 numbers against the $\\lceil\\sqrt n\\rceil$ rule and builds the extremal sequence.\n\n**Answer:** 17 (checked)",
+  "uses": [
+   "Cover a permutation with few monotone chains (Dilworth).",
+   "Show some team of players can be lined up in order of height and age.",
+   "Any $n^2+1$ points have a long chain in one of two orders."
+  ],
+  "trap": "Using $a\\cdot b$ instead of $a\\cdot b+1$ for the forcing size: $ab$ numbers can still avoid both lengths.",
+  "code": "// Longest increasing subsequence length of distinct numbers, O(n log n) with the \"smallest tail\" array.\nint lisLen(const vector<int>& a) {\n    vector<int> tails;\n    for (int x : a) {\n        auto it = lower_bound(tails.begin(), tails.end(), x);   // first tail >= x\n        if (it == tails.end()) tails.push_back(x); else *it = x;\n    }\n    return tails.size();\n}\n// Longest decreasing subsequence = longest increasing one after negating every value.\nint ldsLen(vector<int> a) {\n    for (int& x : a) x = -x;\n    return lisLen(a);\n}\n// Erdos-Szekeres: any sequence of more than a*b distinct numbers has an increasing run of length a+1\n// or a decreasing one of length b+1. So this many numbers always suffice:\nint guaranteeCount(int a, int b) { return a * b + 1; }\n// ... and a*b numbers can avoid both: b blocks, each block increasing, the blocks going down.\nvector<int> extremalSequence(int a, int b) {\n    vector<int> s;\n    for (int blk = b - 1; blk >= 0; blk--)           // blocks from high values to low values\n        for (int i = 0; i < a; i++) s.push_back(blk * a + i);\n    return s;                                         // longest increasing = a, longest decreasing = b\n}\n// Longest monotone (increasing or decreasing) subsequence that EVERY arrangement of n distinct numbers\n// is guaranteed to have: the smallest L with (L-1)^2 >= n  is NOT guaranteed, so the answer is ceil(sqrt(n)).\nlong long guaranteedMonotone(long long n) {\n    long long L = 1;\n    while (L * L < n) L++;                            // smallest L with L*L >= n\n    return L;\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 3
+ },
+ "mantel-edges": {
+  "trigger": [
+   "Maximum number of edges without a triangle (no three mutual friends)",
+   "Smallest number of friendships that forces three people who all know each other",
+   "Count the extremal graphs"
+  ],
+  "idea": "- For an edge $uv$ the neighbourhoods of $u$ and $v$ do not overlap, so $\\deg u+\\deg v\\le n$.\n- Add this over all edges: $\\sum_v\\deg(v)^2\\le nm$. Also $\\sum\\deg^2\\ge(2m)^2/n$. So $4m^2/n\\le nm$ and $m\\le n^2/4$.\n- The complete bipartite graph with parts $\\lfloor n/2\\rfloor$ and $\\lceil n/2\\rceil$ reaches $\\lfloor n^2/4\\rfloor$.\n- It is the only one. Labelled count: $\\binom n{n/2}/2$ for even $n$ (the sides are unordered), $\\binom n{(n-1)/2}$ for odd $n$.\n- So the smallest edge count that forces a triangle is $\\lfloor n^2/4\\rfloor+1$.",
+  "example": "**Question:** What is the largest number of edges a triangle-free graph on 11 vertices can have?\n\n- $\\lfloor 11^2/4\\rfloor=\\lfloor121/4\\rfloor$.\n- Reached by the complete bipartite graph $K_{5,6}$: $5\\cdot6$ edges.\n- The test program checks every graph on up to 7 vertices: the maximum, and the number of extremal graphs.\n\n**Answer:** 30 (checked)",
+  "uses": [
+   "Prove that among 6 people three know each other or three do not (Ramsey, starting small).",
+   "Number of triangles forced by a given edge count (stability).",
+   "Turan-type bounds for larger cliques (the same idea with more parts)."
+  ],
+  "trap": "Forgetting the floor: for odd $n$ use $\\lfloor n^2/4\\rfloor$ (for $n=11$ it is 30, not 30.25). And the forcing size is one more than the maximum.",
+  "code": "typedef long long ll;\n// Largest number of edges in a graph on n vertices with NO triangle: floor(n^2 / 4)  (Mantel).\n// Reached by the complete bipartite graph with parts of sizes floor(n/2) and ceil(n/2).\nll maxTriangleFreeEdges(ll n) { return n * n / 4; }\n// Any graph with MORE edges than that must contain a triangle, so the smallest edge count that forces\n// a triangle is:\nll edgesForcingTriangle(ll n) { return n * n / 4 + 1; }\n// The extremal graph itself: vertices 0..n/2-1 on the left, the rest on the right, every left-right pair joined.\nvector<pair<int,int>> extremalGraph(int n) {\n    vector<pair<int,int>> e;\n    for (int i = 0; i < n / 2; i++) for (int j = n / 2; j < n; j++) e.push_back({i, j});\n    return e;\n}\n// How many labelled graphs on n vertices reach the maximum: only the balanced complete bipartite ones.\n// Even n: choose the 2 equal sides, C(n, n/2) / 2. Odd n: choose the smaller side, C(n, (n-1)/2).\nll countExtremal(int n) {\n    int k = n / 2;\n    ll c = 1;\n    for (int i = 1; i <= k; i++) c = c * (n - k + i) / i;          // C(n, k)\n    return n % 2 == 0 ? c / 2 : c;\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 3
  }
 }

@@ -6055,5 +6055,81 @@
   "level": "subtle",
   "mode": "read",
   "priority": 1
+ },
+ "equal-mod-gcd-diffs": {
+  "trigger": [
+   "all numbers leave the same remainder when divided by some $m$ (find $m$, count $m$, or the largest $m$)",
+   "make every element equal by adding or subtracting the same step $X$",
+   "\"are $a$ and $b$ in the same class mod $m$?\" for many numbers at once"
+  ],
+  "idea": "- Same remainder mod $m$ means $m$ divides each difference $a_i-a_1$.\n- $m$ divides every difference exactly when $m$ divides their gcd $g$. This is the gcd-subtraction fact: the gcd of the differences is the gcd of the pair set.\n- So compute $g$ once. The largest $m$ is $g$. All good $m\\ge2$ are the divisors of $g$ except 1.\n- Use differences from the first element, or adjacent differences: both give the same $g$.\n- $g=0$: all numbers are already equal, every $m$ works.",
+  "example": "**Question:** How many integers $m\\ge2$ make $23,59,95,167$ all leave the same remainder?\n\n- Differences from 23: $36,72,144$.\n- $g=\\gcd(36,72,144)=36$.\n- Divisors of 36: $1,2,3,4,6,9,12,18,36$, nine of them. Drop 1.\n- Check $m=36$: remainders $23,23,23,23$. Check $m=8$ (not a divisor): $7,3,7,7$, not equal.\n\n**Answer:** 8 (checked)",
+  "uses": [
+   "Make all elements equal using moves $+X$ or $-X$ on one element: possible only if all are equal mod $X$, so the best $X$ is $g$.",
+   "Grouping numbers by remainder mod $m$ when you may choose $m$: one group exactly when $m\\mid g$.",
+   "A clock with $m$ marks and several pointers at given integer times all on the same mark."
+  ],
+  "trap": "Using the gcd of the numbers themselves instead of the gcd of their differences. $\\gcd(23,59,95,167)=1$, yet the numbers are equal mod 36.",
+  "code": "typedef long long ll;\n// g = gcd of |a[i] - a[0]| over all i. If g = 0, every element is equal.\nll diffGcd(const vector<ll>& a) {\n    ll g = 0;\n    for (size_t i = 1; i < a.size(); i++) g = __gcd(g, llabs(a[i] - a[0]));  // gcd(0, x) = x\n    return g;\n}\n// All elements are equal mod m exactly when m divides g (every m works when g = 0).\nbool allEqualMod(const vector<ll>& a, ll m) { return diffGcd(a) % m == 0; }\n// How many m >= 2 work (needs g > 0): all divisors of g except 1.\nint countModuli(ll g) {\n    int c = 0;\n    for (ll d = 1; d * d <= g; d++)\n        if (g % d == 0) c += (d * d == g) ? 1 : 2;   // d and g/d\n    return c - 1;                                    // drop the divisor 1\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 1
+ },
+ "gcd-diffs-shift-invariant": {
+  "trigger": [
+   "\"gcd of the whole array after adding $x$\" for many values of $x$",
+   "the same number is added to (or subtracted from) every element each day or step",
+   "every element is replaced by $c-v$"
+  ],
+  "idea": "- Any common divisor of $a_1+x,\\dots,a_n+x$ divides all their differences, so it divides $g$.\n- It also divides $a_1+x$. So the answer divides $\\gcd(a_1+x,g)$.\n- And any common divisor of $a_1+x$ and $g$ divides $a_i+x=(a_1+x)+(a_i-a_1)$ for every $i$. So the two sides are equal.\n- Compute $g$ once in $O(n\\log)$. Each query is one gcd.\n- Reflection $v\\to c-v$: differences only change sign, so use $\\gcd(c-a_1,g)$.\n- Over all $x$, the answer takes exactly the divisors of $g$ as values (and $g$ itself when $g\\mid a_1+x$).",
+  "example": "**Question:** What is the gcd of $21,57,93,165$ after adding 3 to each?\n\n- Differences from 21: $36,72,144$, so $g=36$.\n- $\\gcd(21+3,\\,36)=\\gcd(24,36)=12$.\n- Check: the array becomes $24,60,96,168$. All are multiples of 12, and $24/12=2$, $60/12=5$ have gcd 1.\n\n**Answer:** 12 (checked)",
+  "uses": [
+   "Day $t$: add $t$ to every element and read the gcd. Sum or maximum over many days is a loop of one gcd each.",
+   "Subtracting a constant (a threshold or a base) before taking a gcd: the gcd of differences is untouched.",
+   "Counting values $x$ with gcd exactly some number $d$: it depends only on $(a_1+x)\\bmod g$, so it repeats with period $g$."
+  ],
+  "trap": "Forgetting that the answer is $\\gcd(a_1+x,g)$ and not $g$: the shift changes which divisor of $g$ survives. Also $g=0$ (all equal) gives $|a_1+x|$.",
+  "code": "typedef long long ll;\n// Build once: g = gcd of differences. After that every \"add x\" or \"reflect\" query is one gcd.\nstruct ShiftGcd {\n    ll a0, g = 0;\n    ShiftGcd(const vector<ll>& a) : a0(a[0]) {\n        for (size_t i = 1; i < a.size(); i++) g = __gcd(g, llabs(a[i] - a[0]));\n    }\n    // gcd of the whole array after adding x to every element (x may be negative).\n    ll afterAdd(ll x) const { return __gcd(llabs(a0 + x), g); }\n    // gcd of the whole array after replacing every element v by c - v.\n    ll afterReflect(ll c) const { return __gcd(llabs(c - a0), g); }\n};",
+  "level": "medium",
+  "mode": "read",
+  "priority": 1
+ },
+ "reflection-residue-2g": {
+  "trigger": [
+   "a point is mirrored, teleported or jumped across chosen posts any number of times",
+   "which positions can be reached, or how many in a range",
+   "an even number of steps moves by a multiple of the gaps, an odd number flips"
+  ],
+  "idea": "- One reflection: $x\\to2p-x$. Two reflections: $p$ then $q$ gives $x+2(q-p)$; $q$ then $p$ gives $x-2(q-p)$.\n- So an even number of reflections moves you by any multiple of $2g$, where $g=\\gcd$ of the mirror differences (use the gcd fact).\n- An odd number of reflections lands on $(2p-x)+2gk$. Any mirror $p$ gives the same class, because $2q-x=(2p-x)+2(q-p)$.\n- So the reachable set is two arithmetic progressions with step $2g$: $x\\bmod2g$ and $(2p-x)\\bmod2g$.\n- The two classes can coincide: when $p\\equiv x\\pmod g$. Then count only once.\n- One mirror ($g=0$): just $x$ and $2p-x$.",
+  "example": "**Question:** Mirrors at 5 and 17. A bug starts at 2 and may reflect across either mirror any number of times. How many integer positions in $[0,100]$ can it be at?\n\n- $g=17-5=12$, so the step is $2g=24$.\n- Even class: $2+24k$ gives $2,26,50,74,98$.\n- Odd class: $2\\cdot5-2=8$, so $8+24k$ gives $8,32,56,80$.\n- The classes differ ($8-2=6$ is not a multiple of 24), so add: $5+4$.\n\n**Answer:** 9 (checked)",
+  "uses": [
+   "Fewest reflections to get from $s$ to $t$ with two mirrors: $2|j|$ steps if $t-s=2dj$, odd counts for the other class.",
+   "A ball bouncing between walls: unfold the line, the position repeats with period $2\\cdot$(wall gap).",
+   "Light in a hall of mirrors, only along a line: the positions of the images are two progressions."
+  ],
+  "trap": "Counting both progressions when they are the same class. Here that happens when $x\\equiv p\\pmod g$: the image $2p-x$ is already $x+2g\\cdot$something.",
+  "code": "typedef long long ll;\n// Mirrors at integer positions p. Reflecting x across mirror p gives 2p - x.\n// Starting at x with any number of reflections (zero allowed), the reachable positions are\n//   x + 2g*k   and   (2*p[0] - x) + 2g*k   for every integer k,\n// where g = gcd of the differences between mirrors. One mirror (g = 0): only x and 2p - x.\nll mirrorG(const vector<ll>& p) {\n    ll g = 0;\n    for (size_t i = 1; i < p.size(); i++) g = __gcd(g, llabs(p[i] - p[0]));\n    return g;\n}\nbool canReach(ll x, ll y, const vector<ll>& p) {\n    ll g = mirrorG(p), other = 2 * p[0] - x;\n    if (g == 0) return y == x || y == other;\n    ll M = 2 * g;                                    // everything is decided mod 2g\n    return (y - x) % M == 0 || (y - other) % M == 0;\n}\nll floorDiv(ll a, ll b) { ll q = a / b; if (a % b != 0 && ((a < 0) != (b < 0))) q--; return q; }\n// Integers v in [L, R] with v = r (mod M).\nll cntMod(ll L, ll R, ll r, ll M) { return floorDiv(R - r, M) - floorDiv(L - 1 - r, M); }\n// How many reachable integer positions lie in [L, R]?\nll countReach(ll x, ll L, ll R, const vector<ll>& p) {\n    ll g = mirrorG(p), other = 2 * p[0] - x;\n    if (g == 0) return (L <= x && x <= R) + (other != x && L <= other && other <= R);\n    ll M = 2 * g, c = cntMod(L, R, x, M);\n    if ((other - x) % M != 0) c += cntMod(L, R, other, M);   // the two classes may be the same one\n    return c;\n}",
+  "level": "subtle",
+  "mode": "read",
+  "priority": 1
+ },
+ "range-gcd-diffs": {
+  "trigger": [
+   "subarrays (or windows) whose elements are all congruent mod some $m$",
+   "longest or counting subarrays with a gcd condition on differences",
+   "queries $[l,r]$: is there a modulus that merges all of $a_l..a_r$?"
+  ],
+  "idea": "- Let $d_i=|a_{i+1}-a_i|$. Subarray $a[l..r]$ has differences $d_l,\\dots,d_{r-1}$.\n- By the gcd fact, all equal mod some $m\\ge2$ means $\\gcd(d_l..d_{r-1})\\ne1$ (0 also counts: all equal).\n- One query: a sparse table of gcds answers $\\gcd(d_l..d_{r-1})$ in $O(1)$ ($\\gcd$ is idempotent, so overlapping blocks are fine).\n- Count all good subarrays: as the right end moves, keep the list of (gcd value, how many left ends). Each step you gcd every value with the new $d$ and merge equal neighbours.\n- The list stays short: a gcd that changes at least halves, so at most about 30 groups. Total $O(n\\log\\max A)$ gcd calls (times the gcd cost).\n- Hereditary: if a subarray is good, every shorter subarray inside it is too, so two pointers work for longest-length questions.",
+  "example": "**Question:** How many subarrays of length at least 2 of $2,8,14,15,21,27$ are all equal mod some $m\\ge2$?\n\n- Adjacent differences: $6,6,1,6,6$.\n- Any range containing the difference 1 has gcd 1: bad.\n- The ranges avoiding it: $[6],[6],[6,6]$ on the left, same on the right. That is $3+3$.\n- Check one: $2,8,14$ are all 2 mod 6.\n\n**Answer:** 6 (checked)",
+  "uses": [
+   "Longest subarray where a gcd of differences is at least $K$: two pointers or binary search on the length with a sparse table.",
+   "Number of pairs $(l,r)$ for which $a_l,\\dots,a_r$ can be made equal by a common step.",
+   "Range gcd of ordinary values: the same distinct-values-per-right-end bound."
+  ],
+  "trap": "Including length-1 subarrays in the count when the problem wants pairs, or forgetting that a difference of 0 gives gcd 0 and is still good. Also: the gcd of the values themselves is a different (and unrelated) question.",
+  "code": "typedef long long ll;\n// Count subarrays a[l..r] with r > l (length at least 2) whose elements are all equal mod some m >= 2.\n// That is the same as: the gcd of the adjacent differences d[l..r-1] is not 1 (0 = all equal, also fine).\n// For a fixed right end the gcd over all left ends takes at most about log(maxA) different values,\n// so we keep (gcd value, how many left ends give it) and update it as the right end moves.\nll countGoodSubarrays(const vector<ll>& a) {\n    int n = a.size();\n    ll total = 0;\n    vector<pair<ll, ll>> cur;                        // groups, left ends from far to near\n    for (int i = 0; i + 1 < n; i++) {\n        ll d = llabs(a[i + 1] - a[i]);               // the new difference at the right end\n        vector<pair<ll, ll>> nxt;\n        for (auto [g, c] : cur) {                    // every old group: combine its gcd with d\n            ll ng = __gcd(g, d);\n            if (!nxt.empty() && nxt.back().first == ng) nxt.back().second += c;\n            else nxt.push_back({ng, c});\n        }\n        if (!nxt.empty() && nxt.back().first == d) nxt.back().second += 1;   // new subarray: just d\n        else nxt.push_back({d, 1});\n        cur = nxt;\n        for (auto [g, c] : cur) if (g != 1) total += c;   // good groups\n    }\n    return total;\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 1
  }
 }

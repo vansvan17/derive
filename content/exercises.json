@@ -8,6 +8,7 @@
     "ex-integer",
     "ex-nt-everyday",
     "ex-nt",
+    "ex-nt-diffs",
     "ex-gcdsum",
     "ex-nt-sizes",
     "ex-nt-mobius",
@@ -3748,6 +3749,61 @@
      }
     ],
     "verify": "\ndef pairs(s):\n    p=[s[i:i+2] for i in range(len(s)-1)]\n    return p.count('01'),p.count('10')\nassert pairs('0110101')==(3,2)\nassert pairs('10100')==(1,2)\nfrom itertools import product\ndef mex(a):\n    s=set(a); m=0\n    while m in s: m+=1\n    return m\ndef best(piles):\n    return max(mex(c) for c in product(*[range(v+1) for v in piles]))\nassert best([0,0,2,2,2])==3\nassert best([1,1,3,4])==4\ndef lv(vals):\n    l=0\n    for v in sorted(vals):\n        if v>=l: l+=1\n    return l\nassert lv([0,0,2,2,2])==3 and lv([1,1,3,4])==4\nseq=[0,2,1,2]\nr=sum(1 for i in range(3) if seq[i]<seq[i+1]); f=sum(1 for i in range(3) if seq[i]>seq[i+1])\nassert (r,f)==(2,1) and seq[-1]-seq[0]==2 and r-f!=2\n"
+   }
+  },
+  {
+   "id": "ex-nt-diffs",
+   "title": "Equal remainders: the gcd of the differences",
+   "move": "When you see several numbers that must leave the same remainder (or be made equal by a common step), take the differences and their gcd $g$. They are all equal mod $m$ exactly when $m\\mid g$. Adding the same $x$ to every number keeps $g$, so the gcd of the shifted array is $\\gcd(a_1+x,g)$. Mirrors (position $x\\to2p-x$) move you by $2g$: two residues mod $2g$ describe everything reachable. For subarrays, the question is whether the range gcd of adjacent differences is not 1: sparse table, or a short list of gcd values per right end.",
+   "example": "Do $23,59,95,167$ all leave the same remainder mod some $m\\ge2$? How many such $m$?\n1. Differences from the first number: $36,72,144$.\n2. $g=\\gcd(36,72,144)=36$.\n3. Valid $m$ are the divisors of 36 except 1: $2,3,4,6,9,12,18,36$, which is 8 values.\n4. Add 3 to every number: the gcd of $26,62,98,170$ is $\\gcd(26,36)=2$.",
+   "tasks": [],
+   "why": "The same small fact hides behind many problems: \"equal remainder\", \"make all equal with step $X$\", \"gcd after adding $x$\", \"which mirror positions can be reached\". Once you take the differences, one gcd answers them all, and you can check it on a three-number example in a minute.",
+   "why_regional": "Regional contests keep returning to this: reflection points with residues mod $2g$, making an array equal mod $X$ by choosing the best $X$, and counting subarrays equal mod some $m$. The sizes are $10^5$ elements or values up to $10^{18}$, so you need the gcd of differences and a sparse table or a short gcd list, not a search over $m$.",
+   "regional": 59,
+   "chapter": "nt",
+   "cards": [
+    "equal-mod-gcd-diffs",
+    "gcd-diffs-shift-invariant",
+    "reflection-residue-2g",
+    "range-gcd-diffs"
+   ],
+   "lesson": {
+    "title": "When do all these numbers leave the same remainder?",
+    "case": "Which $m\\ge2$ make $5,17,29$ all leave the same remainder when divided by $m$? List them.",
+    "body": "Take the differences: $17-5=12$ and $29-5=24$. A number $m$ works exactly when it divides both. $\\gcd(12,24)=12$, so $m$ is any divisor of 12 except 1. The answer is five values: $2,3,4,6,12$.\n\nThe move for any list is the same. Take the differences from the first number and their gcd $g$. All the numbers are equal mod $m$ exactly when $m\\mid g$. Adding the same $x$ to every number keeps $g$, so the gcd of the shifted array is $\\gcd(a_1+x,g)$, one gcd per $x$. Example: $21,57,93,165$ has $g=36$; after adding 3 the gcd is $\\gcd(24,36)=12$.\n\nMirrors are the same idea. Reflecting $x$ across $p$ gives $2p-x$. Reflecting across $p$ then $q$ moves you by $2(q-p)$. So with mirrors at 5 and 17 ($g=12$), a bug starting at 2 reaches $2+24k$ and $2\\cdot5-2=8+24k$, and nothing else. For subarrays, \"equal mod some $m\\ge2$\" means the gcd of the adjacent differences is not 1. Keep a short list of gcd values per right end, or use a sparse table.\n\nThe trap: use the gcd of the differences, not the gcd of the numbers. $\\gcd(5,17,29)=1$ but all three are equal mod 12.",
+    "facts": [
+     {
+      "card": "equal-mod-gcd-diffs",
+      "line": "All $a_i$ are equal mod $m$ exactly when $m\\mid g=\\gcd(a_i-a_1)$; the largest $m$ is $g$, and $g=0$ means all equal."
+     },
+     {
+      "card": "gcd-diffs-shift-invariant",
+      "line": "Adding $x$ to every element keeps $g$: $\\gcd(a_1+x,\\dots,a_n+x)=\\gcd(a_1+x,\\,g)$; reflecting $v\\to c-v$ gives $\\gcd(c-a_1,g)$."
+     },
+     {
+      "card": "reflection-residue-2g",
+      "line": "Mirrors with difference gcd $g$: reachable positions are $x+2gk$ and $(2p-x)+2gk$; count once if the two classes coincide."
+     },
+     {
+      "card": "range-gcd-diffs",
+      "line": "Subarray equal mod some $m\\ge2$ $\\iff$ gcd of its adjacent differences $\\ne1$; sparse table, or at most about $\\log\\max A$ gcd values per right end."
+     }
+    ],
+    "turn": [
+     {
+      "q": "Largest $m$ with $9,33,57,105$ all leaving the same remainder?",
+      "a": "24: the differences $24,48,96$ have gcd 24."
+     },
+     {
+      "q": "Add 6 to each of $14,38,62$. What is the gcd of the new array?",
+      "a": "4: the differences have gcd 24, and $\\gcd(14+6,24)=\\gcd(20,24)=4$."
+     },
+     {
+      "q": "Change the case: now you want $m\\ge2$ dividing each of $5,17,29$ (remainder 0). Does the differences move still work?",
+      "a": "No: the differences only tell you the remainders are equal, not zero. You need $\\gcd(5,17,29)=1$, so no such $m$ exists."
+     }
+    ],
+    "verify": "from math import gcd\ndef same(a,m): return len({v%m for v in a})==1\ndef g_of(a):\n    g=0\n    for v in a: g=gcd(g,abs(v-a[0]))\n    return g\n# case: 5, 17, 29\na=[5,17,29]\nms=[m for m in range(2,200) if same(a,m)]\nassert ms==[2,3,4,6,12] and len(ms)==5 and g_of(a)==12\n# body: reflection example, posts 5 and 17, start 2 (reachable positions repeat every 24)\nfrom collections import deque\nseen={2};q=deque([2])\nwhile q:\n    u=q.popleft()\n    for p in (5,17):\n        v=2*p-u\n        if -500<=v<=500 and v not in seen: seen.add(v);q.append(v)\nassert {y for y in range(0,60) if y in seen}=={2,8,26,32,50,56}\n# body: shift\nb=[21,57,93,165]\nassert g_of(b)==36\nt=0\nfor v in b: t=gcd(t,v+3)\nassert t==12==gcd(24,36)\n# turn 1\nassert max(m for m in range(1,500) if same([9,33,57,105],m))==24==g_of([9,33,57,105])\n# turn 2\nc=[14+6,38+6,62+6]\nt=0\nfor v in c: t=gcd(t,v)\nassert t==4==gcd(20,g_of([14,38,62])) and g_of([14,38,62])==24\n# turn 3\nassert gcd(gcd(5,17),29)==1 and g_of([5,17,29])==12\nassert [m for m in range(2,200) if all(v%m==0 for v in [5,17,29])]==[]\n"
    }
   }
  ],
@@ -25982,6 +26038,261 @@
    "family": "ex-ends-mex",
    "num": 20,
    "answer": 47619
+  },
+  {
+   "stage": "cued",
+   "level": 1,
+   "kind": "number",
+   "prompt": "The numbers $38,110,74,218$ all leave the same remainder when divided by $m$. Using the gcd of the differences, what is the largest possible $m$?",
+   "verify": "from math import gcd\ndef dg(a):\n    g=0\n    for v in a: g=gcd(g,abs(v-a[0]))\n    return g\ndef ndiv(g): return sum(1 for d in range(1,g+1) if g%d==0)\na=[38,110,74,218]\nbest=max(m for m in range(1,1000) if len({v%m for v in a})==1)\nassert best==dg(a)\nresult=best",
+   "solution": "1. Differences from 38: $72,36,180$.\n2. $\\gcd(72,36,180)=36$.\n3. $m$ must divide 36, so the largest is 36.\n\n**36**",
+   "hint": "What is the gcd of the differences between each number and the first one?",
+   "id": "nd-1",
+   "family": "ex-nt-diffs",
+   "num": 1,
+   "answer": 36
+  },
+  {
+   "stage": "cued",
+   "level": 1,
+   "kind": "number",
+   "prompt": "How many integers $m\\ge2$ make $41,161,401,521$ all leave the same remainder when divided by $m$? Count the divisors of the gcd of the differences, except 1.",
+   "verify": "from math import gcd\ndef dg(a):\n    g=0\n    for v in a: g=gcd(g,abs(v-a[0]))\n    return g\ndef ndiv(g): return sum(1 for d in range(1,g+1) if g%d==0)\na=[41,161,401,521]\nbr=sum(1 for m in range(2,2000) if len({v%m for v in a})==1)\nassert br==ndiv(dg(a))-1\nresult=br",
+   "solution": "1. Differences from 41: $120,360,480$.\n2. $g=120=2^3\\cdot3\\cdot5$, which has $4\\cdot2\\cdot2=16$ divisors.\n3. Drop $m=1$: $16-1$.\n\n**15**",
+   "hint": "How many divisors does 120 have?",
+   "id": "nd-2",
+   "family": "ex-nt-diffs",
+   "num": 2,
+   "answer": 15
+  },
+  {
+   "stage": "cued",
+   "level": 2,
+   "kind": "number",
+   "prompt": "The array $7,22,52,97$ has gcd of differences 15. For each $x$ in $0,3,8,20,100$, find the gcd of the whole array after adding $x$ to every element. Give the sum of these five gcds. Use $\\gcd(a_1+x,\\,g)$.",
+   "verify": "from math import gcd\ndef dg(a):\n    g=0\n    for v in a: g=gcd(g,abs(v-a[0]))\n    return g\ndef ndiv(g): return sum(1 for d in range(1,g+1) if g%d==0)\na=[7,22,52,97]\nxs=[0,3,8,20,100]\nbr=0\nfor x in xs:\n    t=0\n    for v in a: t=gcd(t,v+x)\n    br+=t\nassert dg(a)==15\nresult=sum(gcd(a[0]+x,15) for x in xs)\nassert result==br",
+   "solution": "1. $x=0$: $\\gcd(7,15)=1$. $x=3$: $\\gcd(10,15)=5$. $x=8$: $\\gcd(15,15)=15$. $x=20$: $\\gcd(27,15)=3$. $x=100$: $\\gcd(107,15)=1$.\n2. Add: $1+5+15+3+1$.\n\n**25**",
+   "hint": "Which number do you take the gcd with 15 of, for each $x$?",
+   "id": "nd-3",
+   "family": "ex-nt-diffs",
+   "num": 3,
+   "answer": 25
+  },
+  {
+   "stage": "cued",
+   "level": 2,
+   "kind": "number",
+   "prompt": "Mirrors at 3 and 15. A bug starts at position 5 and may reflect across either mirror (position $x$ becomes $2p-x$) any number of times. Use positions mod $2g$: how many integer positions in $[-100,100]$ can it reach?",
+   "verify": "from math import gcd\nfrom collections import deque\ndef bfs(x,p,W):\n    seen={x};q=deque([x])\n    while q:\n        u=q.popleft()\n        for m in p:\n            v=2*m-u\n            if -W<=v<=W and v not in seen: seen.add(v);q.append(v)\n    return seen\ndef mg(p):\n    g=0\n    for m in p: g=gcd(g,abs(m-p[0]))\n    return g\ndef can(x,y,p):\n    g=mg(p);o=2*p[0]-x\n    if g==0: return y in (x,o)\n    return (y-x)%(2*g)==0 or (y-o)%(2*g)==0\ndef cm(L,R,r,M): return (R-r)//M-(L-1-r)//M\ndef creach(x,L,R,p):\n    g=mg(p);o=2*p[0]-x\n    if g==0: return len({v for v in (x,o) if L<=v<=R})\n    M=2*g;c=cm(L,R,x,M)\n    if (o-x)%M: c+=cm(L,R,o,M)\n    return c\nimport random\nrandom.seed(4)\nfor _ in range(150):\n    p=[random.randrange(0,20) for _ in range(random.randint(1,3))]\n    x=random.randrange(-5,20)\n    s=bfs(x,p,500)\n    assert all((y in s)==can(x,y,p) for y in range(-40,41))\n    assert sum(1 for y in range(-40,41) if y in s)==creach(x,-40,40,p)\np=[3,15]\ns=bfs(5,p,2000)\nbr=sum(1 for y in range(-100,101) if y in s)\nresult=creach(5,-100,100,p)\nassert result==br",
+   "solution": "1. $g=15-3=12$, step $2g=24$.\n2. Even class: $5+24k$ in $[-100,100]$: $-91,-67,-43,-19,5,29,53,77$, which is 8 values.\n3. Odd class: $2\\cdot3-5=1$, so $1+24k$: $-95,\\dots,97$, which is 9 values.\n4. The classes differ, so add: $8+9$.\n\n**17**",
+   "hint": "What are the two starting residues mod 24?",
+   "id": "nd-4",
+   "family": "ex-nt-diffs",
+   "num": 4,
+   "answer": 17
+  },
+  {
+   "stage": "uncued",
+   "level": 2,
+   "kind": "number",
+   "prompt": "How many integers $m\\ge2$ give the same remainder to all of $15125, 50405, 85685, 126005$ when divided by $m$?",
+   "verify": "from math import gcd\ndef dg(a):\n    g=0\n    for v in a: g=gcd(g,abs(v-a[0]))\n    return g\ndef ndiv(g): return sum(1 for d in range(1,g+1) if g%d==0)\na=[15125, 50405, 85685, 126005]\ng=dg(a)\nbr=sum(1 for m in range(2,g+5) if len({v%m for v in a})==1)\nassert br==ndiv(g)-1\nresult=br",
+   "solution": "1. Differences from the first number: $35280,\\ 70560,\\ 110880$.\n2. Their gcd is $g=5040=2^4\\cdot3^2\\cdot5\\cdot7$.\n3. Divisors: $5\\cdot3\\cdot2\\cdot2=60$. Drop $m=1$.\n\n**59**",
+   "id": "nd-5",
+   "family": "ex-nt-diffs",
+   "num": 5,
+   "answer": 59
+  },
+  {
+   "stage": "uncued",
+   "level": 2,
+   "kind": "number",
+   "prompt": "Let $a=[14,38,62,110]$. For how many integers $x$ with $0\\le x\\le1000$ is the gcd of the array $[a_1+x,a_2+x,a_3+x,a_4+x]$ larger than 1?",
+   "verify": "from math import gcd\na=[14,38,62,110]\ndef slow(x):\n    t=0\n    for v in a: t=gcd(t,v+x)\n    return t\ng=24\nbr=sum(1 for x in range(1001) if slow(x)>1)\nassert all(slow(x)==gcd(14+x,g) for x in range(1001))\nresult=br",
+   "solution": "1. Differences: $24,48,96$, so $g=24=2^3\\cdot3$.\n2. The array gcd is $\\gcd(14+x,24)$. It is above 1 exactly when $14+x$ is even or divisible by 3.\n3. $x$ even, or $14+x\\equiv0\\pmod3$ (that is $x\\equiv1$). Count in $0..1000$: 501 even values, plus odd $x\\equiv1\\pmod3$ (i.e. $x\\equiv1\\pmod6$): 167 values.\n\n**668**",
+   "id": "nd-6",
+   "family": "ex-nt-diffs",
+   "num": 6,
+   "answer": 668
+  },
+  {
+   "stage": "uncued",
+   "level": 3,
+   "kind": "number",
+   "prompt": "For $a=[11,371,1091,2171]$, how many different values can $\\gcd(a_1+x,\\dots,a_4+x)$ take as $x$ runs over all integers $x\\ge0$?",
+   "verify": "from math import gcd\ndef dg(a):\n    g=0\n    for v in a: g=gcd(g,abs(v-a[0]))\n    return g\ndef ndiv(g): return sum(1 for d in range(1,g+1) if g%d==0)\na=[11,371,1091,2171]\ng=dg(a)\nvals=set()\nfor x in range(0,3*g):\n    t=0\n    for v in a: t=gcd(t,v+x)\n    vals.add(t)\nassert vals=={d for d in range(1,g+1) if g%d==0}\nresult=len(vals)",
+   "solution": "1. Differences: $360,1080,2160$, so $g=360$.\n2. The gcd is $\\gcd(11+x,360)$, always a divisor of 360.\n3. Every divisor $d$ occurs: pick $x$ with $11+x\\equiv d\\pmod{360}$.\n4. $360=2^3\\cdot3^2\\cdot5$ has $4\\cdot3\\cdot2=24$ divisors.\n\n**24**",
+   "id": "nd-7",
+   "family": "ex-nt-diffs",
+   "num": 7,
+   "answer": 24
+  },
+  {
+   "stage": "uncued",
+   "level": 3,
+   "kind": "choice",
+   "prompt": "The numbers are $20,56,92,164$. Which statement is true?",
+   "verify": "from math import gcd\ndef dg(a):\n    g=0\n    for v in a: g=gcd(g,abs(v-a[0]))\n    return g\ndef ndiv(g): return sum(1 for d in range(1,g+1) if g%d==0)\na=[20,56,92,164]\nok=lambda m: len({v%m for v in a})==1\nassert ok(18) and not ok(8) and not ok(24) and not ok(72) and ok(36)\nresult=0",
+   "solution": "1. Differences from 20: $36,72,144$, so $g=36$.\n2. They are equal mod $m$ exactly when $m\\mid36$.\n3. $18\\mid36$ is yes. $8$, $24$ and $72$ do not divide 36.\n\n**They are equal mod 18 but not mod 8.**",
+   "options": [
+    "They are equal mod 18 but not mod 8.",
+    "They are equal mod 24.",
+    "They are equal mod 8 but not mod 18.",
+    "They are equal mod 72."
+   ],
+   "id": "nd-8",
+   "family": "ex-nt-diffs",
+   "num": 8,
+   "answer": 0
+  },
+  {
+   "stage": "uncued",
+   "level": 3,
+   "kind": "number",
+   "prompt": "A frog sits at position 7 on a number line. There are mirror posts at 10, 25 and 55. A jump over a post $p$ takes the frog from $x$ to $2p-x$. The frog may jump any number of times (also zero). How many integer positions in $[0,1000]$ can it be at?",
+   "verify": "from math import gcd\nfrom collections import deque\ndef bfs(x,p,W):\n    seen={x};q=deque([x])\n    while q:\n        u=q.popleft()\n        for m in p:\n            v=2*m-u\n            if -W<=v<=W and v not in seen: seen.add(v);q.append(v)\n    return seen\ndef mg(p):\n    g=0\n    for m in p: g=gcd(g,abs(m-p[0]))\n    return g\ndef can(x,y,p):\n    g=mg(p);o=2*p[0]-x\n    if g==0: return y in (x,o)\n    return (y-x)%(2*g)==0 or (y-o)%(2*g)==0\ndef cm(L,R,r,M): return (R-r)//M-(L-1-r)//M\ndef creach(x,L,R,p):\n    g=mg(p);o=2*p[0]-x\n    if g==0: return len({v for v in (x,o) if L<=v<=R})\n    M=2*g;c=cm(L,R,x,M)\n    if (o-x)%M: c+=cm(L,R,o,M)\n    return c\nimport random\nrandom.seed(4)\nfor _ in range(150):\n    p=[random.randrange(0,20) for _ in range(random.randint(1,3))]\n    x=random.randrange(-5,20)\n    s=bfs(x,p,500)\n    assert all((y in s)==can(x,y,p) for y in range(-40,41))\n    assert sum(1 for y in range(-40,41) if y in s)==creach(x,-40,40,p)\np=[10,25,55]\ns=bfs(7,p,6000)\nbr=sum(1 for y in range(0,1001) if y in s)\nresult=creach(7,0,1000,p)\nassert result==br",
+   "solution": "1. Gaps: $15,45$, so $g=15$ and the step is $2g=30$.\n2. Classes: $7\\bmod30$ and $2\\cdot10-7=13\\bmod30$. Different classes.\n3. In $[0,1000]$: $7+30k$ gives 34 values ($7,\\dots,997$); $13+30k$ gives 33 values ($13,\\dots,973$).\n\n**67**",
+   "id": "nd-9",
+   "family": "ex-nt-diffs",
+   "num": 9,
+   "answer": 67
+  },
+  {
+   "stage": "uncued",
+   "level": 3,
+   "kind": "number",
+   "prompt": "How many subarrays of length at least 2 of $[4,10,7,13,19,6,12,18,5,8]$ have all their elements equal modulo some integer $m\\ge2$? (Different positions are different subarrays.)",
+   "verify": "a=[4,10,7,13,19,6,12,18,5,8]\nn=len(a)\ndef ok(l,r): return any(len({v%m for v in a[l:r+1]})==1 for m in range(2,40))\nbr=sum(1 for l in range(n) for r in range(l+1,n) if ok(l,r))\nfrom math import gcd\nd=[abs(a[i+1]-a[i]) for i in range(n-1)]\ndef fast():\n    c=0\n    for l in range(n-1):\n        g=0\n        for r in range(l,n-1):\n            g=gcd(g,d[r]); c+= g!=1\n    return c\nassert fast()==br\nresult=br",
+   "solution": "1. Adjacent differences: $6,3,6,6,13,6,6,13,3$.\n2. A subarray is good when the gcd of its differences is not 1.\n3. A range containing a 13 is good only if it is just that 13 (13 is coprime to 6 and 3).\n4. Good ranges by first difference: from the 1st: 4 ranges (up to the 4th difference), 2nd: 3, 3rd: 2, 4th: 1, 5th (13): 1, 6th: 2, 7th: 1, 8th (13): 1, 9th: 1.\n5. Add: $4+3+2+1+1+2+1+1+1$.\n\n**16**",
+   "id": "nd-10",
+   "family": "ex-nt-diffs",
+   "num": 10,
+   "answer": 16
+  },
+  {
+   "stage": "hidden",
+   "level": 3,
+   "kind": "number",
+   "prompt": "A circular conveyor belt has $m$ slots. The number $m$ is unknown, but it is between 10 and 100 inclusive. Six boxes were put down at positions $214,454,934,1294,1774,2134$ along an unrolled strip. When the strip is wrapped round the belt, position $p$ lands in slot $p\\bmod m$. All six boxes land in the same slot. How many values of $m$ are possible?",
+   "verify": "from math import gcd\ndef dg(a):\n    g=0\n    for v in a: g=gcd(g,abs(v-a[0]))\n    return g\ndef ndiv(g): return sum(1 for d in range(1,g+1) if g%d==0)\na=[214,454,934,1294,1774,2134]\nbr=sum(1 for m in range(10,101) if len({v%m for v in a})==1)\ng=dg(a)\nassert br==sum(1 for d in range(10,101) if g%d==0)\nresult=br",
+   "solution": "1. The boxes share a slot exactly when $m$ divides every difference, so $m\\mid g$.\n2. Differences from 214: $240,720,1080,1560,1920$. Their gcd is 120.\n3. Divisors of 120 between 10 and 100: $10,12,15,20,24,30,40,60$.\n\n**8**",
+   "id": "nd-11",
+   "family": "ex-nt-diffs",
+   "num": 11,
+   "answer": 8
+  },
+  {
+   "stage": "hidden",
+   "level": 4,
+   "kind": "number",
+   "prompt": "A building has six staff badges numbered $1000000007, 1000498967, 1001164247, 1001995847, 1003326407, 1004823287$. On day $t$ the system adds $t$ to every badge number and records the gcd of the six new numbers as the day's code. What is the total of the codes for the days $t=1,2,\\dots,10^6$?",
+   "verify": "from math import gcd\ndef slow(a,T):\n    s=0\n    for t in range(1,T+1):\n        g=0\n        for v in a: g=gcd(g,v+t)\n        s+=g\n    return s\ndef fast(a,T):\n    g=0\n    for v in a: g=gcd(g,abs(v-a[0]))\n    return sum(gcd(a[0]+t,g) for t in range(1,T+1))\nimport random\nrandom.seed(8)\nfor _ in range(50):\n    a=[random.randrange(1,500) for _ in range(random.randint(1,5))]\n    T=random.randint(1,300)\n    assert slow(a,T)==fast(a,T)\na=[1000000007, 1000498967, 1001164247, 1001995847, 1003326407, 1004823287]\nresult=fast(a,10**6)",
+   "solution": "1. Differences from the first badge: multiples of $166320$; the gcd of all differences is $g=166320$.\n2. On day $t$ the code is $\\gcd(a_1+t,\\,g)$: one gcd per day, no need to touch all six numbers.\n3. Sum that over $t=1..10^6$ (Code pad: a loop of $10^6$ gcds).\n\n**57429416**",
+   "id": "nd-12",
+   "family": "ex-nt-diffs",
+   "num": 12,
+   "answer": 57429416
+  },
+  {
+   "stage": "hidden",
+   "level": 4,
+   "kind": "number",
+   "prompt": "A ball sits at integer position $s$ on a line. There are mirror posts at 12, 40 and 96. A move reflects the ball across one post of your choice (position $x$ becomes $2p-x$). You may make any number of moves, including none. For how many integers $s$ with $0\\le s\\le100000$ can the ball be moved to position exactly 1000?",
+   "verify": "from math import gcd\nfrom collections import deque\ndef bfs(x,p,W):\n    seen={x};q=deque([x])\n    while q:\n        u=q.popleft()\n        for m in p:\n            v=2*m-u\n            if -W<=v<=W and v not in seen: seen.add(v);q.append(v)\n    return seen\ndef mg(p):\n    g=0\n    for m in p: g=gcd(g,abs(m-p[0]))\n    return g\ndef can(x,y,p):\n    g=mg(p);o=2*p[0]-x\n    if g==0: return y in (x,o)\n    return (y-x)%(2*g)==0 or (y-o)%(2*g)==0\ndef cm(L,R,r,M): return (R-r)//M-(L-1-r)//M\ndef creach(x,L,R,p):\n    g=mg(p);o=2*p[0]-x\n    if g==0: return len({v for v in (x,o) if L<=v<=R})\n    M=2*g;c=cm(L,R,x,M)\n    if (o-x)%M: c+=cm(L,R,o,M)\n    return c\nimport random\nrandom.seed(4)\nfor _ in range(150):\n    p=[random.randrange(0,20) for _ in range(random.randint(1,3))]\n    x=random.randrange(-5,20)\n    s=bfs(x,p,500)\n    assert all((y in s)==can(x,y,p) for y in range(-40,41))\n    assert sum(1 for y in range(-40,41) if y in s)==creach(x,-40,40,p)\np=[12,40,96]\n# a reflection undoes itself, so s reaches 1000 exactly when 1000 reaches s\nresult=sum(1 for s in range(0,100001) if can(1000,s,p))\ng=mg(p)\nM=2*g\nassert result==cm(0,100000,1000,M)+(cm(0,100000,2*p[0]-1000,M) if (2*p[0]-1000-1000)%M else 0)",
+   "solution": "1. Reflections undo themselves, so $s$ reaches 1000 exactly when 1000 can reach $s$.\n2. Gaps $28,84$ give $g=28$, step 56.\n3. 1000 reaches $1000+56k$ (residue 48) and $2\\cdot12-1000=-976$ (residue 32 mod 56).\n4. Count $s\\in[0,100000]$ with $s\\bmod56\\in\\{48,32\\}$.\n\n**3571**",
+   "reserve": true,
+   "id": "nd-13",
+   "family": "ex-nt-diffs",
+   "num": 13,
+   "answer": 3571
+  },
+  {
+   "stage": "hidden",
+   "level": 4,
+   "kind": "number",
+   "prompt": "A weather station logs $n=60000$ readings. Let $x_0=2026$ and $x_{k+1}=x_k\\cdot48271\\bmod2147483647$. Reading $i$ (for $i=0..n-1$) uses $x_{i+1}$: it is $r_i=30\\,(x_{i+1}\\bmod1000)+e_i$, where $e_i=1+\\lfloor x_{i+1}/1000\\rfloor\\bmod7$ if $\\lfloor x_{i+1}/1000\\rfloor\\bmod50=0$, and $e_i=0$ otherwise. A stretch of at least two consecutive readings is steady if some integer $m\\ge2$ gives the same remainder to every reading in the stretch. How many steady stretches are there? Use the Code pad.",
+   "verify": "def stream(seed):\n    x=seed\n    while True:\n        x=x*48271%2147483647\n        yield x\nfrom math import gcd\ndef gen(n):\n    s=stream(2026);r=[]\n    for _ in range(n):\n        x=next(s);q=x//1000\n        r.append(30*(x%1000)+((1+q%7) if q%50==0 else 0))\n    return r\ndef brute(a):\n    n=len(a);c=0\n    for l in range(n):\n        for r in range(l+1,n):\n            c+= any(len({v%m for v in a[l:r+1]})==1 for m in range(2,max(a)+2))\n    return c\ndef fast(a):\n    tot=0;cur=[]\n    for i in range(len(a)-1):\n        d=abs(a[i+1]-a[i]);nx=[]\n        for g,c in cur:\n            ng=gcd(g,d)\n            if nx and nx[-1][0]==ng: nx[-1][1]+=c\n            else: nx.append([ng,c])\n        if nx and nx[-1][0]==d: nx[-1][1]+=1\n        else: nx.append([d,1])\n        cur=nx\n        tot+=sum(c for g,c in cur if g!=1)\n    return tot\nfor n in (12,25,40):\n    a=gen(n)[:n]\n    assert brute(a)==fast(a),n\nresult=fast(gen(60000))",
+   "solution": "1. Steady means the gcd of the adjacent differences of the stretch is not 1.\n2. Move the right end. Keep a short list of (gcd, number of left ends). Combine each value with the new difference and merge equal ones.\n3. Add the sizes of the groups whose gcd is not 1, for every right end (about 30 groups at most).\n\n**6638414**",
+   "hint": "How many distinct gcd values can there be for one right end?",
+   "id": "nd-14",
+   "family": "ex-nt-diffs",
+   "num": 14,
+   "answer": 6638414
+  },
+  {
+   "stage": "hidden",
+   "level": 4,
+   "kind": "number",
+   "prompt": "Seven pillars have heights $857, 2117, 437, 4217, 2957, 1277, 3377$. You pick one positive integer $X$ once. A move then raises or lowers one pillar by exactly $X$ (heights can be any integer). You want all pillars to end at the same height. Over all choices of $X$ that make this possible, what is the smallest total number of moves?",
+   "verify": "a=[857, 2117, 437, 4217, 2957, 1277, 3377]\n\ndef moves(X):\n    if len({v%X for v in a})!=1: return None\n    return min(sum(abs(v-t)//X for v in a) for t in a)\nbr=min(m for m in (moves(X) for X in range(1,6000)) if m is not None)\nfrom math import gcd\ng=0\nfor v in a: g=gcd(g,abs(v-a[0]))\nsrt=sorted(a);med=srt[len(a)//2]\nassert br==sum(abs(v-med) for v in a)//g\nresult=br",
+   "solution": "1. All pillars must be equal mod $X$, so $X$ divides the gcd $g$ of the height differences. Here $g=420$.\n2. A larger $X$ means fewer moves, so take $X=g=420$.\n3. With step $g$ the best common height is the median: sum the distances to the median and divide by $g$.\n\n**19**",
+   "hint": "Which $X$ is best among those that divide $g$?",
+   "id": "nd-15",
+   "family": "ex-nt-diffs",
+   "num": 15,
+   "answer": 19
+  },
+  {
+   "stage": "hidden",
+   "level": 5,
+   "kind": "number",
+   "prompt": "Teleport posts stand at 100, 340 and 700 on a number line. A drone at position 220 may teleport across a post of your choice (position $x$ becomes $2p-x$), any number of times, including none. How many distinct integer positions with $-10^9\\le y\\le10^9$ can the drone ever be at?",
+   "verify": "from math import gcd\nfrom collections import deque\ndef bfs(x,p,W):\n    seen={x};q=deque([x])\n    while q:\n        u=q.popleft()\n        for m in p:\n            v=2*m-u\n            if -W<=v<=W and v not in seen: seen.add(v);q.append(v)\n    return seen\ndef mg(p):\n    g=0\n    for m in p: g=gcd(g,abs(m-p[0]))\n    return g\ndef can(x,y,p):\n    g=mg(p);o=2*p[0]-x\n    if g==0: return y in (x,o)\n    return (y-x)%(2*g)==0 or (y-o)%(2*g)==0\ndef cm(L,R,r,M): return (R-r)//M-(L-1-r)//M\ndef creach(x,L,R,p):\n    g=mg(p);o=2*p[0]-x\n    if g==0: return len({v for v in (x,o) if L<=v<=R})\n    M=2*g;c=cm(L,R,x,M)\n    if (o-x)%M: c+=cm(L,R,o,M)\n    return c\nimport random\nrandom.seed(4)\nfor _ in range(150):\n    p=[random.randrange(0,20) for _ in range(random.randint(1,3))]\n    x=random.randrange(-5,20)\n    s=bfs(x,p,500)\n    assert all((y in s)==can(x,y,p) for y in range(-40,41))\n    assert sum(1 for y in range(-40,41) if y in s)==creach(x,-40,40,p)\np=[100,340,700]\nresult=creach(220,-10**9,10**9,p)\nsmall=sum(1 for y in range(-3000,3001) if y in bfs(220,p,20000))\nassert small==creach(220,-3000,3000,p)\n# the two classes coincide here\nassert (2*100-220-220)%(2*mg(p))==0",
+   "solution": "1. Gaps $240,600$ give $g=120$, step $2g=240$.\n2. Classes: $220\\bmod240$ and $2\\cdot100-220=-20\\equiv220\\pmod{240}$.\n3. They are the same class ($100\\equiv220\\pmod{120}$), so count only one progression: positions $\\equiv220\\pmod{240}$ in $[-10^9,10^9]$.\n\n**8333333**",
+   "reserve": true,
+   "id": "nd-16",
+   "family": "ex-nt-diffs",
+   "num": 16,
+   "answer": 8333333
+  },
+  {
+   "stage": "combined",
+   "level": 5,
+   "kind": "number",
+   "prompt": "Let $x_0=777$ and $x_{k+1}=x_k\\cdot48271\\bmod2147483647$. Build the array of $n=100000$ numbers $a_i=24\\,(x_{i+1}\\bmod1000)+e_i$ for $i=0..n-1$, where $e_i=1+\\lfloor x_{i+1}/1000\\rfloor\\bmod9$ if $\\lfloor x_{i+1}/1000\\rfloor\\bmod100=0$ and $e_i=0$ otherwise. What is the length (number of elements) of the longest subarray whose elements are all equal modulo some integer $m\\ge7$? A subarray of length 1 always counts. Use the Code pad.",
+   "verify": "def stream(seed):\n    x=seed\n    while True:\n        x=x*48271%2147483647\n        yield x\n\nfrom math import gcd\ndef gen(n,seed=777):\n    s=stream(seed);r=[]\n    for _ in range(n):\n        x=next(s);q=x//1000\n        r.append(24*(x%1000)+((1+q%9) if q%100==0 else 0))\n    return r\ndef brute(a):\n    n=len(a);best=1\n    for l in range(n):\n        for r in range(l+1,n):\n            if any(len({v%m for v in a[l:r+1]})==1 for m in range(7,max(a)+8)): best=max(best,r-l+1)\n    return best\ndef fast(a):\n    n=len(a);best=1;cur=[]   # groups [gcd, leftmost left end]\n    for i in range(n-1):\n        d=abs(a[i+1]-a[i]);nx=[]\n        for g,s in cur:\n            ng=gcd(g,d)\n            if nx and nx[-1][0]==ng: continue\n            nx.append([ng,s])\n        if not(nx and nx[-1][0]==d): nx.append([d,i])\n        cur=nx\n        for g,s in cur:          # far-to-near order: first good group has the smallest left end\n            if g==0 or g>=7:\n                best=max(best,i+2-s);break\n    return best\nfor n in (15,30,45):\n    a=gen(n)\n    assert brute(a)==fast(a)\na=gen(100000)\nresult=fast(a)",
+   "solution": "1. All equal mod some $m\\ge7$ means $g=0$ or $g\\ge7$ for the gcd $g$ of the adjacent differences (then $m=g$ works; a $g$ in $1..6$ has no divisor $\\ge7$).\n2. Goodness is hereditary: a shorter piece of a good subarray is good.\n3. For each right end keep (gcd, leftmost left end) groups. The first group (far left) with $g=0$ or $g\\ge7$ gives the longest good subarray ending there.\n4. Take the maximum length.\n\n**777**",
+   "id": "nd-17",
+   "family": "ex-nt-diffs",
+   "num": 17,
+   "answer": 777
+  },
+  {
+   "stage": "combined",
+   "level": 5,
+   "kind": "number",
+   "prompt": "Two teleport pads are at positions 20 and 77. A bug starts at position 5. One jump reflects the bug across a pad of your choice (position $x$ becomes $2p-x$). What is the fewest number of jumps needed to reach position $-56999965$?",
+   "verify": "from collections import deque\ndef bfs(s,p,t,W):\n    dist={s:0};q=deque([s])\n    while q:\n        u=q.popleft()\n        if u==t: return dist[u]\n        for m in p:\n            v=2*m-u\n            if -W<=v<=W and v not in dist: dist[v]=dist[u]+1;q.append(v)\n    return None\ndef fastmoves(s,p,t):\n    p0,q0=p;d=q0-p0;M=2*d\n    best=None\n    # even number of jumps: t = s + M*j costs 2|j|\n    if (t-s)%M==0:\n        j=(t-s)//M;best=2*abs(j)\n    # odd: t = (2*p0 - s) + M*j; j<=0 costs 1-2j, j>=1 costs 2j-1\n    o=2*p0-s\n    if (t-o)%M==0:\n        j=(t-o)//M;c=(1-2*j) if j<=0 else (2*j-1)\n        best=c if best is None else min(best,c)\n    return best\nimport random\nrandom.seed(2)\nfor _ in range(300):\n    p0=random.randint(0,10);q0=p0+random.randint(1,9);s=random.randint(-5,15);t=random.randint(-120,120)\n    assert bfs(s,[p0,q0],t,1500)==fastmoves(s,(p0,q0),t),(p0,q0,s,t)\nresult=fastmoves(5,(20,77),-56999965)\nassert result is not None",
+   "solution": "1. Two pads: $d=57$, step $2d=114$. Even jumps move by multiples of 114, odd jumps land on $35+114k$ ($35=2\\cdot20-5$).\n2. $-56999965-35=-57000000=114\\cdot(-500000)$, so it is in the odd class with $j=-500000$.\n3. Cost for $j\\le0$ is $1+2|j|$ (one reflection, then pairs of reflections going the other way). The formula is checked against a search on small cases.\n\n**1000001**",
+   "id": "nd-18",
+   "family": "ex-nt-diffs",
+   "num": 18,
+   "answer": 1000001
+  },
+  {
+   "stage": "combined",
+   "level": 5,
+   "kind": "number",
+   "prompt": "The array is $100, 22780, 53020, 90820$. For an integer $x\\ge0$, let $G(x)$ be the gcd of all four numbers after adding $x$ to each. For how many integers $x$ with $0\\le x\\le10^12$ is $G(x)=12$?",
+   "verify": "from math import gcd\na=[100, 22780, 53020, 90820]\n\ndef dg(a):\n    g=0\n    for v in a: g=gcd(g,abs(v-a[0]))\n    return g\ndef G(a,x):\n    t=0\n    for v in a: t=gcd(t,v+x)\n    return t\ndef count(a,T,d):\n    g=dg(a)\n    per=[r for r in range(g) if gcd(a[0]+r,g)==d]\n    full,rest=divmod(T+1,g)\n    return full*len(per)+sum(1 for r in per if r<rest)\nimport random\nrandom.seed(6)\nfor _ in range(60):\n    b=[random.randrange(1,400) for _ in range(random.randint(2,4))]\n    T=random.randint(0,1500);d=random.choice([1,2,3,4,6])\n    if dg(b)==0: continue\n    assert count(b,T,d)==sum(1 for x in range(T+1) if G(b,x)==d)\nresult=count(a,10**12,12)",
+   "solution": "1. Differences: multiples of 7560; $g=7560=2^3\\cdot3^3\\cdot5\\cdot7$.\n2. $G(x)=\\gcd(100+x,7560)$ depends only on $x\\bmod7560$. It repeats with period 7560.\n3. Count the residues $r\\in[0,7560)$ with $\\gcd(100+r,7560)=12$ (a loop of 7560).\n4. Multiply by the number of full periods in $[0,10^{12}]$ and add the partial last period.\n\n**19047619049**",
+   "reserve": true,
+   "id": "nd-19",
+   "family": "ex-nt-diffs",
+   "num": 19,
+   "answer": 19047619049
+  },
+  {
+   "stage": "combined",
+   "level": 5,
+   "kind": "number",
+   "prompt": "Let $x_0=31337$ and $x_{k+1}=x_k\\cdot48271\\bmod2147483647$. Build $n=50000$ numbers $a_i=720\\,(x_{i+1}\\bmod5000)+5\\lfloor i/1000\\rfloor$. Then for $j=0..49999$ take the next three values $u,v,w$ of the stream ($x_{n+3j+1},x_{n+3j+2},x_{n+3j+3}$) and make a query: $l=u\\bmod n$, $r=\\min(n-1,\\ l+(v\\bmod60))$, $s=w\\bmod10^6$. The answer to the query is the gcd of $a_l+s,a_{l+1}+s,\\dots,a_r+s$. What is the sum of all $50000$ answers? Use the Code pad.",
+   "verify": "def stream(seed):\n    x=seed\n    while True:\n        x=x*48271%2147483647\n        yield x\n\nfrom math import gcd\ndef build(n,q,seed=31337):\n    s=stream(seed)\n    a=[720*(next(s)%5000)+5*(i//1000) for i in range(n)]\n    Q=[]\n    for _ in range(q):\n        u=next(s);v=next(s);w=next(s)\n        l=u%n;Q.append((l,min(n-1,l+v%60),w%10**6))\n    return a,Q\ndef slow(a,Q):\n    t=0\n    for l,r,s in Q:\n        g=0\n        for i in range(l,r+1): g=gcd(g,a[i]+s)\n        t+=g\n    return t\ndef fast(a,Q):\n    n=len(a);d=[abs(a[i+1]-a[i]) for i in range(n-1)]\n    sp=[d]\n    k=1\n    while 2*k<=max(1,len(d)):\n        pr=sp[-1];sp.append([gcd(pr[i],pr[i+k]) for i in range(len(pr)-k)]);k*=2\n    def rg(l,r):   # gcd of d[l..r-1]\n        if r<=l: return 0\n        j=(r-l).bit_length()-1\n        return gcd(sp[j][l],sp[j][r-(1<<j)])\n    t=0\n    for l,r,s in Q: t+=gcd(abs(a[l]+s),rg(l,r))\n    return t\na,Q=build(3000,2000)\nassert slow(a,Q)==fast(a,Q)\na,Q=build(50000,50000)\nresult=fast(a,Q)",
+   "solution": "1. By the shift fact, the gcd of $a_l+s..a_r+s$ is $\\gcd(a_l+s,\\ \\gcd(d_l,\\dots,d_{r-1}))$ with $d_i=|a_{i+1}-a_i|$.\n2. Build a sparse table of gcds over $d$ so each range gcd is $O(1)$ (gcd is idempotent, overlapping blocks are fine). A query of length 1 has an empty range and gcd 0.\n3. Each query is then two gcd calls. Add up all answers.\n\n**1914620289**",
+   "id": "nd-20",
+   "family": "ex-nt-diffs",
+   "num": 20,
+   "answer": 1914620289
   }
  ],
  "roi_order": [

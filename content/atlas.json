@@ -2275,5 +2275,61 @@
    },
    "shared": "In both, the newest item only meets the end of what is already finished, and a pop can let the next item react again. Everything deeper is settled, so a list used from one end is enough."
   }
+ },
+ "multiplicative": {
+  "trigger": [
+   "a function of n built from its divisors: how many, their sum, phi, a sum over d dividing n",
+   "n up to $10^{12}$ and a formula over its divisors",
+   "the answer only depends on the prime exponents of n"
+  ],
+  "idea": "A function $f$ is **multiplicative** if $f(ab)=f(a)f(b)$ whenever $\\gcd(a,b)=1$.\n\n- Factorise $n=p_1^{k_1}p_2^{k_2}\\cdots$.\n- Work out $f(p^k)$ for one prime power. This is a small sum over the exponent $0..k$.\n- Multiply the results.\n\nThe ones to know: $d(n)$ (number of divisors), $\\sigma(n)$ (sum of divisors), $\\varphi(n)$, and **any** $\\sum_{d\\mid n} f(d)\\,g(n/d)$ with $f, g$ multiplicative. So a sum over divisors of products of these is multiplicative too.\n\nPer prime power:\n- $d(p^k)=k+1$\n- $\\sigma(p^k)=1+p+\\dots+p^k=\\dfrac{p^{k+1}-1}{p-1}$\n- $\\varphi(p^k)=p^k-p^{k-1}$",
+  "example": "**Question:** $d$, $\\sigma$ and $\\varphi$ of 72.\n\n- $72=2^3\\cdot3^2$.\n- $d$: $(3+1)(2+1)=12$.\n- $\\sigma$: $(1+2+4+8)(1+3+9)=15\\cdot13=195$.\n- $\\varphi$: $(8-4)(9-3)=4\\cdot6=24$.\n\n**Answer:** 12, 195, 24 (checked by listing).",
+  "uses": [
+   "sum of divisors of $n\\le10^{12}$: factorise by trial division to $10^6$, multiply the geometric sums",
+   "$\\sum_{i\\le n}\\gcd(i,n)$ and $\\sum_{i\\le n}\\operatorname{lcm}(i,n)$ are divisor sums, so multiplicative (see the next cards)",
+   "sum of $d(i)$ or $\\sigma(i)$ for all $i\\le N$: a sieve that walks multiples instead"
+  ],
+  "trap": "Only coprime parts multiply: $d(4)=3$ but $d(2)\\,d(2)=4$. Group the whole power $p^k$ before using the formula. Also, after trial division to $\\sqrt n$ a leftover $m>1$ is one more prime with $k=1$.",
+  "code": "// number of divisors, sum of divisors and phi of n, from one factorisation\nvoid three(ll n, ll &cnt, ll &sum, ll &phi) {\n  cnt = 1; sum = 1; phi = n;\n  ll m = n;\n  for (ll p = 2; p * p <= m; p++) {\n    if (m % p) continue;\n    int k = 0; ll pk = 1;\n    while (m % p == 0) { m /= p; k++; pk *= p; }\n    cnt *= k + 1;                          // d(p^k) = k + 1\n    sum *= (pk * p - 1) / (p - 1);         // sigma(p^k) = 1 + p + ... + p^k\n    phi -= phi / p;                        // phi(p^k) = p^k - p^(k-1)\n  }\n  if (m > 1) { cnt *= 2; sum *= m + 1; phi -= phi / m; }\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 0
+ },
+ "gcd-grouping": {
+  "trigger": [
+   "a sum over $i=1..n$ of something with $\\gcd(i,n)$ or $\\operatorname{lcm}(i,n)$ in it",
+   "fractions $i/n$ in lowest terms, steps of size $i$ around a circle of $n$",
+   "n is huge (up to $10^{12}$) and there is only one n"
+  ],
+  "idea": "The value $\\gcd(i,n)$ is always a divisor $d$ of $n$. Group the $i$ by it.\n\n- $\\gcd(i,n)=d$ means $i=dm$ with $m\\le n/d$ and $\\gcd(m,n/d)=1$.\n- So the group has $\\varphi(n/d)$ members.\n- $\\sum_{i=1}^n F(\\gcd(i,n))=\\sum_{d\\mid n}F(d)\\,\\varphi(n/d)$.\n\nFacts that drop out:\n- $\\sum_{d\\mid n}\\varphi(d)=n$ (every $i$ is in exactly one group).\n- The numbers in $1..n$ coprime to $n$ add up to $n\\varphi(n)/2$ for $n\\ge2$ (pair $i$ with $n-i$).\n- $i/n$ in lowest terms has denominator $n/\\gcd(i,n)$.\n\nThere are few divisors (at most 6720 for $n\\le10^{12}$), so a plain loop over them is fast.",
+  "example": "**Question:** $\\sum_{i=1}^{72}\\gcd(i,72)$.\n\n- Group by $d$: the sum is $\\sum_{d\\mid72} d\\,\\varphi(72/d)$.\n- It is a divisor sum of multiplicative functions, so do each prime power.\n- For $2^3$: $1\\cdot\\varphi(8)+2\\varphi(4)+4\\varphi(2)+8\\varphi(1)=4+4+4+8=20$.\n- For $3^2$: $\\varphi(9)+3\\varphi(3)+9=6+6+9=21$.\n- $20\\cdot21=420$.\n\n**Answer:** 420 (checked by adding all 72 gcds). The factor for $p^k$ has the short form $p^{k-1}((k+1)p-k)$.",
+  "uses": [
+   "$\\sum\\operatorname{lcm}(i,n)$ for $n\\le10^{12}$: see the next card",
+   "how many $k$ make a step-$k$ walk visit every seat of a circle of $n$: $\\varphi(n)$",
+   "sum of reduced denominators of $i/n$: $\\sum_{d\\mid n}d\\,\\varphi(d)$"
+  ],
+  "trap": "The group size is $\\varphi(n/d)$, not $\\varphi(d)$. Check with $d=n$: only $i=n$ has gcd $n$, and $\\varphi(1)=1$.",
+  "code": "// sum of gcd(i, n) for i = 1..n: multiplicative, factor for p^k is sum over e of p^e * phi(p^(k-e))\nll gcdSum(ll n) {\n  ll r = 1, m = n;\n  for (ll p = 2; p * p <= m; p++) {\n    if (m % p) continue;\n    int k = 0; ll pk = 1;\n    while (m % p == 0) { m /= p; k++; pk *= p; }\n    // closed form of that factor: p^k * ((k + 1) - k / p) = p^(k-1) * ((k + 1) p - k)\n    r *= pk / p * ((k + 1) * p - k);\n  }\n  if (m > 1) r *= 2 * m - 1;               // one prime m left: factor (2m - 1)\n  return r;\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 0
+ },
+ "divisor-sum-per-prime": {
+  "trigger": [
+   "you have reduced a problem to $\\sum_{d\\mid n}(\\dots)$ and need its value mod a prime for huge n",
+   "an editorial says \"the contribution of each prime is a geometric progression\""
+  ],
+  "idea": "Once a sum is $\\sum_{d\\mid n}h(d)$ with $h$ multiplicative, the factor for $p^k$ is\n\n$$h(1)+h(p)+h(p^2)+\\dots+h(p^k).$$\n\nYou do **not** need a closed form: loop $e=0..k$ ($k\\le40$ for $n\\le10^{12}$). The closed forms are geometric series:\n\n- $h(d)=d$: $\\dfrac{p^{k+1}-1}{p-1}$.\n- $h(d)=d\\,\\varphi(d)$: $1+\\sum_{e\\ge1}p^{2e-1}(p-1)=\\dfrac{p^{2k+1}+1}{p+1}=p^{2k}-p^{2k-1}+p^{2k-2}-\\dots+1$. That is the **alternating** series, ratio $-p$.\n\n**The lcm sum** (CF \"Trapped in the Big Apple\"):\n\n1. $\\operatorname{lcm}(i,n)=n\\cdot\\dfrac{i}{\\gcd(i,n)}$.\n2. In the group with $k=n/\\gcd(i,n)$, the values $i/\\gcd$ are exactly the $m\\le k$ coprime to $k$.\n3. Those add up to $k\\varphi(k)/2$, or to 1 when $k=1$.\n4. So $\\sum_i\\operatorname{lcm}(i,n)=\\dfrac n2\\Big(1+\\sum_{k\\mid n}k\\,\\varphi(k)\\Big)$.\n5. $\\sum_{k\\mid n}k\\varphi(k)$ is multiplicative, with the factor above for each prime.",
+  "example": "**Question:** $\\sum_{i=1}^{72}\\operatorname{lcm}(i,72)$.\n\n- $72=2^3\\cdot3^2$.\n- Factor for $2^3$: $1+2\\cdot1+4\\cdot2+8\\cdot4=43$. Check: $(2^7+1)/3=43$.\n- Factor for $3^2$: $1+3\\cdot2+9\\cdot6=61$. Check: $(3^5+1)/4=61$.\n- $\\sum_{k\\mid72}k\\varphi(k)=43\\cdot61=2623$.\n- Answer $=\\frac{72}{2}(1+2623)=36\\cdot2624=94464$.\n\n**Answer:** 94464 (checked by adding all 72 lcms). For $n=4$: factor $1+2+8=11$, and $2\\cdot12=24$, the sample.",
+  "uses": [
+   "$\\sum\\operatorname{lcm}(i,n)$ or $\\sum\\gcd(i,n)^2$ mod $10^9+7$ for $n\\le10^{12}$",
+   "$\\sigma(n)$ mod a prime when $n$ is huge",
+   "any \"sum over divisors\" answer: find $h(p^e)$, loop over $e$, multiply"
+  ],
+  "trap": "Dividing by 2 (or by $p-1$, $p+1$) mod $10^9+7$ needs the inverse, not integer division of a reduced number. Here $k\\varphi(k)$ can reach $10^{24}$: reduce each factor mod $10^9+7$ before multiplying. And the $k=1$ group adds 1, not $1\\cdot\\varphi(1)/2$.",
+  "code": "const ll MOD = 1e9 + 7;\n// sum of lcm(i, n) for i = 1..n, modulo MOD, for n up to 1e12\nll lcmSum(ll n) {\n  // T = sum over divisors d of n of d * phi(d); it is multiplicative, so build it prime by prime\n  ll T = 1, m = n;\n  for (ll p = 2; p * p <= m; p++) {\n    if (m % p) continue;\n    int k = 0;\n    while (m % p == 0) { m /= p; k++; }\n    // the factor for p^k: 1 + sum over e = 1..k of p^e * phi(p^e), with phi(p^e) = p^(e-1) * (p - 1)\n    ll f = 1, pe = 1;                      // pe = p^e mod MOD\n    for (int e = 1; e <= k; e++) {\n      ll prev = pe;                        // p^(e-1)\n      pe = pe * (p % MOD) % MOD;\n      f = (f + pe * prev % MOD * ((p - 1) % MOD)) % MOD;\n    }\n    T = T * f % MOD;\n  }\n  if (m > 1) T = T * ((1 + (m % MOD) * ((m - 1) % MOD)) % MOD) % MOD;   // one prime left: factor 1 + m(m-1)\n  ll inv2 = (MOD + 1) / 2;\n  return (n % MOD) * ((T + 1) % MOD) % MOD * inv2 % MOD;               // n * (T + 1) / 2\n}",
+  "level": "subtle",
+  "mode": "read",
+  "priority": 0
  }
 }

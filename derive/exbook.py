@@ -162,7 +162,7 @@ def practice_next(service, store, family, error, at=None):
     return out
 
 
-BEFORE_REGIONAL = 20      # the families ranked 1..20 for the regional are the ones to finish before it
+BEFORE_REGIONAL = 21      # the families ranked 1..21 for the regional are the ones to finish before it
 TODAY_SIZE = 30           # her usual sitting
 TODAY_CHUNK = 2           # questions taken from one family before moving to the next, so each family keeps some flow
 

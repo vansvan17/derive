@@ -748,7 +748,7 @@ class App(unittest.TestCase):
         self.service.voice_on = lambda store: False
         # naming an area of the map plans every chain of it she has not derived, in order, even with the tutor off
         ideas = json.loads((self.root / 'content/ideas.json').read_text())['ideas']
-        numbers = [i['id'] for i in ideas if i['area'] == 'nt'][1:]                        # the first one was tested out above
+        numbers = [i['id'] for i in ideas if i['area'] == 'nt' and i['id'] in self.service.content.chains][1:]   # chains only (read-only cards have none); the first was tested out above
         whole = self.post('/session/plan', {'minutes': 120, 'goal': 'i want to finish derive for Numbers and  remainders today'})[1]
         self.assertEqual([p['id'] for p in whole['plan']], numbers)
         self.assertTrue(all(p['title'] == 'A chain in Numbers and remainders' for p in whole['plan']))

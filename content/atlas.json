@@ -2331,5 +2331,233 @@
   "level": "subtle",
   "mode": "read",
   "priority": 0
+ },
+ "sub-ops": {
+  "trigger": [
+   "Add, remove or test one item of a set stored as a number",
+   "\"The items not in the set\", \"the first item of the set\", \"visit each item of the set\"",
+   "A loop that should run once per set bit, not once per bit position"
+  ],
+  "idea": "Item $i$ is bit $i$. With $n$ items:\n\n- all items: `(1<<n)-1`\n- union / common / exactly one: `a|b`, `a&b`, `a^b`\n- put item $i$ in: `m | (1<<i)`; take it out: `m & ~(1<<i)`\n- items NOT in $m$: `~m & ((1<<n)-1)`. Plain `~m` also turns on every bit above $n$.\n- lowest item as a number: `m & -m`\n- $m$ without its lowest item: `m & (m-1)`\n\nWhy the last two work: `m-1` flips the lowest 1 to 0 and every 0 below it to 1. Everything above is unchanged.",
+  "example": "**Question:** There are $n=6$ items and the set is $m=44$. What number is the set of items NOT in $m$?\n\n- $44$ in binary is `101100`: items 2, 3 and 5.\n- Full set is $(1<<6)-1 = 63 = $ `111111`.\n- `~44 & 63` keeps only the six low bits of the flipped number: `010011` = items 0, 1 and 4.\n- Lowest item of 44: `44 & -44 = 4` (item 2). Dropping it: `44 & 43 = 40`.\n\n**Answer:** 19 (checked)",
+  "uses": [
+   "Count the items of a set by repeating `m &= m-1` until zero.",
+   "Walk the items of a set from the lowest: take `m & -m`, process it, drop it.",
+   "Complement inside a universe of $n$ items, for \"all items not used yet\"."
+  ],
+  "trap": "Forgetting the `& ((1<<n)-1)` after `~`: the answer then has huge extra bits and indexes outside the table.",
+  "code": "// n items are the bits 0..n-1. All the \"set\" operations are one-liners.\nint fullSet(int n) { return (1 << n) - 1; }              // every item in: n ones\nint unionOf(int a, int b) { return a | b; }              // items in a or b\nint common(int a, int b) { return a & b; }              // items in both\nint onlyOne(int a, int b) { return a ^ b; }             // items in exactly one of them\nint outside(int m, int n) { return ~m & ((1 << n) - 1); } // complement inside the n items (mask off the high bits!)\nint addItem(int m, int i) { return m | (1 << i); }       // put item i in\nint removeItem(int m, int i) { return m & ~(1 << i); }  // take item i out (fine if it was not there)\nint lowest(int m) { return m & -m; }                     // only the lowest item, as a number (0 if m is 0)\nint dropLowest(int m) { return m & (m - 1); }            // m without its lowest item\n// walk the items of m from the lowest up, calling f(index) for each\ntemplate <class F> void eachItem(int m, F f) {\n    while (m) {\n        f(__builtin_ctz(m));    // index of the lowest item\n        m = dropLowest(m);      // then remove it\n    }\n}",
+  "level": "easy",
+  "mode": "read",
+  "priority": 1
+ },
+ "sub-builtins": {
+  "trigger": [
+   "How many items are in the set (number of ones)?",
+   "Index of the lowest or highest item, or how many bits a number needs",
+   "A mask with a bit at position 31 or above"
+  ],
+  "idea": "Use the `ll` versions for 64-bit values.\n\n- `__builtin_popcountll(m)`: number of ones\n- `__builtin_ctzll(m)`: index of the lowest one\n- `63 - __builtin_clzll(m)`: index of the highest one (clz counts zeros in front)\n- `ctz(0)` and `clz(0)` are **undefined**: test `m != 0` first\n- To make a bit at position $k \\ge 31$ write `1LL << k` (or `1ULL`). `1 << k` is an int and overflows.\n\nThe `int` versions are `__builtin_popcount`, `__builtin_ctz`, `__builtin_clz`.",
+  "example": "**Question:** What is the index of the highest one in $m = 1000$?\n\n- $1000$ in binary is `1111101000`.\n- It has 10 digits, so the top one is at index 9 (counting from 0 on the right).\n- `63 - __builtin_clzll(1000) = 63 - 54 = 9`.\n- Also: popcount is 6, and ctz is 3 (the three zeros on the right).\n\n**Answer:** 9 (checked)",
+  "uses": [
+   "Bit length of $n$ for $\\lfloor \\log_2 n \\rfloor$: highest index.",
+   "Largest power of two dividing $n$: `1 << ctz(n)`, same as `n & -n`.",
+   "Parity of the number of ones: `popcount(m) & 1`."
+  ],
+  "trap": "Calling `__builtin_clz(0)` or `__builtin_ctz(0)`: the result is garbage with no error. And `1 << 40` silently gives a wrong number: write `1LL << 40`.",
+  "code": "// Use the ll versions for 64-bit values, and 1LL / 1ULL when you build a bit.\nint itemsIn(unsigned long long m) { return __builtin_popcountll(m); }  // how many ones\nint lowestIndex(unsigned long long m) {                                 // index of the lowest one\n    return m ? __builtin_ctzll(m) : -1;                                 // ctz(0) is undefined: guard it\n}\nint highestIndex(unsigned long long m) {                                // index of the highest one\n    return m ? 63 - __builtin_clzll(m) : -1;                            // clz(0) is undefined: guard it\n}\nunsigned long long bit(int k) { return 1ULL << k; }                     // 1 << 40 on an int would be wrong\n// number of bits needed to write m (0 needs 0 bits here)\nint bitLength(unsigned long long m) { return m ? highestIndex(m) + 1 : 0; }",
+  "level": "easy",
+  "mode": "read",
+  "priority": 1
+ },
+ "sub-submasks": {
+  "trigger": [
+   "For every set, look at all of its subsets",
+   "Split a set into two parts (a part and the rest)",
+   "$n \\le 15$ to 18 and a loop inside a loop over sets"
+  ],
+  "idea": "$s-1$ flips the lowest item of $s$ and puts every item below it back. Then `& m` throws away items that are not in $m$. The result is the next smaller submask.\n\n- Start at $s=m$, and stop after you have used $s=0$.\n- A mask with $b$ items has $2^b$ submasks.\n- Over all masks: each item is in none, only in $m$, or in $m$ and in $s$. That is $3^n$ pairs $(m, s)$.\n- $3^{15} \\approx 1.4\\cdot 10^7$ is fine. $3^{20} \\approx 3.5\\cdot 10^9$ is not.",
+  "example": "**Question:** $m = 22$. What is the sum of all its submasks?\n\n- $22$ is `10110`: items 1, 2, 4 (worth 2, 4, 16).\n- Submasks, biggest first: 22, 20, 18, 16, 6, 4, 2, 0. That is $2^3 = 8$ of them.\n- Sum: $22+20+18+16+6+4+2+0 = 88$.\n- Check with items: each item is in 4 of the 8 submasks, so $(2+4+16)\\cdot 4 = 88$.\n\n**Answer:** 88 (checked)",
+  "uses": [
+   "Count ways to split a set of items into a part $s$ and the rest $m \\oplus s$.",
+   "Bitmask DP where a state looks at all subsets of itself: total $3^n$.",
+   "Count pairs of sets $(A, B)$ with $B \\subseteq A$."
+  ],
+  "trap": "Writing `for (s = m; s > 0; ...)`: that skips the empty submask. And `for (s = m; s >= 0; s--)` with an `if` is a $2^n$ loop for every mask.",
+  "code": "// call f on every submask of m: biggest first (m itself), the empty set last\ntemplate <class F> void eachSub(int m, F f) {\n    for (int s = m;; s = (s - 1) & m) {   // s-1 flips the lowest item and everything below it, & m keeps only items of m\n        f(s);                             // use this submask\n        if (s == 0) break;                // the loop would wrap to m again, so stop after the empty set\n    }\n}\n// all pairs (m, s) with s a submask of m, over every m below 2^n\nlong long countPairs(int n) {\n    long long c = 0;\n    for (int m = 0; m < (1 << n); m++)\n        eachSub(m, [&](int) { c++; });    // a mask with b items has 2^b submasks\n    return c;                             // equals 3^n\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 1
+ },
+ "sub-ksets": {
+  "trigger": [
+   "Choose exactly $k$ items out of $n$, with $n$ around 20",
+   "\"Groups of size $k$\", \"exactly $k$ items in the set\"",
+   "You only need masks with popcount $k$ and $2^n$ is affordable"
+  ],
+  "idea": "Two ways.\n\n- **Simple:** loop over all $2^n$ masks and keep those with `__builtin_popcount(m) == k`. Fine for $n \\le 22$.\n- **Gosper:** start at $(1<<k)-1$ and use `nextSame` to get the next larger mask with the same number of ones. It visits only $\\binom{n}{k}$ masks, in increasing order.\n\nHow `nextSame` works: add the lowest one to $m$, so the lowest block of ones becomes a single one higher up. Then put the leftover ones back at the bottom.",
+  "example": "**Question:** $n=5$, $k=3$. Gosper starts at 7. Which mask is the 5th one visited?\n\n- 1st: `00111` = 7\n- 2nd: `01011` = 11\n- 3rd: `01101` = 13\n- 4th: `01110` = 14\n- 5th: `10011` = 19\n- There are $\\binom{5}{3} = 10$ in all, ending at 28.\n\n**Answer:** 19 (checked)",
+  "uses": [
+   "Every team of exactly $k$ people out of $n \\le 20$.",
+   "Count $k$-item subsets that satisfy a test written on the mask.",
+   "Pick $k$ rows of a grid (rows as bits) and check each pick."
+  ],
+  "trap": "Gosper's `nextSame(0)` divides by zero: handle $k = 0$ on its own. Also the loop test is `m < (1<<n)`, not `m <= ...`.",
+  "code": "// the next mask after m with the same number of ones (Gosper's hack); m must not be 0\nint nextSame(int m) {\n    int c = m & -m;               // lowest one\n    int r = m + c;                // carry: the lowest block of ones becomes a single one higher up\n    return (((r ^ m) >> 2) / c) | r;   // put the leftover ones back at the bottom\n}\n// every mask below 2^n with exactly k ones, in increasing order\nvector<int> kSubsets(int n, int k) {\n    vector<int> out;\n    if (k == 0) return {0};                       // the only 0-item set (nextSame would divide by zero)\n    for (int m = (1 << k) - 1; m < (1 << n); m = nextSame(m))   // start from the k lowest items\n        out.push_back(m);\n    return out;\n}\n// the simple alternative: test all 2^n masks, keep those with popcount k\nvector<int> kSubsetsSlow(int n, int k) {\n    vector<int> out;\n    for (int m = 0; m < (1 << n); m++)\n        if (__builtin_popcount(m) == k) out.push_back(m);\n    return out;\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 2
+ },
+ "sub-mitm": {
+  "trigger": [
+   "Choose a subset with sum exactly $T$ (or closest to $T$), $n$ about 30 to 40",
+   "Values are far too large for a table indexed by sum",
+   "$2^{40}$ is too slow but $2^{20}$ is fine"
+  ],
+  "idea": "- Split the items into a left half and a right half of about $n/2$ each.\n- List all subset sums of each half: $2^{n/2}$ numbers each.\n- Sort the right list.\n- For each left sum $x$, you need a right sum equal to $T - x$. Count them with `upper_bound - lower_bound`.\n\nWork: about $2^{n/2}\\cdot n$ instead of $2^n$. For \"closest to $T$ without going over\", take the largest right sum $\\le T-x$ instead.",
+  "example": "**Question:** Items are $3, 5, 7, 9, 2, 4$. How many subsets have sum 12?\n\n- Left half $\\{3,5,7\\}$: sums 0, 3, 5, 8, 7, 10, 12, 15.\n- Right half $\\{9,2,4\\}$, sorted: 0, 2, 4, 6, 9, 11, 13, 15.\n- Left 0 needs 12: none. Left 3 needs 9: one. Left 5 needs 7: none. Left 8 needs 4: one.\n- Left 7 needs 5: none. Left 10 needs 2: one. Left 12 needs 0: one. Left 15 needs $-3$: none.\n\n**Answer:** 4 (checked)",
+  "uses": [
+   "Count subsets with sum in a range $[L, R]$: two binary searches per left sum.",
+   "Closest subset sum to a target, with values up to $10^9$.",
+   "A search tree of depth 40: search 20 levels from each end."
+  ],
+  "trap": "Using `int` for sums when values are up to $10^9$, and forgetting that the left list also contains the empty subset.",
+  "code": "// all 2^(r-l) subset sums of a[l..r)\nvector<long long> allSums(const vector<long long>& a, int l, int r) {\n    vector<long long> s = {0};                 // the empty subset\n    for (int i = l; i < r; i++) {\n        int sz = s.size();\n        for (int j = 0; j < sz; j++) s.push_back(s[j] + a[i]);   // every old subset, with item i added\n    }\n    return s;\n}\n// how many subsets of a (all n items, n up to about 40) have sum exactly T\nlong long countSubsets(const vector<long long>& a, long long T) {\n    int n = a.size(), h = n / 2;\n    vector<long long> L = allSums(a, 0, h), R = allSums(a, h, n);   // two halves: 2^20 each, not 2^40\n    sort(R.begin(), R.end());                                        // sorted, so we can binary search\n    long long c = 0;\n    for (long long x : L) {                                          // for each left sum, count right sums that complete it\n        c += upper_bound(R.begin(), R.end(), T - x) - lower_bound(R.begin(), R.end(), T - x);\n    }\n    return c;\n}",
+  "level": "subtle",
+  "mode": "read",
+  "priority": 1
+ },
+ "sub-sos": {
+  "trigger": [
+   "For every mask, how many given numbers are submasks of it?",
+   "Count pairs with $a \\,\\&\\, b = 0$ for values below $2^{20}$",
+   "The loop over submasks of every mask would be $3^n$ with $n$ near 20"
+  ],
+  "idea": "- Let `f[m]` start as the value stored exactly at mask $m$ (for example a count of how many times $m$ appears).\n- For each item $i$ in turn, for each mask $m$ that contains item $i$: `f[m] += f[m ^ (1<<i)]`.\n- After processing item $i$, `f[m]` holds the sum over submasks that differ from $m$ only in items $0..i$.\n- After all items, `f[m]` is the sum over **all** submasks.\n\nThe item loop must be the outer one.",
+  "example": "**Question:** $n=3$. The numbers 1, 3, 5, 6, 2 are given. How many of them are submasks of 6 (that is `110`)?\n\n- `f` starts with a 1 at masks 1, 2, 3, 5, 6, zero elsewhere.\n- Submasks of 6 are 0, 2, 4, 6.\n- Of those, 2 and 6 are given.\n- The loops compute the same: `f[6]` after SOS is $f[6] + f[4] + f[2] + f[0] = 1 + 0 + 1 + 0$.\n\n**Answer:** 2 (checked)",
+  "uses": [
+   "Count pairs $a_i \\,\\&\\, a_j = 0$: look up the SOS value of the complement of $a_i$.",
+   "Count numbers that contain a given set of items (use supersets: same loop, reversed roles).",
+   "Best value over all submasks of a mask: replace + by max."
+  ],
+  "trap": "Putting the mask loop outside and the item loop inside gives wrong totals. Items outside, masks inside.",
+  "code": "// before: f[m] = something stored exactly at mask m.   after: f[m] = sum of f[s] over ALL submasks s of m\nvoid sumOverSubsets(vector<long long>& f, int n) {\n    for (int i = 0; i < n; i++)                  // one item at a time (this must be the OUTER loop)\n        for (int m = 0; m < (1 << n); m++)\n            if (m >> i & 1) f[m] += f[m ^ (1 << i)];   // add the value from \"m without item i\"\n}",
+  "level": "subtle",
+  "mode": "read",
+  "priority": 2
+ },
+ "perm-next": {
+  "trigger": [
+   "Try every order of $n \\le 9$ things and test each",
+   "Count orders of some items that satisfy a rule",
+   "A multiset with repeats, and you want distinct arrangements only"
+  ],
+  "idea": "- `next_permutation(a.begin(), a.end())` rearranges `a` into the next arrangement in dictionary order. It returns `false` after the last one.\n- **Sort first.** It only goes forward from where you are.\n- Use `do ... while`, not `while`. The sorted arrangement itself must be tested too.\n- With repeated values it skips duplicates: $\\{1,1,2,2\\}$ gives $4!/(2!\\,2!) = 6$ arrangements, not 24.",
+  "example": "**Question:** Arrange $1,1,2,2$ in a row. How many arrangements have no two equal neighbours?\n\n- Sorted start: `1122`. The loop visits 6 arrangements: 1122, 1212, 1221, 2112, 2121, 2211.\n- No equal neighbours: 1212 and 2121.\n- The others each have a pair like `11`, `22` or `22`.\n\n**Answer:** 2 (checked)",
+  "uses": [
+   "Count orders of speakers or tasks that obey \"A before B\" and similar rules.",
+   "Try all assignments of $n \\le 8$ jobs to $n$ people and take the best.",
+   "Distinct strings from a multiset of letters, filtered by a rule."
+  ],
+  "trap": "Starting from an unsorted array: `next_permutation` only visits the arrangements after it, so you silently miss all the earlier ones.",
+  "code": "// count the arrangements of a that pass ok(); each DISTINCT arrangement is tried exactly once\nlong long countArrangements(vector<int> a, function<bool(const vector<int>&)> ok) {\n    sort(a.begin(), a.end());                 // MUST start from the smallest arrangement, or you skip some\n    long long c = 0;\n    do {                                      // do-while: the sorted order itself counts too\n        if (ok(a)) c++;                       // a is the current arrangement\n    } while (next_permutation(a.begin(), a.end()));   // false after the largest one\n    return c;\n}",
+  "level": "easy",
+  "mode": "read",
+  "priority": 1
+ },
+ "perm-growth": {
+  "trigger": [
+   "\"All orders of $n$ things\" with $n$ given",
+   "A tour or schedule problem with $n \\le 10$",
+   "You must decide between trying all orders and a smarter method"
+  ],
+  "idea": "- $8! = 40320$, $9! = 362880$, $10! = 3628800$, $11! = 39916800$, $12! = 479001600$, $20! \\approx 2.4\\cdot10^{18}$ (the last that fits in `long long`).\n- Each arrangement usually costs $n$ steps to test. So $10!\\cdot 10 = 3.6\\cdot10^7$ is fine, $12!\\cdot 12 = 5.7\\cdot 10^9$ is not.\n- If one item is fixed in place (a tour from city 0, a circle), only $(n-1)!$ arrangements remain.\n- Rule of thumb for 1 second: $n \\le 10$ with a cheap test, $n \\le 11$ if the test is $O(1)$.",
+  "example": "**Question:** Each arrangement costs about $n$ steps. What is the largest $n$ for which $n! \\cdot n$ stays at most $10^8$?\n\n- $9! \\cdot 9 = 362880 \\cdot 9 = 3\\,265\\,920$. Fine.\n- $10! \\cdot 10 = 36\\,288\\,000$. Fine.\n- $11! \\cdot 11 = 439\\,084\\,800$. Too big.\n\n**Answer:** 10 (checked)",
+  "uses": [
+   "Deciding that a $n \\le 10$ problem is meant for `next_permutation`.",
+   "Tours from a fixed start: $(n-1)!$ orders, so $n=11$ is still $10! = 3.6$ million.",
+   "Counting by a formula and then using the brute force only as a check on small $n$."
+  ],
+  "trap": "Trying $n=12$ or more orders with a test of cost $n$. If $n \\ge 12$, you need a DP over subsets or a formula.",
+  "code": "long long fact(int n) { return n <= 1 ? 1 : n * fact(n - 1); }   // n! (fits in long long up to n = 20)\n// the largest n such that n! arrangements, each costing about n steps, stay within the limit\nint largestN(long long limit) {\n    int n = 1;\n    while (fact(n + 1) * (n + 1) <= limit) n++;\n    return n;\n}\n// tours that start at city 0: only the other n-1 cities are ordered, so (n-1)! of them\nlong long tours(int n) { return fact(n - 1); }",
+  "level": "easy",
+  "mode": "read",
+  "priority": 1
+ },
+ "perm-combos": {
+  "trigger": [
+   "Choose $k$ of $n$ items where the list of choices is needed, or each choice needs its own test",
+   "Pick items one at a time, with a rule between the items already picked",
+   "$n$ is too big for $2^n$ masks but $\\binom nk$ is small"
+  ],
+  "idea": "- Keep a list `cur` of the items chosen so far.\n- `go(start)`: if `cur` has $k$ items, record it. Otherwise for each $x$ from `start` to $n-1$: push $x$, call `go(x+1)`, pop $x$.\n- Using `x+1` means items are always increasing, so each set appears once.\n- Prune: if the items left cannot fill the choice, stop the loop.\n- The output is in dictionary order. There are $\\binom nk$ choices.",
+  "example": "**Question:** `combos(5, 3)` lists the 3-item choices from $\\{0,1,2,3,4\\}$ in order. What is the 7th, written as three digits?\n\n- Starting with 0: 012, 013, 014, 023, 024, 034 (6 choices).\n- Then starting with 1: 123 is the 7th.\n- There are $\\binom53 = 10$ choices in all.\n\n**Answer:** 123 (checked)",
+  "uses": [
+   "Choose $k$ vertices that must be pairwise not connected: skip $x$ early when it clashes with `cur`.",
+   "Choose $k$ of $n$ when $n$ is 20 to 30 and $k$ is small, so $2^n$ would be too slow.",
+   "Generate subsets with a rule that cuts the search (backtracking with pruning)."
+  ],
+  "trap": "Recursing with `go(x)` instead of `go(x+1)`: the same item is chosen again and again.",
+  "code": "// every k-element subset of 0..n-1, as increasing lists, in dictionary order\nvector<vector<int>> combos(int n, int k) {\n    vector<vector<int>> out;\n    vector<int> cur;                                   // the items chosen so far\n    function<void(int)> go = [&](int start) {          // next item must be >= start\n        if ((int)cur.size() == k) { out.push_back(cur); return; }   // a full choice\n        for (int x = start; x < n; x++) {\n            if (n - x < k - (int)cur.size()) break;    // not enough items left: prune\n            cur.push_back(x);                          // choose x\n            go(x + 1);                                 // choose the rest from larger items\n            cur.pop_back();                            // undo, then try the next x\n        }\n    };\n    go(0);\n    return out;\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 1
+ },
+ "perm-counter": {
+  "trigger": [
+   "Every code, password or colouring: $n$ places with $k$ choices each",
+   "$k^n$ is small (below about $10^7$)",
+   "The number of choices per place is not 2, so a bitmask does not fit"
+  ],
+  "idea": "- This is counting in base $k$ with $n$ digits.\n- `nextArray`: go from the last place to the first. Add 1; if it is still below $k$, you are done. Otherwise set it to 0 and carry to the place on the left.\n- It returns `false` when every place overflowed: the last array has been passed.\n- All $k^n$ arrays are visited in increasing order starting at `0 0 ... 0`.\n- For $k = 2$ this is a loop over masks.",
+  "example": "**Question:** $n=3$, $k=3$. Start at `000` and call `nextArray` 19 times. What array do you have (as three digits)?\n\n- Arrays in order: 000, 001, 002, 010, 011, 012, 020, 021, 022, 100, ...\n- After 19 steps the array is number 19 (counting from 0), which is $19 = 2\\cdot 9 + 0\\cdot 3 + 1$ in base 3.\n- So it is `201`.\n\n**Answer:** 201 (checked)",
+  "uses": [
+   "Count colourings of $n$ cells with $k$ colours and a rule, when $k^n \\le 10^7$.",
+   "A function $f:\\{0..n-1\\}\\to\\{0..n-1\\}$ is an array in $[0,n)^n$: try them all for small $n$.",
+   "Lock codes, product codes, tournament results (win/draw/loss, $k=3$)."
+  ],
+  "trap": "Forgetting `a[i] = 0` after a carry: the place stays at $k$ and the next arrays are wrong.",
+  "code": "// step an array to the next one in [0,k)^n, like an odometer. Returns false after the last one.\nbool nextArray(vector<int>& a, int k) {\n    for (int i = (int)a.size() - 1; i >= 0; i--) {   // the last place changes fastest\n        if (++a[i] < k) return true;                 // no carry: done\n        a[i] = 0;                                    // digit overflowed: reset it, carry to the left\n    }\n    return false;                                    // everything overflowed: we were at the last array\n}\n// usage: for (vector<int> a(n, 0);; ) { use(a); if (!nextArray(a, k)) break; }\n// all k^n arrays are visited, starting from 0 0 ... 0, in increasing order",
+  "level": "easy",
+  "mode": "read",
+  "priority": 1
+ },
+ "perm-inverse": {
+  "trigger": [
+   "\"Which position holds value $v$?\" asked for many $v$",
+   "A seating given as seat-of-student, and you need student-of-seat",
+   "Undo a shuffle, or go backwards along $i \\to p_i$"
+  ],
+  "idea": "- `q[p[i]] = i` for every $i$. Then `q[v]` is the position where value $v$ stands.\n- Then $p[q[v]] = v$ and $q[p[i]] = i$.\n- The inverse of the inverse is $p$ again.\n- 0-indexed here. If your input is 1-indexed, subtract 1 first.",
+  "example": "**Question:** $p = [3, 0, 4, 1, 2]$ (0-indexed). Find its inverse $q$, then compute $\\sum_i i \\cdot q[i]$.\n\n- $p[0]=3$ so $q[3]=0$. $p[1]=0$ so $q[0]=1$. $p[2]=4$ so $q[4]=2$.\n- $p[3]=1$ so $q[1]=3$. $p[4]=2$ so $q[2]=4$.\n- $q = [1, 3, 4, 0, 2]$.\n- $0\\cdot1 + 1\\cdot 3 + 2\\cdot 4 + 3\\cdot 0 + 4\\cdot 2 = 19$.\n\n**Answer:** 19 (checked)",
+  "uses": [
+   "Going backwards: after a shuffle repeated $k$ times, which card started here?",
+   "Rank of every element, from the sorted order of positions.",
+   "Reverse a mapping \"student $\\to$ seat\" into \"seat $\\to$ student\"."
+  ],
+  "trap": "Writing `q[i] = p[i]` (copy) or mixing 0- and 1-indexing: a wrong inverse still looks like a permutation, so no error shows.",
+  "code": "// p is a permutation of 0..n-1.  q[v] = the position i where p[i] == v.\nvector<int> inverse(const vector<int>& p) {\n    vector<int> q(p.size());\n    for (int i = 0; i < (int)p.size(); i++) q[p[i]] = i;   // p sends i to p[i], so q sends p[i] back to i\n    return q;\n}",
+  "level": "easy",
+  "mode": "read",
+  "priority": 2
+ },
+ "perm-power": {
+  "trigger": [
+   "\"Repeat the shuffle $10^{12}$ times\"",
+   "Where does element $i$ end up after $k$ rounds, with $k$ far too big to simulate",
+   "The same permutation applied again and again"
+  ],
+  "idea": "- Visit each unvisited $i$. Follow $i, p[i], p[p[i]], \\dots$ until you come back, writing the loop into `cyc`.\n- The loop has length $L$ = `cyc.size()`. Element `cyc[t]` ends at `cyc[(t + k) % L]` after $k$ applications.\n- Total work is $O(n)$, whatever $k$ is.\n- To apply the inverse $k$ times, use $-k$: take `((t - k) % L + L) % L`, or apply this to the inverse permutation.",
+  "example": "**Question:** $p = [1, 2, 0, 4, 3]$ (0-indexed). Apply it 100 times to get `res`. What is $\\sum_i i \\cdot res[i]$?\n\n- Loops: $0 \\to 1 \\to 2 \\to 0$ (length 3) and $3 \\to 4 \\to 3$ (length 2).\n- $100 \\bmod 3 = 1$: loop one moves one step. So `res[0]=1`, `res[1]=2`, `res[2]=0`.\n- $100 \\bmod 2 = 0$: loop two stays put. `res[3]=3`, `res[4]=4`.\n- Sum: $0\\cdot1 + 1\\cdot2 + 2\\cdot0 + 3\\cdot3 + 4\\cdot4 = 27$.\n\n**Answer:** 27 (checked)",
+  "uses": [
+   "After how many repeats is everything back home: the least common multiple of the loop lengths.",
+   "A deck shuffle repeated $10^{18}$ times.",
+   "Compose a permutation with itself $k$ times without matrix-style doubling."
+  ],
+  "trap": "Using `k % L` with a negative or huge `k` without care (negative `%` is negative in C++), and using `int` for `k` when it is $10^{12}$ or more.",
+  "code": "// p applied k times: result[i] = p(p(...p(i))) with k copies. k may be huge.\nvector<int> power(const vector<int>& p, long long k) {\n    int n = p.size();\n    vector<int> res(n), seen(n, 0);\n    for (int i = 0; i < n; i++) {\n        if (seen[i]) continue;\n        vector<int> cyc;                       // the loop through i, in order i, p[i], p[p[i]], ...\n        for (int j = i; !seen[j]; j = p[j]) { seen[j] = 1; cyc.push_back(j); }\n        long long L = cyc.size();\n        for (long long t = 0; t < L; t++)\n            res[cyc[t]] = cyc[(t + k) % L];    // k steps round a loop of length L = k mod L steps\n    }\n    return res;\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 2
  }
 }

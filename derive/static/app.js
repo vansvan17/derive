@@ -157,16 +157,17 @@ export function dialog({title, body = '', html = '', confirm = 'Continue', cance
 export const MOD = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl+';
 /* The sidebar, in groups. Each entry: route, icon, label. */
 const NAV = [
-  ['', [['today', 'flag', 'Today'], ['sprint', 'clock', 'Five-hour session'], ['', 'map', 'The map'], ['session', 'person', 'Sit with a tutor']]],
-  ['Learn', [['lab', 'sliders', 'Lab'], ['derive', 'chain', 'Derive'], ['tools', 'box', 'Toolbox'], ['cses', 'layers', 'DP sets'], ['advanced', 'peak', 'Advanced'], ['atlas', 'layers', 'Idea atlas']]],
-  ['Practise', [['exbook', 'layers', 'Exercise book'], ['sections', 'code', 'Coding chapters'], ['discover', 'compass', 'Discover'], ['solve', 'target', 'Solve'], ['code', 'code', 'Code'], ['puzzles', 'question', 'Puzzles'], ['think', 'bulb', 'Think it up'], ['break', 'bolt', 'Break it'], ['recognise', 'eye', 'Recognise']]],
-  ['Contest', [['contest', 'clock', 'Contest'], ['predictions', 'compass', 'Predictions']]],
-  ['You', [['revise', 'star', 'Revise'], ['mastery', 'chart', 'What you can do'], ['bio', 'pulse', 'Bio'], ['settings', 'sliders', 'Settings']]],
+  ['', [['exbook', 'layers', 'Exercise book'], ['solve', 'target', 'Solve'], ['contest', 'clock', 'Contest'], ['tools', 'box', 'Toolbox'], ['atlas', 'layers', 'Idea atlas'], ['bio', 'pulse', 'Bio'], ['settings', 'sliders', 'Settings']]],
+  // everything else, folded away (she asked for less on screen); nothing is gone, each page is one click away
+  ['More', [['today', 'flag', 'Today'], ['map', 'map', 'The map'], ['sprint', 'clock', 'Five-hour session'], ['session', 'person', 'Sit with a tutor'], ['lab', 'sliders', 'Lab'], ['derive', 'chain', 'Derive'], ['cses', 'layers', 'DP sets'], ['advanced', 'peak', 'Advanced'],
+    ['sections', 'code', 'Coding chapters'], ['discover', 'compass', 'Discover'], ['code', 'code', 'Code'], ['puzzles', 'question', 'Puzzles'], ['think', 'bulb', 'Think it up'], ['break', 'bolt', 'Break it'], ['recognise', 'eye', 'Recognise'],
+    ['predictions', 'compass', 'Predictions'], ['revise', 'star', 'Revise'], ['mastery', 'chart', 'What you can do']], 'fold'],
 ];
 /* Which sidebar entry the address belongs to. A task page belongs to the page that lists it. */
 const section = () => {
   const [name = '', id = ''] = location.hash.replace(/^#\/?/, '').split('/');
   if (name === 'task') return /^(t\d+|tr|tw)-/.test(id) ? 'think' : /^p\d+-/.test(id) ? 'predictions' : 'code';
+  if (name === '') return 'exbook';
   return name === 'chain' ? (id.startsWith('pat-') ? 'think' : 'derive') : name === 'problem' ? 'solve' : name === 'tool' || name === 'notebook' ? 'tools' : name === 'section' ? 'sections' : name;
 };
 function paintNav() {
@@ -175,7 +176,14 @@ function paintNav() {
   const here = section(), c = state.boot?.counts;
   const stars = state.boot?.stars ? Object.keys(state.boot.stars).length : 0;
   const keep = host.scrollTop;
-  host.innerHTML = NAV.map(([title, items]) => `<div class="nav-group">${title ? `<p class="nav-label">${title}</p>` : ''}${items.map(([name, glyph, label]) => `<a class="nav-link" href="#/${name}" ${name === here ? 'aria-current="page"' : ''}>${icon(glyph)}<span>${label}</span>${name === 'revise' && stars ? `<span class="nav-count">${stars}</span>` : ''}${name === 'today' && state.boot?.training && state.boot.training.total > state.boot.training.done ? `<span class="nav-count">${state.boot.training.total - state.boot.training.done}</span>` : ''}</a>`).join('')}</div>`).join('');
+  const link = ([name, glyph, label]) => `<a class="nav-link" href="#/${name}" ${name === here ? 'aria-current="page"' : ''}>${icon(glyph)}<span>${label}</span>${name === 'revise' && stars ? `<span class="nav-count">${stars}</span>` : ''}${name === 'today' && state.boot?.training && state.boot.training.total > state.boot.training.done ? `<span class="nav-count">${state.boot.training.total - state.boot.training.done}</span>` : ''}</a>`;
+  // a folded group opens by itself when the page shown is inside it; otherwise it stays as she left it
+  const openMore = (() => { try { return localStorage.getItem('derive-more-open') === '1'; } catch { return false; } })();
+  host.innerHTML = NAV.map(([title, items, fold]) => fold
+    ? `<details class="nav-group nav-more" ${openMore || items.some(([name]) => name === here) ? 'open' : ''}><summary class="nav-label">${title}</summary>${items.map(link).join('')}</details>`
+    : `<div class="nav-group">${title ? `<p class="nav-label">${title}</p>` : ''}${items.map(link).join('')}</div>`).join('');
+  // only her own click on "More" is remembered (opening by itself for a page inside it is not)
+  host.querySelector('.nav-more > summary')?.addEventListener('click', ev => { const open = !ev.target.parentElement.open; try { localStorage.setItem('derive-more-open', open ? '1' : '0'); } catch { /* not remembered */ } });
   host.scrollTop = keep;
   const count = document.querySelector('[data-side-count]');
   if (count) count.innerHTML = c ? `${c.derived} of ${c.chains} chains derived<br>${c.cold} cold solves · working at ${state.boot.band.band}` : '';
@@ -288,7 +296,8 @@ async function route() {
   try {
     await sync();
     if (token !== state.token) return;
-    if (name === '') { await renderMap(ctx); todayBanner(ctx, state.boot.training); }
+    if (name === '') await renderExbook(ctx);                    // home: the exercise book, where she works
+    else if (name === 'map') { await renderMap(ctx); todayBanner(ctx, state.boot.training); }
     else if (name === 'today') await renderToday(ctx);
     else if (name === 'derive') {
       // "Derive" goes to the chain in progress, or the next one that is open.
@@ -323,10 +332,10 @@ async function route() {
     else if (name === 'mastery') await renderMastery(ctx);
     else if (name === 'bio') await renderBio(ctx);
     else if (name === 'settings') await renderSettings(ctx);
-    else root.innerHTML = '<section class="surface empty-state"><h1>Nothing lives at this address</h1><a class="btn btn-primary" href="#/">Back to the map</a></section>';
+    else root.innerHTML = '<section class="surface empty-state"><h1>Nothing lives at this address</h1><a class="btn btn-primary" href="#/">Back to the exercise book</a></section>';
   } catch (error) {
     if (token !== state.token) return;
-    root.innerHTML = `<section class="surface"><h1>This page needs another try</h1><p class="inline-error" role="alert">${escape(error.message)}</p><p style="margin-top:1rem"><button class="btn btn-primary" data-retry>Try again</button> <a class="btn btn-secondary" href="#/">The map</a></p></section>`;
+    root.innerHTML = `<section class="surface"><h1>This page needs another try</h1><p class="inline-error" role="alert">${escape(error.message)}</p><p style="margin-top:1rem"><button class="btn btn-primary" data-retry>Try again</button> <a class="btn btn-secondary" href="#/">The exercise book</a></p></section>`;
     root.querySelector('[data-retry]').addEventListener('click', route);
   }
   if (token === state.token) document.title = (root.querySelector('h1')?.textContent?.trim() || 'The map') + ' · derive';

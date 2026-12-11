@@ -92,7 +92,7 @@ def overview(service, store):
         left = sum(1 for e in path if not _solved(store, e['id'], 'practice'))
         # due only while the review still has an exercise of this family to give
         waiting = st and any(not x.get('decoy') and not _solved(store, x['id'], 'mixed') and not store.one("SELECT 1 FROM exercise_tries WHERE ex=? AND mode='practice'", (x['id'],)) for x in reserve)
-        out.append({'id': f['id'], 'title': f['title'], 'move': f['move'], 'why': f.get('why', ''), 'why_regional': f.get('why_regional', ''), 'chapter': f.get('chapter'), 'cards': len(f.get('cards', [])),
+        out.append({'id': f['id'], 'title': f['title'], 'move': f['move'], 'why': f.get('why', ''), 'why_regional': f.get('why_regional', ''), 'chapter': f.get('chapter'), 'cards': len(f.get('cards', [])), 'cards_unread': sum(1 for c in _cards(service, store, f) if c['state'] == 'new'),
                     'rank': rank, 'regional': f.get('regional', 1000 + rank), 'measures': measures(service, store, f['id']),
                     'practice_left': left, 'practice_total': len(path), 'in_review': bool(st),
                     'due': bool(waiting and _due_today(st)), 'next_review': _local_day(st['due']) if waiting else None,

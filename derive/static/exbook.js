@@ -144,10 +144,12 @@ export async function renderExFamily(ctx, family, at = null) {
     if (!alive()) return;
     const f = page.family;
     root.innerHTML = `<header class="page-head"><div><p class="eyebrow"><a href="#/exbook">Exercise book</a> · ${page.done} of ${page.total} done</p><h1>${e(f.title)}</h1><p class="muted">${inline(f.move)}</p></div></header>
+      <details class="surface exbook-reading" ${page.done ? '' : 'open'}><summary><strong>The lesson and the cards</strong> <span class="muted small">· ${page.done ? 'folded while you practise' : 'read first'}</span></summary>
       <section class="surface notice"><p><strong>Read first:</strong> <a href="#/exbook/read/${e(family)}">this family's pages</a> (also <a href="/assets/book/${e(family)}.pdf" target="_blank" rel="noopener">as a PDF</a>): the facts, a worked example and the easy questions solved.</p></section>
       ${(f.cards || []).length ? `<section class="surface"><h2>The cards: ${f.cards.length} card${f.cards.length === 1 ? '' : 's'}</h2><p class="muted small">The facts this family drills. Open each one; it then comes back for recall after a few days, like every atlas card.</p>
         ${f.cards.map(c => `<details class="after-set" data-card="${e(c.id)}"><summary><strong>${e(c.name)}</strong> ${c.state === 'new' ? '<span class="badge badge-primary">not read yet</span>' : '<span class="muted small">· read</span>'}<br><span class="muted small">${inline(c.statement)}</span></summary><div class="atlas-card" data-card-body></div></details>`).join('')}</section>` : ''}
       <details class="surface exbook-example" ${page.done ? '' : 'open'}><summary><strong>A worked example</strong> <span class="muted small">· read it first, or skip if you know it</span></summary><div class="prose">${markdown(f.example)}</div></details>
+      </details>
       ${page.stages ? `<ol class="exbook-stages">${page.stages.map(s => `<li class="${s.current ? 'is-current' : ''} ${s.skipped ? 'is-skipped' : ''} ${s.done === s.total ? 'is-done' : ''}"><strong>${e(s.name)}</strong><span>${s.current ? 'you are here · ' : ''}${s.done} of ${s.total} done${s.skipped ? ' · rest skipped' : ''}</span>${s.skipped && s.done < s.total ? `<button class="link-btn small" type="button" data-unskip="${e(s.key)}">put them back</button>` : ''}</li>`).join('')}</ol>` : ''}
       <p class="step-actions exbook-nav">${page.prev ? `<a class="btn btn-ghost btn-sm" href="#/exbook/${e(family)}/${e(page.prev)}">← Previous</a>` : ''}
         <span class="muted small">${page.exercise ? `Question ${page.number} of ${page.of}${page.level ? ` · level ${page.level} of 5` : ''}` : ''}</span>
@@ -202,6 +204,7 @@ export async function renderExFamily(ctx, family, at = null) {
       return;
     }
     exercise(ctx, host, page.exercise, 'practice', () => { if (at) ctx.navigate('#/exbook/' + family + (page.next ? '/' + page.next : '')); else load(); });
+    if (page.done) root.querySelector('.exbook-nav')?.scrollIntoView({block: 'start'});            // once she has started, open at the question, not the reading
   }
   await load();
 }

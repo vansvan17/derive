@@ -1217,6 +1217,34 @@ class App(unittest.TestCase):
         with self.service.store() as store:
             self.assertGreater(store.one('SELECT due FROM exercise_state WHERE family=?', (fam,))['due'], '2026')   # spaced further on
 
+    def test_real_problems_end_a_family_and_count_as_applied_not_recognised(self):
+        from derive import exbook
+        content = self.service.content
+        # the test course has three stand-in problems: point the first family's real list at two of them
+        fam = dict(next(f for f in content.exercises['families'] if f.get('real')), real=sorted(content.problems)[:2])
+        families = content.exercises['families']
+        families[[f['id'] for f in families].index(fam['id'])] = fam
+        self.addCleanup(families.__setitem__, [f['id'] for f in families].index(fam['id']), next(f for f in json.loads((REPO / 'content/exercises.json').read_text())['families'] if f['id'] == fam['id']))
+        practice, _ = exbook.split(content, fam['id'])
+        right = lambda e: ' '.join(map(str, e['answer'])) if e['kind'] in ('list', 'build') else ('0' if e['kind'] == 'choice' else str(e['answer']))
+        for e in practice:                                                       # finish the family's practice
+            self.post('/exbook/answer', {'id': e['id'], 'mode': 'practice', 'answer': right(e)})
+        page = self.get('/exbook/f/' + fam['id'])
+        self.assertIsNone(page['exercise'])
+        self.assertEqual([r['id'] for r in page['real']], fam['real'])          # the real problems come next
+        self.assertEqual(self.get('/exbook')['carry_on'], fam['id'])            # and keep the family open
+        pid = fam['real'][0]
+        self.assertEqual(self.post('/problem/open', {'id': pid, 'family': fam['id']})[1]['id'], pid)
+        with self.service.store() as store:                                     # opened with the idea named: never cold
+            self.assertEqual(store.one('SELECT topic_known FROM attempts WHERE problem=?', (pid,))['topic_known'], 'family:' + fam['id'])
+        other = next(p for p in content.problems if p not in fam['real'])
+        self.assertEqual(self.post('/problem/open', {'id': other, 'family': fam['id']})[0], 404)
+        for r in fam['real']:                                                    # set them all aside: the book moves on
+            got = self.post('/exbook/aside', {'id': r, 'family': fam['id']})[1]
+        self.assertTrue(got['next_family'] and got['next_family'] != fam['id'])
+        self.assertNotEqual(self.get('/exbook')['carry_on'], fam['id'])
+        self.assertTrue(all(r['state'] == 'aside' for r in self.get('/exbook/f/' + fam['id'])['real']))
+
     def test_two_right_in_a_row_moves_past_a_stage_and_harder_skips_one(self):
         from derive import exbook
         content = self.service.content

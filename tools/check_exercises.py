@@ -133,6 +133,11 @@ def faults_of(data, tasks, ideas=None):
             jumps = [(a['id'], b['id']) for a, b in zip(items, items[1:]) if b['level'] > a['level'] + 1]
             if jumps:
                 faults.append(f'family {f["id"]}: the level jumps by more than 1 between {jumps[:3]}: add an exercise in between')
+            # real problems at the end of a family must be in the Solve set (read, with their ideas written down)
+            probs = {x['id'] for x in json.loads((ROOT / 'content' / 'problems.json').read_text())}
+            for pid in f.get('real', []):
+                if pid not in probs:
+                    faults.append(f'family {f["id"]}: real problem {pid} is not in content/problems.json')
             if items and items[0]['level'] > (2 if f.get('advanced') else 1):   # an advanced family may open at level 2
                 faults.append(f'family {f["id"]}: the first exercise should be level 1')
         have = {st: sum(1 for e in data['exercises'] if e.get('family') == f['id'] and e.get('stage') == st) for st in STAGES}

@@ -98,7 +98,7 @@ def overview(service, store):
         waiting = st and any(not x.get('decoy') and not _solved(store, x['id'], 'mixed') and not store.one("SELECT 1 FROM exercise_tries WHERE ex=? AND mode='practice'", (x['id'],)) for x in reserve)
         out.append({'id': f['id'], 'title': f['title'], 'move': f['move'], 'why': f.get('why', ''), 'why_regional': f.get('why_regional', ''), 'chapter': f.get('chapter'), 'handed': bool(f.get('handed')), 'later': bool(f.get('later')), 'hard_only': bool(f.get('hard_only')), 'cards': len(f.get('cards', [])), 'cards_unread': sum(1 for c in _cards(service, store, f) if c['state'] == 'new'),
                     'rank': rank, 'regional': f.get('regional', 1000 + rank), 'measures': measures(service, store, f['id']),
-                    'practice_left': left, 'practice_total': len(path), 'in_review': bool(st),
+                    'practice_left': left, 'practice_total': len(path), 'in_review': bool(st), 'real': _real(service, store, f['id']),
                     'due': bool(waiting and _due_today(st)), 'next_review': _local_day(st['due']) if waiting else None,
                     'tasks': [{'id': t, 'title': content.tasks[t]['title']} for t in f.get('tasks', []) if t in content.tasks]})
     # the content lists families most important first (common at 1600-2000 and weak for her); finished ones move to the end
@@ -125,6 +125,18 @@ def _cards(service, store, fam):
     return out
 
 
+def set_aside(service, store, data, error):
+    """She moves past a real problem without solving it: it stays listed on the family page for later."""
+    pid = data.get('id')
+    fam = data.get('family')
+    if not isinstance(pid, str) or pid not in _fams(service.content).get(fam, {}).get('real', []):
+        raise error('That problem is not listed in this family.', 404)
+    aside = store.get('exbook_real_aside') or []
+    if pid not in aside:
+        store.set('exbook_real_aside', aside + [pid])
+    return {'next_family': next_family(service, store, fam) if not _left(service, store, fam) else None}
+
+
 def reading_order(content):
     """Every family she works on, in the order she does them: chapter by chapter (number theory and counting first),
     each chapter from basic to advanced. Families handed to teammates or kept for later are not in it."""
@@ -137,13 +149,33 @@ def reading_order(content):
     return out
 
 
+def _real(service, store, fam):
+    """The family's real problems (from the Solve set) to code start to finish once its practice is done:
+    each with its state (solved: the judge accepted it; aside: she set it aside for later; open)."""
+    aside = set(store.get('exbook_real_aside') or [])
+    out = []
+    for pid in _fams(service.content).get(fam, {}).get('real', []):
+        p = service.content.problems.get(pid)
+        if not p:
+            continue
+        row = store.one('SELECT solved_at, gave_up_at FROM attempts WHERE problem=?', (pid,))
+        state = 'solved' if row and row['solved_at'] else 'aside' if pid in aside or (row and row['gave_up_at']) else 'open'
+        out.append({'id': pid, 'title': p['title'], 'rating': p.get('rating'), 'url': p['url'], 'site': p['site'], 'state': state})
+    return out
+
+
+def _left(service, store, fid):
+    """What keeps a family open: practice exercises not done, plus real problems neither solved nor set aside."""
+    practice, _ = split(service.content, fid)
+    return _practice_left(store, fid, practice) + sum(1 for r in _real(service, store, fid) if r['state'] == 'open')
+
+
 def _carry_on(service, store):
     """The family she is in the middle of (the latest one she answered in, if it still has practice left), else the next in order."""
     row = store.one("SELECT family FROM exercise_tries WHERE mode='practice' ORDER BY id DESC LIMIT 1")
     fams = _fams(service.content)
     if row and row['family'] in fams and not fams[row['family']].get('handed') and not fams[row['family']].get('later'):
-        practice, _ = split(service.content, row['family'])
-        if _practice_left(store, row['family'], practice):
+        if _left(service, store, row['family']):
             return row['family']
     return next_family(service, store)
 
@@ -154,8 +186,7 @@ def next_family(service, store, after=None):
     order = reading_order(content)
     start = order.index(after) + 1 if after in order else 0
     for fid in order[start:] + order[:start]:
-        practice, _ = split(content, fid)
-        if _practice_left(store, fid, practice):
+        if _left(service, store, fid):
             return fid
     return None
 
@@ -230,7 +261,8 @@ def practice_next(service, store, family, error, at=None):
                        'skipped': st in skipped, 'current': k < len(ids) and practice[k]['stage'] == st} for st in STAGES if any(e['stage'] == st for e in full)],
            'can_skip': k == frontier and k < len(ids) and practice[k]['stage'] in ('cued', 'uncued'),
            'extras': [{'id': e['id'], 'stage': STAGE_NAMES[e['stage']], 'number': e.get('num')} for e in extras]}
-    if k >= len(ids):                                              # practice done: no stop, the next family follows
+    out['real'] = _real(service, store, family)
+    if k >= len(ids):                                              # practice done: the real problems, then the next family
         out['next_family'] = next_family(service, store, family)
     if k < len(ids):
         e = practice[k]

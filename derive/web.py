@@ -308,8 +308,13 @@ class Service:
     def open_from_chain(self, store, data):
         """Open a Solve-set problem from the end of a chain or from a Toolbox page. The topic is known, so it can count as applied but never as recognised."""
         problem = self.content.problems.get(data.get('id')) if isinstance(data.get('id'), str) else None
-        idea, tool = data.get('idea'), data.get('tool')
-        if tool is not None:
+        idea, tool, family = data.get('idea'), data.get('tool'), data.get('family')
+        if family is not None:
+            # opened from the end of an exercise-book family: the idea is named, so it counts as applied, never recognised
+            if not problem or not isinstance(family, str) or problem['id'] not in exbook._fams(self.content).get(family, {}).get('real', []):
+                raise ApiError('That problem is not listed in this family.', 404)
+            known = 'family:' + family
+        elif tool is not None:
             page = self.content.tools.get(tool) if isinstance(tool, str) else None
             if not problem or not page or tool not in problem.get('tools', []) or not store.one('SELECT 1 FROM tasks_done WHERE task=?', (page['task'],)):
                 raise ApiError('That problem is not listed under a Toolbox page you have written.', 404)
@@ -1617,6 +1622,8 @@ class Service:
                     self.no_contest(store)                   # what cracks a problem is help
                 getattr(recognise, path[11:])(self.content, store, data, ApiError)
                 return recognise.overview(self.content, store, self.derived(store))
+            if path == '/exbook/aside':                       # move past a real problem without solving it; it stays listed
+                return exbook.set_aside(self, store, data, ApiError)
             if path == '/exbook/unskip':                      # put skipped exercises back on the path
                 return exbook.unskip(self, store, data, ApiError)
             if path == '/exbook/harder':                      # move past the stage she is on

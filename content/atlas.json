@@ -5903,5 +5903,157 @@
   "level": "subtle",
   "mode": "read",
   "priority": 3
+ },
+ "limit-stops-binding": {
+  "trigger": [
+   "A rule like \"after step $t$ the total must be at most $t^2$\" (or $2^t$, or $t(t+1)/2$) and the sum of all values is bounded",
+   "A counting DP over a running total, with $n$ and the sum both near $10^5$, so $n\\cdot S$ is too slow",
+   "A budget or capacity that grows with time"
+  ],
+  "idea": "- Let $S$ be the sum of all weights: the biggest total that can ever happen.\n- Find the first step $T$ with $f(T)\\ge S$. For $f(t)=t^2$ that is about $\\sqrt S$. For $2^t$ it is about $\\log_2 S$.\n- Steps before $T$: run the DP, and drop every total above $f(t)$.\n- Steps $T..n$: nothing can break the limit, so each item is simply taken or not. Multiply the count by $2$ for each of them.\n- Why: any total is at most $S\\le f(t)$ from then on, so the check always passes.",
+  "example": "**Question:** Weights $2,3,1,4,2,2$ come one per second. After second $t$ the taken total must be at most $t(t+1)/2$. How many ways are there to choose which items to take?\n\n- $S=14$. The limits are $1,3,6,10,15,21$. The first limit that is at least 14 is $f(5)=15$, so $T=5$.\n- Second 1 (limit 1): item 2 does not fit. Ways by total: $\\{0:1\\}$.\n- Second 2 (limit 3): item 3 fits. $\\{0:1,\\,3:1\\}$.\n- Second 3 (limit 6): item 1 fits. $\\{0:1,1:1,3:1,4:1\\}$, which is 4 ways.\n- Second 4 (limit 10): item 4 fits on every total. The table now holds 8 ways in total.\n- Seconds 5 and 6 are free: each item is taken or not, so multiply by $2\\cdot2$.\n- $8\\cdot4=32$.\n\n**Answer:** 32 (checked)",
+  "uses": [
+   "Count the ways to fill a bin when the $t$-th scoop may bring the total to at most $t^2$: only about $\\sqrt{S}$ scoops matter.",
+   "A budget that doubles every day ($2^t$) and costs of at most $10^6$ in total: after 20 days the budget never binds.",
+   "Counting valid orders or choices where a prefix condition is \"prefix total at most $g(\\text{position})$\" with $g$ growing fast."
+  ],
+  "trap": "Running the careful DP for all $n$ steps (too slow), or forgetting that the free items still multiply the answer by 2 each.",
+  "code": "const long long MOD = 1000000007;\nlong long pw2(long long e) {                       // 2^e mod MOD\n    long long r = 1, b = 2;\n    while (e) { if (e & 1) r = r * b % MOD; b = b * b % MOD; e >>= 1; }\n    return r;\n}\n// Item t (t = 1..n) is decided at second t: take it or skip it. After every second t the total taken so far\n// must be at most lim(t). lim must be increasing. Returns the number of valid choices mod MOD.\nlong long countWithLimit(const vector<int>& w, function<long long(long long)> lim) {\n    int n = w.size();\n    long long S = accumulate(w.begin(), w.end(), 0LL);   // the largest total that can ever happen\n    vector<long long> dp(S + 1, 0);                      // dp[s] = ways to have taken total s so far\n    dp[0] = 1;\n    long long pref = 0;                                  // sum of the first t items\n    for (int t = 1; t <= n; t++) {\n        long long L = lim(t);\n        if (L >= S) {                                    // the limit can never bind again:\n            long long tot = 0;                           // every total is already allowed, so\n            for (long long s = 0; s <= S; s++) tot = (tot + dp[s]) % MOD;\n            return tot * pw2(n - t + 1) % MOD;           // items t..n are free: 2 choices each\n        }\n        int x = w[t - 1];\n        pref += x;\n        long long top = min(L, pref);                    // totals above top are impossible or break the limit\n        for (long long s = top; s >= x; s--)             // take item t (going down, so each item is used once)\n            dp[s] = (dp[s] + dp[s - x]) % MOD;\n    }\n    long long tot = 0;                                   // the limit bound until the very end\n    for (long long s = 0; s <= S; s++) tot = (tot + dp[s]) % MOD;\n    return tot;\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 1
+ },
+ "dp-touch-reachable-only": {
+  "trigger": [
+   "A counting or yes/no DP over the total where a cap or a limit stops totals from growing",
+   "The table is as big as the sum, but at the start most of it is empty",
+   "A time bound of $n\\cdot S$ is too big, but $n\\cdot\\min(\\text{cap},S)$ is fine"
+  ],
+  "idea": "- Keep the running sum $\\text{pref}$ of the items seen so far. No total can be above it.\n- At each item loop from $\\text{top}=\\min(\\text{cap},\\text{pref})$ down to the item's weight.\n- A total above the cap is simply never written, which is the same as setting it to 0.\n- Work: $n\\cdot\\min(\\text{cap},S)$, not $n\\cdot(\\text{largest value})$.\n- Loop downwards so that each item is used once.",
+  "example": "**Question:** How many subsets of the weights $4,1,3,2,5,2$ have total at most 7?\n\n- Total here means the sum of the chosen weights. The cap is 7, and the table has cells $0..7$.\n- After item 4 (top = 4): cells with a 1 are $0$ and $4$.\n- After item 1 (top = 5): ways by total $0,1,4,5$ are $1,1,1,1$.\n- After item 3 (top = 7): $[1,1,0,1,2,1,0,1]$ for totals $0..7$.\n- After item 2: $[1,1,1,2,2,2,2,2]$. After item 5: $[1,1,1,2,2,3,3,3]$. After item 2: $[1,1,2,3,3,5,5,6]$.\n- Add the cells: $1+1+2+3+3+5+5+6=26$.\n\n**Answer:** 26 (checked)",
+  "uses": [
+   "Count the ways to reach exactly $X$ with coins when $X\\le10^5$: the table is only $X+1$ cells, not the total of all coins.",
+   "Count subsets with total at most $K$ where the items are huge in number but the early prefix sums are tiny.",
+   "A step-by-step budget: the table is cut to the current limit at each step, then the limit grows."
+  ],
+  "trap": "Making the table as long as the sum of all items and looping over all of it at every item, or writing a total that is above the cap and then forgetting to drop it.",
+  "code": "const long long MOD = 1000000007;\n// Number of subsets of w whose total is at most cap. The table only ever needs the cells 0..min(cap, sum so far).\nlong long countAtMost(const vector<int>& w, int cap) {\n    vector<long long> dp(cap + 1, 0);       // dp[s] = subsets of the items seen so far with total exactly s\n    dp[0] = 1;\n    long long pref = 0;                     // sum of the items seen so far: nothing above this exists yet\n    for (int x : w) {\n        pref += x;\n        int top = (int)min<long long>(cap, pref);   // highest cell that can be non-zero now\n        for (int s = top; s >= x; s--)              // going down: each item is used at most once\n            dp[s] = (dp[s] + dp[s - x]) % MOD;      // sums above cap are never written: they are dropped\n    }\n    long long tot = 0;\n    for (int s = 0; s <= cap; s++) tot = (tot + dp[s]) % MOD;\n    return tot;\n}",
+  "level": "easy",
+  "mode": "read",
+  "priority": 1
+ },
+ "sum-bounds-distinct": {
+  "trigger": [
+   "Up to $10^5$ items, but their sum is at most $10^5$ (or $2\\cdot10^5$)",
+   "Many repeated values; a yes/no knapsack (can we make this total? which totals?)",
+   "A knapsack where $n\\cdot S$ is too big but $\\text{distinct values}\\cdot S$ would be fine"
+  ],
+  "idea": "- Count how many items have each value: value $v$ appears $c_v$ times.\n- The number of different values is at most about $\\sqrt{2S}$. For $S=10^5$ that is at most 446.\n- For a yes/no knapsack, split $c$ copies into pieces of $1,2,4,\\dots$ copies and the remainder. Each piece is one 0/1 item worth (copies)$\\cdot v$.\n- With a bitset, each piece is one shift-and-or: $\\text{can}\\mathrel{|}=\\text{can}\\ll(\\text{piece})$.\n- Total work is about $\\sqrt{S}\\cdot\\log\\cdot S/64$.",
+  "example": "**Question:** The items are $3,3,3,3,3,3,7,7,10,10$. How many different totals can the chosen items make (0 included)?\n\n- Groups: value 3 appears 6 times, 7 twice, 10 twice. Three different values only.\n- Value 3: pieces of 1, 2 and 3 copies. These give the totals $0,3,6,\\dots,18$.\n- Value 7: pieces of 1 and 1 copies (since $c=2$: take 1, then the remainder 1).\n- Value 10: the same, pieces 10 and 10.\n- The bitset ends with 39 bits set. Listing all $2^{10}$ subsets gives the same 39 totals.\n\n**Answer:** 39 (checked)",
+  "uses": [
+   "Can a given amount be paid exactly with $n$ coins of total value $10^5$? Group equal coins and use shift-and-or.",
+   "Smallest number of items that reach an exact total: per distinct value use a window over residues mod $v$.",
+   "Any bound of the form \"there are at most $O(\\sqrt{S})$ different sizes\" when sizes sum to $S$: group by size."
+  ],
+  "trap": "Grouping equal values but then counting subsets of distinct items: for counting (not yes/no) the copies are not interchangeable, so a group of $c$ equal items is $\\binom cj$ choices for taking $j$ of them, and the grouping does not remove the work.",
+  "code": "// How many different totals can be made by taking some of the items (0 included)? Items are positive, sum <= 100000.\nint distinctSums(const vector<int>& w) {\n    map<int,int> cnt;                                  // value -> how many items have it\n    for (int x : w) cnt[x]++;                          // sum <= S means only about sqrt(2S) distinct values\n    bitset<100001> can;                                // can[s] = some choice makes total s\n    can[0] = 1;\n    for (auto [v, c] : cnt) {\n        // binary splitting: c copies behave like pieces of 1, 2, 4, ... copies, each taken or not\n        for (int k = 1; c > 0; k <<= 1) {\n            int take = min(k, c);                      // the last piece is the remainder\n            c -= take;\n            can |= can << (take * v);                  // add a piece worth take*v\n        }\n    }\n    return (int)can.count();\n}",
+  "level": "subtle",
+  "mode": "read",
+  "priority": 1
+ },
+ "zero-weight-free": {
+  "trigger": [
+   "Weights can be 0 and a count of subsets (or choices) is asked",
+   "A total, sum or capacity constraint, and some items contribute nothing to it",
+   "The DP loop runs with $x=0$ and does a strange in-place update"
+  ],
+  "idea": "- Let $z$ be the number of items of weight 0.\n- Run the DP on the other items only.\n- Answer $=(\\text{DP count})\\cdot 2^z \\bmod p$.\n- Why: for any valid choice of the other items, each zero item can be added or left out and the total is unchanged, so the choice stays valid.\n- This also keeps the loop clean: with $x=0$ an in-place downward loop would double every cell.",
+  "example": "**Question:** Count the subsets of $0,3,0,2,0,0,4,1$ whose total is at most 5.\n\n- Zero items: four of them, so $z=4$ and the factor is $2^4=16$.\n- The other items are $3,2,4,1$. Valid subsets: $\\{\\}$, $\\{3\\}$, $\\{2\\}$, $\\{4\\}$, $\\{1\\}$, $\\{3,2\\}$, $\\{3,1\\}$, $\\{2,1\\}$, $\\{4,1\\}$. That is 9. ($\\{3,2,1\\}=6$ and $\\{3,4\\}=7$ are too big.)\n- $9\\cdot16=144$.\n\n**Answer:** 144 (checked)",
+  "uses": [
+   "Counting valid choices on a line of items where many cost nothing: handle the costless ones with one power of 2.",
+   "A count of subsets with sum exactly $X$ when the array has many zeros: the zeros multiply the answer by $2^z$.",
+   "A subset-sum count where the input has $n=10^5$ values but most are 0: the DP runs only on the nonzero ones."
+  ],
+  "trap": "Forgetting the zeros altogether (answer is too small by $2^z$), or counting them in a loop that doubles cells twice.",
+  "code": "const long long MOD = 1000000007;\n// Number of subsets of w (items are >= 0) whose total is at most cap. Zero items never change a total.\nlong long countWithZeros(const vector<int>& w, int cap) {\n    long long z = 0;                                   // how many zero-weight items\n    vector<long long> dp(cap + 1, 0);\n    dp[0] = 1;\n    for (int x : w) {\n        if (x == 0) { z++; continue; }                 // handled apart: skip them in the table\n        for (int s = cap; s >= x; s--) dp[s] = (dp[s] + dp[s - x]) % MOD;\n    }\n    long long tot = 0;\n    for (int s = 0; s <= cap; s++) tot = (tot + dp[s]) % MOD;\n    long long p2 = 1;                                  // 2^z: each zero item is independently in or out\n    for (long long i = 0; i < z; i++) p2 = p2 * 2 % MOD;\n    return tot * p2 % MOD;\n}",
+  "level": "easy",
+  "mode": "read",
+  "priority": 1
+ },
+ "ends-telescope": {
+  "trigger": [
+   "A problem compares the number of \"01\" with the number of \"10\" (neighbour pairs), or asks for the fewest flips to make them equal",
+   "A sum of differences between neighbours, $\\sum (x_{i+1}-x_i)$, over a long array",
+   "Counting strings by how many rises and falls they have"
+  ],
+  "idea": "- Every place where two neighbours differ is a rise (01) or a fall (10). Pairs like 00 and 11 count for neither.\n- Between two rises there must be a fall, and the other way round. So rises and falls alternate.\n- Rises $-$ falls $=$ last $-$ first. It is $+1$ for \"starts 0, ends 1\", $-1$ for \"starts 1, ends 0\", and $0$ when the ends are equal.\n- Same idea for any sum of neighbour differences: all the middle terms cancel (telescoping).\n- Fewest flips to balance: 0 if the ends are equal; otherwise flip one end (the first character). Never more than 1.",
+  "example": "**Question:** In the string 10010110, how many neighbour pairs read 01 minus how many read 10?\n\n- Neighbour pairs: 10, 00, 01, 10, 01, 11, 10.\n- Pairs reading 01: two. Pairs reading 10: three. Difference $2-3=-1$.\n- Shortcut: the string starts with 1 and ends with 0, so last minus first is $0-1=-1$. The same.\n\n**Answer:** -1 (checked)",
+  "uses": [
+   "Balance a string: change as few characters as you can so that #01 = #10. The answer is 0 or 1, never more (for length 1 there are no pairs).",
+   "Count binary strings of length $n$ with exactly $r$ rises: fix the first bit, the last bit then fixes the number of falls, and positions of boundaries are chosen with a binomial.",
+   "Sum of $a_{i+1}-a_i$ over $i$ (any array): it is $a_n-a_1$."
+  ],
+  "trap": "Counting the pairs directly and looking for a clever search, when the answer depends on two characters only. Also: this is for neighbour pairs. Counting all pairs $i<j$ (subsequences) is a different quantity.",
+  "code": "// For a 0/1 string s: (how many neighbour pairs read \"01\") minus (how many read \"10\").\nint risesMinusFalls(const string& s) {\n    return s.back() - s.front();      // rises and falls alternate along the string, so only the two ends matter\n}\n// Positions to flip (fewest) so that the number of \"01\" pairs equals the number of \"10\" pairs.\nvector<int> balanceFlips(const string& s) {\n    if (s.front() == s.back()) return {};   // equal ends: already balanced, nothing to flip\n    return {0};                             // different ends: flipping the first character makes them equal\n}",
+  "level": "easy",
+  "mode": "read",
+  "priority": 1
+ },
+ "mex-reach-by-lowering": {
+  "trigger": [
+   "Values may be decreased (a pile loses balls, a counter is reduced) but never increased, and the MEX or \"no value missing from $0..k-1$\" matters",
+   "\"What is the largest MEX we can reach?\" or \"fewest decrements to make $0..k-1$ all present\"",
+   "Several items, each can take any level up to its limit, and levels $0,1,2,\\dots$ must all be used"
+  ],
+  "idea": "- Sort the values ascending.\n- Keep a counter $\\text{level}=0$. For each value $v$ in order: if $v\\ge\\text{level}$, it takes the job of level, so $\\text{level}$ goes up by 1. Otherwise $v$ is too small for every level still needed, so skip it.\n- The final $\\text{level}$ is the largest reachable MEX.\n- Cost: each used value $v$ is lowered to its level, which costs $v-\\text{level}$. Total cost for $k$ levels is the sum over the first $k$ used values.\n- Why the smallest value: a bigger value can serve more levels later, so keep it for later.",
+  "example": "**Question:** Piles of $5,1,1,4,0,7$ balls can only lose balls. What is the largest MEX the sizes can reach?\n\n- Sorted: $0,1,1,4,5,7$.\n- Level 0: the 0 takes it. Level 1: the first 1 takes it. Level 2: the second 1 is too small, so skip it; the 4 takes level 2 (lower it by 2).\n- Level 3: the 5 takes it (lower by 2). Level 4: the 7 takes it (lower by 3). No pile is left for level 5.\n- Levels $0..4$ are covered. (The fewest balls to remove for that is $0+0+2+2+3=7$.)\n\n**Answer:** 5 (checked)",
+  "uses": [
+   "Given an array, you may decrease elements. What is the largest $k$ such that $0..k-1$ all appear after decreasing?",
+   "Fewest total decrements to get all of $0..k-1$ present: add up (value $-$ level) for the used values.",
+   "Largest MEX with at most $B$ decrements in total: walk up the levels and stop before the cost passes $B$."
+  ],
+  "trap": "Giving a level to the largest value first (the big values are the most useful ones, keep them for the high levels), or counting a too-small value as wasted: it is simply skipped and costs nothing now.",
+  "code": "// Values can only be lowered (to any smaller value, 0 allowed). Largest k such that 0, 1, ..., k-1 can all be present at once.\nint maxMexByLowering(vector<int> a) {\n    sort(a.begin(), a.end());\n    int level = 0;                          // the next value that still needs a holder: 0, 1, 2, ...\n    for (int v : a)\n        if (v >= level) level++;            // the smallest value that can reach 'level' takes that job\n    return level;                           // 0..level-1 are all covered\n}\n// Fewest single-unit lowerings needed so that 0..k-1 are all present at once; -1 if that is impossible.\nlong long lowerCost(vector<int> a, int k) {\n    sort(a.begin(), a.end());\n    int level = 0; long long cost = 0;\n    for (int v : a)\n        if (level < k && v >= level) { cost += v - level; level++; }   // lower this one down to 'level'\n    return level == k ? cost : -1;\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 1
+ },
+ "score-by-stretches": {
+  "trigger": [
+   "Every step earns a value (the current MEX, a count, a level), and the number of steps is huge (up to $10^{11}$)",
+   "The value changes only when something finishes: one pile reaches its level, one task ends",
+   "A sum of $j\\cdot(\\text{gap}_j)$ over sorted sizes"
+  ],
+  "idea": "- Find the moments when the value changes. Between two such moments the value is constant.\n- For each stretch add value $\\times$ number of steps in it.\n- Example shape: build levels one after another; while level $j$ is being built the MEX stays $j$ for (pile $-\\,j$) steps, so add $j\\cdot(\\text{pile}-j)$.\n- Order matters: the value should rise as early as possible. Build the low levels first, so more steps are spent at a high value.\n- Use 64-bit numbers: values times lengths grow fast.",
+  "example": "**Question:** Piles $4,4,7$ can only lose balls, one per step, and each step earns the MEX before it. You build the piles $0,1,2$ in the fewest steps, and among such plans you want the largest earnings. What are they?\n\n- Sorted piles: $4,4,7$. The fewest steps is $4+3+5=12$.\n- Lower the first 4 to 0: 4 steps with MEX 0, earns 0.\n- Lower the second 4 to 1: 3 steps with MEX 1 (a 0 exists, no 1), earns 3.\n- Lower the 7 to 2: 5 steps with MEX 2, earns 10.\n- Total $0+3+10=13$. (A brute force over all 12-step plans gives 13.)\n\n**Answer:** 13 (checked)",
+  "uses": [
+   "A queue where every minute you pay the current length, and the length only changes at a few times: add length $\\times$ duration per stretch.",
+   "Total of $\\min$ or MEX of a changing set over a long process: find the few moments it changes.",
+   "Sum over time of a counter that rises one level at a time: add level $\\times$ time spent at that level."
+  ],
+  "trap": "Simulating every step (too many steps), or building the levels in the wrong order: the same steps spent while the MEX is already high earn more.",
+  "code": "// Piles can only be lowered, one unit per step. Every step earns the MEX of the piles before the step.\n// You build 0..k-1 with the fewest steps, and among such plans you want the largest earnings.\n// Returns those earnings (or -1 if 0..k-1 cannot be built).\nlong long buildScore(vector<int> a, int k) {\n    sort(a.begin(), a.end());\n    int level = 0; long long score = 0;\n    for (int v : a) {\n        if (level < k && v >= level) {\n            // while this pile comes down from v to 'level', 0..level-1 are present and 'level' is not:\n            // the MEX stays 'level' for (v - level) steps, so add level * length in one go\n            score += (long long)level * (v - level);\n            level++;\n        }\n    }\n    return level == k ? score : -1;\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 1
+ },
+ "build-burn-teardown": {
+  "trigger": [
+   "Each step removes one unit and pays the current MEX (or the current number of distinct levels)",
+   "There is a staircase $0,1,\\dots,k-1$ plus extra piles, and you must empty everything",
+   "You wonder in which order to remove units so that a quantity that can only fall stays high"
+  ],
+  "idea": "- Spares: piles that are not needed for the staircase. While $0..k-1$ are all present, each removal on a spare earns $k$. Do all of them first.\n- Teardown: the pile of height $h$ (starting with the tallest) is taken to 0. Its first step earns $h+1$ (the staircase is complete). Its other $h-1$ steps earn $h$ each (the level $h$ is gone, but $0..h-1$ remain). Total for that pile: $(h+1)+(h-1)h$.\n- Never take a low pile first: that removes a low level and the MEX collapses.\n- Total from a staircase of height $k$ with $s$ spare balls: $k\\cdot s+\\sum_{h=1}^{k-1}\\big((h+1)+(h-1)h\\big)$.",
+  "example": "**Question:** The piles are $0,1,2,3,4$ plus three spare piles of 2, 2 and 1 balls. Each step removes one ball and earns the MEX before it. What is the largest total when everything is emptied?\n\n- Spares first: $2+2+1=5$ balls, each step earns the MEX 5. Total 25.\n- Then the staircase, tallest first. Pile 4: earns $5+4+4+4=17$. Pile 3: $4+3+3=10$. Pile 2: $3+2=5$. Pile 1: $2$. That is 34.\n- Total $25+34=59$. (A brute force over every removal order gives 59.)\n\n**Answer:** 59 (checked)",
+  "uses": [
+   "Remove all balls from piles forming a staircase and ask for the maximum total of MEX: the teardown sum alone.",
+   "A process that first builds, then holds, then releases: the middle part earns (peak value) $\\times$ (steps spent holding).",
+   "Cut the process after a fixed number of steps: the best plan is the same plan stopped early."
+  ],
+  "trap": "Taking balls from the smallest pile (it kills the low levels at once), or forgetting that the first step of each teardown pile still sees the full staircase and earns one more.",
+  "code": "// 0..k-1 are all present (a \"staircase\", one pile of each size) and some spare piles, each smaller than k,\n// hold spareBalls balls in total. Every one-ball removal earns the MEX before it.\n// Best total earnings from here until every pile is empty.\nlong long burnAndTearDown(long long k, long long spareBalls) {\n    long long total = k * spareBalls;                  // burn the spares while the staircase stands: each step earns k\n    for (long long h = 1; h < k; h++)                  // then take the staircase down, tallest pile first\n        total += (h + 1) + (h - 1) * h;                // pile of height h: first step earns h+1, the other h-1 steps earn h\n    return total;\n}",
+  "level": "subtle",
+  "mode": "read",
+  "priority": 1
  }
 }

@@ -1,4 +1,5 @@
 import {makeEditor} from './problem.js';
+import {blocks} from './atlas.js';
 /* The exercise book: families of short checked exercises, practised in order (with a cue, no cue, find it yourself,
    with another move), and a mixed review on later days where no family is named. Solutions are always one click away. */
 const pct = m => m.of ? `${m.right} of ${m.of}` : '–';
@@ -17,9 +18,11 @@ export async function renderExbook(ctx) {
     <section class="surface ${page.review_due ? 'notice' : ''}"><p><strong>Mixed review:</strong> ${page.review_due ? `${page.review_due} exercise${page.review_due === 1 ? '' : 's'} due.` : 'nothing due today.'}</p>
       ${page.review_due ? '<p><a class="btn btn-primary" href="#/exbook/review">Start the review</a></p>' : '<p class="muted small">A family joins the review once you have solved three of its “find it yourself” or “with another move” exercises, or finished its practice.</p>'}</section>
     <section class="surface notice"><p><strong>Mixed sitting:</strong> a couple from each family before the regional, in turn, with no end point: it keeps going for as long as you do. It counts as ordinary practice.</p><p><a class="btn btn-primary" href="#/exbook/today">Start the mixed sitting</a></p></section>
+    ${page.chapters.length ? `<h2>The regional book</h2><p class="muted small">The facts and techniques to have on the tip of your tongue, chapter by chapter. Each family starts with its cards: read them, then the exercises make you use every fact. They are in the mixed sitting too.</p>
+      ${page.chapters.map(c => { const rows = page.families.filter(f => f.chapter === c.id); return rows.length ? `<h3>${e(c.title)}</h3>${c.about ? `<p class="muted small">${inline(c.about)}</p>` : ''}${table(rows)}` : ''; }).join('')}` : ''}
     <h2>Before the regional</h2><p class="muted small">The ${page.cut} families that decided the most regional problems. About 11 sittings of 30 if you skip the easy stages when they are easy.</p>
-    ${table(page.families.filter(f => f.regional <= page.cut))}
-    <details class="surface"><summary><strong>After the regional</strong> <span class="muted small">· ${page.families.filter(f => f.regional > page.cut).length} families, still open any time</span></summary>${table(page.families.filter(f => f.regional > page.cut))}</details>`;
+    ${table(page.families.filter(f => !f.chapter && f.regional <= page.cut))}
+    <details class="surface"><summary><strong>After the regional</strong> <span class="muted small">· ${page.families.filter(f => !f.chapter && f.regional > page.cut).length} families, still open any time</span></summary>${table(page.families.filter(f => !f.chapter && f.regional > page.cut))}</details>`;
   function table(rows) {
     return `<section class="surface"><table class="prose-table"><thead><tr><th>Family</th><th>Practice</th><th title="right on the first try, no hint, during practice">Right first try in practice</th><th title="right on the first try in the mixed review, with no family named">Right first try in the mixed review</th><th title="judged tasks accepted">Judged tasks accepted</th><th></th></tr></thead><tbody>
       ${rows.map(f => `<tr><td><strong>${e(f.title)}</strong><br><span class="muted small">${inline(f.move)}</span>${whyOf(f) && f.practice_left ? `<br><span class="small"><em>Why here:</em> ${inline(whyOf(f))}</span>` : ''}</td><td>${f.practice_total - f.practice_left} of ${f.practice_total}</td>
@@ -133,6 +136,8 @@ export async function renderExFamily(ctx, family, at = null) {
     if (!alive()) return;
     const f = page.family;
     root.innerHTML = `<header class="page-head"><div><p class="eyebrow"><a href="#/exbook">Exercise book</a> · ${page.done} of ${page.total} done</p><h1>${e(f.title)}</h1><p class="muted">${inline(f.move)}</p></div></header>
+      ${(f.cards || []).length ? `<section class="surface"><h2>Read first: ${f.cards.length} card${f.cards.length === 1 ? '' : 's'}</h2><p class="muted small">The facts this family drills. Open each one; it then comes back for recall after a few days, like every atlas card.</p>
+        ${f.cards.map(c => `<details class="after-set" data-card="${e(c.id)}"><summary><strong>${e(c.name)}</strong> ${c.state === 'new' ? '<span class="badge badge-primary">not read yet</span>' : '<span class="muted small">· read</span>'}<br><span class="muted small">${inline(c.statement)}</span></summary><div class="atlas-card" data-card-body></div></details>`).join('')}</section>` : ''}
       <details class="surface exbook-example" ${page.done ? '' : 'open'}><summary><strong>A worked example</strong> <span class="muted small">· read it first, or skip if you know it</span></summary><div class="prose">${markdown(f.example)}</div></details>
       ${page.stages ? `<ol class="exbook-stages">${page.stages.map(s => `<li class="${s.current ? 'is-current' : ''} ${s.skipped ? 'is-skipped' : ''} ${s.done === s.total ? 'is-done' : ''}"><strong>${e(s.name)}</strong><span>${s.current ? 'you are here · ' : ''}${s.done} of ${s.total} done${s.skipped ? ' · rest skipped' : ''}</span>${s.skipped && s.done < s.total ? `<button class="link-btn small" type="button" data-unskip="${e(s.key)}">put them back</button>` : ''}</li>`).join('')}</ol>` : ''}
       <p class="step-actions exbook-nav">${page.prev ? `<a class="btn btn-ghost btn-sm" href="#/exbook/${e(family)}/${e(page.prev)}">← Previous</a>` : ''}
@@ -154,6 +159,14 @@ export async function renderExFamily(ctx, family, at = null) {
         if (at) ctx.navigate('#/exbook/' + family); else load();
       } catch (error) { ctx.toast(error.message, 'error'); }
     });
+    // a card is fetched (and counted as read) the first time she opens it
+    root.querySelectorAll('[data-card]').forEach(d => d.addEventListener('toggle', async () => {
+      const body = d.querySelector('[data-card-body]');
+      if (!d.open || body.dataset.loaded) return;
+      body.dataset.loaded = '1'; body.textContent = 'Loading…';
+      try { const c = await ctx.post('/atlas/open', {id: d.dataset.card}); if (!body.isConnected) return; body.innerHTML = blocks(c, {e, inline, markdown}); ctx.typeset?.(body); }
+      catch (error) { body.textContent = ''; delete body.dataset.loaded; ctx.toast(error.message, 'error'); }
+    }));
     const host = root.querySelector('[data-ex]');
     if (!page.exercise) {
       // no finish screen: the family's practice is done, so the next question comes from the mixed sitting

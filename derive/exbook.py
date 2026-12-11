@@ -92,20 +92,32 @@ def overview(service, store):
         left = sum(1 for e in path if not _solved(store, e['id'], 'practice'))
         # due only while the review still has an exercise of this family to give
         waiting = st and any(not x.get('decoy') and not _solved(store, x['id'], 'mixed') and not store.one("SELECT 1 FROM exercise_tries WHERE ex=? AND mode='practice'", (x['id'],)) for x in reserve)
-        out.append({'id': f['id'], 'title': f['title'], 'move': f['move'], 'why': f.get('why', ''), 'why_regional': f.get('why_regional', ''),
+        out.append({'id': f['id'], 'title': f['title'], 'move': f['move'], 'why': f.get('why', ''), 'why_regional': f.get('why_regional', ''), 'chapter': f.get('chapter'), 'cards': len(f.get('cards', [])),
                     'rank': rank, 'regional': f.get('regional', 1000 + rank), 'measures': measures(service, store, f['id']),
                     'practice_left': left, 'practice_total': len(path), 'in_review': bool(st),
                     'due': bool(waiting and _due_today(st)), 'next_review': _local_day(st['due']) if waiting else None,
                     'tasks': [{'id': t, 'title': content.tasks[t]['title']} for t in f.get('tasks', []) if t in content.tasks]})
     # the content lists families most important first (common at 1600-2000 and weak for her); finished ones move to the end
     out.sort(key=lambda f: f['practice_left'] == 0)
-    return {'families': out, 'review_due': len(review_pool(service, store)), 'cut': BEFORE_REGIONAL}
+    return {'families': out, 'review_due': len(review_pool(service, store)), 'cut': BEFORE_REGIONAL,
+            'chapters': service.content.exercises.get('chapters', [])}
 
 
 def _public(e, stage=True):
     out = {'id': e['id'], 'kind': e['kind'], 'prompt': e['prompt'], 'options': e.get('options'), 'has_hint': bool(e.get('hint'))}
     if stage:
         out['stage'] = STAGE_NAMES[e['stage']]
+    return out
+
+
+def _cards(service, store, fam):
+    """The idea-atlas cards a family teaches, read before its exercises: name, one-line statement and whether she has read it."""
+    from . import study
+    out = []
+    for cid in fam.get('cards', []):
+        idea = service.content.ideas.get(cid)
+        if idea and cid in service.content.atlas:
+            out.append({'id': cid, 'name': idea['name'], 'statement': idea['statement'], 'state': study.card_state(store, cid)})
     return out
 
 
@@ -139,7 +151,7 @@ def practice_next(service, store, family, error, at=None):
             k = frontier
     else:
         k = frontier
-    out = {'family': {'id': fam['id'], 'title': fam['title'], 'move': fam['move'], 'example': fam['example']},
+    out = {'family': {'id': fam['id'], 'title': fam['title'], 'move': fam['move'], 'example': fam['example'], 'cards': _cards(service, store, fam)},
            'exercise': None, 'done': sum(solved), 'total': len(ids), 'measures': measures(service, store, family),
            'index': k, 'prev': ids[k - 1] if 0 < k <= len(ids) else None,
            'next': ids[k + 1] if k + 1 < len(ids) and (k + 1 <= frontier or solved[k + 1]) else None, 'at_frontier': k == frontier,
@@ -174,7 +186,7 @@ def _batch(content, store, exclude):
     def queues(limit):
         out = []
         for f in sorted(content.exercises.get('families', []), key=lambda f: f.get('regional', 1000)):
-            if f.get('regional', 1000) > limit:
+            if f.get('regional', 1000) > limit and not f.get('chapter'):   # the regional book's chapters always count as before the regional
                 continue
             practice, _ = split(content, f['id'])
             todo = [e['id'] for e in _path(store, f['id'], practice) if not _solved(store, e['id'], 'practice') and e['id'] not in exclude]

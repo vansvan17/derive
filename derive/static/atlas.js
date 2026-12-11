@@ -25,7 +25,7 @@ export async function renderAtlas(ctx, id) {
 }
 
 /* The parts of a card, each in its own block. `only` limits it to the front (for recall) or the back. */
-function blocks(c, {e, inline, markdown}, only = 'all') {
+export function blocks(c, {e, inline, markdown}, only = 'all') {
   const label = (n, text) => `<p class="atlas-label"><span class="atlas-num">${n}</span>${text}</p>`;
   const front = `<section class="atlas-block atlas-when">${label(1, 'When to think of it')}<ul>${c.trigger.map(t => `<li>${inline(t)}</li>`).join('')}</ul></section>`;
   const uses = `<section class="atlas-block atlas-uses">${label(4, 'The same idea in other clothes')}<ul>${c.uses.map(t => `<li>${inline(t)}</li>`).join('')}</ul></section>`;

@@ -207,24 +207,40 @@ export async function renderExFamily(ctx, family, at = null) {
 export async function renderExRead(ctx, only = null) {
   const {api, escape: e, inline, markdown} = ctx;
   const root = ctx.root;
-  const page = await api('/exbook/book' + (only ? '/' + encodeURIComponent(only) : ''));
+  const page = await api('/exbook/book' + (only && only !== 'lessons' ? '/' + encodeURIComponent(only) : ''));
   if (ctx.root !== root) return;
   // a card's parts, in the order of the atlas, without the recall machinery
   const card = c => `<article class="book-card"><h4>${e(c.name)}</h4><p class="muted">${inline(c.statement)}</p>
     <p class="atlas-label">When to think of it</p><ul>${c.trigger.map(t => `<li>${inline(t)}</li>`).join('')}</ul>
     <p class="atlas-label">The idea</p>${markdown(c.idea)}<p class="atlas-label">A small example</p>${markdown(c.example)}
     <p class="atlas-label">The usual mistake</p><p>${inline(c.trap)}</p>${c.code ? `<p class="atlas-label">In code</p><pre>${e(c.code)}</pre>` : ''}</article>`;
+  // a family's one-page lesson: a question as the title, one tiny case in a box, the move, the facts, three to try
+  const lessonHtml = f => { const L = f.lesson; return L ? `<article class="lesson"><p class="eyebrow">${e(f.title)}</p><h1>${inline(L.title)}</h1>
+        <div class="lesson-case">${inline(L.case)}</div>${markdown(L.body)}
+        <p class="atlas-label">The facts</p><ul class="lesson-facts">${L.facts.map(x => `<li>${inline(x.line)}</li>`).join('')}</ul>
+        <p class="atlas-label">Your turn</p><ol>${L.turn.map(t => `<li>${inline(t.q)}</li>`).join('')}</ol>
+        <p class="lesson-answers small muted">Answers: ${L.turn.map((t, i) => `${i + 1}) ${inline(t.a)}`).join(' &nbsp; ')}</p></article>` : ''; };
   // the easy (cued) questions, solved: read here, so practice can start at the medium ones
   const worked = f => (f.worked || []).length ? `<p class="atlas-label">Warm-ups, solved</p><ol class="book-worked">${f.worked.map(w => `<li>${markdown(w.prompt)}<p><strong>Answer:</strong> ${inline(String(w.answer))}</p>${markdown(w.solution)}</li>`).join('')}</ol>` : '';
   const family = f => `<section class="book-family"><h3>${e(f.title)}</h3>${markdown(f.move)}<p class="atlas-label">Worked example</p>${markdown(f.example)}${f.cards.map(card).join('')}${worked(f)}
         <p class="no-print"><a class="btn ${only ? 'btn-primary' : 'btn-secondary btn-sm'}" href="#/exbook/${e(f.id)}">${only ? 'Read it: start the family' : 'Do this family'}</a></p></section>`;
+  if (only === 'lessons') {
+    // every family's one-page lesson, one per printed page, in the order she does them
+    const all = page.chapters.flatMap(c => c.families).filter(f => f.lesson);
+    root.innerHTML = all.map(f => lessonHtml(f)).join('');
+    ctx.typeset?.(root);
+    return;
+  }
   if (only) {
-    // one family's reading: what to read before its exercises, also as its own PDF
+    // one family's reading: a one-page lesson (its own PDF); the full cards and the solved easy questions fold below
     const f = page.chapters.flatMap(c => c.families)[0];
     if (!f) { root.innerHTML = '<p>No such family.</p>'; return; }
-    root.innerHTML = `<header class="page-head no-print"><div><p class="eyebrow"><a href="#/exbook">Exercise book</a> · read before you start</p>
-      <p class="muted">Read this, then start. The easy questions are solved at the end, so the family starts at the medium ones. <a href="/assets/book/${e(f.id)}.pdf" target="_blank" rel="noopener">As a PDF</a>.</p></div></header>
-      <div class="book-chapter">${family(f)}</div>`;
+    const L = f.lesson;
+    const lesson = lessonHtml(f);
+    root.innerHTML = `<header class="page-head no-print"><div><p class="eyebrow"><a href="#/exbook">Exercise book</a> · read before you start · <a href="/assets/book/${e(f.id)}.pdf" target="_blank" rel="noopener">as a PDF</a></p></div></header>
+      ${lesson}
+      <p class="no-print"><a class="btn btn-primary" href="#/exbook/${e(f.id)}">Start the family</a></p>
+      ${L ? `<details class="surface no-print"><summary><strong>The full cards and the easy questions, solved</strong> <span class="muted small">· if you want more than the page</span></summary><div class="book-chapter">${family(f)}</div></details>` : `<div class="book-chapter">${family(f)}</div>`}`;
     ctx.typeset?.(root);
     return;
   }

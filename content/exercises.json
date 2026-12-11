@@ -150,7 +150,33 @@
     "cf-2125D",
     "cf-2193F",
     "cf-2096C"
-   ]
+   ],
+   "lesson": {
+    "title": "What else must I remember?",
+    "case": "Count the non-empty subsets of 1, 2, 2 whose sum is divisible by 3.",
+    "body": "Position alone is not enough. Whether a new item helps depends on the sum so far, but only through its remainder mod 3. So remember the remainder. Let $f[r]$ be the number of subsets (empty one included) with sum $\\equiv r$.\n\n- Start: $f=[1,0,0]$.\n- Item 1: each subset takes it or not, so $f_r \\leftarrow f_r + f_{r-1}$, giving $[1,1,0]$.\n- Item 2: $f_r \\leftarrow f_r + f_{r-2}$, giving $[2,1,1]$.\n- Item 2 again: $[3,2,3]$.\n\n$f_0=3$ counts the empty subset, so the answer is 2 (the two subsets $\\{1,2\\}$).\n\nA state is the shortest summary of the past that still decides what is allowed next. Two histories with the same summary merge into one number. Ask what the rule can still look at and keep exactly that: a remainder, a count used, the last value, a set used (bitmask), a \"still equal to the limit\" flag, or in-or-out of the parent on a tree.\n\nCost: number of states times the work per step.",
+    "facts": [
+     {
+      "card": "dp-state",
+      "line": "Keep exactly what the rule can still look at (remainder, count used, last value, bitmask, tight flag, in/out of parent); histories with equal summaries merge into one number."
+     }
+    ],
+    "turn": [
+     {
+      "q": "Count binary strings of length 3 with no two neighbouring 1s. What must you remember about a partial string?",
+      "a": "5. Remember the last digit only: f[end 0] and f[end 1]."
+     },
+     {
+      "q": "Count the non-empty subsets of 1, 2, 3, 4 whose sum is divisible by 4.",
+      "a": "3: {4}, {1,3} and {1,3,4}."
+     },
+     {
+      "q": "Items 1, 2, 3, count non-empty subsets with sum divisible by 3 and at most 2 items. Is the remainder alone still enough?",
+      "a": "No. The remainder table says 3 ({3}, {1,2}, {1,2,3}) but the answer is 2. You must also remember how many items were used."
+     }
+    ],
+    "verify": "\nfrom itertools import combinations\ndef cnt(items,mod,maxsize=None):\n    c=0\n    for k in range(1,len(items)+1):\n        if maxsize and k>maxsize: break\n        for s in combinations(items,k):\n            if sum(s)%mod==0: c+=1\n    return c\nassert cnt([1,2,2],3)==2\nf=[1,0,0]\nfor a in (1,2,2):\n    f=[f[r]+f[(r-a)%3] for r in range(3)]\nassert f==[3,2,3]\nassert sum(1 for i in range(8) if '11' not in format(i,'03b'))==5\nassert cnt([1,2,3,4],4)==3\nassert cnt([1,2,3],3)==3 and cnt([1,2,3],3,2)==2\n"
+   }
   },
   {
    "id": "ex-contrib-sub",
@@ -172,7 +198,37 @@
    ],
    "real": [
     "cf-2137F"
-   ]
+   ],
+   "lesson": {
+    "title": "In how many subarrays does each element appear?",
+    "case": "Add the sums of all contiguous subarrays of $[2,1,4]$.",
+    "body": "The subarrays are $[2],[1],[4],[2,1],[1,4],[2,1,4]$ with sums $2,1,4,3,5,7$. Total: $22$.\n\nNow count by element. Position $i$ (from 1, array length $n$) is in $i\\cdot(n-i+1)$ subarrays: $i$ choices for the start, $n-i+1$ for the end. Here that is $3,4,3$. So the total is $2\\cdot3+1\\cdot4+4\\cdot3=22$.\n\nFor sums of minimums or maximums, the weight changes. Element $i$ counts only in subarrays where it is the largest. Find the nearest greater element on each side with a stack (one sweep, $O(n)$). Then $i$ counts $(\\text{left reach})\\times(\\text{right reach})$ times.\n\nCost: the list is $O(n^2)$ subarrays. The element view is $O(n)$.\n\nTrap: ties. If two equal elements both claim a subarray, it is counted twice. Make one side strict and the other not.",
+    "facts": [
+     {
+      "card": "contribution",
+      "line": "Position $i$ lies in $i(n-i+1)$ subarrays; total = $\\sum a_i\\cdot i(n-i+1)$."
+     },
+     {
+      "card": "nearest-greater",
+      "line": "Stack sweep gives the nearest strictly greater element on a side in $O(n)$; pop while top $\\le$ new element."
+     }
+    ],
+    "turn": [
+     {
+      "q": "An array has 5 elements. How many subarrays contain position 3?",
+      "a": "$3\\cdot3=9$."
+     },
+     {
+      "q": "Sum of the maximum of every subarray of $[2,1,3]$?",
+      "a": "Subarrays have maxima $2,1,3,2,3,3$: $14$."
+     },
+     {
+      "q": "Change the case to subarrays of length exactly 2 only. Does counting per element still work?",
+      "a": "Yes, but the counts change: ends lie in 1, the middle in 2. Total $2\\cdot1+1\\cdot2+4\\cdot1=8$."
+     }
+    ],
+    "verify": "\ndef subs(a): return [a[i:j] for i in range(len(a)) for j in range(i+1,len(a)+1)]\na=[2,1,4]\nassert sum(sum(s) for s in subs(a))==22\nn=3; assert [i*(n-i+1) for i in range(1,4)]==[3,4,3]\nassert sum(a[i-1]*i*(n-i+1) for i in range(1,4))==22\nb=list(range(5))\nassert sum(1 for s in [(l,r) for l in range(1,6) for r in range(l,6)] if s[0]<=3<=s[1])==9\nassert sum(max(s) for s in subs([2,1,3]))==14\nassert sum(sum(s) for s in subs(a) if len(s)==2)==8\n"
+   }
   },
   {
    "id": "ex-contrib-set",
@@ -197,7 +253,37 @@
    "real": [
     "cf-2167F",
     "cf-2241E"
-   ]
+   ],
+   "lesson": {
+    "title": "How many times does each piece get counted?",
+    "case": "Add up the sums of all 8 subsets of $\\{1,2,3\\}$ (the empty subset counts as 0).",
+    "body": "Listing gives $0+1+2+3+3+4+5+6=24$.\n\nNow do it the other way. Ask: in how many subsets does the number 1 appear? Half of them, so 4. Same for 2 and for 3. Each element adds itself once per subset that holds it: $(1+2+3)\\cdot4=24$.\n\nThat is the move. A total over many objects (subsets, pairs, paths) equals the sum over small pieces (an element, a bit, an edge, a gap) of piece value times the number of objects that contain it. You swap the order of summation.\n\nTo use it:\n1. choose the piece\n2. count the objects that contain a given piece\n3. multiply and add\n\nTrap: this works only when the object's value is a **sum** of its pieces. A product of the elements is not. For products, use the factoring trick: if each position contributes independently, the total is the product of per-position sums.",
+    "facts": [
+     {
+      "card": "contribution",
+      "line": "Total over objects = sum over pieces of (piece value times number of objects containing it)."
+     },
+     {
+      "card": "sum-of-products",
+      "line": "Independent positions: sum over all arrays of $\\prod f_i(a_i)=\\prod_i\\sum_v f_i(v)$; linked neighbours need a per-last-value DP."
+     }
+    ],
+    "turn": [
+     {
+      "q": "Sum of the sums of all subsets of $\\{2,5,7,10\\}$?",
+      "a": "Each element is in $2^3=8$ subsets: $24\\cdot8=192$."
+     },
+     {
+      "q": "Sum of $|a-b|$ over all unordered pairs from $\\{1,2,3,4\\}$?",
+      "a": "The gap between $k$ and $k+1$ is crossed by $k(4-k)$ pairs: $3+4+3=10$."
+     },
+     {
+      "q": "Change the case: add the PRODUCT of each subset of $\\{1,2,3\\}$ (empty subset has product 1). Does \"element times count\" work?",
+      "a": "No, a product is not a sum of pieces. Use $(1+1)(1+2)(1+3)=24$; without the empty subset, $23$."
+     }
+    ],
+    "verify": "\nfrom itertools import combinations, chain\nfrom math import prod\ndef subs(a): return list(chain.from_iterable(combinations(a,r) for r in range(len(a)+1)))\nassert sum(sum(s) for s in subs([1,2,3]))==24==6*4\nassert sum(sum(s) for s in subs([2,5,7,10]))==192\nassert sum(abs(a-b) for a,b in combinations([1,2,3,4],2))==10==3+4+3\nassert sum(prod(s) for s in subs([1,2,3]))==24==2*3*4\nassert sum(prod(s) for s in subs([1,2,3]) if s)==23\n"
+   }
   },
   {
    "id": "ex-sub-count",
@@ -219,7 +305,33 @@
    "chapter": "impl",
    "cards": [
     "prefix-pairs"
-   ]
+   ],
+   "lesson": {
+    "title": "For each right end, how many left ends work?",
+    "case": "Row 2, 5, 1, 3, all positive. How many stretches of neighbours have sum at most 6?",
+    "body": "Fix the right end $r$ and count the left ends $l$ that work.\n\n- $r=1$ (number 2): $l=1$. That is 1.\n- $r=2$ (number 5): the stretch 2, 5 is 7, too big. Only $l=2$. That is 1.\n- $r=3$ (number 1): 5+1=6 fits, 2+5+1=8 does not. $l=2,3$. That is 2.\n- $r=4$ (number 3): 1+3=4 fits, 5+1+3=9 does not. $l=3,4$. That is 2.\n\nTotal $1+1+2+2=6$.\n\nScale it up. Count by right end, because the good left ends usually form a simple set. Here the numbers are positive, so a longer stretch only has a bigger sum: the good left ends are a block $L..r$, adding $r-L+1$. The block start $L$ only moves right as $r$ grows. For \"sum equals $k$\" or \"sum divisible by $m$\" the good left ends are the ones whose running total matches a table.\n\nThe cost is one pass. The trap: with negative numbers the good left ends may not be one block.",
+    "facts": [
+     {
+      "card": "prefix-pairs",
+      "line": "Count stretches as $\\sum_r (\\text{number of good } l)$: a block $L..r$ adds $r-L+1$ (positive numbers, $L$ moves right); a prefix $1..p$ adds $p$; matching left ends add `table[...]`."
+     }
+    ],
+    "turn": [
+     {
+      "q": "How many stretches of length at most 2 are there in a row of 6 numbers?",
+      "a": "11. $6$ of length 1 and $5$ of length 2."
+     },
+     {
+      "q": "Row 1, 2, 3, 1. How many stretches have sum at most 3?",
+      "a": "5: 1, 2, 3, 1 and the stretch 1, 2."
+     },
+     {
+      "q": "Row -5, 5, 0, limit 1, right end at place 3. Which left ends have sum at most 1? Are they one block?",
+      "a": "Left ends 1 and 3 (sums 0 and 0); left end 2 gives 5. Not one block, because of the negative number."
+     }
+    ],
+    "verify": "\ndef cnt(a,k):\n    return sum(1 for l in range(len(a)) for r in range(l,len(a)) if sum(a[l:r+1])<=k)\na=[2,5,1,3]\nassert cnt(a,6)==6\nper=[sum(1 for l in range(r+1) if sum(a[l:r+1])<=6) for r in range(4)]\nassert per==[1,1,2,2]\nassert sum(min(2,r+1) for r in range(6))==11\nassert cnt([1,2,3,1],3)==5\nb=[-5,5,0]\nassert [l+1 for l in range(3) if sum(b[l:3])<=1]==[1,3]\n"
+   }
   },
   {
    "id": "ex-model-1",
@@ -229,7 +341,28 @@
    "why": "The maths observation is what cracks most 1600–2000 problems; this is the layer you asked for.",
    "regional": 1,
    "why_regional": "A mathematical observation (parity, invariant, extremal, exchange, gcd...) was the key in 36 of the 67 regional problems read, 13 of them medium.",
-   "chapter": "obs"
+   "chapter": "obs",
+   "lesson": {
+    "title": "Is there a plain fact hiding in this counting question?",
+    "case": "Among the numbers $1, 2, \\dots, 10$, how many pairs $a<b$ have $a+b$ divisible by 3?",
+    "body": "The answer is 15. Do not test the 45 pairs. Ask: when is a sum divisible by 3? When the remainders add up to 0 or 3.\n\nSort the numbers by remainder mod 3:\n- remainder 0: 3, 6, 9 (three numbers)\n- remainder 1: 1, 4, 7, 10 (four numbers)\n- remainder 2: 2, 5, 8 (three numbers)\n\nGood pairs are two numbers with remainder 0, or one with remainder 1 and one with remainder 2. That is $\\binom{3}{2} + 4\\cdot 3 = 3 + 12 = 15$.\n\nThis is the family. Before coding, rewrite the condition into one plain fact (a remainder table, a parity, a conserved total, a bound). State it. The code is then a few counters. If you cannot state the fact in one sentence, you have not found it yet.",
+    "facts": [],
+    "turn": [
+     {
+      "q": "Among $1, 2, \\dots, 8$, how many pairs $a<b$ have $a+b$ divisible by 4?",
+      "a": "6. Each remainder mod 4 has two numbers: one pair from remainder 0, one from remainder 2, and $2\\cdot2=4$ from remainders 1 and 3."
+     },
+     {
+      "q": "Start with five zeros. One move adds 1 to every cell of a block of neighbouring cells. What is the fewest number of moves to reach $2, 0, 3, 3, 1$?",
+      "a": "5. Add up every rise from one cell to the next (counting 0 before the first): $2+0+3+0+0=5$."
+     },
+     {
+      "q": "Same numbers $1..10$. Now count pairs $a<b$ whose product (not sum) is divisible by 3. Does the remainder table still work?",
+      "a": "Yes, only the rule for good pairs changes: the product is divisible by 3 when at least one is. That is all 45 pairs minus the $\\binom{7}{2}=21$ pairs with no multiple of 3, so 24."
+     }
+    ],
+    "verify": "\nfrom itertools import combinations\nP=list(combinations(range(1,11),2))\nassert sum(1 for a,b in P if (a+b)%3==0)==15 and 3+4*3==15\nassert sum(1 for a,b in combinations(range(1,9),2) if (a+b)%4==0)==6\nfrom collections import deque\ntarget=(2,0,3,3,1)\nstart=(0,)*5\nseen={start:0}; q=deque([start])\nwhile q:\n    s=q.popleft()\n    for i in range(5):\n        for j in range(i,5):\n            t=list(s)\n            for k in range(i,j+1): t[k]+=1\n            t=tuple(t)\n            if max(t)<=3 and t not in seen: seen[t]=seen[s]+1; q.append(t)\nassert seen[target]==5\nassert sum(1 for a,b in P if (a*b)%3==0)==24 and 45-21==24\n"
+   }
   },
   {
    "id": "ex-model-2",
@@ -239,7 +372,28 @@
    "why": "More mathematical observations joined to code, with structures set 1 does not use; this skill decided the most regional problems.",
    "why_regional": "Same as set 1: the observation step decided more regional problems than anything else.",
    "regional": 2,
-   "chapter": "obs"
+   "chapter": "obs",
+   "lesson": {
+    "title": "Can this condition be turned into a comparison of two totals?",
+    "case": "In the array $3, 1, 2, 4, 5$, how many blocks of neighbouring numbers have an even sum?",
+    "body": "The answer is 7. Do not add all 15 blocks. Use running totals (prefix sums).\n\nA block sum is the difference of two running totals. The difference is even exactly when the two running totals have the same parity.\n\n1. The running totals are $0, 3, 4, 6, 10, 15$.\n2. Their parities are even, odd, even, even, even, odd.\n3. Four are even and two are odd.\n4. Blocks with an even sum are pairs of equal parity: $\\binom{4}{2} + \\binom{2}{2} = 6 + 1 = 7$.\n\nThis is the family. Rewrite the condition on blocks, pairs or moves into a condition on a simpler thing (running totals, a median, a complement, a pairing), state it in one sentence, then code the few lines it allows.\n\nCost: one pass to build the totals, one counter per parity.",
+    "facts": [],
+    "turn": [
+     {
+      "q": "Array $2, 5, 1, 4$. How many blocks have a sum divisible by 3?",
+      "a": "2. The running totals mod 3 are $0, 2, 1, 2, 0$: one pair of equal remainders among the two 0s and one among the two 2s."
+     },
+     {
+      "q": "From the numbers $1, 2, \\dots, 8$ choose as many as you can so that no two of them add to 9. How many can you choose?",
+      "a": "4. The numbers split into the pairs $(1,8), (2,7), (3,6), (4,5)$, and you can take at most one from each pair."
+     },
+     {
+      "q": "Same array $3, 1, 2, 4, 5$. Now count blocks with an odd sum. Does the same table work?",
+      "a": "Yes. A block sum is odd exactly when the two running totals have different parities: $4\\cdot2=8$ blocks. And $7+8=15$, all blocks."
+     }
+    ],
+    "verify": "\na=[3,1,2,4,5]\ndef blocks(a,f):\n    return sum(1 for i in range(len(a)) for j in range(i,len(a)) if f(sum(a[i:j+1])))\nassert blocks(a,lambda s:s%2==0)==7\nP=[0]\nfor x in a: P.append(P[-1]+x)\nassert P==[0,3,4,6,10,15]\nev=sum(1 for p in P if p%2==0); od=len(P)-ev\nassert (ev,od)==(4,2) and 6+1==7\nassert blocks([2,5,1,4],lambda s:s%3==0)==2\nfrom itertools import combinations\nbest=0\nfor r in range(1,9):\n    for c in combinations(range(1,9),r):\n        if all(x+y!=9 for x,y in combinations(c,2)): best=max(best,r)\nassert best==4\nassert blocks(a,lambda s:s%2==1)==8 and ev*od==8\n"
+   }
   },
   {
    "id": "ex-model-3",
@@ -249,7 +403,28 @@
    "why": "A mixer: every exercise needs two moves from different families, the way contest problems do.",
    "why_regional": "Regional problems rarely rest on a single trick, so the points go to whoever sees two small facts at once and wires them together.",
    "regional": 3,
-   "chapter": "obs"
+   "chapter": "obs",
+   "lesson": {
+    "title": "Which two small facts, put together, answer this?",
+    "case": "Among $1, 2, \\dots, 40$, how many numbers are divisible by 2 or by 3, but not by both?",
+    "body": "The answer is 21. There are two facts here, from two different families.\n\nFact one (rewrite): \"exactly one of the two\" equals \"by 2\" plus \"by 3\" minus twice \"by both\". Adding gives the both-group twice, so we take it away twice.\n\nFact two (table of counts): $\\lfloor 40/2 \\rfloor = 20$ numbers are divisible by 2, $\\lfloor 40/3 \\rfloor = 13$ by 3, and $\\lfloor 40/6 \\rfloor = 6$ by both.\n\nTogether: $20 + 13 - 2\\cdot 6 = 21$.\n\nThis is the family: a problem that needs two plain facts, one after the other (a rewritten condition, then a count; a reversed order, then a pairing; a running gcd, then a window). State both facts, then write the short code. If only one of the two is missing, you are stuck, so ask what each step still lacks.\n\nTrap: each fact is easy alone. The mistake is using only the first.",
+    "facts": [],
+    "turn": [
+     {
+      "q": "Among $1, 2, \\dots, 50$, how many numbers are divisible by 3 or by 5, but not by both?",
+      "a": "20. There are 16 multiples of 3, 10 of 5, 3 of 15: $16 + 10 - 2\\cdot3 = 20$."
+     },
+     {
+      "q": "What is the sum of all digits of all numbers $0, 1, \\dots, 99$ (two-digit form, so 7 is 07)?",
+      "a": "900. Pair $x$ with $99-x$: each digit place sums to 9, so the pair contributes 18, and there are 50 pairs."
+     },
+     {
+      "q": "Same range $1..40$. Now count numbers divisible by at least one of 2, 3 or 5. Does the two-set rewrite (add, minus twice both) still apply?",
+      "a": "No, three sets need a different rewrite. Use the complement: 40 minus the 10 numbers with no factor 2, 3 or 5, which gives 30."
+     }
+    ],
+    "verify": "\nR=range(1,41)\nassert sum(1 for n in R if (n%2==0)!=(n%3==0))==21\nassert 40//2==20 and 40//3==13 and 40//6==6 and 20+13-12==21\nassert sum(1 for n in range(1,51) if (n%3==0)!=(n%5==0))==20\nassert sum(1 for n in range(1,51) if n%3==0)==16 and 50//5==10 and 50//15==3\nassert sum(int(d) for n in range(100) for d in '%02d'%n)==900\nassert sum(1 for n in R if n%2==0 or n%3==0 or n%5==0)==30\nassert sum(1 for n in R if n%2 and n%3 and n%5)==10\n"
+   }
   },
   {
    "id": "ex-model-4",
@@ -259,7 +434,28 @@
    "why": "Each exercise reads like the key step of a real 1600–1900 problem: a story, one hidden observation, then short code.",
    "why_regional": "Regional easy and medium problems are decided by one such observation (an invariant, a parity, an exchange or a construction), after which the code is ten lines.",
    "regional": 4,
-   "chapter": "obs"
+   "chapter": "obs",
+   "lesson": {
+    "title": "What is the one fact behind this little game or process?",
+    "case": "A strip has 6 empty cells in a row. Two players take turns placing a domino on two neighbouring empty cells. The player who cannot place loses. Who wins with best play?",
+    "body": "The first player wins. Her first domino goes on the middle two cells (3 and 4). Two cells are left on each side.\n\nFrom then on, copy the other player. If he places a domino on the left, she places the matching one on the right, and the other way round. Each of his moves has a copy, so she is never the one without a move.\n\nThat is the fact behind the story: a mirror pairing. The surface of the problem (dominoes, turns) hides it. You do not search game positions.\n\nThis is the family: contest stories whose answer is one plain fact, such as an invariant, a pairing, a bound plus a way to reach it, or a rewritten condition. Name the fact in one sentence before coding. If the fact fails on a tiny case, it is the wrong fact.\n\nTrap: a mirror needs a centre that is free. Check that your first move really creates a symmetric position.",
+    "facts": [],
+    "turn": [
+     {
+      "q": "The same game on a strip of 8 cells. Who wins?",
+      "a": "The first player: she places on the middle cells 4 and 5, then mirrors."
+     },
+     {
+      "q": "The board shows $4, 7, 9, 2, 6$. One move erases two numbers and writes their difference (larger minus smaller). After four moves one number is left. Is it odd or even?",
+      "a": "Even. The difference has the same parity as the sum of the two numbers, so the parity of the board's total never changes. The total is 28, which is even."
+     },
+     {
+      "q": "The same game on a strip of 5 cells. Does the mirror still work?",
+      "a": "No. An odd strip has no domino in the middle, so the mirror fails. The second player wins this one (checked by brute force)."
+     }
+    ],
+    "verify": "\nfrom functools import lru_cache\n@lru_cache(None)\ndef win(s):\n    for i in range(len(s)-1):\n        if s[i]==0 and s[i+1]==0:\n            t=list(s); t[i]=t[i+1]=1\n            if not win(tuple(t)): return True\n    return False\nassert win((0,)*6) and win((0,)*8)\nassert not win((0,)*5)\nt=(0,0,1,1,0,0)\nassert not win(t)\na=(4,7,9,2,6)\ndef ends(b):\n    if len(b)==1: return {b[0]}\n    r=set()\n    for i in range(len(b)):\n        for j in range(i+1,len(b)):\n            rest=[b[k] for k in range(len(b)) if k not in (i,j)]\n            r|=ends(tuple(rest+[abs(b[i]-b[j])]))\n    return r\nassert all(x%2==0 for x in ends(a)) and sum(a)==28\n"
+   }
   },
   {
    "id": "ex-smallcases",
@@ -281,7 +477,37 @@
    "cards": [
     "small-cases",
     "pat-brute"
-   ]
+   ],
+   "lesson": {
+    "title": "Stuck? What does a table of small cases say?",
+    "case": "A pile has $n$ stones. A move takes 1 or 4 stones. The player who cannot move loses. For which $n$ from 0 to 8 does the player to move lose?",
+    "body": "The losing sizes are 0, 2, 5 and 7. Fill the table from the bottom. Size 0 is losing. A size is losing only if every move lands on a winning size.\n\n- 1: take 1 to reach 0 (losing). Win.\n- 2: only take 1, reach 1 (win). Lose.\n- 3: take 1, reach 2. Win.\n- 4: take 4, reach 0. Win.\n- 5: reach 4 or 1, both winning. Lose.\n- 6: reach 5. Win.\n- 7: reach 6 or 3, both winning. Lose.\n- 8: reach 7. Win.\n\nNow read the pattern: losing sizes are 0, 2, 5, 7, so the rule looks like \"remainder 0 or 2 mod 5\". Then check the rule on more cases with the same brute force. If it holds up to 60, trust it and evaluate it at $n=10^9$ in one line.\n\nCost: the table takes one pass over $n$. The rule is only a guess until a larger range agrees.",
+    "facts": [
+     {
+      "card": "small-cases",
+      "line": "Solve $n=1,2,3,4$ by hand; find the step from $n$ to $n+c$; the impossible small $n$ point to the necessary condition."
+     },
+     {
+      "card": "pat-brute",
+      "line": "Write the slow obvious solution, print a table for small inputs, guess the rule, test it on a larger range, only then prove or code it."
+     }
+    ],
+    "turn": [
+     {
+      "q": "Moves take 2 or 3 stones, same rules. List the losing sizes from 0 to 10.",
+      "a": "0, 1, 5, 6, 10."
+     },
+     {
+      "q": "Moves take 1 or 4 stones. How many sizes $n$ from 1 to 100 are losing for the player to move?",
+      "a": "40, since $n$ is losing exactly when $n \\bmod 5$ is 0 or 2, which gives 20 each."
+     },
+     {
+      "q": "Moves take 1 or 4 stones, but now the player who cannot move wins. Does the small-cases method still work?",
+      "a": "Yes. Change the base case and rerun the table: the losing sizes from 0 to 11 are 1, 3, 6, 8, 11 (remainder 1 or 3 mod 5)."
+     }
+    ],
+    "verify": "\ndef losing(moves,N,mis=False):\n    w=[]\n    for n in range(N):\n        if mis and n==0: w.append(True)\n        else: w.append(any(not w[n-m] for m in moves if n>=m))\n    return [n for n in range(N) if not w[n]]\nassert losing((1,4),9)==[0,2,5,7]\nassert all(n%5 in (0,2) for n in losing((1,4),200)) and all(n%5 in (0,2) for n in range(200) if n in losing((1,4),200)) \nassert [n for n in range(200) if n%5 in (0,2)]==losing((1,4),200)\nassert losing((2,3),11)==[0,1,5,6,10]\nassert len([n for n in losing((1,4),101) if n>=1])==40\nassert losing((1,4),12,True)==[1,3,6,8,11]\n"
+   }
   },
   {
    "id": "ex-invariant",
@@ -315,7 +541,45 @@
    "real": [
     "cf-2273B",
     "cf-2096D"
-   ]
+   ],
+   "lesson": {
+    "title": "What never changes when you repeat a move?",
+    "case": "Five lamps read on, off, on, on, off. One move flips two neighbouring lamps. Can all lamps end up off?",
+    "body": "No. Count the lamps that are on: three. A move flips two lamps, so the count changes by $-2$, $0$ or $+2$. It stays odd for ever. All lamps off means zero, which is even. So the answer is no, and no search is needed.\n\nThat is the whole family. Before you search the moves, ask what a move leaves alone (a parity, a remainder, a sum, a colour count). If the target breaks it, the answer is no. If a move always shrinks a whole number that cannot go below 0, the process must stop, and you can count the moves.\n\nTrap: an invariant only proves \"no\". If it does not block the target, you still have to show the moves that get there.",
+    "facts": [
+     {
+      "card": "parity-invariant",
+      "line": "If every move changes a count by an even amount, its parity is fixed: a target of the other parity is unreachable."
+     },
+     {
+      "card": "sum-invariant",
+      "line": "If every move changes a quantity by a multiple of $m$, its remainder mod $m$ is fixed (or a product like $\\prod(x+1)$ is kept exactly)."
+     },
+     {
+      "card": "monovariant",
+      "line": "A whole number that is $\\ge 0$ and drops every move bounds the moves by its start value; a drop of exactly 1 gives exactly that many moves."
+     },
+     {
+      "card": "colouring",
+      "line": "Colour cells so each piece covers the same pattern; unequal colour totals mean no covering, equal totals prove nothing."
+     }
+    ],
+    "turn": [
+     {
+      "q": "Four lamps read on, off, on, off. Same move (flip two neighbours). Can all lamps end up off?",
+      "a": "Yes. Two lamps are on, an even count, and two moves work: flip lamps 1 and 2, then lamps 2 and 3."
+     },
+     {
+      "q": "A heap of 7 stones. One move splits any heap of 2 or more stones into two non-empty heaps. How many moves until every heap has 1 stone?",
+      "a": "Exactly 6, whatever the order: each move adds one heap, going from 1 heap to 7."
+     },
+     {
+      "q": "Five lamps on, off, on, on, off again, but a move flips any two lamps (not only neighbours). Does the parity argument still say no?",
+      "a": "Yes, still no: flipping any two lamps still changes the on-count by $-2$, $0$ or $+2$, so it stays odd."
+     }
+    ],
+    "verify": "\nfrom collections import deque\nfrom itertools import combinations\ndef reach(start, moves):\n    seen={start}; q=deque([start])\n    while q:\n        s=q.popleft()\n        for m in moves:\n            t=list(s)\n            for j in m: t[j]^=1\n            t=tuple(t)\n            if t not in seen: seen.add(t); q.append(t)\n    return seen\nnb=lambda n:[(i,i+1) for i in range(n-1)]\nassert sum((1,0,1,1,0))==3\nassert (0,)*5 not in reach((1,0,1,1,0),nb(5))\nassert (0,)*4 in reach((1,0,1,0),nb(4))\nfrom functools import lru_cache\n@lru_cache(None)\ndef mx(h):\n    return 0 if h==1 else max(1+mx(a)+mx(h-a) for a in range(1,h))\n@lru_cache(None)\ndef mn(h):\n    return 0 if h==1 else min(1+mn(a)+mn(h-a) for a in range(1,h))\nassert mx(7)==6 and mn(7)==6\nassert (0,)*5 not in reach((1,0,1,1,0),list(combinations(range(5),2)))\n"
+   }
   },
   {
    "id": "ex-feasible",
@@ -349,7 +613,49 @@
     "cf-2110D",
     "cf-2229D",
     "cf-2069D"
-   ]
+   ],
+   "lesson": {
+    "title": "Is the lower bound enough?",
+    "case": "Boxes hold at most 10 kg. Items weigh 7, 6, 6 and 5. What is the fewest boxes?",
+    "body": "Start with the obvious bound. The total is 24, and $\\lceil 24/10\\rceil = 3$. So at least 3 boxes.\n\nNow ask whether 3 is reached. Any two items weigh at least $5+6=11$, which is over 10. So no two share a box.\n\nEvery item needs its own box: 4 boxes. The bound was not reached, and something extra (here, no pair fits) pushed the answer up. When the bound is reached, a packing proves it.\n\nUse this as a habit: write the bound first (total over capacity, largest item, number of things each needing handling), then check it.\n\nFor many problems the answer is found by search. If \"is $x$ enough?\" says no for small $x$ and yes from some point on, the answer is where it flips. Test the middle and keep one half, about $\\log_2(\\text{range})$ tests. Write the check first, usually a greedy pass. The same idea gives the biggest minimum gap, the $k$-th smallest value (count values at most $x$), and a real-valued answer (halve a fixed number of times).",
+    "facts": [
+     {
+      "card": "search-answer",
+      "line": "If \"is x enough?\" is no then yes from some point, the answer is where it flips; test the middle, keep one half, about log2(range) tests; write the check first."
+     },
+     {
+      "card": "bs-invariant",
+      "line": "Markers lo (no) and hi (yes) start outside the range; test the middle and move the matching marker; at neighbours hi is the first yes."
+     },
+     {
+      "card": "bs-max-min",
+      "line": "\"Can every one be at least x?\" is answered by a greedy pass taking the earliest choice that works; yes for small x, no for large; search for the last yes."
+     },
+     {
+      "card": "kth-by-counting",
+      "line": "With c(x) = how many values are at most x, the k-th smallest is the least x with c(x) >= k; c never goes down, so halve on x."
+     },
+     {
+      "card": "bs-real",
+      "line": "\"Is there a stretch with average at least x?\" equals \"does a stretch of a_i - x have sum at least 0?\", checked with prefix sums; halve a fixed number of times (such as 100) for a real answer."
+     }
+    ],
+    "turn": [
+     {
+      "q": "A van carries at most 8 crates. There are 50 crates. Fewest trips?",
+      "a": "7, which is ceil(50/8)."
+     },
+     {
+      "q": "Items 6, 4, 3, 3, 2, 2 go into boxes of capacity 10. Fewest boxes?",
+      "a": "2. The bound ceil(20/10)=2 is reached: 6+4 and 3+3+2+2."
+     },
+     {
+      "q": "Binary search on the number of boxes b assumes: if b boxes work then b+1 work. Does this still hold if every box must be non-empty? Take items 7 and 6, capacity 10.",
+      "a": "No. 2 boxes work but 3 non-empty boxes are impossible with two items, so the answers do not flip once and halving can fail."
+     }
+    ],
+    "verify": "\nfrom itertools import product\nfrom math import ceil\ndef fewest(items,cap):\n    for b in range(1,len(items)+1):\n        if feas(items,cap,b,False): return b\ndef feas(items,cap,b,nonempty):\n    for asg in product(range(b),repeat=len(items)):\n        loads=[0]*b\n        for x,k in zip(items,asg): loads[k]+=x\n        if max(loads)>cap: continue\n        if nonempty and min(loads)==0: continue\n        return True\n    return False\nassert ceil(24/10)==3 and fewest([7,6,6,5],10)==4\nassert min(a+b for i,a in enumerate([7,6,6,5]) for j,b in enumerate([7,6,6,5]) if i<j)==11\nassert ceil(50/8)==7\nassert ceil(20/10)==2 and fewest([6,4,3,3,2,2],10)==2\nassert feas([7,6],10,2,True) and not feas([7,6],10,3,True)\n"
+   }
   },
   {
    "id": "ex-fixone",
@@ -371,7 +677,33 @@
    "chapter": "cnt",
    "cards": [
     "pat-fix"
-   ]
+   ],
+   "lesson": {
+    "title": "Which index should I fix first?",
+    "case": "In the array $[1,3,2,4]$, how many triples of positions $i<j<k$ have $v_i<v_j<v_k$?",
+    "body": "Fix the middle position $j$. Then the left and right parts are independent questions:\n- how many earlier values are smaller than $v_j$?\n- how many later values are larger than $v_j$?\n\nMultiply them. For $j=2$ (value 3): 1 smaller on the left (the 1), 1 larger on the right (the 4): 1 triple. For $j=3$ (value 2): 1 and 1: 1 triple. Positions 1 and 4 have an empty side, so 0. Total $2$.\n\nThat is the move. When an object has several free parts, do not pick them all at once. Fix one (the middle, the largest, the shared value, even the answer itself) and write down exactly what the others must satisfy. Often the rest becomes two independent counts, which multiply.\n\nCost: one pass if each side's count is cheap, usually $O(n\\log n)$ with a counting tree.\n\nTrap: the fixed index must make the other choices independent. If two free parts still depend on each other, fix a second index.",
+    "facts": [
+     {
+      "card": "pat-fix",
+      "line": "Fix one index (middle, largest, shared value); the rest becomes counts on each side that you multiply or add."
+     }
+    ],
+    "turn": [
+     {
+      "q": "How many increasing triples of positions in $[1,2,3,4]$?",
+      "a": "$4$ (fix the middle: $1\\cdot2+2\\cdot1$)."
+     },
+     {
+      "q": "How many pairs $i<j$ with $v_i=v_j$ in $[3,1,3,2,3]$?",
+      "a": "Fix $j$: 1 for the second 3, 2 for the third: $3$."
+     },
+     {
+      "q": "Change the case to \"peak\" triples $v_i<v_j>v_k$ in $[1,3,2,4]$. Does fixing the middle still work?",
+      "a": "Yes: left smaller times right smaller. Only $j=2$ counts: $1\\cdot1=1$."
+     }
+    ],
+    "verify": "\nfrom itertools import combinations\ndef inc(v): return sum(v[i]<v[j]<v[k] for i,j,k in combinations(range(len(v)),3))\nassert inc([1,3,2,4])==2\nv=[1,3,2,4]\nassert sum(sum(x<v[j] for x in v[:j])*sum(x>v[j] for x in v[j+1:]) for j in range(4))==2\nassert inc([1,2,3,4])==4\nw=[3,1,3,2,3]\nassert sum(w[i]==w[j] for i,j in combinations(range(5),2))==3\nassert sum(v[i]<v[j]>v[k] for i,j,k in combinations(range(4),3))==1\n"
+   }
   },
   {
    "id": "ex-prefix",
@@ -401,7 +733,41 @@
     "cf-2091F",
     "cf-2121F",
     "cf-2144D"
-   ]
+   ],
+   "lesson": {
+    "title": "How do you count stretches with a given sum without checking each one?",
+    "case": "The row is 2, -1, 3, 1, 2. How many stretches of neighbouring numbers have sum exactly 4?",
+    "body": "Write the running totals, starting from 0: $P = 0, 2, 1, 4, 5, 7$. A stretch from place $l$ to place $r$ has sum $P_r - P_{l-1}$. We need that to be 4.\n\nLook for pairs of totals, one earlier and one later, that differ by 4: $0 \\to 4$ (the stretch 2, -1, 3) and $1 \\to 5$ (the stretch 3, 1). No other pair works. The answer is 2.\n\nScale it up. Walk right and keep a table of how often each running total has appeared. At each new total $P_r$, add `table[P_r - k]` to the answer, then record $P_r$. Start the table with $P_0 = 0$. For \"divisible by $m$\", store totals modulo $m$ and look for the same remainder. For \"equal counts of two kinds\", score one kind $+1$ and the other $-1$ and look for sum 0.\n\nIt costs one pass. The trap: forgetting $P_0=0$ loses every stretch that starts at place 1.",
+    "facts": [
+     {
+      "card": "prefix-sums",
+      "line": "$P_r = a_1+\\dots+a_r$ with $P_0=0$; the sum of $a_l..a_r$ is $P_r-P_{l-1}$."
+     },
+     {
+      "card": "prefix-pairs",
+      "line": "Count stretches with sum $k$: for each $r$ add `table[P_r - k]`, then `table[P_r]++` (start with `table[0]=1`); for divisible by $m$ use `P_r mod m` and `table[P_r mod m]`."
+     },
+     {
+      "card": "difference-array",
+      "line": "To add $v$ to every place in $l..r$: `d[l]+=v; d[r+1]-=v`; after all updates, the running total of `d` is the final array."
+     }
+    ],
+    "turn": [
+     {
+      "q": "The row is 1, 2, 3, 4. Write $P_0..P_4$ and use them to get the sum of the last three numbers.",
+      "a": "$P = 0,1,3,6,10$. Sum of last three: $10 - 1 = 9$."
+     },
+     {
+      "q": "How many stretches of 1, 1, 1, 1 have sum exactly 2?",
+      "a": "3 (places 1-2, 2-3, 3-4)."
+     },
+     {
+      "q": "The row 1, -1, 1, -1 has negative numbers. Does the table of totals still work for sum 0? How many?",
+      "a": "Yes, it never needed positive numbers. There are 4 such stretches."
+     }
+    ],
+    "verify": "\ndef cnt(a,k):\n    return sum(1 for l in range(len(a)) for r in range(l,len(a)) if sum(a[l:r+1])==k)\na=[2,-1,3,1,2]\nP=[0]\nfor v in a: P.append(P[-1]+v)\nassert P==[0,2,1,4,5,7]\nassert cnt(a,4)==2\nassert sum(1 for i in range(6) for j in range(i+1,6) if P[j]-P[i]==4)==2\nassert cnt([1,1,1,1],2)==3\nassert cnt([1,-1,1,-1],0)==4\nQ=[0,1,3,6,10]\nassert Q[4]-Q[1]==9 and sum([2,3,4])==9\nfrom collections import Counter\nt=Counter([0]);s=0;c=0\nfor v in [1,-1,1,-1]:\n    s+=v;c+=t[s-0];t[s]+=1\nassert c==4\n"
+   }
   },
   {
    "id": "ex-sub-best",
@@ -420,7 +786,33 @@
    "chapter": "impl",
    "cards": [
     "best-so-far"
-   ]
+   ],
+   "lesson": {
+    "title": "What is the best stretch that ends right here?",
+    "case": "Row 1, -4, 2, 3, -1, 2. What is the largest sum of a non-empty stretch of neighbours?",
+    "body": "For each place $r$, find $e_r$, the best sum of a stretch that ends exactly at $r$. Either it is just the number, or it extends the best stretch that ended one place earlier. Extend only if that earlier best is positive: $e_r = a_r + \\max(0, e_{r-1})$.\n\n$e = 1,\\ -3,\\ 2,\\ 5,\\ 4,\\ 6$. For example $e_4 = 3 + 2 = 5$, and $e_5 = -1 + 5 = 4$. The best over all places is 6, from the stretch 2, 3, -1, 2.\n\nScale it up. Keep one running number $e$, update it at each place, and keep the largest $e$ seen. That is one pass. The same shape fits any \"best thing ending here\" question: best sum, best score with a penalty, longest run.\n\nThe trap: start the answer from the first number, not from 0. If every number is negative the best stretch is the largest single number, and starting at 0 would give a stretch that does not exist.",
+    "facts": [
+     {
+      "card": "best-so-far",
+      "line": "$e_r = a_r + \\max(0, e_{r-1})$ is the best stretch ending at $r$; the answer is $\\max_r e_r$; start with $e=a_1$, answer $=a_1$, never 0."
+     }
+    ],
+    "turn": [
+     {
+      "q": "Row 2, -5, 4, 1. Largest sum of a non-empty stretch?",
+      "a": "5. $e = 2, -3, 4, 5$."
+     },
+     {
+      "q": "Row -4, -1, -6. Largest sum of a non-empty stretch?",
+      "a": "-1. The single number -1."
+     },
+     {
+      "q": "Does the same idea find the smallest sum of a stretch in 3, -2, -1, 4? What is it?",
+      "a": "Yes, with min: $e_r = a_r + \\min(0, e_{r-1})$. $e = 3,-2,-3,1$, so the smallest is -3."
+     }
+    ],
+    "verify": "\ndef best(a): return max(sum(a[l:r+1]) for l in range(len(a)) for r in range(l,len(a)))\ndef low(a): return min(sum(a[l:r+1]) for l in range(len(a)) for r in range(l,len(a)))\na=[1,-4,2,3,-1,2]\ne=[];p=None\nfor v in a:\n    p=v+max(0,p) if p is not None else v\n    e.append(p)\nassert e==[1,-3,2,5,4,6]\nassert best(a)==6==max(e)\nassert best([2,-5,4,1])==5\nassert best([-4,-1,-6])==-1\nassert low([3,-2,-1,4])==-3\ne=[];p=None\nfor v in [3,-2,-1,4]:\n    p=v+min(0,p) if p is not None else v\n    e.append(p)\nassert e==[3,-2,-3,1]\n"
+   }
   },
   {
    "id": "ex-rewrite",
@@ -438,7 +830,37 @@
    "cards": [
     "canonical-form",
     "pat-rewrite"
-   ]
+   ],
+   "lesson": {
+    "title": "Can I rewrite the condition so it stops being a search?",
+    "case": "How many ordered pairs of positive integers $(x,y)$ satisfy $xy+x+y=11$?",
+    "body": "Add 1 to both sides: $xy+x+y+1=12$, which factors as $(x+1)(y+1)=12$. Now $x+1$ and $y+1$ are two factors of 12, each at least 2: $(2,6),(3,4),(4,3),(6,2)$. So the pairs are $(1,5),(2,3),(3,2),(5,1)$: $4$ pairs.\n\nWe never searched. We changed the form of the condition until the answer was a list of divisors. This is the move: before searching, rewrite.\n- use a fixed total to remove one unknown\n- add a constant so a sum of products factors\n- put each index on its own side: $a_j-j=a_i-i$ becomes \"same key\", so count equal keys with a map\n- give each object one agreed note computed from itself alone; equal notes mean alike\n\nCost: a search over pairs is $O(n^2)$. Computing a key per element and grouping is $O(n)$ or $O(n\\log n)$.\n\nTrap: after factoring, check the range of each factor (here both at least 2).",
+    "facts": [
+     {
+      "card": "canonical-form",
+      "line": "Give each object one agreed representative computed from it alone; objects are alike exactly when the notes are equal."
+     },
+     {
+      "card": "pat-rewrite",
+      "line": "Use a fixed total to drop a variable; add a constant to factor, e.g. $xy+x+y+1=(x+1)(y+1)$; split pair conditions into one key per index."
+     }
+    ],
+    "turn": [
+     {
+      "q": "How many pairs $i<j$ in $[3,4,6,7]$ have $a_j-a_i=j-i$?",
+      "a": "Keys $a_i-i$ are $2,2,3,3$: $2$ pairs."
+     },
+     {
+      "q": "How many positive pairs $(x,y)$ have $xy-2x-2y=0$?",
+      "a": "$(x-2)(y-2)=4$ with both factors positive: $(3,6),(4,4),(6,3)$: $3$."
+     },
+     {
+      "q": "Change the case to allow $x$ or $y$ to be 0. Does the factoring still work?",
+      "a": "Yes: factors of 12 can now be 1, adding $(0,11)$ and $(11,0)$: $6$ pairs."
+     }
+    ],
+    "verify": "\nR=range(0,60)\nassert sum(x*y+x+y==11 for x in range(1,60) for y in range(1,60))==4\na=[3,4,6,7]\nassert sum(a[j]-a[i]==j-i for i in range(4) for j in range(i+1,4))==2\nassert sum(x*y-2*x-2*y==0 for x in range(1,60) for y in range(1,60))==3\nassert sum(x*y+x+y==11 for x in range(0,60) for y in range(0,60))==6\n"
+   }
   },
   {
    "id": "ex-construct",
@@ -467,7 +889,37 @@
     "cf-2182D",
     "cf-2123F",
     "cf-2232D"
-   ]
+   ],
+   "lesson": {
+    "title": "How do you build a thing that has exactly the property asked?",
+    "case": "What is the smallest sum of 4 different positive whole numbers? Then write 4 different positive whole numbers that add up to 13.",
+    "body": "The smallest sum is 10, from $1+2+3+4$. One valid answer for 13 is $1, 2, 3, 7$.\n\nSteps that always work:\n1. Bound. Four different positive numbers cannot be smaller than $1,2,3,4$, so any target below 10 is impossible.\n2. Pattern. Take $1,2,3$ and let the last number be whatever is left: $13-6=7$. It is bigger than 3, so all four are different.\n3. Check it reaches every allowed target: for any $n \\ge 10$ the last number is $n-6 \\ge 4$. So the bound is also enough.\n\nThat pair is the family: a necessary condition (the bound or a parity), then a construction for every input that meets it. If you find a condition but cannot build, the condition is too weak. Brute-force small inputs and print NONE for the impossible ones. The NONE rows show the real condition.\n\nTrap: a pattern that works for your example is not a proof. Test it on every small target.",
+    "facts": [
+     {
+      "card": "pat-build",
+      "line": "Brute-force $n$ up to about 8, printing one valid arrangement or NONE; the NONE rows give the condition; compare same-parity rows to see the pattern."
+     },
+     {
+      "card": "necessary-sufficient",
+      "line": "Two separate arguments: a condition every solvable input meets, and a construction for every input that meets it; a condition you cannot build from is too weak."
+     }
+    ],
+    "turn": [
+     {
+      "q": "What is the smallest sum of 5 different positive whole numbers?",
+      "a": "15, from $1+2+3+4+5$."
+     },
+     {
+      "q": "Four different positive odd numbers. Can the sum be 17? Can it be 18?",
+      "a": "17 is impossible: four odd numbers always add to an even number. 18 works: $1+3+5+9$."
+     },
+     {
+      "q": "The 4 positive numbers may now repeat. Does the pattern \"small ones first, last takes the rest\" still work? What changes?",
+      "a": "Yes. Only the bound changes: the smallest sum is 4 ($1+1+1+1$), and every sum from 4 up works, for example $1,1,1,n-3$."
+     }
+    ],
+    "verify": "\nfrom itertools import combinations, combinations_with_replacement\ndef sums(k,distinct,odd=False,lim=40):\n    pool=range(1,lim)\n    if odd: pool=[x for x in pool if x%2]\n    it=combinations if distinct else combinations_with_replacement\n    return {sum(c) for c in it(pool,k)}\ns=sums(4,True)\nassert min(s)==10 and 13 in s and all(n in s for n in range(10,30))\nassert 1+2+3+7==13 and len({1,2,3,7})==4\nassert min(sums(5,True))==15\no=sums(4,True,True)\nassert 17 not in o and 18 in o and 1+3+5+9==18\nr=sums(4,False)\nassert min(r)==4 and all(n in r for n in range(4,30)) and 3 not in r\n"
+   }
   },
   {
    "id": "ex-greedy",
@@ -494,7 +946,45 @@
    "real": [
     "cf-2209D",
     "cf-2140D"
-   ]
+   ],
+   "lesson": {
+    "title": "Can I prove my greedy rule?",
+    "case": "Pieces 2, 21 and 4 are written one after another to make one number. Which order gives the largest number?",
+    "body": "Look at two neighbours $x$ and $y$ and compare writing $xy$ with $yx$.\n\n- 2 and 21: $221$ against $212$. So 2 goes before 21.\n- 4 and 2: $42$ against $24$. So 4 goes first.\n\nThe order is 4, 2, 21, giving $4221$. If some order had a neighbouring pair that a swap would improve, it would not be the best. That is the whole proof, and it is called an exchange argument.\n\nOther ways to prove a greedy rule:\n- Stays ahead: compare the rule with any other solution after each step. It is never behind.\n- Regret: take everything, and when a limit breaks, undo the worst item taken so far.\n- Pair off: sort, and match low half against high half. The most frequent value is the only one that can be left over.\n\nA swap of neighbours only changes the two of them, which is why it is easy to calculate. If you cannot prove the rule, test it on tiny inputs against brute force. If it fails, switch to DP.",
+    "facts": [
+     {
+      "card": "exchange",
+      "line": "Swap two neighbours and see if it can help; sort by the rule under which no neighbouring pair wants to swap (for numbers: x before y if xy > yx)."
+     },
+     {
+      "card": "stays-ahead",
+      "line": "Compare the rule with any other valid solution step by step; if it is ahead after k steps it is ahead after k+1, so it never ends worse."
+     },
+     {
+      "card": "regret-greedy",
+      "line": "Take every item; when a constraint breaks, remove the worst item taken so far (a heap finds it); process in deadline order."
+     },
+     {
+      "card": "pair-off",
+      "line": "If the most frequent value occurs f times among n items, at least max(n mod 2, 2f - n) items must remain; sort and pair position i with i + ceil(n/2)."
+     }
+    ],
+    "turn": [
+     {
+      "q": "Pieces 7, 76 and 75 are joined into the largest number. Give it.",
+      "a": "77675 (order 7, 76, 75)."
+     },
+     {
+      "q": "You may repeatedly delete two different numbers. From 1, 1, 1, 1, 2, 3, what is the fewest numbers left?",
+      "a": "2. The value 1 occurs f=4 times of n=6, so at least 2f-n=2 stay, and 2 is reached."
+     },
+     {
+      "q": "Coins 1, 3 and 4, make 6 with the fewest coins. Does 'always take the biggest coin that fits' work, with an exchange proof?",
+      "a": "No. Greedy gives 4+1+1 (3 coins) but 3+3 is 2 coins. No exchange argument holds, so use DP."
+     }
+    ],
+    "verify": "\nfrom itertools import permutations\nbest=max(int(''.join(p)) for p in permutations(['2','21','4']))\nassert best==4221\nassert max(int(''.join(p)) for p in permutations(['7','76','75']))==77675\nfrom functools import lru_cache\n@lru_cache(None)\ndef left(t):\n    best=len(t)\n    for i in range(len(t)):\n        for j in range(i+1,len(t)):\n            if t[i]!=t[j]:\n                r=list(t); del r[j]; del r[i]\n                best=min(best,left(tuple(r)))\n    return best\nassert left((1,1,1,1,2,3))==2\ncoins=[1,3,4]\nopt=[0]+[10**9]*6\nfor s in range(1,7): opt[s]=1+min(opt[s-c] for c in coins if c<=s)\nassert opt[6]==2\ns=6;k=0\nwhile s:\n    c=max(c for c in coins if c<=s); s-=c; k+=1\nassert k==3\n"
+   }
   },
   {
    "id": "ex-nt",
@@ -516,7 +1006,53 @@
    ],
    "real": [
     "cf-2203D"
-   ]
+   ],
+   "lesson": {
+    "title": "Which shortcut avoids testing every pair?",
+    "case": "Among $4, 6, 8, 12$, which pairs have gcd exactly 2?",
+    "body": "Test all six pairs by hand and you find two: $(4,6)$ and $(6,8)$.\n\nNow do it without testing pairs. Let $f(g)$ be the number of pairs whose numbers are both multiples of $g$.\n\n1. All four numbers are even, so $f(2)=\\binom42=6$.\n2. Those six pairs have gcd 2, 4, 6, 8 or 12. Remove the ones that are bigger.\n3. Pairs with gcd exactly 4: the multiples of 4 are $4,8,12$, so 3 pairs. Exactly 6: the multiples of 6 are $6,12$, so 1 pair. Exactly 8 or 12: none.\n4. Exactly 2 is $6-3-1=2$.\n\nThe move is to go from the top down. $E(g)=f(g)-E(2g)-E(3g)-\\dots$. Visiting the multiples of every $g$ costs $n/1+n/2+\\dots\\approx n\\ln n$ steps, far less than $n^2$.\n\nTwo companions: $\\gcd(a+x,b+x)$ divides $|a-b|$, and $\\lfloor n/i\\rfloor$ takes only about $2\\sqrt n$ different values.",
+    "facts": [
+     {
+      "card": "gcd-subtraction",
+      "line": "$\\gcd(a,b)=\\gcd(a-b,b)$, so $\\gcd(a+x,b+x)$ divides $|a-b|$."
+     },
+     {
+      "card": "harmonic-multiples",
+      "line": "Walking the multiples of every $d\\le n$ costs $n/1+n/2+\\dots+n/n\\approx n\\ln n$ steps."
+     },
+     {
+      "card": "gcd-counting",
+      "line": "$f(g)=\\binom{c}{2}$ for $c$ multiples of $g$; exactly $g$: $E(g)=f(g)-E(2g)-E(3g)-\\dots$, from the top down."
+     },
+     {
+      "card": "floor-blocks",
+      "line": "$\\lfloor n/i\\rfloor$ takes at most about $2\\sqrt n$ different values; handle each block of equal $i$ at once."
+     },
+     {
+      "card": "gcd-chain",
+      "line": "The gcd of a growing stretch stays or drops to a divisor, so it changes at most about $\\log_2(\\text{value})$ times."
+     },
+     {
+      "card": "mod-halves",
+      "line": "If $1\\le b\\le a$ then $a\\bmod b<a/2$, so repeated mod steps shrink a number in about $\\log_2$ steps."
+     }
+    ],
+    "turn": [
+     {
+      "q": "Let $a=10$, $b=22$, $x=5$. Find $\\gcd(a+x,b+x)$ and check it divides $|a-b|$.",
+      "a": "$\\gcd(15,27)=3$, and 3 divides 12."
+     },
+     {
+      "q": "How many steps does walking the multiples of every $d$ from 1 to 10 take?",
+      "a": "27: $10+5+3+2+2+1+1+1+1+1$."
+     },
+     {
+      "q": "The array is $4,6,6,8$ (a repeat). Count index pairs with gcd exactly 2. Does top-down counting still work?",
+      "a": "Yes, answer 4: $f$ counts positions, so each repeat is counted; pairs are the two 6s against 4 and against 8."
+     }
+    ],
+    "verify": "from math import gcd, comb\nfrom itertools import combinations\na=[4,6,8,12]\nassert [p for p in combinations(a,2) if gcd(*p)==2]==[(4,6),(6,8)]\nf=lambda g:comb(sum(1 for v in a if v%g==0),2)\nassert f(2)==6\nE={}\nfor g in range(12,0,-1):\n    E[g]=f(g)-sum(E[k] for k in range(2*g,13,g))\nassert E[4]==3 and E[6]==1 and E[8]==0 and E[12]==0 and E[2]==2\nassert gcd(15,27)==3 and 12%3==0\nassert sum(10//d for d in range(1,11))==27\nb=[4,6,6,8]\nassert sum(1 for p in combinations(b,2) if gcd(*p)==2)==4\n"
+   }
   },
   {
    "id": "ex-gcdsum",
@@ -532,7 +1068,41 @@
     "multiplicative",
     "gcd-grouping",
     "divisor-sum-per-prime"
-   ]
+   ],
+   "lesson": {
+    "title": "How do you sum over gcd(i, n) without looping i?",
+    "case": "How many $i$ from 1 to 12 have $\\gcd(i,12)=4$?",
+    "body": "Such an $i$ is a multiple of 4, so write $i=4m$ with $m\\le3$. We need $\\gcd(4m,12)=4$, which means $\\gcd(m,3)=1$. So $m=1,2$, and $i=4,8$. The answer is 2, which is $\\varphi(3)$.\n\nIn general the $i$ with $\\gcd(i,n)=d$ are $i=dm$ with $m\\le n/d$ and $m$ coprime to $n/d$. There are $\\varphi(n/d)$ of them.\n\nSo a sum over $i=1..n$ of any $h(\\gcd(i,n))$ becomes a sum over the divisors only:\n\n$$\\sum_{i=1}^{n}h(\\gcd(i,n))=\\sum_{d\\mid n}h(d)\\,\\varphi(n/d).$$\n\nThis loops over the divisors of $n$ (at most a few thousand), not over $n$.\n\nIf $h$ is multiplicative, the whole sum is multiplicative too. Then handle each prime power $p^k$ alone and multiply the results. The factor for $p^k$ is $h(1)+h(p)+\\dots+h(p^k)$ for a plain divisor sum.",
+    "facts": [
+     {
+      "card": "multiplicative",
+      "line": "$f$ is multiplicative if $f(ab)=f(a)f(b)$ whenever $\\gcd(a,b)=1$; then $f(n)$ is the product of $f(p^k)$ over the prime powers of $n$."
+     },
+     {
+      "card": "gcd-grouping",
+      "line": "$\\#\\{i\\le n:\\gcd(i,n)=d\\}=\\varphi(n/d)$, so $\\sum_i h(\\gcd(i,n))=\\sum_{d\\mid n}h(d)\\varphi(n/d)$."
+     },
+     {
+      "card": "divisor-sum-per-prime",
+      "line": "For multiplicative $h$: $\\sum_{d\\mid n}h(d)=\\prod_{p^k\\Vert n}\\big(h(1)+h(p)+\\dots+h(p^k)\\big)$."
+     }
+    ],
+    "turn": [
+     {
+      "q": "How many $i$ in $1..36$ have $\\gcd(i,36)=6$?",
+      "a": "2: $i=6m$, $m\\le6$ coprime to 6, so $m=1,5$."
+     },
+     {
+      "q": "Find $\\sum_{i=1}^{6}\\gcd(i,6)$ by groups.",
+      "a": "15: $1\\cdot\\varphi(6)+2\\cdot\\varphi(3)+3\\cdot\\varphi(2)+6\\cdot\\varphi(1)=2+4+3+6$."
+     },
+     {
+      "q": "Let $i$ run over $1..12$ but keep $n=6$. Count $i$ with $\\gcd(i,6)=2$. Does grouping still work?",
+      "a": "Yes, 4: $\\gcd(i,6)$ repeats every 6, so each group doubles: $2\\cdot\\varphi(3)$."
+     }
+    ],
+    "verify": "from math import gcd\nphi=lambda n:sum(1 for i in range(1,n+1) if gcd(i,n)==1)\nassert [i for i in range(1,13) if gcd(i,12)==4]==[4,8] and phi(3)==2\nassert len([i for i in range(1,37) if gcd(i,36)==6])==2==phi(6)\nassert sum(gcd(i,6) for i in range(1,7))==15\nassert sum(d*phi(6//d) for d in (1,2,3,6))==15==2+4+3+6\nassert [i for i in range(1,13) if gcd(i,6)==2]==[2,4,8,10]\nassert 2*phi(3)==4\n"
+   }
   },
   {
    "id": "ex-bounds",
@@ -551,7 +1121,33 @@
    "hard_only": true,
    "cards": [
     "bs-invariant"
-   ]
+   ],
+   "lesson": {
+    "title": "Where does this value start in a sorted list?",
+    "case": "Sorted list [2, 4, 4, 7, 7, 7, 9] (positions 0 to 6). How many values lie in the range from 4 to 7?",
+    "body": "Two positions answer it.\n\n- `lower_bound(4)`: the first position with value $\\ge 4$. That is 1.\n- `upper_bound(7)`: the first position with value $> 7$. That is 6.\n\nThe count is $6-1=5$ (the values 4, 4, 7, 7, 7).\n\nSort once, and then each of these is one binary search: how many copies of a value, how many values in a range, the nearest value, the first place a running total reaches a number. For the nearest value to 5: `lower_bound(5)` is 3 (value 7), and the element before it, position 2, is 4. The distances are 2 and 1, so the nearest is 4. Check both sides of the position, and watch for position 0 or past the end.\n\nKeep two markers: `lo` where the answer is \"no\" and `hi` where it is \"yes\", starting just outside the list so empty cases need no special code. When they are neighbours, `hi` is the answer.\n\nCost: $O(\\log n)$ per question after one sort.",
+    "facts": [
+     {
+      "card": "bs-invariant",
+      "line": "Keep lo (answer no) and hi (answer yes), starting outside the range; test the middle and move the matching marker; when they are neighbours hi is the first yes; the question must flip once, the list need not be sorted."
+     }
+    ],
+    "turn": [
+     {
+      "q": "List [1, 2, 2, 5, 5, 5, 9]. Give lower_bound(5) and upper_bound(5).",
+      "a": "3 and 6."
+     },
+     {
+      "q": "Same list. How many values are in the range 3 to 8?",
+      "a": "3 (the three 5s)."
+     },
+     {
+      "q": "The list is not sorted: [5, 1, 9, 3]. Does lower_bound(3) by halving still work?",
+      "a": "No. The first position with value at least 3 is 0, but halving ends at 2. The yes/no question must flip only once, which needs sorted order."
+     }
+    ],
+    "verify": "\nfrom bisect import bisect_left, bisect_right\na=[2,4,4,7,7,7,9]\nassert bisect_left(a,4)==1 and bisect_right(a,7)==6\nassert bisect_right(a,7)-bisect_left(a,4)==5\nassert sum(1 for x in a if 4<=x<=7)==5\np=bisect_left(a,5)\nassert p==3 and a[p]-5==2 and 5-a[p-1]==1\nb=[1,2,2,5,5,5,9]\nassert bisect_left(b,5)==3 and bisect_right(b,5)==6\nassert sum(1 for x in b if 3<=x<=8)==3\nu=[5,1,9,3]\ntrue=min(i for i,x in enumerate(u) if x>=3)\nassert true==0\nassert bisect_left(u,3)==2\n"
+   }
   },
   {
    "id": "ex-pointers",
@@ -576,7 +1172,33 @@
    ],
    "real": [
     "cf-2230D"
-   ]
+   ],
+   "lesson": {
+    "title": "When can both ends only move forward?",
+    "case": "The numbers are sorted: 2, 3, 5, 6, 8. How many pairs (two different places) have sum at most 9?",
+    "body": "Put one finger on the smallest (2) and one on the largest (8). Their sum is 10, too big, so 8 pairs with nothing: drop it.\n\nNow 2 and 6 give 8, which fits. Then 2 also fits with everything between: 3, 5, 6. That is 3 pairs. Move the left finger.\n\n3 and 6 give 9, fits: 3 pairs with 5 and 6. That is 2 more. Move the left finger. 5 and 6 give 11, too big. Fingers meet. The total is $3+2=5$.\n\nScale it up. Each finger only moves one way, so the whole sweep costs $O(n)$ instead of checking all $n^2$ pairs. The same idea works for a stretch of positive numbers with a limit on the sum: grow the right end, and when the sum is too big, move the left end right. Shrinking never makes the sum bigger, so the left end never has to go back.\n\nThe trap: this needs a reason why an end never moves back. Sorted order is one. Positive numbers are another.",
+    "facts": [
+     {
+      "card": "two-pointers",
+      "line": "Sorted pairs: fingers at both ends; too big, move the right finger left; else count the pairs for the left finger and move it right. Positive-number stretch: grow right, shrink left while the condition fails. $O(n)$ because each end only moves right."
+     }
+    ],
+    "turn": [
+     {
+      "q": "Sorted: 1, 4, 5, 8, 9. How many pairs have sum exactly 13?",
+      "a": "2: 4+9 and 5+8."
+     },
+     {
+      "q": "Positive numbers 2, 1, 3, 1, 2. What is the longest stretch with sum at most 5?",
+      "a": "Length 3 (1, 3, 1)."
+     },
+     {
+      "q": "The row is 4, 3, -5 and the limit is 4. The best stretch is the whole row (sum 2, length 3). Does shrink-from-the-left find it?",
+      "a": "No: at 4+3=7 it drops the 4 and never takes it back, so it only finds length 2. A negative number breaks the rule."
+     }
+    ],
+    "verify": "\na=[2,3,5,6,8]\nassert sum(1 for i in range(5) for j in range(i+1,5) if a[i]+a[j]<=9)==5\ni,j,c=0,4,0\nwhile i<j:\n    if a[i]+a[j]<=9: c+=j-i;i+=1\n    else: j-=1\nassert c==5\nb=[1,4,5,8,9]\nassert sum(1 for i in range(5) for j in range(i+1,5) if b[i]+b[j]==13)==2\ndef best(a,lim):\n    return max(r-l+1 for l in range(len(a)) for r in range(l,len(a)) if sum(a[l:r+1])<=lim)\nassert best([2,1,3,1,2],5)==3\ndef ptr(a,lim):\n    l=0;s=0;b=0\n    for r in range(len(a)):\n        s+=a[r]\n        while s>lim and l<=r: s-=a[l];l+=1\n        b=max(b,r-l+1)\n    return b\nassert best([4,3,-5],4)==3 and ptr([4,3,-5],4)==2\nassert ptr([2,1,3,1,2],5)==3\n"
+   }
   },
   {
    "id": "ex-lookalike",
@@ -596,7 +1218,28 @@
    "why": "When a move never occurs to you, it is often because two problems look 90% alike and you reach for the wrong template.",
    "why_regional": "Regional sets reuse a familiar statement with one condition changed (negatives allowed, exactly instead of at most, a greedy that quietly fails), so the first template that comes to mind is often the wrong one.",
    "regional": 17,
-   "chapter": "obs"
+   "chapter": "obs",
+   "lesson": {
+    "title": "Which one condition changed, and what did it switch off?",
+    "case": "Coins of value 1, 3 and 4, as many of each as you like. Make 6 with the fewest coins. Then try the greedy way: always take the biggest coin that fits. Do the two agree?",
+    "body": "No. The fewest is 2 coins ($3+3$). Greedy takes $4$, then $1$, then $1$: 3 coins.\n\nBoth problems read \"make 6 from these coins\". The same words hide different conditions. With coins 1, 2, 5 greedy is safe. With 1, 3, 4 it is not: grabbing the 4 spoils the better split $3+3$.\n\nThis is the family. When a new problem looks like one you know, do not reuse the template yet. Name the one condition that differs (positive or negative numbers, consecutive or any, once or unlimited, fixed order or free, greedy safe or not). Then ask what that condition was holding up in the template.\n\nIf greedy might fail, find a tiny counterexample first. If you cannot, check the template against a slow solution on small inputs before you trust it.",
+    "facts": [],
+    "turn": [
+     {
+      "q": "Coins 1, 2, 5, as many of each as you like. Make 9 with greedy and with the fewest coins. Do they agree?",
+      "a": "Yes: both give 3 coins ($5+2+2$)."
+     },
+     {
+      "q": "The numbers 3, 4, 5. In how many ways can you make 9 if each number may be used at most once? And if each may be used as often as you like (order ignored)?",
+      "a": "Once: 1 way ($4+5$). Unlimited: 2 ways ($4+5$ and $3+3+3$). Allowing repeats adds ways."
+     },
+     {
+      "q": "Coins 1, 2, 4 as many as you like. Does greedy fail here too?",
+      "a": "No. Greedy is safe for every target, since each coin is a multiple of the one below it. Checked for targets up to 50."
+     }
+    ],
+    "verify": "\ndef best(coins,t):\n    INF=10**9\n    d=[0]+[INF]*t\n    for x in range(1,t+1):\n        d[x]=min((d[x-c]+1 for c in coins if x>=c),default=INF)\n    return d[t]\ndef greedy(coins,t):\n    n=0\n    for c in sorted(coins,reverse=True):\n        n+=t//c; t%=c\n    return n\nassert best((1,3,4),6)==2 and greedy((1,3,4),6)==3\nassert best((1,2,5),9)==3==greedy((1,2,5),9)\nfrom itertools import combinations\nonce=sum(1 for r in range(1,4) for c in combinations((3,4,5),r) if sum(c)==9)\nassert once==1\ndef ways(coins,t):\n    d=[1]+[0]*t\n    for c in coins:\n        for x in range(c,t+1): d[x]+=d[x-c]\n    return d[t]\nassert ways((3,4,5),9)==2\nassert all(best((1,2,4),t)==greedy((1,2,4),t) for t in range(1,51))\n"
+   }
   },
   {
    "id": "ex-dp-line",
@@ -615,7 +1258,33 @@
     "cf-2104E",
     "cf-2078D",
     "cf-2153D"
-   ]
+   ],
+   "lesson": {
+    "title": "What does the last step need to know?",
+    "case": "Pick numbers from 3, 7, 4, 6 with no two neighbours picked. What is the largest sum?",
+    "body": "Let $b(i)$ be the best sum using only the first $i$ numbers. For number $i$ there are two choices:\n\n- skip it: $b(i-1)$,\n- take it, so number $i-1$ is not taken: $b(i-2)+a_i$.\n\nSo $b(i)=\\max(b(i-1),\\,b(i-2)+a_i)$.\n\n- $b(0)=0$, $b(1)=3$.\n- $b(2)=\\max(3,\\,0+7)=7$.\n- $b(3)=\\max(7,\\,3+4)=7$.\n- $b(4)=\\max(7,\\,7+6)=13$.\n\nThe answer is 13 (take 7 and 6).\n\nHere the last step needed nothing about the past except position. Walk along the sequence and ask what a partial answer must remember about its end. If the rule is about runs, last choice or a used flag, add that fact. The table then has one entry per pair (position, fact). Time: positions times facts, with a constant amount of work per entry.",
+    "facts": [
+     {
+      "card": "dp-state",
+      "line": "Along a sequence the state is the position plus whatever the next item must know about the end: last choice, length of the current run, a used-or-not flag."
+     }
+    ],
+    "turn": [
+     {
+      "q": "Stairs are climbed with 1 or 2 steps. How many ways to reach stair 6 from the ground?",
+      "a": "13 (1, 2, 3, 5, 8, 13)."
+     },
+     {
+      "q": "Count binary strings of length 6 with no two neighbouring 1s.",
+      "a": "21. f(n)=f(n-1)+f(n-2), starting 2, 3."
+     },
+     {
+      "q": "Numbers 5, 1, 1, 5 are on a circle (the last is next to the first), no two neighbours. Does the line table still work?",
+      "a": "No. The line table gives 10 but both 5s are neighbours, so the true best is 6. Run the table twice: once without the first number, once without the last."
+     }
+    ],
+    "verify": "\nfrom itertools import combinations\ndef line(a):\n    best=0\n    n=len(a)\n    for m in range(1<<n):\n        if m&(m>>1): continue\n        best=max(best,sum(a[i] for i in range(n) if m>>i&1))\n    return best\ndef circ(a):\n    best=0\n    n=len(a)\n    for m in range(1<<n):\n        if m&(m>>1) or (n>1 and m&1 and m>>(n-1)&1): continue\n        best=max(best,sum(a[i] for i in range(n) if m>>i&1))\n    return best\nassert line([3,7,4,6])==13\nassert line([5,1,1,5])==10 and circ([5,1,1,5])==6\ndef ways(n):\n    f=[1,1]\n    for i in range(2,n+1): f.append(f[-1]+f[-2])\n    return f[n]\nassert ways(6)==13\nassert sum(1 for i in range(64) if not (i&(i>>1)))==21\n"
+   }
   },
   {
    "id": "ex-tree",
@@ -690,7 +1359,33 @@
    "chapter": "impl",
    "cards": [
     "pat-heap"
-   ]
+   ],
+   "lesson": {
+    "title": "What is the smallest thing available right now?",
+    "case": "A pile holds 7, 2, 9, 4. Twice, take out the smallest number and put it back plus 5. What is the pile afterwards, smallest first?",
+    "body": "First round: the smallest is 2. Put back 7. The pile is 7, 9, 4, 7.\n\nSecond round: the smallest is 4. Put back 9. The pile is 7, 9, 7, 9.\n\nSmallest first: 7, 7, 9, 9.\n\nScale it up. Each round the pile changes, and the number put back can land anywhere. Sorting once at the start goes stale: after round one, the new 7 sits between old numbers. A heap (priority queue) keeps the set so that the smallest is always on top. Take it with a pop, put things back with a push. Use it for \"always process the cheapest next\", jobs waiting for the earliest free machine, merging piles, and keeping the $k$ best so far.\n\nEach push or pop costs $O(\\log n)$, so $n$ steps cost $O(n \\log n)$. The trap: C++ `priority_queue` gives the largest first. For the smallest, store negatives or use `greater`.",
+    "facts": [
+     {
+      "card": "pat-heap",
+      "line": "A priority queue gives the best of a changing set: top in $O(1)$, push and pop in $O(\\log n)$; C++ `priority_queue` is max-first, so use `greater<>` or negate for min."
+     }
+    ],
+    "turn": [
+     {
+      "q": "A pile holds 6, 1, 4. Twice, take the smallest and put back double it. Pile afterwards, smallest first?",
+      "a": "1 becomes 2: pile 6, 4, 2. Then 2 becomes 4: pile 6, 4, 4. Smallest first: 4, 4, 6."
+     },
+     {
+      "q": "Two machines are free at times 2 and 5. Three jobs of length 4 arrive; each goes to the machine free earliest. When does the last job end?",
+      "a": "Job 1: 2 to 6. Job 2: 5 to 9. Job 3: starts at 6 (the machine free first), ends 10. Answer 10."
+     },
+     {
+      "q": "In the pile 7, 2, 9, 4 you now take the smallest two and do not put anything back. Do you still need a heap?",
+      "a": "No: nothing changes, so sort once; the smallest two are 2 and 4."
+     }
+    ],
+    "verify": "\nimport heapq\nh=[7,2,9,4];heapq.heapify(h)\nfor _ in range(2):\n    x=heapq.heappop(h);heapq.heappush(h,x+5)\nassert sorted(h)==[7,7,9,9]\nh=[6,1,4];heapq.heapify(h)\nfor _ in range(2):\n    x=heapq.heappop(h);heapq.heappush(h,2*x)\nassert sorted(h)==[4,4,6]\nm=[2,5]\nheapq.heapify(m);end=0\nfor _ in range(3):\n    t=heapq.heappop(m);end=t+4;heapq.heappush(m,end)\nassert end==10\nassert sorted([7,2,9,4])[:2]==[2,4]\n"
+   }
   },
   {
    "id": "ex-games",
@@ -718,7 +1413,45 @@
     "nim-xor",
     "mirror-strategy",
     "fixed-length-game"
-   ]
+   ],
+   "lesson": {
+    "title": "Who wins if both players play perfectly?",
+    "case": "One pile of 7 stones. A move takes 1 or 2 stones. Whoever takes the last stone wins. For pile sizes 0 to 7, which sizes are losses for the player to move?",
+    "body": "Work upward from the end.\n\n- 0 stones: the player to move cannot move, so it is a loss.\n- 1 or 2: take everything, reaching 0. Wins.\n- 3: you can only reach 2 or 1, both wins for the other player. A loss.\n- 4 and 5 reach 3, so they win. 6 reaches only 5 or 4, so it is a loss. 7 reaches 6, a win.\n\nThe losses are 0, 3 and 6: the multiples of 3.\n\nThe rule is always the same. A position is a win if some move reaches a loss. It is a loss if every move reaches a win. Written by hand this is slow, so look for why the losses are regular. Four reasons come up again and again: copy the other player's move (mirror), the number of moves is fixed so only its parity matters, XOR of pile sizes (plain Nim), or one number per pile (a Grundy value, here the size mod 3) with the numbers XORed.\n\nCheck the pattern on small sizes by brute force before you trust it. Plain XOR of sizes is only right for plain Nim, where you can take any amount.",
+    "facts": [
+     {
+      "card": "win-lose-states",
+      "line": "Win if some move reaches a loss; loss if every move reaches a win; label from the end of the game upward and look for a period."
+     },
+     {
+      "card": "nim-xor",
+      "line": "Plain Nim: XOR of the pile sizes is 0 exactly when the player to move loses; to win, shrink a pile to its size XOR the total."
+     },
+     {
+      "card": "mirror-strategy",
+      "line": "A symmetric position: copy each move by its mirror image; first check whether a move is its own mirror, and take it if you can."
+     },
+     {
+      "card": "fixed-length-game",
+      "line": "If a quantity changes by exactly 1 per move and ends at a known value, every play has the same length; odd means the first player makes the last move."
+     }
+    ],
+    "turn": [
+     {
+      "q": "Moves take 1 or 3 stones from one pile. Which sizes from 0 to 6 are losses for the player to move?",
+      "a": "0, 2, 4 and 6 (the even sizes)."
+     },
+     {
+      "q": "Plain Nim with piles 3, 5 and 6. Who wins?",
+      "a": "The XOR is 3 xor 5 xor 6 = 0, so the player to move loses."
+     },
+     {
+      "q": "Two piles 4 and 7, a move takes 1 or 2 stones from one pile. Does plain XOR of the sizes still tell who wins?",
+      "a": "No. Plain XOR is 4 xor 7 = 3, which says win, but the values are 4 mod 3 = 1 and 7 mod 3 = 1, XOR 0, and the player to move loses."
+     }
+    ],
+    "verify": "\nfrom functools import lru_cache\ndef win(piles, maxtake=None, moves=None):\n    @lru_cache(None)\n    def w(p):\n        for i,x in enumerate(p):\n            ms = moves if moves else range(1,x+1)\n            for m in ms:\n                if m<=x:\n                    q=list(p); q[i]-=m\n                    if not w(tuple(sorted(q))): return True\n        return False\n    return w(tuple(sorted(piles)))\n\nm12=[1,2]\nassert [n for n in range(8) if not win((n,),moves=m12)]==[0,3,6]\nassert win((7,),moves=m12)\nassert [n for n in range(7) if not win((n,),moves=[1,3])]==[0,2,4,6]\nassert 3^5^6==0 and not win((3,5,6))\nassert 4^7==3\nassert not win((4,7),moves=m12) and (4^7)!=0\nassert (4%3)^(7%3)==0\n"
+   }
   },
   {
    "id": "ex-identities",
@@ -752,7 +1485,57 @@
     "cf-2071D1",
     "cf-2064D",
     "cf-2211D"
-   ]
+   ],
+   "lesson": {
+    "title": "Is there a one-line rule that replaces the loop?",
+    "case": "Two non-negative whole numbers add up to 12, and their XOR is 8. What is their AND?",
+    "body": "Adding two numbers, bit by bit, has two kinds of columns. Where the bits differ, the sum gets that bit once (that is the XOR). Where both bits are 1, the sum gets it twice (that is the AND, counted double). So $a+b=(a \\oplus b)+2(a \\,\\&\\, b)$. Here $12 = 8 + 2\\cdot\\text{AND}$, so the AND is 2. Check: $10$ and $2$ add to 12, XOR to 8, AND to 2.\n\nScale it up. Before you enumerate pairs, subsets or orders, ask for the identity that removes the enumeration:\n- bits are independent columns, so handle each column alone;\n- the top set bit splits numbers into groups;\n- equal values cancel under XOR, so only odd counts survive;\n- the expected value of a sum is the sum of one probability per piece.\n\nEach turns a loop over pairs or subsets into a loop over $n$ items or 30 bits. The trap: an identity gives one equation, not the numbers. It tells you the AND, not which pair.",
+    "facts": [
+     {
+      "card": "xor-cancels",
+      "line": "$x \\oplus x = 0$, so the XOR of a list is the XOR of the values that appear an odd number of times."
+     },
+     {
+      "card": "prefix-xor",
+      "line": "With $P_r = a_1 \\oplus \\dots \\oplus a_r$, the XOR of $a_l..a_r$ is $P_r \\oplus P_{l-1}$."
+     },
+     {
+      "card": "bits-independent",
+      "line": "For a sum over all pairs of a bitwise rule, count each bit alone: if $c_1$ numbers have bit $b$ set and $c_0$ do not, differing pairs there are $c_0 c_1$, worth $2^b$ each."
+     },
+     {
+      "card": "sum-xor-and",
+      "line": "$a+b=(a \\oplus b)+2(a \\,\\&\\, b)$, so $a \\,\\&\\, b = (a+b-(a\\oplus b))/2$ and the difference must be even."
+     },
+     {
+      "card": "top-bit",
+      "line": "Two numbers with the same highest set bit have an XOR below both; with different top bits the XOR keeps the larger top bit, so $a\\oplus b < \\min(a,b)$ exactly when the top bits are equal."
+     },
+     {
+      "card": "mex",
+      "line": "MEX of a set is the smallest non-negative number missing; it is the first $m$ such that $0..m-1$ are all present and $m$ is not."
+     },
+     {
+      "card": "linearity",
+      "line": "$E[X_1+\\dots+X_n]=E[X_1]+\\dots+E[X_n]$, so give each piece an indicator and add the probabilities, e.g. a random order has $1$ fixed point on average."
+     }
+    ],
+    "turn": [
+     {
+      "q": "Two numbers add to 18 and XOR to 12. What is their AND?",
+      "a": "3 (18 - 12 = 6, half is 3). For example 7 and 11."
+     },
+     {
+      "q": "What is the XOR of 6, 9, 6, 4, 9?",
+      "a": "4. The two 6s cancel and the two 9s cancel."
+     },
+     {
+      "q": "Two numbers add to 12 and XOR to 9. Does the identity still give an AND?",
+      "a": "No such pair exists: 12 - 9 = 3 is odd, but it must equal 2 times the AND."
+     }
+    ],
+    "verify": "\nps=[(a,b) for a in range(13) for b in range(13) if a+b==12 and a^b==8]\nassert ps and all(a&b==2 for a,b in ps)\nps=[(a,b) for a in range(19) for b in range(19) if a+b==18 and a^b==12]\nassert ps and all(a&b==3 for a,b in ps)\nx=0\nfor v in [6,9,6,4,9]: x^=v\nassert x==4\nassert not [1 for a in range(13) for b in range(13) if a+b==12 and a^b==9]\n"
+   }
   },
   {
    "id": "ex-strings",
@@ -800,7 +1583,53 @@
     "crt",
     "euclid",
     "bezout"
-   ]
+   ],
+   "lesson": {
+    "title": "How do you turn a whole-number condition into one range?",
+    "case": "How many whole numbers $x$ satisfy both $7x>30$ and $4x\\le 60$?",
+    "body": "Make each condition a bound on $x$ with whole-number division.\n\n- $7x>30$ means $7x\\ge31$, so $x\\ge\\lceil 31/7\\rceil=5$. Strict becomes non-strict, then round up.\n- $4x\\le60$ means $x\\le\\lfloor60/4\\rfloor=15$.\n\nSo $x$ runs from 5 to 15, and there are $15-5+1=11$ values.\n\nThe same idea scales. Many conditions become one lower bound (the `max` of the lowers) and one upper bound (the `min` of the uppers). Ceil is `(a+b-1)//b`. The count is `max(0, hi-lo+1)`. Conditions on remainders work the same way: a sum or product mod $m$ only needs the remainders, so reduce after every step. When $m$ is prime, division means multiplying by an inverse.\n\nThe trap is an empty range. If $hi<lo$ the answer is 0, not negative.",
+    "facts": [
+     {
+      "card": "residues",
+      "line": "Reduce after every step: $(a+b)\\bmod m$ and $ab\\bmod m$ depend only on $a\\bmod m$ and $b\\bmod m$."
+     },
+     {
+      "card": "mod-inverse",
+      "line": "For a prime $p$ with $p\\nmid a$: $a^{-1}\\equiv a^{p-2}\\pmod p$, the one $x$ with $ax\\equiv1$."
+     },
+     {
+      "card": "fermat",
+      "line": "$a^{p-1}\\equiv1\\pmod p$ for prime $p\\nmid a$, so exponents can be reduced mod $p-1$."
+     },
+     {
+      "card": "crt",
+      "line": "If $\\gcd(m,n)=1$, the pair $(x\\bmod m,\\ x\\bmod n)$ fixes $x\\bmod mn$, and every pair occurs once."
+     },
+     {
+      "card": "euclid",
+      "line": "$\\gcd(a,b)=\\gcd(b,\\ a\\bmod b)$; repeat until the remainder is 0."
+     },
+     {
+      "card": "bezout",
+      "line": "The numbers $ax+by$ (any whole $x,y$) are exactly the multiples of $\\gcd(a,b)$."
+     }
+    ],
+    "turn": [
+     {
+      "q": "A box holds 9 pens. How many boxes for 100 pens?",
+      "a": "12, since $\\lceil100/9\\rceil=(100+8)//9=12$."
+     },
+     {
+      "q": "How many whole $x$ satisfy $5x\\ge23$ and $2x<19$?",
+      "a": "5 values: $x\\ge5$ and $2x\\le18$ gives $x\\le9$, so $x=5..9$."
+     },
+     {
+      "q": "Add the condition $x\\equiv1\\pmod 3$ to the case ($7x>30$, $4x\\le60$). Does the range trick still work?",
+      "a": "Yes: the range is still 5..15, and the values that are 1 mod 3 are 7, 10, 13, so 3."
+     }
+    ],
+    "verify": "xs=[x for x in range(-100,200) if 7*x>30 and 4*x<=60]\nassert len(xs)==11 and min(xs)==5 and max(xs)==15\nassert (31+6)//7==5 and 60//4==15\nassert (100+8)//9==12 and -(-100//9)==12\nassert [x for x in range(100) if 5*x>=23 and 2*x<19]==[5,6,7,8,9]\nassert [x for x in xs if x%3==1]==[7,10,13]\n"
+   }
   },
   {
    "id": "ex-counting",
@@ -828,7 +1657,45 @@
     "stars-bars",
     "lattice-paths",
     "inclusion-exclusion"
-   ]
+   ],
+   "lesson": {
+    "title": "How do I count without listing everything?",
+    "case": "How many 3-letter strings over a, b, c (repeats allowed) contain at least one a?",
+    "body": "There are $3^3=27$ strings in all. The ones with no a use only b and c: $2^3=8$. So $27-8=19$ strings have at least one a.\n\nWe never listed the 19. We counted the whole, then removed a group with a clean description. This is the family's move. Pick the cheapest way to describe the objects:\n- **choices in a row** multiply; **cases that exclude each other** add\n- **\"at least one\"**: count all, subtract \"none\" (complement)\n- **sharing identical items**: stars and bars\n- **routes on a grid**: choose which steps go up\n- **overlapping conditions**: inclusion-exclusion\n\nTrap: cases for \"at least one\" overlap. \"First letter is a\" plus \"second letter is a\" counts a string like aab twice. The complement has no such problem. It only works when \"none\" is easy to describe.",
+    "facts": [
+     {
+      "card": "complement",
+      "line": "Count all objects, subtract those that fail; \"at least one\" = all minus \"none\"."
+     },
+     {
+      "card": "stars-bars",
+      "line": "Share $n$ identical items among $k$ groups: $\\binom{n+k-1}{k-1}$ (each group may be empty)."
+     },
+     {
+      "card": "lattice-paths",
+      "line": "Routes with $r$ right and $u$ up steps: $\\binom{r+u}{r}$; through a point = routes to it times routes from it."
+     },
+     {
+      "card": "inclusion-exclusion",
+      "line": "Meeting at least one condition: singles minus pairs plus triples, alternating signs."
+     }
+    ],
+    "turn": [
+     {
+      "q": "Share 5 identical sweets among 3 children, any child may get none. How many ways?",
+      "a": "$\\binom{7}{2}=21$."
+     },
+     {
+      "q": "How many routes from $(0,0)$ to $(3,2)$ using only right and up steps?",
+      "a": "$\\binom{5}{2}=10$."
+     },
+     {
+      "q": "Change the case to \"exactly one a\" in a 3-letter string over a, b, c. Does \"all minus none\" still work?",
+      "a": "No: it gives \"at least one\". Choose the place of the a (3) and the other two letters from b, c (4): $12$."
+     }
+    ],
+    "verify": "\nfrom itertools import product\nS=[''.join(p) for p in product('abc',repeat=3)]\nassert sum('a' in s for s in S)==19==27-8\nfrom math import comb\ndef comps(n,k):\n    return sum(1 for t in product(range(n+1),repeat=k) if sum(t)==n)\nassert comps(5,3)==21==comb(7,2)\nassert sum(1 for p in product('RU',repeat=5) if p.count('R')==3)==10\nassert sum(s.count('a')==1 for s in S)==12\n"
+   }
   },
   {
    "id": "ex-stack",
@@ -860,7 +1727,33 @@
    "chapter": "impl",
    "cards": [
     "nearest-greater"
-   ]
+   ],
+   "lesson": {
+    "title": "Who is still waiting for an answer?",
+    "case": "For each number in the row 4, 2, 3, 6, 1, give the nearest number to its left that is strictly greater, or -1 if none.",
+    "body": "Go left to right and keep a list of the numbers that could still be someone's answer.\n\n1. 4 arrives. List empty, so -1. List: 4.\n2. 2 arrives. The end is 4 > 2, so 4. List: 4, 2.\n3. 3 arrives. The end 2 is not greater, throw it away. Then 4 is greater, so 4. List: 4, 3.\n4. 6 arrives. Throw away 3 and 4. List empty, so -1. List: 6.\n5. 1 arrives. 6 > 1, so 6.\n\nAnswers: $-1,\\ 4,\\ 4,\\ -1,\\ 6$.\n\nScale it up. This list is a stack: only the end is touched. A number thrown away is smaller than a newcomer that is also further right, so it can never be the nearest greater for anyone later. Each number is added once and thrown away once, so the whole pass is $O(n)$, not $O(n^2)$.\n\nThe same pattern fits brackets, spans of days, and \"how far can I see\". The trap: strictly greater or greater-or-equal changes whether you throw away equal numbers.",
+    "facts": [
+     {
+      "card": "nearest-greater",
+      "line": "Keep a stack; for a new $x$, pop while the top is $\\le x$; the answer is the top (or $-1$ if empty); then push $x$. Each item is pushed and popped at most once, so $O(n)$."
+     }
+    ],
+    "turn": [
+     {
+      "q": "Nearest strictly greater to the left in 3, 1, 2?",
+      "a": "$-1, 3, 3$."
+     },
+     {
+      "q": "Nearest strictly smaller to the left in 5, 3, 4, 2?",
+      "a": "$-1, -1, 3, -1$."
+     },
+     {
+      "q": "In 4, 4, 'strictly greater' gives the second 4 the answer -1. If you want greater or equal instead, what changes and what does the second 4 get?",
+      "a": "Pop only while the top is strictly smaller. The second 4 then gets 4."
+     }
+    ],
+    "verify": "\ndef ng(a,strict=True):\n    s=[];out=[]\n    for x in a:\n        while s and (s[-1]<=x if strict else s[-1]<x): s.pop()\n        out.append(s[-1] if s else -1)\n        s.append(x)\n    return out\ndef brute(a,strict=True):\n    out=[]\n    for i,x in enumerate(a):\n        r=-1\n        for j in range(i-1,-1,-1):\n            if (a[j]>x if strict else a[j]>=x): r=a[j];break\n        out.append(r)\n    return out\nfor a,st in [([4,2,3,6,1],True),([3,1,2],True),([4,4],True),([4,4],False)]:\n    assert ng(a,st)==brute(a,st)\nassert ng([4,2,3,6,1])==[-1,4,4,-1,6]\nassert ng([3,1,2])==[-1,3,3]\nassert ng([4,4])==[-1,-1] and ng([4,4],False)==[-1,4]\ndef ns(a):\n    out=[]\n    for i,x in enumerate(a):\n        r=-1\n        for j in range(i-1,-1,-1):\n            if a[j]<x: r=a[j];break\n        out.append(r)\n    return out\nassert ns([5,3,4,2])==[-1,-1,3,-1]\n"
+   }
   },
   {
    "id": "ex-dp-sum",
@@ -884,7 +1777,33 @@
    "real": [
     "cf-2145D",
     "cf-2165B"
-   ]
+   ],
+   "lesson": {
+    "title": "Which totals can I reach?",
+    "case": "Numbers 1, 4 and 5, each used at most once. How many different totals can you make (counting 0 for using nothing)?",
+    "body": "Keep the set $R$ of totals made so far. Start with $R=\\{0\\}$.\n\n- Item 1: keep $R$ and add 1 to each: $\\{0,1\\}$.\n- Item 4: $\\{0,1\\}\\cup\\{4,5\\}=\\{0,1,4,5\\}$.\n- Item 5: $\\{0,1,4,5\\}\\cup\\{5,6,9,10\\}=\\{0,1,4,5,6,9,10\\}$.\n\nThat is 7 totals. The state is the total and nothing else. The new row comes from the old row only.\n\nOn big inputs, keep a table indexed by total (a yes/no, the cheapest cost, or the number of ways). For each item, loop over the totals. Looping downward reads the row from before this item, so each item is used at most once. Looping upward reads entries this item already changed, so the item can be reused again and again: that is the unlimited-coins version. To count ways to make a sum from coins, put the coins in the outer loop so each set of coins is counted once, not each order.\n\nCost: items times the largest total.",
+    "facts": [
+     {
+      "card": "knapsack",
+      "line": "One table indexed by total; loop totals downward for use-once, upward for unlimited; for counting ways put items in the outer loop so each set is counted once."
+     }
+    ],
+    "turn": [
+     {
+      "q": "Unlimited coins 3 and 5. What is the fewest coins that make 11?",
+      "a": "3 coins (3+3+5)."
+     },
+     {
+      "q": "Parcels (weight, value): (2,3), (3,4), (4,6). Capacity 6, each at most once. Largest total value?",
+      "a": "9 (weights 2 and 4)."
+     },
+     {
+      "q": "Item 3 may be used once, capacity 9. If you loop the table upward, which totals does it claim reachable? Is that still right?",
+      "a": "It claims 3, 6 and 9, because the upward loop uses the item again. It is wrong for use-once; loop downward (only 3)."
+     }
+    ],
+    "verify": "\nR={0}\nfor a in (1,4,5): R|={r+a for r in R}\nassert R=={0,1,4,5,6,9,10} and len(R)==7\nf=[0]+[99]*11\nfor s in range(1,12): f[s]=1+min([f[s-c] for c in (3,5) if c<=s]+[98])\nassert f[11]==3\nitems=[(2,3),(3,4),(4,6)]\nbest=[0]*7\nfor w,v in items:\n    for c in range(6,w-1,-1): best[c]=max(best[c],best[c-w]+v)\nassert best[6]==9\nup=[True]+[False]*9\nfor c in range(3,10):\n    if up[c-3]: up[c]=True\nassert [i for i in range(10) if up[i]]==[0,3,6,9]\ndn=[True]+[False]*9\nfor c in range(9,2,-1):\n    if dn[c-3]: dn[c]=True\nassert [i for i in range(10) if dn[i]]==[0,3]\n"
+   }
   },
   {
    "id": "ex-local",
@@ -905,7 +1824,33 @@
    "chapter": "impl",
    "cards": [
     "pat-diff"
-   ]
+   ],
+   "lesson": {
+    "title": "What changed when one thing moved?",
+    "case": "The roughness of a row is the sum of $|a_i - a_{i+1}|$ over neighbours. Row 4, 9, 2, 7. Delete the 9. What is the new roughness?",
+    "body": "Old roughness: $5+7+5=17$. Only the terms that touch the 9 change.\n\nOld terms touching 9: $|4-9|+|9-2|=5+7=12$. New term between its old neighbours: $|4-2|=2$. New roughness: $17-12+2=7$. Check: the row 4, 2, 7 gives $2+5=7$.\n\nScale it up. When one thing changes (a value is edited, a window slides, two neighbours swap, a split point moves), do not recompute the whole total. Ask which terms of the total are touched, subtract those, and add their new versions. For a sliding window: new sum = old sum + entering number - leaving number.\n\nIt costs a constant per change instead of $n$. The trap: miss a term that touches the change (there are two for a middle element, one at the ends) and the total drifts.",
+    "facts": [
+     {
+      "card": "pat-diff",
+      "line": "New total = old total - (terms touching the change) + (new versions of those terms); a slide of width $w$: $S' = S + \\text{in} - \\text{out}$."
+     }
+    ],
+    "turn": [
+     {
+      "q": "Row 3, 8, 1, 6 has roughness 17. Change the 8 into a 5. New roughness?",
+      "a": "Old terms: 5 + 7 = 12. New: 2 + 4 = 6. $17-12+6=11$."
+     },
+     {
+      "q": "Row 2, 5, 1, 4, 3, window width 3. Give the sums of the second and third windows by sliding.",
+      "a": "First window 8. Second: $8-2+4=10$. Third: $10-5+3=8$."
+     },
+     {
+      "q": "In row 3, 8, 1, 6 you swap the neighbours 8 and 1. Does the touched-terms method still work? New roughness?",
+      "a": "Yes. Only the outer terms change (10 becomes 4); the middle one is the same. $17-10+4=11$."
+     }
+    ],
+    "verify": "\ndef R(a): return sum(abs(a[i]-a[i+1]) for i in range(len(a)-1))\nassert R([4,9,2,7])==17 and R([4,2,7])==7\nassert 17-12+2==7\nassert R([3,8,1,6])==17 and R([3,5,1,6])==11\na=[2,5,1,4,3]\nw=[sum(a[i:i+3]) for i in range(3)]\nassert w==[8,10,8]\nassert R([3,1,8,6])==11 and 17-10+4==11\n"
+   }
   },
   {
    "id": "ex-frequency",
@@ -927,7 +1872,33 @@
    ],
    "real": [
     "cf-2236E"
-   ]
+   ],
+   "lesson": {
+    "title": "What if only how many of each matters?",
+    "case": "Write the table of counts for the letters of banana. How many different letters appear an odd number of times?",
+    "body": "b appears 1 time, a appears 3 times, n appears 2 times. The table is b 1, a 3, n 2. Two letters (b and a) have an odd count. The answer is 2.\n\nNow the point. If the order of the letters is free, the table is all you need. A word can be rearranged into a palindrome only if at most one letter has an odd count. Banana has two, so it cannot be.\n\nScale it up. When a problem says \"in any order\", \"arrange as you like\" or \"pick any subset\", throw the array away and keep the table: a map from value to count. Then:\n- most common value: the largest count;\n- values that appear once: count equal to 1;\n- pairs of equal values: $\\sum c(c-1)/2$ over the table;\n- is it a rearrangement of another word: tables are equal.\n\nIt costs one pass to build. The trap: if the order matters (is this exact word a palindrome), the table lost that information and cannot answer.",
+    "facts": [
+     {
+      "card": "seen-table",
+      "line": "Build `cnt[value]` in one pass; then mode = largest count, palindrome possible = at most one odd count, equal pairs = $\\sum c(c-1)/2$, same multiset = equal tables."
+     }
+    ],
+    "turn": [
+     {
+      "q": "The list is 3, 1, 3, 2, 1, 3. How many pairs of places hold equal values?",
+      "a": "4. Counts are 3 for value 3 (3 pairs), 2 for value 1 (1 pair), 1 for value 2 (none)."
+     },
+     {
+      "q": "Can the letters of aabbcd be rearranged into a palindrome?",
+      "a": "No. c and d both appear once: two odd counts."
+     },
+     {
+      "q": "The order now matters: is abcab a palindrome? Does its table of counts answer that?",
+      "a": "No, it is not a palindrome. Its table equals that of abcba, which is one, so the table cannot tell them apart."
+     }
+    ],
+    "verify": "\nfrom collections import Counter\nfrom itertools import permutations\nc=Counter('banana')\nassert dict(c)=={'b':1,'a':3,'n':2}\nassert sum(1 for v in c.values() if v%2)==2\nassert not any(''.join(p)==''.join(p)[::-1] for p in set(permutations('banana')))\nt=Counter([3,1,3,2,1,3])\nassert sum(v*(v-1)//2 for v in t.values())==4\nassert not any(''.join(p)==''.join(p)[::-1] for p in set(permutations('aabbcd')))\ns='abcab'\nassert s!=s[::-1] and 'abcba'==('abcba')[::-1] and Counter(s)==Counter('abcba')\n"
+   }
   },
   {
    "id": "ex-dp-grid",
@@ -944,7 +1915,33 @@
    "chapter": "dp",
    "cards": [
     "lattice-paths"
-   ]
+   ],
+   "lesson": {
+    "title": "How many ways to walk across a grid?",
+    "case": "A grid has 3 rows and 4 columns. Walk from the top-left cell to the bottom-right cell, one step right or down each time. The cell in row 2, column 2 (counting from 1) is blocked. How many routes are there?",
+    "body": "Let $f(r,c)$ be the number of ways to stand on cell $(r,c)$. The state is the pair of indices.\n\n- The first row and column are 1 each: only one way along an edge.\n- Otherwise $f(r,c)=f(r-1,c)+f(r,c-1)$. A blocked cell is 0.\n\nRow 1: `1 1 1 1`. Row 2: `1 0 1 2`. Row 3: `1 1 2 4`.\n\nThe answer is 4.\n\nCheck with counting: all routes number $\\binom{5}{2}=10$. Those through the blocked cell are $2\\cdot 3=6$. $10-6=4$.\n\nThe same idea works for two sequences: the state is how much of each is used, such as the longest common subsequence. Add an extra field only if the pair cannot tell what is allowed next. Without blocks or tolls, the number of routes is a binomial, and you can use the formula directly.\n\nCost: number of cells times a constant.",
+    "facts": [
+     {
+      "card": "lattice-paths",
+      "line": "Routes to (r,u) are words of r Rs and u Us: C(r+u, r); through a point = routes to it times routes from it; to avoid a point subtract; touching a line is handled by flipping to a mirrored end."
+     }
+    ],
+    "turn": [
+     {
+      "q": "How many right/down routes on a 4 by 4 grid of cells with nothing blocked?",
+      "a": "20, which is C(6,3)."
+     },
+     {
+      "q": "Each cell has a toll, rows: 1 3 1 / 1 5 1 / 4 2 1. Moving right or down from top-left to bottom-right, what is the least total toll (both ends included)?",
+      "a": "7 (1,3,1,1,1)."
+     },
+     {
+      "q": "Now you may also move left or up. Does the cell table still work?",
+      "a": "No. A cell depends on neighbours that depend back on it, so there is no order to fill the table. Use a shortest-path search instead."
+     }
+    ],
+    "verify": "\nR,C=3,4\nblk={(1,1)}\nf=[[0]*C for _ in range(R)]\nfor r in range(R):\n    for c in range(C):\n        if (r,c) in blk: continue\n        if r==0 and c==0: f[r][c]=1\n        else: f[r][c]=(f[r-1][c] if r else 0)+(f[r][c-1] if c else 0)\nassert f==[[1,1,1,1],[1,0,1,2],[1,1,2,4]]\nfrom math import comb\nassert comb(5,2)==10 and 2*3==6 and 10-6==4\nassert comb(6,3)==20\nt=[[1,3,1],[1,5,1],[4,2,1]]\ng=[[0]*3 for _ in range(3)]\nfor r in range(3):\n    for c in range(3):\n        if r==0 and c==0: g[r][c]=t[0][0]\n        else:\n            g[r][c]=t[r][c]+min(g[r-1][c] if r else 10**9, g[r][c-1] if c else 10**9)\nassert g[2][2]==7\n# with left/up allowed, a walk can return: 2 steps from a cell back to itself exist\nimport itertools\nassert sum(1 for p in itertools.product('RLDU',repeat=2) if p in (('R','L'),('L','R'),('D','U'),('U','D')))==4\n"
+   }
   },
   {
    "id": "ex-dp-range",
@@ -961,7 +1958,33 @@
    "chapter": "dp",
    "cards": [
     "interval-dp"
-   ]
+   ],
+   "lesson": {
+    "title": "Can I cut the stretch at its last step?",
+    "case": "Piles 4, 1, 2 lie in a row. A step merges two neighbouring piles and costs the size of the new pile. What is the least total cost to merge them into one?",
+    "body": "Let $m(l,r)$ be the least cost to merge piles $l..r$ into one. A single pile costs 0.\n\nThink about the last merge. It joins a left part and a right part, so the stretch splits at some cut $k$ into two independent smaller stretches:\n\n$m(l,r)=\\min_k\\big(m(l,k)+m(k+1,r)\\big)+\\text{sum}(l..r)$.\n\n- Two piles: $m(0,1)=5$ (piles 4 and 1) and $m(1,2)=3$ (piles 1 and 2).\n- Whole row, total 7: cut after the first pile gives $0+3=3$; cut after the second gives $5+0=5$.\n- Answer: $\\min(3,5)+7=10$.\n\nFill the table by increasing length, because a stretch needs only the shorter stretches inside it. The same shape fits: cutting a stick at marks, taking from the ends of a row, and any \"last operation splits the stretch\" problem.\n\nCost: $n^2$ stretches times $n$ cuts, so $n^3$.",
+    "facts": [
+     {
+      "card": "interval-dp",
+      "line": "Fix the last step, so the stretch splits into two independent shorter ones; B(l,r) is the best over all cuts; fill by increasing length."
+     }
+    ],
+    "turn": [
+     {
+      "q": "Piles 2, 3, 4 in a row, same merge cost. Least total?",
+      "a": "14 (merge 2 and 3 first: 5, then 9)."
+     },
+     {
+      "q": "Piles 1, 2, 3, 4 in a row. Least total?",
+      "a": "19 (merge 1,2 = 3; then 3+3 = 6; then 10)."
+     },
+     {
+      "q": "Now any two piles may be merged, not just neighbours. Piles 1, 5, 1. Does the stretch table still work?",
+      "a": "No. Neighbours only gives 13, but merging the two 1s first gives 2 + 7 = 9. Stretches are no longer independent pieces."
+     }
+    ],
+    "verify": "\nfrom functools import lru_cache\ndef nb(a):\n    @lru_cache(None)\n    def m(l,r):\n        if l==r: return 0\n        return min(m(l,k)+m(k+1,r) for k in range(l,r))+sum(a[l:r+1])\n    return m(0,len(a)-1)\ndef anyp(a):\n    @lru_cache(None)\n    def m(t):\n        if len(t)==1: return 0\n        b=10**9\n        for i in range(len(t)):\n            for j in range(i+1,len(t)):\n                r=[t[k] for k in range(len(t)) if k not in (i,j)]+[t[i]+t[j]]\n                b=min(b,t[i]+t[j]+m(tuple(sorted(r))))\n        return b\n    return m(tuple(sorted(a)))\nassert nb((4,1,2))==10\nassert nb((2,3,4))==14 and nb((1,2,3,4))==19\nassert nb((1,5,1))==13 and anyp((1,5,1))==9\n"
+   }
   },
   {
    "id": "ex-subsets",
@@ -984,7 +2007,57 @@
    ],
    "real": [
     "cf-2061E"
-   ]
+   ],
+   "lesson": {
+    "title": "How do you try every way to choose some items?",
+    "case": "The weights are 2, 3, 4, 5. How many ways to choose some of them with total exactly 7?",
+    "body": "Give every choice a number from 0 to 15. Item $i$ is chosen when bit $i$ of the number is 1. So mask 9 is binary 1001: items 0 and 3, weights 2 and 5, total 7. Mask 6 is 0110: items 1 and 2, weights 3 and 4, total 7. No other mask makes 7. The answer is 2.\n\nScale it up. For $n$ items, loop `m` from 0 to $2^n-1$ and read item $i$ with `(m>>i)&1`. Then:\n- `|`, `&`, `^` are union, overlap, difference of two choices;\n- `popcount(m)` is how many items; `m&(m-1)` drops the lowest item;\n- `s=(s-1)&m` walks every sub-choice of `m`;\n- Gosper's trick walks only the masks with exactly $k$ items.\n\nCost: $2^n$ masks, each read in $n$ steps. That is fine up to about $n=20$. For $n$ near 40, split the items in two halves, list the $2^{20}$ totals of each half, and match them. The trap: use `1LL<<i` once $i$ can pass 30.",
+    "facts": [
+     {
+      "card": "masks",
+      "line": "A choice from $n$ items is an $n$-bit number `m`; item $i$ is in it when `(m>>i)&1`; loop `m` over $0..2^n-1$."
+     },
+     {
+      "card": "sub-ops",
+      "line": "Union `a|b`, overlap `a&b`, either-not-both `a^b`, lowest item `m&-m`, drop lowest item `m&(m-1)`."
+     },
+     {
+      "card": "sub-builtins",
+      "line": "`__builtin_popcount(m)` = number of items; `__builtin_ctz(m)` = index of the lowest item; `__builtin_clz` counts from the top."
+     },
+     {
+      "card": "sub-submasks",
+      "line": "`for (s=m;;s=(s-1)&m){...; if(!s)break;}` visits all $2^{\\text{popcount}(m)}$ sub-choices; over all $m$ that is $3^n$ steps in total."
+     },
+     {
+      "card": "sub-ksets",
+      "line": "Gosper: `c=m&-m; r=m+c; m=(((r^m)>>2)/c)|r;` goes to the next mask with the same popcount, so all $\\binom{n}{k}$ masks come in increasing order."
+     },
+     {
+      "card": "sub-mitm",
+      "line": "For $n$ near 40: enumerate the $2^{n/2}$ sums of each half, sort one list, and match each sum of the other by binary search or two pointers; cost about $2^{n/2}\\cdot n$."
+     },
+     {
+      "card": "sub-sos",
+      "line": "Sum over subsets: for each bit $i$, for each mask `m` with bit $i$ set, `f[m] += f[m^(1<<i)]`; afterwards `f[m]` is the sum of the old `f` over all sub-masks, in $n\\cdot 2^n$."
+     }
+    ],
+    "turn": [
+     {
+      "q": "Items 0..3 have weights 3, 1, 4, 2. Mask 11 chooses which items, and what total weight?",
+      "a": "11 is 1011: items 0, 1, 3. Weights 3 + 1 + 2 = 6."
+     },
+     {
+      "q": "How many sub-masks (including 0 and itself) does mask 22 have?",
+      "a": "22 is 10110, three bits set, so $2^3=8$."
+     },
+     {
+      "q": "There are 40 items instead of 4. Does the plain loop over all masks still work?",
+      "a": "No: $2^{40}$ is over $10^{12}$ masks. Split into two halves of 20 items ($2^{20}$ each) and match."
+     }
+    ],
+    "verify": "\nw=[2,3,4,5]\nc=[m for m in range(16) if sum(w[i] for i in range(4) if m>>i&1)==7]\nassert len(c)==2 and set(c)=={9,6}\nw=[3,1,4,2]\nassert sum(w[i] for i in range(4) if 11>>i&1)==6\nassert [i for i in range(4) if 11>>i&1]==[0,1,3]\nassert len([s for s in range(23) if s&22==s])==8\nassert 2**40>10**12 and 2*2**20<10**7\n"
+   }
   },
   {
    "id": "ex-perm",
@@ -1008,7 +2081,57 @@
    "real": [
     "cf-1690F",
     "cf-1768D"
-   ]
+   ],
+   "lesson": {
+    "title": "How do you try every order, and what does one order do when repeated?",
+    "case": "How many different orders do the letters A, A, B have? List them.",
+    "body": "There are three: AAB, ABA, BAA. Not 6, because swapping the two A's gives the same word.\n\nScale it up. Sort the items, then run `do { ... } while (next_permutation(...))`. It visits each different order exactly once, and it stops after the last one. Start unsorted and you miss every order that comes before your start.\n\nThe same family has four more tools:\n- choose $k$ of $n$: recurse with a start index that only goes up;\n- every place takes one of $k$ values: an odometer, add 1 to the last digit and carry;\n- a permutation applied again and again: split it into loops with a visited array, and a loop of length $L$ comes back after $L$ steps;\n- \"which place holds $v$\": build the inverse once with `q[p[i]]=i`.\n\nThe cost: $n!$ orders. 8! is 40 thousand and 10! is 3.6 million, fine. 12! is too many.",
+    "facts": [
+     {
+      "card": "perm-next",
+      "line": "Sort first, then `do { } while (next_permutation(a.begin(), a.end()))` visits each different order once; from an unsorted start it only visits the orders after it."
+     },
+     {
+      "card": "perm-growth",
+      "line": "$n!$ orders: $8!=40320$, $10!=3628800$, $12!\\approx 4.8\\cdot10^8$; with repeats divide by $c_1!\\,c_2!\\cdots$."
+     },
+     {
+      "card": "perm-combos",
+      "line": "Choose $k$ of $n$: `go(start, k)` tries items `start..n-1`, then recurses with `i+1`; there are $\\binom{n}{k}$ leaves."
+     },
+     {
+      "card": "perm-counter",
+      "line": "Odometer: $k^n$ assignments of $n$ places with $k$ values; add 1 to the last digit, and when it hits $k$ reset it and carry left."
+     },
+     {
+      "card": "perm-cycles",
+      "line": "Mark visited, follow $i \\to p[i]$ until you return; each loop of length $L$ is found once, total $O(n)$."
+     },
+     {
+      "card": "perm-inverse",
+      "line": "The inverse is `q[p[i]] = i`: if $p$ sends place $i$ to $p[i]$, then $q[v]$ tells where value $v$ sits."
+     },
+     {
+      "card": "perm-power",
+      "line": "Applying $p$ $k$ times: inside a loop of length $L$ move $k \\bmod L$ steps, so no need to repeat $k$ times."
+     }
+    ],
+    "turn": [
+     {
+      "q": "How many different orders do A, A, B, B have?",
+      "a": "6. $4!/(2!\\,2!)=6$."
+     },
+     {
+      "q": "Let $p=[1,2,0,4,3]$ (place $i$ goes to $p[i]$). What are the loops, and where does place 0 land after 7 applications?",
+      "a": "Loops 0,1,2 (length 3) and 3,4 (length 2). $7 \\bmod 3=1$, so place 0 lands on place 1."
+     },
+     {
+      "q": "Start from the unsorted word B, A, A and run the same do-while loop. Do you still see all 3 orders?",
+      "a": "No: BAA is already the last order, so the loop sees only 1. Sort first."
+     }
+    ],
+    "verify": "\nfrom itertools import permutations\nassert sorted(set(permutations('AAB')))==[('A','A','B'),('A','B','A'),('B','A','A')]\nassert len(set(permutations('AABB')))==6\nimport math\nassert math.factorial(8)==40320 and math.factorial(10)==3628800 and math.factorial(12)>4*10**8\np=[1,2,0,4,3]\nseen=set();loops=[]\nfor i in range(5):\n    if i in seen: continue\n    c=[];j=i\n    while j not in seen:\n        seen.add(j);c.append(j);j=p[j]\n    loops.append(c)\nassert loops==[[0,1,2],[3,4]]\nj=0\nfor _ in range(7): j=p[j]\nassert j==1\ndef nxt(a):\n    a=a[:]\n    i=len(a)-2\n    while i>=0 and a[i]>=a[i+1]: i-=1\n    if i<0: return None\n    j=len(a)-1\n    while a[j]<=a[i]: j-=1\n    a[i],a[j]=a[j],a[i]\n    a[i+1:]=reversed(a[i+1:])\n    return a\na=['B','A','A'];c=0\nwhile a is not None:\n    c+=1;a=nxt(a)\nassert c==1\n"
+   }
   },
   {
    "id": "ex-binom",
@@ -1034,7 +2157,81 @@
     "stars-bars-no-adjacent",
     "count-with-k-set-bits",
     "combinations-enumeration-bound"
-   ]
+   ],
+   "lesson": {
+    "title": "What does this sum of binomials count?",
+    "case": "Compute $\\binom22+\\binom32+\\binom42+\\binom52$ by hand. Then compute $\\binom63$.",
+    "body": "The sum is $1+3+6+10=20$. And $\\binom63=20$. The two agree, and that is no accident.\n\nRead $\\binom63$ as \"choose 3 numbers from 1 to 6\". Look at the largest chosen number $m$. The other two come from $1..m-1$, so there are $\\binom{m-1}{2}$ ways. Now $m$ can be 3, 4, 5 or 6. Adding over $m$ gives the sum above. Same objects, counted two ways.\n\nThat is the move for every sum of binomials. Do not loop. Ask what the sum counts, then count the same objects differently:\n- look at the **last item** (in or out): Pascal\n- look at the **largest** chosen: hockey stick\n- split by **which group** each chosen person came from: Vandermonde\n- choose a **chair** as well: $k\\binom nk=n\\binom{n-1}{k-1}$\n\nCost: the identity replaces an $O(n)$ loop with one binomial. Modulo a prime $p$, $\\binom nk$ needs $k<p$ so that $k!$ has an inverse.",
+    "facts": [
+     {
+      "card": "binom-row-sum",
+      "line": "$\\sum_k\\binom nk=2^n$; the alternating sum is 0 for $n\\ge1$; even-size subsets: $2^{n-1}$."
+     },
+     {
+      "card": "pascal",
+      "line": "$\\binom nk=\\binom{n-1}{k-1}+\\binom{n-1}{k}$ (the last item is in or out)."
+     },
+     {
+      "card": "binom-symmetry",
+      "line": "$\\binom nk=\\binom n{n-k}$; loop over $\\min(k,n-k)$."
+     },
+     {
+      "card": "hockey-stick",
+      "line": "$\\sum_{i=r}^{n}\\binom ir=\\binom{n+1}{r+1}$ (look at the largest chosen)."
+     },
+     {
+      "card": "vandermonde",
+      "line": "$\\sum_k\\binom mk\\binom n{r-k}=\\binom{m+n}{r}$; special case $\\sum_k\\binom nk^2=\\binom{2n}n$."
+     },
+     {
+      "card": "binomial-theorem",
+      "line": "$(a+b)^n=\\sum_k\\binom nk a^kb^{n-k}$."
+     },
+     {
+      "card": "binom-k-times",
+      "line": "$k\\binom nk=n\\binom{n-1}{k-1}$, so $\\sum_k k\\binom nk=n2^{n-1}$."
+     },
+     {
+      "card": "subset-sum-sign",
+      "line": "If some element is odd, exactly $2^{n-1}$ subsets have an even sum (flip that element)."
+     },
+     {
+      "card": "binom-big-n-small-k",
+      "line": "$\\binom nk=\\frac{n(n-1)\\cdots(n-k+1)}{k!}$; mod prime $p$ it works when $k<p$ (invert $k!$)."
+     },
+     {
+      "card": "count-increasing-sequences",
+      "line": "Values in $1..m$: non-decreasing length $k$: $\\binom{m+k-1}{k}$; strictly increasing: $\\binom mk$."
+     },
+     {
+      "card": "stars-bars-no-adjacent",
+      "line": "$k$ chosen seats, no two neighbours: row $\\binom{n-k+1}{k}$, circle $\\binom{n-k}{k}+\\binom{n-k-1}{k-1}$."
+     },
+     {
+      "card": "count-with-k-set-bits",
+      "line": "Numbers $\\le n$ with $k$ set bits: at each set bit of $n$ at position $pos$ add $\\binom{pos}{k-\\text{used}}$; add $n$ itself if it has $k$ bits."
+     },
+     {
+      "card": "combinations-enumeration-bound",
+      "line": "$\\binom{20}{10}=184756$, $\\binom{30}{15}=155117520$; $\\binom{2n}n\\approx 4^n/\\sqrt{\\pi n}$."
+     }
+    ],
+    "turn": [
+     {
+      "q": "A club has 4 people. How many committees (any size) have even size?",
+      "a": "$8$: half of $2^4=16$."
+     },
+     {
+      "q": "Use Vandermonde: $\\sum_k\\binom3k\\binom4{2-k}$.",
+      "a": "$\\binom72=21$."
+     },
+     {
+      "q": "Change the case to alternating signs: $\\binom22-\\binom32+\\binom42-\\binom52$. Does the largest-chosen story give a closed form?",
+      "a": "No: the story counts objects, and minus signs do not count. The value is $-6$."
+     }
+    ],
+    "verify": "\nfrom math import comb\nassert sum(comb(i,2) for i in range(2,6))==20==comb(6,3)\nassert sum(comb(4,k) for k in range(0,5,2))==8\nassert sum(comb(3,k)*comb(4,2-k) for k in range(3))==21==comb(7,2)\nassert comb(2,2)-comb(3,2)+comb(4,2)-comb(5,2)==-6\n"
+   }
   },
   {
    "id": "ex-nt-mobius",
@@ -1054,7 +2251,57 @@
     "sigma-prefix",
     "linear-sieve-multiplicative",
     "squarefree-part-pairs"
-   ]
+   ],
+   "lesson": {
+    "title": "How do you undo a sum over divisors?",
+    "case": "A function $g$ is the sum of $f(d)$ over the divisors $d$ of $n$. You know $g(1)=1$, $g(2)=3$, $g(3)=4$, $g(6)=12$. What is $f(6)$?",
+    "body": "Subtracting works. $f(1)=g(1)=1$. $f(2)=3-1=2$. $f(3)=4-1=3$. Then $f(6)=g(6)-f(1)-f(2)-f(3)=12-6=6$.\n\nThere is a shortcut that needs only $g$: $f(6)=g(6)-g(3)-g(2)+g(1)=12-4-3+1=6$. The signs are the Möbius function $\\mu$ of $6/d$. This is inclusion-exclusion over the primes.\n\n$\\mu(1)=1$. $\\mu(n)=0$ if a square divides $n$. Otherwise $\\mu(n)=(-1)^k$ for $k$ different primes. Then\n\n$$f(n)=\\sum_{d\\mid n}\\mu(d)\\,g(n/d).$$\n\nThis also counts. The ordered pairs $(a,b)$ up to $n$ with $\\gcd=1$ number $\\sum_d\\mu(d)\\lfloor n/d\\rfloor^2$. To sum over every $n\\le N$, flip the sum: each $d$ adds to its $\\lfloor N/d\\rfloor$ multiples.\n\nCost: a linear sieve gives $\\mu$ (and $\\varphi$, $\\sigma$) for all $n\\le N$ in $O(N)$.",
+    "facts": [
+     {
+      "card": "divisor-sum-per-prime",
+      "line": "For multiplicative $h$: $\\sum_{d\\mid n}h(d)=\\prod_{p^k\\Vert n}\\big(h(1)+\\dots+h(p^k)\\big)$."
+     },
+     {
+      "card": "mobius-divisor-sum",
+      "line": "$\\mu(1)=1$; $\\mu(n)=0$ if a square divides $n$, else $(-1)^k$ for $k$ different primes; $\\sum_{d\\mid n}\\mu(d)=[n=1]$."
+     },
+     {
+      "card": "mobius-inversion",
+      "line": "If $g(n)=\\sum_{d\\mid n}f(d)$ then $f(n)=\\sum_{d\\mid n}\\mu(d)\\,g(n/d)$."
+     },
+     {
+      "card": "dirichlet-identities",
+      "line": "$\\varphi*1=\\mathrm{id}$ (so $\\sum_{d\\mid n}\\varphi(d)=n$), $\\mu*1=\\varepsilon$, $\\mu*\\mathrm{id}=\\varphi$."
+     },
+     {
+      "card": "sigma-prefix",
+      "line": "$\\sum_{i\\le n}\\sigma(i)=\\sum_{d\\le n}d\\lfloor n/d\\rfloor$; use floor blocks for large $n$."
+     },
+     {
+      "card": "linear-sieve-multiplicative",
+      "line": "Linear sieve: each $x=ip$ is marked once, by its smallest prime $p$ (stop when $p\\mid i$); fill $\\mu,\\varphi,\\sigma$ from $i$ and $p$."
+     },
+     {
+      "card": "squarefree-part-pairs",
+      "line": "Squarefree part keeps primes with odd exponent; $ab$ is a perfect square exactly when $a$ and $b$ have equal squarefree parts."
+     }
+    ],
+    "turn": [
+     {
+      "q": "Find $\\mu(30)$ and $\\mu(12)$.",
+      "a": "$-1$ (three primes) and $0$ (4 divides 12)."
+     },
+     {
+      "q": "Count ordered pairs $(a,b)$ with $1\\le a,b\\le6$ and $\\gcd(a,b)=1$ using $\\sum_d\\mu(d)\\lfloor6/d\\rfloor^2$.",
+      "a": "23: $36-9-4-1+1$ for $d=1,2,3,5,6$."
+     },
+     {
+      "q": "Take $n=12$ (not squarefree), with $g=\\sigma$ (so $f=\\mathrm{id}$). Does inversion still work? Find $f(12)$.",
+      "a": "Yes: $\\mu(4)=\\mu(12)=0$ drop out, $f(12)=g(12)-g(6)-g(4)+g(2)=28-12-7+3=12$."
+     }
+    ],
+    "verify": "from math import gcd\ndef mu(n):\n    r=1;p=2\n    while p*p<=n:\n        if n%p==0:\n            n//=p\n            if n%p==0: return 0\n            r=-r\n        p+=1\n    return -r if n>1 else r\nsig=lambda n:sum(d for d in range(1,n+1) if n%d==0)\nassert (sig(1),sig(2),sig(3),sig(6))==(1,3,4,12)\nassert 12-1-2-3==6==12-4-3+1==sum(mu(d)*sig(6//d) for d in (1,2,3,6))\nassert mu(30)==-1 and mu(12)==0 and mu(6)==1\nassert sum(1 for a in range(1,7) for b in range(1,7) if gcd(a,b)==1)==23\nassert sum(mu(d)*(6//d)**2 for d in range(1,7))==23==36-9-4-1+1\nassert sum(mu(d)*sig(12//d) for d in range(1,13) if 12%d==0)==12\nassert sig(12)==28 and sig(6)==12 and sig(4)==7 and sig(2)==3 and 28-12-7+3==12\n"
+   }
   },
   {
    "id": "ex-nt-powers",
@@ -1075,7 +2322,61 @@
     "factorial-mod-p-zero",
     "gcd-power-minus-one",
     "gcd-fibonacci"
-   ]
+   ],
+   "lesson": {
+    "title": "What is a huge power mod m, without computing it?",
+    "case": "What are the last two digits of $7^{2026}$?",
+    "body": "The last two digits are the value mod 100. Look at the powers of 7: $7^1=7$, $7^2=49$, $7^3=343\\to43$, $7^4=2401\\to01$. After four steps it is back at 1. So the cycle length (the order) is 4.\n\n$2026=4\\cdot506+2$, so $7^{2026}\\equiv7^2=49$.\n\nEuler's number $\\varphi(100)=40$ would also work, but the true order always divides it, and is often smaller.\n\nFor a huge exponent $b$, reduce it: $a^b\\equiv a^{(b\\bmod\\varphi(m))+\\varphi(m)}\\pmod m$ when $b$ is big. The added $\\varphi(m)$ makes it safe even when $a$ shares a factor with $m$. For a tower $a^{b^c}$, do this one level at a time.\n\nOther tools in this family count prime factors. $v_p$ adds over a product. $v_p\\binom nk$ is the number of carries adding $k$ and $n-k$ in base $p$. $\\binom nk\\bmod p$ is a product over base-$p$ digits (Lucas).",
+    "facts": [
+     {
+      "card": "euler-generalised-exponent",
+      "line": "If $b\\ge\\log_2m$: $a^b\\equiv a^{(b\\bmod\\varphi(m))+\\varphi(m)}\\pmod m$, for any $a$."
+     },
+     {
+      "card": "order-divides-phi",
+      "line": "$a^k\\equiv1\\pmod m$ exactly for multiples of $\\mathrm{ord}(a)$, and $\\mathrm{ord}(a)\\mid\\varphi(m)$."
+     },
+     {
+      "card": "p-adic-product-valuation",
+      "line": "$v_p(ab)=v_p(a)+v_p(b)$; add $v_p$ over a product, never multiply it out."
+     },
+     {
+      "card": "kummer",
+      "line": "$v_p\\binom nk$ = number of carries when adding $k$ and $n-k$ in base $p$."
+     },
+     {
+      "card": "lucas",
+      "line": "$\\binom nk\\equiv\\prod\\binom{n_i}{k_i}\\pmod p$ over base-$p$ digits; 0 if some $k_i>n_i$."
+     },
+     {
+      "card": "factorial-mod-p-zero",
+      "line": "$m\\mid n!$ for every $n\\ge m$, so $n!\\bmod m=0$ (often already for much smaller $n$)."
+     },
+     {
+      "card": "gcd-power-minus-one",
+      "line": "$\\gcd(a^m-1,a^n-1)=a^{\\gcd(m,n)}-1$."
+     },
+     {
+      "card": "gcd-fibonacci",
+      "line": "$\\gcd(F_m,F_n)=F_{\\gcd(m,n)}$."
+     }
+    ],
+    "turn": [
+     {
+      "q": "Find $v_2(20\\cdot24\\cdot56)$.",
+      "a": "8: $v_2(20)=2$, $v_2(24)=3$, $v_2(56)=3$."
+     },
+     {
+      "q": "Find $v_2\\binom{10}{3}$ by counting carries of $3+7$ in binary.",
+      "a": "3: $011+111$ carries in all three places (and $\\binom{10}3=120=2^3\\cdot15$)."
+     },
+     {
+      "q": "Find $6^{50}\\bmod100$. Here $\\gcd(6,100)=2$. Does reducing the exponent still work?",
+      "a": "Yes with the $+\\varphi(100)$ term: $6^{(50\\bmod40)+40}=6^{50}$ gives 76. Plain $6^{50\\bmod40}=6^{10}$ gives 76 here too, but only by luck."
+     }
+    ],
+    "verify": "assert [pow(7,k,100) for k in range(1,5)]==[7,49,43,1]\nassert 2026%4==2 and pow(7,2026,100)==49\nphi100=sum(1 for i in range(1,101) if __import__('math').gcd(i,100)==1)\nassert phi100==40\nassert pow(6,50,100)==pow(6,(50%40)+40,100)\nr=pow(6,50,100)\nassert r==76\nassert pow(6,10**18,100)==pow(6,(10**18%40)+40,100)\nv=lambda n,p:next(k for k in range(100) if n%p**(k+1))\nassert v(20,2)+v(24,2)+v(56,2)==8\nfrom math import comb\nassert v(comb(10,3),2)==3==sum(1 for i in range(4) if ((3>>i)&1)+((7>>i)&1)+0>=0 and (((3&((1<<(i+1))-1))+(7&((1<<(i+1))-1)))>>(i+1)))\nassert pow(6,10,100)==76\n"
+   }
   },
   {
    "id": "ex-count-classics",
@@ -1099,7 +2400,73 @@
     "handshake-tree-edges",
     "sum-xor-array-free",
     "generating-function-basics"
-   ]
+   ],
+   "lesson": {
+    "title": "Which classic count is this?",
+    "case": "Three people each drop a hat in a pile and each takes one back. Of the 6 ways, how many give nobody their own hat?",
+    "body": "Name the hats 1, 2, 3. Write who gets which hat as a triple. Of the six, only $(2,3,1)$ and $(3,1,2)$ leave everyone with someone else's hat. So the answer is $2$.\n\nThis is a **derangement**: nobody ends in their own place. Counting by hand does not scale, but the recurrence does: $D_n=(n-1)(D_{n-1}+D_{n-2})$. Here $D_3=2\\cdot(1+0)=2$.\n\nThe move of the family is to name the classic before computing:\n- nobody in own place: derangement; exactly $k$ fixed: $\\binom nkD_{n-k}$\n- splits into a left part and a right part, or never dips below zero: Catalan\n- pairing people up: $(2n-1)!!$\n- A strictly ahead at every vote: ballot\n- colouring a path, tree or cycle so neighbours differ\n\nEvery one is computed in $O(n)$ from a recurrence or a closed form. Trap: the derangement recurrence needs both previous terms, not just one.",
+    "facts": [
+     {
+      "card": "catalan-family",
+      "line": "$C_n=\\frac1{n+1}\\binom{2n}n$: 1, 1, 2, 5, 14, 42; brackets, binary trees, triangulations."
+     },
+     {
+      "card": "derangement",
+      "line": "$D_n=(n-1)(D_{n-1}+D_{n-2})$: 1, 0, 1, 2, 9, 44, 265."
+     },
+     {
+      "card": "partial-fixed-points",
+      "line": "Exactly $k$ fixed points: $\\binom nkD_{n-k}$."
+     },
+     {
+      "card": "perfect-matchings",
+      "line": "Split $2n$ people into pairs: $(2n-1)!!=\\frac{(2n)!}{2^nn!}$: 1, 3, 15, 105."
+     },
+     {
+      "card": "ballot",
+      "line": "A strictly ahead throughout ($a>b$): $\\frac{a-b}{a+b}\\binom{a+b}a$."
+     },
+     {
+      "card": "circular-arrangements",
+      "line": "Round table, rotations equal: $(n-1)!$; rotations and flips equal: $(n-1)!/2$."
+     },
+     {
+      "card": "color-tree-path-cycle",
+      "line": "$k$ colours: path or tree $k(k-1)^{n-1}$; cycle $(k-1)^n+(-1)^n(k-1)$."
+     },
+     {
+      "card": "count-surjective-functions-pie",
+      "line": "Functions from $n$ items onto all $k$ values: $\\sum_j(-1)^j\\binom kj(k-j)^n$."
+     },
+     {
+      "card": "handshake-tree-edges",
+      "line": "Degrees sum to $2e$; a tree has $n-1$ edges; $K_n$ has $\\binom n2$."
+     },
+     {
+      "card": "sum-xor-array-free",
+      "line": "Arrays of length $n$ with fixed XOR over $k$ bits: $2^{k(n-1)}$; fixed sum mod $m$: $m^{n-1}$."
+     },
+     {
+      "card": "generating-function-basics",
+      "line": "Coefficient of $x^s$ in the product counts ways to total $s$; one die is $x+\\dots+x^6$; coins of value $c$: $\\frac1{1-x^c}$."
+     }
+    ],
+    "turn": [
+     {
+      "q": "Compute $D_4$.",
+      "a": "$3\\cdot(2+1)=9$."
+     },
+     {
+      "q": "In how many ways can 6 people be split into 3 pairs?",
+      "a": "$5\\cdot3\\cdot1=15$."
+     },
+     {
+      "q": "Change the case to \"exactly one person gets their own hat\" (3 people). Does $D_n$ apply directly?",
+      "a": "Not directly: choose who keeps the hat (3), the other two must swap ($D_2=1$): $3$."
+     }
+    ],
+    "verify": "\nfrom itertools import permutations\nfrom math import comb\ndef D(n):\n    return sum(all(p[i]!=i for i in range(n)) for p in permutations(range(n)))\nassert D(3)==2 and D(4)==9\nassert 2*(D(2)+D(1))==2\nassert sum(sum(p[i]==i for i in range(3))==1 for p in permutations(range(3)))==3==comb(3,1)*D(2)\ndef M(s):\n    if not s: return 1\n    a=s[0]; return sum(M([x for x in s[1:] if x!=b]) for b in s[1:])\nassert M(list(range(6)))==15\n"
+   }
   },
   {
    "id": "ex-recurrences",
@@ -1117,7 +2484,49 @@
     "domino-tiling",
     "matrix-pow-identity-assoc",
     "matrix-augment-sum"
-   ]
+   ],
+   "lesson": {
+    "title": "What is the last piece?",
+    "case": "A row of 4 cells is tiled with tiles of length 1 or 2. How many tilings are there?",
+    "body": "Look at the last tile.\n- It has length 1: the other 3 cells are tiled any way, $f(3)=3$ ways.\n- It has length 2: the other 2 cells are tiled any way, $f(2)=2$ ways.\n\nSo $f(4)=3+2=5$. In general $f(n)=f(n-1)+f(n-2)$, which is Fibonacci.\n\nThat is the move: write the recurrence by asking what the last piece can be. The same shape appears as stairs of 1 or 2, binary strings with no two adjacent 1s ($F_{n+2}$) and a $2\\times n$ strip of dominoes. If a recurrence has a fixed number of terms, a matrix power gets $f(n)$ in $O(\\log n)$. Add one more row to the matrix and you also get running sums.\n\nTrap: indexing. Tilings of length $n$ is $F_{n+1}$, strings of length $n$ is $F_{n+2}$. Check a small case first.",
+    "facts": [
+     {
+      "card": "fibonacci-counting",
+      "line": "Strings with no two adjacent 1s: $F_{n+2}$; ordered sums of 1s and 2s: $F_{n+1}$."
+     },
+     {
+      "card": "fibonacci-identities",
+      "line": "$\\sum_{i\\le n}F_i=F_{n+2}-1$; $\\sum F_i^2=F_nF_{n+1}$; $F_{2k}=F_k(2F_{k+1}-F_k)$, $F_{2k+1}=F_{k+1}^2+F_k^2$."
+     },
+     {
+      "card": "domino-tiling",
+      "line": "$2\\times n$: $F_{n+1}$; $3\\times n$ (even $n$): $a_n=4a_{n-2}-a_{n-4}$: 1, 3, 11, 41."
+     },
+     {
+      "card": "matrix-pow-identity-assoc",
+      "line": "Matrices group freely, $(AB)C=A(BC)$, but $AB\\ne BA$; $A^{m+n}=A^mA^n$."
+     },
+     {
+      "card": "matrix-augment-sum",
+      "line": "To also get $S_n=a_0+\\dots+a_{n-1}$, add a row to the state: $S_{i+1}=S_i+a_i$."
+     }
+    ],
+    "turn": [
+     {
+      "q": "How many binary strings of length 4 have no two adjacent 1s?",
+      "a": "$8=F_6$."
+     },
+     {
+      "q": "How many tilings of a $2\\times5$ strip by $1\\times2$ dominoes?",
+      "a": "$8=F_6$."
+     },
+     {
+      "q": "Change the tiles to lengths 1 or 3 and the row to length 6. Does the \"look at the last piece\" move still work?",
+      "a": "Yes: $g(n)=g(n-1)+g(n-3)$, giving $g(6)=6$ (not Fibonacci)."
+     }
+    ],
+    "verify": "\nfrom itertools import product\ndef tilings(n,sizes):\n    if n==0: return 1\n    return sum(tilings(n-s,sizes) for s in sizes if s<=n)\nassert tilings(4,(1,2))==5\nassert sum('11' not in ''.join(p) for p in product('01',repeat=4))==8\ndef dom(n):\n    # 2 x n by brute recursion on a filled grid\n    from functools import lru_cache\n    @lru_cache(None)\n    def go(mask,col):\n        if col==n: return 1 if mask==0 else 0\n        res=0\n        def fill(r,m,nm):\n            nonlocal res\n            if r==2:\n                res_add(nm); return\n            if m>>r&1: fill(r+1,m,nm); return\n            fill(r+1,m,nm|(1<<r))\n            if r==0 and not m>>1&1: fill(2,m,nm)\n        out=[]\n        def res_add(nm): out.append(nm)\n        fill(0,mask,0)\n        return sum(go(nm,col+1) for nm in out)\n    return go(0,0)\nassert dom(5)==8\nassert tilings(6,(1,3))==6\n"
+   }
   },
   {
    "id": "ex-nt-everyday",
@@ -1143,7 +2552,81 @@
     "factor-pair-min-sum",
     "coprime-sum-pairs",
     "jump-orbit-cycles"
-   ]
+   ],
+   "lesson": {
+    "title": "How many numbers in a range fit, without looping?",
+    "case": "How many multiples of 6 are there from 20 to 100?",
+    "body": "The multiples are 24, 30, ..., 96. The first is $4\\cdot6$ and the last is $16\\cdot6$, so there are $16-4+1=13$.\n\nYou do not need to list them. Count the multiples up to 100, which is $\\lfloor100/6\\rfloor=16$. Remove the multiples up to 19, which is $\\lfloor19/6\\rfloor=3$. That leaves $16-3=13$.\n\nThe same habit covers the family. Do not loop when a one-line fact exists:\n\n- Count multiples: `r//d - (l-1)//d`.\n- Count terms of $a,a+d,a+2d,\\dots\\le n$: `(n-a)//d + 1`.\n- Sums of $i$, $i^2$, $i^3$ have closed formulas.\n- lcm is `a/gcd*b`. Divide first, then multiply, so it does not overflow.\n- Divisors come in pairs $d$ and $n/d$, so loop only while $d\\cdot d\\le n$.\n\nThe trap is negative numbers. C++ and Java truncate toward zero, so `-17 % 7` is $-3$. Python floors, so it hides the bug.",
+    "facts": [
+     {
+      "card": "count-multiples",
+      "line": "Multiples of $d$ in $[1,n]$: $\\lfloor n/d\\rfloor$; in $[l,r]$: $\\lfloor r/d\\rfloor-\\lfloor(l-1)/d\\rfloor$."
+     },
+     {
+      "card": "arith-series-counts",
+      "line": "Terms $a,a+d,\\dots\\le n$: $\\lfloor(n-a)/d\\rfloor+1$ of them (when $a\\le n$)."
+     },
+     {
+      "card": "power-sums-faulhaber",
+      "line": "$\\sum i=\\frac{n(n+1)}2$, $\\sum i^2=\\frac{n(n+1)(2n+1)}6$, $\\sum i^3=\\big(\\frac{n(n+1)}2\\big)^2$."
+     },
+     {
+      "card": "negative-mod",
+      "line": "C++/Java: $-17\\%7=-3$. Fix: `((a % m) + m) % m`."
+     },
+     {
+      "card": "floor-composition",
+      "line": "$\\lfloor\\lfloor n/a\\rfloor/b\\rfloor=\\lfloor n/(ab)\\rfloor$ for positive whole $a,b$."
+     },
+     {
+      "card": "gcd-lcm-product",
+      "line": "$\\gcd(a,b)\\cdot\\mathrm{lcm}(a,b)=ab$; compute lcm as `a/g*b`."
+     },
+     {
+      "card": "gcd-consecutive",
+      "line": "$\\gcd(n,n+k)$ divides $k$; so $\\gcd(n,n+1)=1$."
+     },
+     {
+      "card": "divisors-in-pairs-sqrt",
+      "line": "Loop $d$ while $d\\cdot d\\le n$; each divisor $d$ gives the pair $d$ and $n/d$ (count once if equal)."
+     },
+     {
+      "card": "min-max-prime-factor-bound",
+      "line": "If $n=ab$ with $a\\le b$ then $a\\le\\sqrt n$; no divisor up to $\\sqrt n$ means $n$ is prime."
+     },
+     {
+      "card": "isqrt-exact",
+      "line": "A double has 53 bits, too few near $10^{18}$; fix the float root by stepping until $r^2\\le n<(r+1)^2$."
+     },
+     {
+      "card": "factor-pair-min-sum",
+      "line": "For $ab=n$, $a+b\\ge2\\sqrt n$, smallest when $a,b$ are closest to $\\sqrt n$."
+     },
+     {
+      "card": "coprime-sum-pairs",
+      "line": "$\\gcd(a,n-a)=\\gcd(a,n)$, so $a+b=n$ is a coprime pair exactly when $\\gcd(a,n)=1$."
+     },
+     {
+      "card": "jump-orbit-cycles",
+      "line": "Jumping $a$ around $m$ points visits $m/\\gcd(a,m)$ distinct points and is back at 0 after that many jumps."
+     }
+    ],
+    "turn": [
+     {
+      "q": "How many multiples of 7 are in $[50,200]$?",
+      "a": "21: $\\lfloor200/7\\rfloor-\\lfloor49/7\\rfloor=28-7$."
+     },
+     {
+      "q": "Add the numbers $3,10,17,\\dots$ (up by 7) that are at most 100.",
+      "a": "679: the last is 94, there are $(94-3)/7+1=14$ terms, sum $=14\\cdot(3+94)/2$."
+     },
+     {
+      "q": "Count the multiples of 6 in $[-20,100]$ with `r//d-(l-1)//d`. Does it still work?",
+      "a": "Yes, 20, if `//` floors (Python). C++ truncates $-21/6$ to $-3$ and gives 19, so there you must floor by hand."
+     }
+    ],
+    "verify": "m6=[x for x in range(20,101) if x%6==0]\nassert len(m6)==13 and m6[0]==24 and m6[-1]==96 and 100//6==16 and 19//6==3\nassert len([x for x in range(50,201) if x%7==0])==21==200//7-49//7\nt=[x for x in range(3,101,7)]\nassert t[-1]==94 and len(t)==14 and sum(t)==679==14*(3+94)//2\nneg=[x for x in range(-20,101) if x%6==0]\nassert len(neg)==20==100//6-(-21)//6\nimport math\ntrunc=lambda a,b:int(a/b)\nassert trunc(-21,6)==-3 and 100//6-trunc(-21,6)==19\n"
+   }
   },
   {
    "id": "ex-nt-sizes",
@@ -1168,7 +2651,77 @@
     "base-conversion-digit-count",
     "digit-sum-mod9",
     "power-of-two-mod-structure"
-   ]
+   ],
+   "lesson": {
+    "title": "How big can this get before my loop breaks?",
+    "case": "What is the largest $n$ for which $n!$ still fits in a signed 32-bit `int` (at most $2147483647$)?",
+    "body": "Multiply up: $12!=479001600$ fits. $13!=6227020800$ is more than $2147483647$. So the answer is $n=12$.\n\nA factorial overflows after a dozen steps. Other quantities grow just as predictably, and you should know the sizes before you pick a loop.\n\n- Most divisors of any $n\\le10^6$: 240. Up to $10^9$: 1344. So looping over divisors is cheap.\n- Distinct primes: the first nine primes multiply to $223092870\\le10^9$, and a tenth would pass $10^9$. So at most 9 distinct primes.\n- Primes up to $n$: about $n/\\ln n$. Below $10^6$ there are 78498.\n- A prefix lcm that changes at least doubles, so it changes about $\\log_2$ of the cap times.\n- An AND of a growing stretch only loses bits, so it changes at most about 30 times.\n\nThe trap is a product of two numbers near $10^9+7$. It needs `long long`, not `int`.",
+    "facts": [
+     {
+      "card": "max-divisors-table",
+      "line": "Most divisors for $n\\le10^6,10^9,10^{12},10^{18}$: 240, 1344, 6720, 103680."
+     },
+     {
+      "card": "omega-bound",
+      "line": "Distinct primes of $n\\le10^9$: at most 9 (product of the first 9 primes is $223092870$); below $10^{18}$: at most 15."
+     },
+     {
+      "card": "prime-count-pi",
+      "line": "$\\pi(n)\\approx n/\\ln n$; $\\pi(10^6)=78498$."
+     },
+     {
+      "card": "size-limits",
+      "line": "`int` max $2^{31}-1=2147483647$; `long long` max $2^{63}-1\\approx9.22\\cdot10^{18}$."
+     },
+     {
+      "card": "known-primes",
+      "line": "$10^9+7$, $998244353$, $10^9+9$ are prime, so every $1..p-1$ has an inverse."
+     },
+     {
+      "card": "lcm-prefix-growth",
+      "line": "A prefix lcm that changes at least doubles, so below a cap $B$ it changes at most $\\log_2B$ times."
+     },
+     {
+      "card": "and-or-monotone",
+      "line": "AND of $a[l..r]$ only loses bits as $l$ moves left (OR only gains): at most about 30 distinct values for 30-bit numbers."
+     },
+     {
+      "card": "powers-of-two-dominate",
+      "line": "$2^0+\\dots+2^{k-1}=2^k-1<2^k$, so the biggest power decides which sum is larger."
+     },
+     {
+      "card": "lowbit-popcount",
+      "line": "`x & -x` is the lowest set bit, `x & (x-1)` clears it; popcount counts set bits."
+     },
+     {
+      "card": "base-conversion-digit-count",
+      "line": "Digits in base $b$: take $n\\bmod b$, then $n\\leftarrow\\lfloor n/b\\rfloor$; there are $\\lfloor\\log_bn\\rfloor+1$ of them."
+     },
+     {
+      "card": "digit-sum-mod9",
+      "line": "$10\\equiv1\\pmod9$, so $n\\equiv$ its digit sum (mod 9); in base $b$ the same holds mod $b-1$."
+     },
+     {
+      "card": "power-of-two-mod-structure",
+      "line": "$a^n-b^n=(a-b)(a^{n-1}+\\dots+b^{n-1})$; for odd $a,b,n$ the second factor is odd, so $v_2(a^n-b^n)=v_2(a-b)$."
+     }
+    ],
+    "turn": [
+     {
+      "q": "Smallest number with 4 different prime factors?",
+      "a": "210 $=2\\cdot3\\cdot5\\cdot7$."
+     },
+     {
+      "q": "For $x=40$, find `x & -x` and `x & (x-1)`.",
+      "a": "8 and 32: $40=101000_2$, lowest bit 8, clearing it leaves 32."
+     },
+     {
+      "q": "Use `long long` (at most $9.22\\cdot10^{18}$). What is the largest $n$ with $n!$ fitting? Does the same method work?",
+      "a": "Yes, the method is the same (multiply until it passes the limit): $n=20$, since $21!$ is about $5.1\\cdot10^{19}$."
+     }
+    ],
+    "verify": "import math\nassert math.factorial(12)==479001600<=2**31-1<math.factorial(13)==6227020800\nprimes=[2,3,5,7,11,13,17,19,23,29,31,37,41,43,47,53]\npr=lambda k:math.prod(primes[:k])\nassert pr(9)==223092870<=10**9<pr(10) and pr(15)<=10**18<pr(16)\nN=10**6\ns=bytearray([1])*(N+1); s[0]=s[1]=0\nfor i in range(2,1001):\n    if s[i]: s[i*i::i]=bytearray(len(s[i*i::i]))\nassert sum(s)==78498\nd=[0]*(N+1)\nfor i in range(1,N+1):\n    for j in range(i,N+1,i): d[j]+=1\nassert max(d)==240\nassert pr(4)==210\nassert 40&-40==8 and 40&(40-1)==32 and bin(40)=='0b101000'\nassert math.factorial(20)<=2**63-1<math.factorial(21) and 5.0e19<math.factorial(21)<5.2e19\n"
+   }
   },
   {
    "id": "ex-prob",
@@ -1190,7 +2743,65 @@
     "probability-same-element",
     "birthday-bound",
     "randomised-success-amplification"
-   ]
+   ],
+   "lesson": {
+    "title": "What is equally likely, and how many ways are good?",
+    "case": "A bag holds 3 red and 2 blue balls. You draw 2 without putting any back. What is the chance that the two have different colours?",
+    "body": "The chance is $3/5$. Count sets. There are $\\binom{5}{2} = 10$ equally likely pairs. Good pairs pick one red and one blue: $3 \\cdot 2 = 6$. So $6/10 = 3/5$.\n\nThe same answer, step by step. Red then blue: $\\frac35\\cdot\\frac24 = \\frac3{10}$. Blue then red: $\\frac25\\cdot\\frac34=\\frac3{10}$. These two cannot both happen, so add: $\\frac35$. Note the second chance changed because the bag shrank.\n\nThis is the family. First say what is equally likely. Then pick the shape:\n- steps one after another: multiply chances (shrink the box if nothing goes back);\n- independent tries: multiply, or use $1-\\prod(1-p)$ for at least one;\n- choosing a set: good sets over all sets.\n\n\"Or\" means add, then subtract the overlap. If the judge wants the answer modulo a prime, compute the same fraction with modular inverses.",
+    "facts": [
+     {
+      "card": "prob-conditional",
+      "line": "$P(A\\mid B)=P(A\\cap B)/P(B)$; chain rule multiplies, and without replacement each step sees a smaller box."
+     },
+     {
+      "card": "prob-independence",
+      "line": "Independent events multiply: all of them $\\prod p_i$, none $\\prod(1-p_i)$, at least one $1-\\prod(1-p_i)$."
+     },
+     {
+      "card": "prob-union",
+      "line": "$P(A\\cup B)=P(A)+P(B)-P(A\\cap B)$; for three or more use inclusion-exclusion; disjoint events only add."
+     },
+     {
+      "card": "uniform-expectation",
+      "line": "Equally likely $a..b$: $E[X]=(a+b)/2$ and $E[X^2]=(a^2+\\dots+b^2)/(b-a+1)$, not $E[X]^2$."
+     },
+     {
+      "card": "binomial-distribution",
+      "line": "Exactly $k$ of $n$ independent tries: $\\binom nk p^k(1-p)^{n-k}$; mean $np$, variance $np(1-p)$."
+     },
+     {
+      "card": "hypergeometric",
+      "line": "Sample $n$ from $N$ with $K$ marked, no replacement: $\\binom Kk\\binom{N-K}{n-k}/\\binom Nn$; mean $nK/N$."
+     },
+     {
+      "card": "probability-same-element",
+      "line": "Two draws of the same type: $\\sum c_t(c_t-1)/(n(n-1))$ without replacement, $\\sum c_t^2/n^2$ with it."
+     },
+     {
+      "card": "birthday-bound",
+      "line": "All different: $\\prod_{i=0}^{n-1}(1-i/M)\\approx e^{-n^2/(2M)}$; a collision is likely once $n\\approx1.18\\sqrt M$."
+     },
+     {
+      "card": "randomised-success-amplification",
+      "line": "All $k$ attempts fail with $(1-p)^k$; $k\\ge\\ln(1/\\varepsilon)/p$ attempts are enough to push failure below $\\varepsilon$."
+     }
+    ],
+    "turn": [
+     {
+      "q": "Two machines fail independently in a day, with chances $1/2$ and $1/3$. What is the chance that at least one fails?",
+      "a": "$2/3$: $1-\\frac12\\cdot\\frac23=\\frac23$."
+     },
+     {
+      "q": "A box has 10 cards, 4 of them red. You draw 3 without replacement. What is the chance that exactly one is red?",
+      "a": "$1/2$: $\\binom41\\binom62/\\binom{10}3=60/120$."
+     },
+     {
+      "q": "The bag again (3 red, 2 blue), but each ball goes back after the draw. Does counting sets of two still work?",
+      "a": "No. The draws are now independent and the bag does not shrink, so multiply: $2\\cdot\\frac35\\cdot\\frac25=\\frac{12}{25}$."
+     }
+    ],
+    "verify": "\nfrom fractions import Fraction as F\nfrom itertools import combinations, product\nfrom math import comb\nballs='RRRBB'\npr=list(combinations(range(5),2))\ngood=sum(1 for i,j in pr if balls[i]!=balls[j])\nassert len(pr)==10 and good==6 and F(good,len(pr))==F(3,5)\nassert F(3,5)*F(2,4)+F(2,5)*F(3,4)==F(3,5)\nassert 1-F(1,2)*F(2,3)==F(2,3)\ncards='RRRRBBBBBB'\ntr=list(combinations(range(10),3))\nassert F(sum(1 for t in tr if sum(cards[i]=='R' for i in t)==1),len(tr))==F(1,2)\nassert comb(4,1)*comb(6,2)==60 and comb(10,3)==120\nwr=sum(1 for i,j in product(range(5),repeat=2) if balls[i]!=balls[j])\nassert F(wr,25)==F(12,25)\n"
+   }
   },
   {
    "id": "ex-expect",
@@ -1213,7 +2824,69 @@
     "records-in-permutation",
     "expected-additive-geometric-sum",
     "markov-chain-matrix"
-   ]
+   ],
+   "lesson": {
+    "title": "How many, on average, without listing every outcome?",
+    "case": "A fair coin is flipped 4 times. On average, how many of flips 2, 3 and 4 show the same side as the flip just before?",
+    "body": "On average $3/2$. Make one 0-or-1 counter for each of the three places: it is 1 if that flip matches the one before. Each counter is 1 with chance $1/2$. Add the chances: $3\\cdot\\frac12 = \\frac32$.\n\nThe counters are not independent of each other. That does not matter: adding averages needs no independence. This is called linearity.\n\nThis is the family. To find an average:\n1. Split the count into 0-or-1 events and add their chances.\n2. For a wait with chance $p$ per try, the average wait is $1/p$.\n3. For a staged wait (coupon collector), add one $1/p$ per stage.\n4. If the situation repeats, write $E=a+bE$ and solve.\n5. For $E[X^2]$ or a product, go through pairs of events.\n\nTrap: do not multiply averages unless the parts are independent.\n\nCost: usually a few lines. Always check the formula on a tiny case by listing every outcome.",
+    "facts": [
+     {
+      "card": "geometric-distribution",
+      "line": "First success at try $k$: $(1-p)^{k-1}p$; average tries $1/p$ (from $E=1+(1-p)E$)."
+     },
+     {
+      "card": "coupon-collector",
+      "line": "With $j$ of $n$ types seen the next new one takes $n/(n-j)$ draws; total $nH_n$; stop at $t$ types by adding only $t$ terms."
+     },
+     {
+      "card": "harmonic-number",
+      "line": "$H_n=\\sum_{k\\le n}1/k\\approx\\ln n+0.5772+\\frac1{2n}$; add modular inverses for the exact value mod a prime."
+     },
+     {
+      "card": "expected-empty-boxes",
+      "line": "$m$ balls into $n$ boxes: empty boxes $n(1-\\frac1n)^m$, filled $n-n(1-\\frac1n)^m$; no independence needed."
+     },
+     {
+      "card": "expected-fixed-points",
+      "line": "Each item stays put with chance $1/n$, so the expected number of fixed points is $n\\cdot\\frac1n=1$."
+     },
+     {
+      "card": "expected-product-independent",
+      "line": "$E[XY]=E[X]E[Y]$ only for independent $X,Y$; for 0-or-1 counters $E[X^2]=\\sum E[X_i]+\\sum_{i\\ne j}E[X_iX_j]$."
+     },
+     {
+      "card": "expected-number-of-runs",
+      "line": "Runs $=1+$ (places where a character differs from the one before): $1+(n-1)\\frac{k-1}{k}$ for $k$ equally likely characters."
+     },
+     {
+      "card": "records-in-permutation",
+      "line": "Position $i$ is a record with chance $1/i$, so the expected records are $H_n$."
+     },
+     {
+      "card": "expected-additive-geometric-sum",
+      "line": "One round gains $a$ then repeats with chance $b$: $E=a+bE$, so $E=a/(1-b)$."
+     },
+     {
+      "card": "markov-chain-matrix",
+      "line": "Row $i$ of $P$ holds the chances out of state $i$; after $k$ steps use $P^k$; absorbing chains solve $(I-Q)x=\\mathbf 1$."
+     }
+    ],
+    "turn": [
+     {
+      "q": "A machine succeeds on each try with chance $1/4$. How many tries on average until the first success?",
+      "a": "4: the average wait is $1/p$."
+     },
+     {
+      "q": "Four types of cards are equally likely on each draw. How many draws on average until you have seen all four? Give it as a fraction.",
+      "a": "$25/3$: $4(1+\\frac12+\\frac13+\\frac14)=\\frac{25}{3}$."
+     },
+     {
+      "q": "The numbers 1 to 4 are shuffled at random. On average, how many stay in their own place? The places are not independent. Does adding the chances still work?",
+      "a": "Yes. Each number stays with chance $1/4$, and adding needs no independence: $4\\cdot\\frac14=1$."
+     }
+    ],
+    "verify": "\nfrom itertools import product, permutations\nfrom fractions import Fraction as F\no=list(product([0,1],repeat=4))\ntot=sum(sum(1 for i in range(1,4) if x[i]==x[i-1]) for x in o)\nassert F(tot,len(o))==F(3,2)\np=F(1,4)\nassert sum(F(k)*(1-p)**(k-1)*p for k in range(1,400)).limit_denominator(10**6)==4 or abs(float(sum(k*(1-p)**(k-1)*p for k in range(1,400)))-4)<1e-9\n# coupon collector exact by dynamic programming on number of types seen\nE=[F(0)]*5\nfor j in range(3,-1,-1):\n    s=F(4-j,4)\n    E[j]=(1+(1-s)*0)/s+E[j+1]\nassert E[0]==F(25,3)\nassert 4*(1+F(1,2)+F(1,3)+F(1,4))==F(25,3)\npm=list(permutations(range(4)))\nassert F(sum(sum(1 for i in range(4) if x[i]==i) for x in pm),len(pm))==1\n"
+   }
   },
   {
    "id": "ex-games-2",
@@ -1229,7 +2902,41 @@
     "grundy-subtraction",
     "game-on-dag",
     "take-last-vs-misere-nim-sum-ge2"
-   ]
+   ],
+   "lesson": {
+    "title": "How do I add up games that are not plain Nim?",
+    "case": "Moves take 1 or 3 stones from one heap. For each heap size 0 to 5, write its Grundy number: the smallest whole number (starting at 0) that is not the number of any heap it can reach.",
+    "body": "Build the table from 0 upward.\n\n- $g[0]=0$ (no move).\n- $g[1]$: reaches 0, so it is the smallest number not in $\\{0\\}$: 1.\n- $g[2]$: reaches 1, so not in $\\{1\\}$: 0.\n- $g[3]$: reaches 2 and 0, values $\\{0,0\\}$: 1.\n- $g[4]$: reaches 3 and 1, values $\\{1,1\\}$: 0. $g[5]$: 1.\n\nSo the numbers are 0, 1, 0, 1, 0, 1, which is $n \\bmod 2$.\n\nNow the move. Several independent heaps: XOR their Grundy numbers. Zero means the player to move loses. A game on a graph with a token is the same: $g[v]$ is the mex of $g[u]$ over the arrows $v\\to u$, computed from the sinks backwards. \"Remove at most $m$\" gives $n \\bmod (m+1)$. To count winning first moves, for each heap find the target $g\\oplus X$ and see which moves reach it.\n\nTrap: a win/lose table of one heap is not enough for a sum of heaps. You need the numbers. If the graph has a cycle, mex has nothing to start from, so use win/lose/draw instead.",
+    "facts": [
+     {
+      "card": "grundy-subtraction",
+      "line": "Table g[n] = mex of g[n-m] over allowed moves m; \"remove 1..k\" gives n mod (k+1); other sets repeat, so find the period; XOR the heap values."
+     },
+     {
+      "card": "game-on-dag",
+      "line": "Token on a graph: g[v] = mex of g[u] over arrows v to u, sinks are 0, go in reverse topological order; several tokens XOR; count winning moves by the target g xor X."
+     },
+     {
+      "card": "take-last-vs-misere-nim-sum-ge2",
+      "line": "Remove at most m, last stone wins: win exactly when the XOR of (x mod (m+1)) is not 0; the plain XOR of sizes is wrong; a heap with target at least m+1 has no winning move."
+     }
+    ],
+    "turn": [
+     {
+      "q": "Moves take 1 or 2 stones from a heap. Two heaps, 7 and 5. Who wins, and what are the two Grundy numbers?",
+      "a": "Values 7 mod 3 = 1 and 5 mod 3 = 2, XOR 3, so the first player wins."
+     },
+     {
+      "q": "A token on a graph with arrows 0 to 1, 0 to 2, 1 to 2, 2 to 3 (vertex 3 has none). What is the Grundy number of vertex 0?",
+      "a": "g3=0, g2=1, g1=0, g0=mex{0,1}=2."
+     },
+     {
+      "q": "Two vertices a and b with arrows a to b and b to a only. Can you compute their Grundy numbers by mex from the sinks?",
+      "a": "No. There is no sink to start from and each needs the other. Use win/lose/draw labelling: both are draws."
+     }
+    ],
+    "verify": "\ndef mex(s):\n    i=0\n    while i in s: i+=1\n    return i\ng=[0]\nfor n in range(1,6): g.append(mex({g[n-m] for m in (1,3) if m<=n}))\nassert g==[0,1,0,1,0,1]\ng2=[0]\nfor n in range(1,8): g2.append(mex({g2[n-m] for m in (1,2) if m<=n}))\nassert g2[7]==1 and g2[5]==2 and g2[7]^g2[5]==3\nfrom functools import lru_cache\n@lru_cache(None)\ndef w(p):\n    for i,x in enumerate(p):\n        for m in (1,2):\n            if m<=x:\n                q=list(p); q[i]-=m\n                if not w(tuple(sorted(q))): return True\n    return False\nassert w((5,7))\nedges={0:[1,2],1:[2],2:[3],3:[]}\ngv={}\nfor v in (3,2,1,0): gv[v]=mex({gv[u] for u in edges[v]})\nassert gv[0]==2\n# cycle: retrograde labelling leaves both unlabelled (draw)\ne={'a':['b'],'b':['a']}\nlab={}\nchanged=True\nwhile changed:\n    changed=False\n    for v in e:\n        if v in lab: continue\n        if all(lab.get(u)=='W' for u in e[v]): lab[v]='L'; changed=True\n        elif any(lab.get(u)=='L' for u in e[v]): lab[v]='W'; changed=True\nassert lab=={}\n"
+   }
   },
   {
    "id": "ex-cnt-perm",
@@ -1255,7 +2962,77 @@
     "partition-distinct-odd",
     "polya-cycles",
     "burnside-bracelet"
-   ]
+   ],
+   "lesson": {
+    "title": "What shape is the permutation?",
+    "case": "How many permutations of $1,2,3,4$ consist of exactly two cycles, both of length 2?",
+    "body": "They are the products of two swaps: $(12)(34)$, $(13)(24)$, $(14)(23)$. So $3$.\n\nBy formula: write the 4 items in a row ($4!=24$ ways) and cut it into two loops of 2. Each loop of length 2 can start at either of its places, so divide by $2$ twice. The two loops are also interchangeable, so divide by $2!$. That gives $24/(2\\cdot2\\cdot2)=3$. In general the count is $\\dfrac{n!}{\\prod_i i^{a_i}a_i!}$ for $a_i$ cycles of length $i$.\n\nThat is the move. Name the structure first:\n- cycle types and involutions\n- splitting labelled items into groups (Bell numbers)\n- writing a number as an unordered sum (partitions)\n- colourings that count as equal under turning or flipping: average the fixed colourings over all symmetries (Burnside)\n\nTrap: Burnside averages over **every** symmetry, including the do-nothing one. Rotations only and rotations plus flips give different counts.",
+    "facts": [
+     {
+      "card": "perm-cycle-structure",
+      "line": "With $a_i$ cycles of length $i$: $\\dfrac{n!}{\\prod_ii^{a_i}\\,a_i!}$."
+     },
+     {
+      "card": "involutions",
+      "line": "$I_n=I_{n-1}+(n-1)I_{n-2}$: 1, 1, 2, 4, 10, 26, 76."
+     },
+     {
+      "card": "expected-cycles-perm",
+      "line": "Expected number of cycles of a random permutation is $H_n=\\sum_{k\\le n}\\frac1k$."
+     },
+     {
+      "card": "derangement-bounds",
+      "line": "$D_n/n!=\\sum_{k\\le n}\\frac{(-1)^k}{k!}\\approx1/e$; $D_n$ is the integer nearest $n!/e$."
+     },
+     {
+      "card": "bell",
+      "line": "Set partitions: $B_{n+1}=\\sum_k\\binom nkB_k$: 1, 1, 2, 5, 15, 52, 203."
+     },
+     {
+      "card": "egf-labelled",
+      "line": "Labelled product: $c_n=\\sum_k\\binom nka_kb_{n-k}$, i.e. multiply exponential generating functions."
+     },
+     {
+      "card": "labelled-graphs-count",
+      "line": "Labelled graphs on $n$ vertices: $2^{\\binom n2}$; count connected ones by subtracting disconnected ones."
+     },
+     {
+      "card": "integer-partitions",
+      "line": "$p(n)$: 1, 1, 2, 3, 5, 7, 11, 15, 22, 30; parts at most $k$ by a coin DP in $O(nk)$."
+     },
+     {
+      "card": "partition-conjugate",
+      "line": "Flip the dot picture: exactly $k$ parts matches largest part $k$."
+     },
+     {
+      "card": "partition-distinct-odd",
+      "line": "Partitions into distinct parts equal partitions into odd parts, for every $n$."
+     },
+     {
+      "card": "polya-cycles",
+      "line": "Orbits $=\\frac1{|G|}\\sum_{g\\in G}m^{c(g)}$, $c(g)$ = cycles of $g$ on positions."
+     },
+     {
+      "card": "burnside-bracelet",
+      "line": "Necklaces: $\\frac1n\\sum_{d\\mid n}\\varphi(d)m^{n/d}$; bracelets also average the $n$ flips."
+     }
+    ],
+    "turn": [
+     {
+      "q": "How many involutions (swaps and fixed points only) are there on 4 items?",
+      "a": "$10$."
+     },
+     {
+      "q": "How many necklaces of 4 beads in 2 colours, counting rotations as equal?",
+      "a": "$\\frac14(16+2+4+2)=6$."
+     },
+     {
+      "q": "Change the case: 6 beads, 2 colours, flips also count as equal. Does the rotation-only formula still work?",
+      "a": "No: average over all 12 symmetries instead. Rotations give $14$, with flips $13$."
+     }
+    ],
+    "verify": "\nfrom itertools import permutations, product\ndef cyc(p):\n    seen=set(); r=[]\n    for i in range(len(p)):\n        if i in seen: continue\n        l=0;j=i\n        while j not in seen: seen.add(j);j=p[j];l+=1\n        r.append(l)\n    return sorted(r)\nassert sum(cyc(p)==[2,2] for p in permutations(range(4)))==3==24//8\nassert sum(all(p[p[i]]==i for i in range(4)) for p in permutations(range(4)))==10\ndef orb(n,syms):\n    seen=set()\n    for c in product((0,1),repeat=n):\n        seen.add(min(tuple(c[s[i]] for i in range(n)) for s in syms))\n    return len(seen)\nrot=lambda n:[[ (i+r)%n for i in range(n)] for r in range(n)]\nflip=lambda n:[[ (r-i)%n for i in range(n)] for r in range(n)]\nassert orb(4,rot(4))==6\nassert orb(6,rot(6))==14\nassert orb(6,rot(6)+flip(6))==13\n"
+   }
   },
   {
    "id": "ex-cnt-ident",
@@ -1281,7 +3058,77 @@
     "pisano",
     "lucas-sum-subsets",
     "catalan-parity"
-   ]
+   ],
+   "lesson": {
+    "title": "Can I turn this sum into one count?",
+    "case": "Add $k^2\\binom3k$ for $k=0,1,2,3$.",
+    "body": "The terms are $0+3+12+9=24$ (since $\\binom31=3$, $\\binom32=3$, $\\binom33=1$).\n\nRead it as a story. $\\binom3k$ chooses a committee of size $k$. The factor $k^2$ chooses an ordered pair (chair, vice-chair) from the committee, same person allowed. Fix the pair first:\n- same person: 3 choices, the other 2 people in or out freely: $3\\cdot2^2=12$\n- different people: $3\\cdot2=6$ ordered pairs, the last person in or out: $6\\cdot2=12$\n\nTotal $24=n(n+1)2^{n-2}$ with $n=3$.\n\nThat is the move for the family: turn a sum over subsets with a square or a product of binomials into a count of chosen objects, and fix those objects first. When positions need gaps, squeeze the gaps out. When balls and boxes are mixed, ask two questions: are the balls different, are the boxes different? Fibonacci sums telescope. Pisano periods come from a finite number of state pairs.\n\nTrap: a square allows equal choices, so the \"same\" case is separate.",
+    "facts": [
+     {
+      "card": "binom-k2",
+      "line": "$\\sum_kk^2\\binom nk=n(n+1)2^{n-2}$; $\\sum_k\\binom k2\\binom nk=\\binom n22^{n-2}$."
+     },
+     {
+      "card": "chu-vandermonde-negative",
+      "line": "$\\sum_k\\binom nk\\binom mk=\\binom{n+m}n$ (flip one binomial, then Vandermonde)."
+     },
+     {
+      "card": "binom-upper-negation",
+      "line": "$\\binom nk\\binom kr=\\binom nr\\binom{n-r}{k-r}$ (count nested pairs $R\\subseteq K$)."
+     },
+     {
+      "card": "binom-alt-sum",
+      "line": "$\\sum_{k=0}^m(-1)^k\\binom nk=(-1)^m\\binom{n-1}m$."
+     },
+     {
+      "card": "stars-bars-gap-d",
+      "line": "$k$ positions out of $n$, neighbours at least $d$ apart: $\\binom{n-(k-1)(d-1)}{k}$."
+     },
+     {
+      "card": "number-of-binary-strings-constraints",
+      "line": "Binary strings of length $n$ with exactly $k$ blocks of ones: $\\binom{n+1}{2k}$ (choose starts and ends among $n+1$ gaps)."
+     },
+     {
+      "card": "twelvefold-way",
+      "line": "Different balls and boxes: $k^n$; identical balls, different boxes: $\\binom{n+k-1}{k-1}$, or $\\binom{n-1}{k-1}$ if none is empty."
+     },
+     {
+      "card": "binom-fibonacci-diagonal",
+      "line": "$\\sum_k\\binom{n-k}{k}=F_{n+1}$ (shallow diagonal of Pascal)."
+     },
+     {
+      "card": "fib-sum-index",
+      "line": "$F_l+\\dots+F_r=F_{r+2}-F_{l+1}$ (telescoping)."
+     },
+     {
+      "card": "pisano",
+      "line": "Fibonacci mod $m$ repeats with period $\\pi(m)\\le6m$; $\\pi(10)=60$, $\\pi(100)=300$."
+     },
+     {
+      "card": "lucas-sum-subsets",
+      "line": "Count subsets by size and sum mod $m$: `dp[j][s]+=dp[j-1][(s-x)%m]`, $j$ downward, $O(nkm)$."
+     },
+     {
+      "card": "catalan-parity",
+      "line": "$v_2(C_n)=\\text{popcount}(n)-v_2(n+1)$, so $C_n$ is odd exactly when $n=2^k-1$."
+     }
+    ],
+    "turn": [
+     {
+      "q": "Compute $\\sum_k\\binom3k\\binom2k$ by Chu-Vandermonde.",
+      "a": "$\\binom53=10$."
+     },
+     {
+      "q": "In how many ways can 3 seats be picked from 8 in a row with at least one empty seat between any two?",
+      "a": "Squeeze gaps: $\\binom{8-2}{3}=20$."
+     },
+     {
+      "q": "Change the case to $k^3$. Does the \"fix the chosen objects\" idea still work?",
+      "a": "Yes: $k^3$ counts ordered triples; split by how many are equal. $\\sum_kk^3\\binom3k=54$."
+     }
+    ],
+    "verify": "\nfrom math import comb\nfrom itertools import combinations\nassert sum(k*k*comb(3,k) for k in range(4))==24==3*4*2\nassert sum(comb(3,k)*comb(2,k) for k in range(4))==10==comb(5,3)\nassert sum(all(b-a>=2 for a,b in zip(c,c[1:])) for c in combinations(range(8),3))==20==comb(6,3)\nassert sum(k**3*comb(3,k) for k in range(4))==54\n"
+   }
   },
   {
    "id": "ex-cnt-catalan",
@@ -1308,7 +3155,81 @@
     "lindstrom-gessel-viennot",
     "pigeon-sum-differences",
     "mantel-edges"
-   ]
+   ],
+   "lesson": {
+    "title": "Does it split into a first part and a rest?",
+    "case": "List all balanced bracket strings with 3 pairs. How many are there?",
+    "body": "They are `((()))`, `(()())`, `(())()`, `()(())`, `()()()`. So $5$.\n\nNow count them without listing. The first `(` is matched by some `)`. Inside it sits a balanced string with $i$ pairs. After it comes one with $2-i$ pairs. So the count is $C_0C_2+C_1C_1+C_2C_0=2+1+2=5$. In general $C_{n+1}=\\sum_iC_iC_{n-i}$, and $C(x)=1+xC(x)^2$.\n\nThat is the move: look for the split into a first part and the rest. It also counts binary trees, triangulations of a polygon and non-crossing pairings. Variants:\n- count peaks `()` too: Narayana\n- allow flat steps: Motzkin\n- count labelled trees: Cayley, and the matrix-tree theorem for any graph\n- count non-touching path systems: a determinant (LGV)\n\nTrap: a new rule changes the recurrence. With flat steps the split has three cases, not two.",
+    "facts": [
+     {
+      "card": "catalan-gf",
+      "line": "$C=1+xC^2$, $a_{n+1}=\\sum a_ia_{n-i}$; with $k$ ordered parts, $F=1+xF^k$."
+     },
+     {
+      "card": "narayana",
+      "line": "Strings with $k$ peaks: $N(n,k)=\\frac1n\\binom nk\\binom n{k-1}$; they sum to $C_n$."
+     },
+     {
+      "card": "catalan-two-colored",
+      "line": "Walks from $a$ to $b$ avoiding $-1$: all walks minus walks from $-a-2$ to $b$ (reflection)."
+     },
+     {
+      "card": "motzkin-schroder",
+      "line": "$M_n=M_{n-1}+\\sum_iM_iM_{n-2-i}$: 1, 1, 2, 4, 9, 21."
+     },
+     {
+      "card": "catalan-polygon-triang",
+      "line": "Triangulations of an $(n+2)$-gon: $C_n$; $dp[i][j]=\\sum_kdp[i][k]\\,dp[k][j]$."
+     },
+     {
+      "card": "catalan-recurrence-mod",
+      "line": "$C_{n+1}=C_n\\cdot2(2n+1)\\cdot(n+2)^{-1}$; build inverses with $inv[i]=-(p/i)\\,inv[p\\bmod i]$."
+     },
+     {
+      "card": "count-bst",
+      "line": "Shapes of a binary search tree on $n$ keys: $C_n$; insertion orders for a shape: root first, then interleave subtrees."
+     },
+     {
+      "card": "tree-labelings-hook",
+      "line": "Labellings with each parent smaller than its children: $n!/\\prod_vs_v$ ($s_v$ = subtree size)."
+     },
+     {
+      "card": "forest-cayley",
+      "line": "Spanning trees of $K_n$: $n^{n-2}$; containing a forest with component sizes $s_i$: $n^{c-2}\\prod s_i$."
+     },
+     {
+      "card": "matrix-tree",
+      "line": "Spanning trees = determinant of the Laplacian (degrees minus adjacency) with one row and column deleted."
+     },
+     {
+      "card": "lindstrom-gessel-viennot",
+      "line": "Non-intersecting path systems = $\\det$ of the matrix of path counts $A_i\\to B_j$."
+     },
+     {
+      "card": "pigeon-sum-differences",
+      "line": "Pair (longest increasing ending here, longest decreasing ending here) is distinct per element."
+     },
+     {
+      "card": "mantel-edges",
+      "line": "A triangle-free graph on $n$ vertices has at most $n^2/4$ edges."
+     }
+    ],
+    "turn": [
+     {
+      "q": "How many triangulations does a hexagon have?",
+      "a": "$C_4=14$."
+     },
+     {
+      "q": "How many balanced strings with 4 pairs have exactly 2 peaks `()`?",
+      "a": "$N(4,2)=\\frac14\\cdot6\\cdot4=6$."
+     },
+     {
+      "q": "Change the case: allow a flat step, so strings of length 4 over up, down, flat that never go below zero and end at zero. Does $C=1+xC^2$ still work?",
+      "a": "No: the first step can also be flat, giving $M=1+xM+x^2M^2$. The count is $M_4=9$."
+     }
+    ],
+    "verify": "\nfrom itertools import product\ndef bal(n,flat=False):\n    c=0\n    for s in product('()-' if flat else '()',repeat=n):\n        h=0;ok=True\n        for ch in s:\n            h+= 1 if ch=='(' else -1 if ch==')' else 0\n            if h<0: ok=False;break\n        if ok and h==0: c+=1\n    return c\nassert bal(6)==5\nfrom math import comb\nC=lambda n: comb(2*n,n)//(n+1)\nassert C(2)*C(0)*2+C(1)**2==5\nassert C(4)==14\ndef peaks(n):\n    c=0\n    for s in product('()',repeat=2*n):\n        h=0;ok=True\n        for ch in s:\n            h+=1 if ch=='(' else -1\n            if h<0: ok=False;break\n        if ok and h==0 and ''.join(s).count('()')==2: c+=1\n    return c\nassert peaks(4)==6==comb(4,2)*comb(4,1)//4\nassert bal(4,True)==9\n"
+   }
   },
   {
    "id": "ex-nt-divfun",
@@ -1333,7 +3254,73 @@
     "count-pairs-gcd-lcm",
     "euler-phi-sum-asymptotic",
     "random-pair-gcd"
-   ]
+   ],
+   "lesson": {
+    "title": "How do you count pairs by choosing one prime at a time?",
+    "case": "How many ordered pairs $(a,b)$ of positive integers have $\\mathrm{lcm}(a,b)=12$?",
+    "body": "Split $12=2^2\\cdot3$ and handle each prime alone.\n\n- For the prime 2, the exponents $(s,t)$ in $a$ and $b$ must have $\\max(s,t)=2$. They are $(0,2),(1,2),(2,2),(2,0),(2,1)$: 5 choices.\n- For the prime 3, $\\max(s,t)=1$: $(0,1),(1,1),(1,0)$: 3 choices.\n\nPrimes are independent, so the answer is $5\\cdot3=15$.\n\nFor a prime with exponent $e$ the count is $2e+1$. So the pairs with lcm $n$ number $\\prod(2e_i+1)=d(n^2)$.\n\nThe same one-prime view gives the rest. A squarefree divisor takes each prime in or out, so there are $2^{\\omega(n)}$. For gcd $g$ and lcm $l$, only the primes of $l/g$ are split, in 2 ways each, so $2^{\\omega(l/g)}$ (and 0 if $g\\nmid l$).\n\nCost: factor once, then multiply. No pair is ever listed.",
+    "facts": [
+     {
+      "card": "sum-mu-squared",
+      "line": "$\\sum_{d\\mid n}\\mu(d)^2=2^{\\omega(n)}$: each prime of $n$ is in a squarefree divisor or out."
+     },
+     {
+      "card": "sum-tau-d-cubes",
+      "line": "$\\sum_{d\\mid n}d(d)^3=\\big(\\sum_{d\\mid n}d(d)\\big)^2=\\prod\\binom{e+2}2^2$."
+     },
+     {
+      "card": "tau-ab-coprime-sum",
+      "line": "$d(ab)$ = number of coprime pairs $(x,y)$ with $x\\mid a$, $y\\mid b$."
+     },
+     {
+      "card": "phi-even",
+      "line": "$\\varphi(n)$ is even for $n\\ge3$ ($x$ pairs with $n-x$), so no odd $k>1$ is a $\\varphi$ value."
+     },
+     {
+      "card": "phi-multiples",
+      "line": "$\\varphi(mn)=\\varphi(m)\\varphi(n)\\cdot g/\\varphi(g)$ with $g=\\gcd(m,n)$; $\\varphi(n^k)=n^{k-1}\\varphi(n)$."
+     },
+     {
+      "card": "squarefree-count",
+      "line": "Squarefree numbers up to $n$: $\\sum_{d\\ge1}\\mu(d)\\lfloor n/d^2\\rfloor$."
+     },
+     {
+      "card": "perfect-numbers-euler",
+      "line": "Even perfect numbers are exactly $2^{p-1}(2^p-1)$ with $2^p-1$ prime."
+     },
+     {
+      "card": "tau-n-squared-lcm-pairs",
+      "line": "Ordered pairs with $\\mathrm{lcm}=n$: $\\prod(2e+1)=d(n^2)$; unordered: that plus 1, over 2."
+     },
+     {
+      "card": "count-pairs-gcd-lcm",
+      "line": "Ordered pairs with gcd $g$ and lcm $l$: $2^{\\omega(l/g)}$ if $g\\mid l$, else 0."
+     },
+     {
+      "card": "euler-phi-sum-asymptotic",
+      "line": "Ordered coprime pairs in $[1,n]^2$: $2\\sum_{k\\le n}\\varphi(k)-1\\approx0.608\\,n^2$."
+     },
+     {
+      "card": "random-pair-gcd",
+      "line": "Two random numbers are coprime with probability $6/\\pi^2\\approx0.608$; gcd exactly $g$ with $\\frac{6/\\pi^2}{g^2}$."
+     }
+    ],
+    "turn": [
+     {
+      "q": "How many ordered pairs have lcm 30?",
+      "a": "27: $3^3$, since each of three primes has $2\\cdot1+1=3$ choices."
+     },
+     {
+      "q": "How many ordered pairs have gcd 2 and lcm 12?",
+      "a": "4: $l/g=6$ has 2 primes, $2^2$; they are $(2,12),(12,2),(4,6),(6,4)$."
+     },
+     {
+      "q": "Count unordered pairs with lcm 12. Does the prime-by-prime count still work?",
+      "a": "Yes: the only pair with $a=b$ is $(12,12)$, so $(15+1)/2=8$."
+     }
+    ],
+    "verify": "from math import gcd\nlcm=lambda a,b:a*b//gcd(a,b)\ndef pairs(l,g=None):\n    ds=[d for d in range(1,l+1) if l%d==0]\n    return [(a,b) for a in range(1,l+1) for b in range(1,l+1) if lcm(a,b)==l and (g is None or gcd(a,b)==g)]\nassert len(pairs(12))==15==5*3\nassert len(pairs(30))==27\nassert sorted(pairs(12,2))==[(2,12),(4,6),(6,4),(12,2)]\nassert len({tuple(sorted(p)) for p in pairs(12)})==8==(15+1)//2\nassert [1 for p in pairs(12) if p[0]==p[1]]==[1]\n"
+   }
   },
   {
    "id": "ex-nt-repr",
@@ -1359,7 +3346,77 @@
     "zeckendorf",
     "erdos-ginzburg-ziv",
     "mod-cycle-sum"
-   ]
+   ],
+   "lesson": {
+    "title": "In how many ways can a number be written as a sum?",
+    "case": "In how many ways can 15 be written as a sum of one or more consecutive positive integers?",
+    "body": "List them: $15$, $7+8$, $4+5+6$, $1+2+3+4+5$. That is 4 ways.\n\nWhy 4? A sum of $k$ consecutive numbers starting at $s$ is $k(2s+k-1)/2$. So $2n=k\\cdot(2s+k-1)$. The two factors have opposite parity, and the bigger one is $2s+k-1$. Each choice of the odd factor gives exactly one way. So the count is the number of odd divisors of $n$. For 15 these are 1, 3, 5, 15.\n\nThe family asks the same question for other shapes: how can a number be written with some pieces?\n\n- Two coin values $a,b$ with no common factor: the largest unpayable amount is $ab-a-b$.\n- Digits: $n$ has $\\lfloor\\log_bn\\rfloor+1$ digits. For $n!$, add logarithms.\n- XOR and binary: $a+b=(a\\oplus b)+2(a\\&b)$.\n- Fibonacci and balanced ternary: each number has one representation.\n\nThe trap is a hidden condition, like coins with a common factor.",
+    "facts": [
+     {
+      "card": "frobenius",
+      "line": "Coins $a,b$ coprime: largest unpayable amount $ab-a-b$; $(a-1)(b-1)/2$ amounts are unpayable."
+     },
+     {
+      "card": "sum-consecutive",
+      "line": "Ways to write $n$ as a sum of consecutive positive integers = number of odd divisors of $n$."
+     },
+     {
+      "card": "digit-sum-mod9",
+      "line": "$10\\equiv1\\pmod9$, so $n\\equiv$ its digit sum (mod 9)."
+     },
+     {
+      "card": "number-of-digits",
+      "line": "$n$ has $\\lfloor\\log_bn\\rfloor+1$ digits in base $b$."
+     },
+     {
+      "card": "stirling-digits",
+      "line": "Digits of $n!$: $\\lfloor\\sum\\log_{10}i\\rfloor+1$; for huge $n$ use $n\\log_{10}(n/e)+\\frac12\\log_{10}(2\\pi n)$."
+     },
+     {
+      "card": "xor-pairs-4",
+      "line": "$0\\oplus1\\oplus\\dots\\oplus n$ equals $n,1,n+1,0$ for $n\\bmod4=0,1,2,3$."
+     },
+     {
+      "card": "xor-sum-ge",
+      "line": "$a+b=(a\\oplus b)+2(a\\&b)$, so $|a-b|\\le a\\oplus b\\le a+b$; equality on the right iff $a\\&b=0$."
+     },
+     {
+      "card": "mod-power-of-two-mask",
+      "line": "$x\\bmod2^k=x\\ \\&\\ (2^k-1)$."
+     },
+     {
+      "card": "balanced-ternary",
+      "line": "Digits $-1,0,1$ give a unique form; weights $1..3^{k-1}$ reach every amount in $\\pm(3^k-1)/2$ exactly once."
+     },
+     {
+      "card": "zeckendorf",
+      "line": "Every $n$ is a unique sum of non-neighbouring Fibonacci numbers; greedy gives the fewest terms."
+     },
+     {
+      "card": "erdos-ginzburg-ziv",
+      "line": "Any $2n-1$ integers contain $n$ of them whose sum is divisible by $n$."
+     },
+     {
+      "card": "mod-cycle-sum",
+      "line": "$\\sum_{i=0}^{m-1}(a\\,i\\bmod m)=\\frac{m(m-g)}2$ with $g=\\gcd(a,m)$."
+     }
+    ],
+    "turn": [
+     {
+      "q": "In how many ways is 9 a sum of consecutive positive integers?",
+      "a": "3: 9, $4+5$, $2+3+4$; odd divisors 1, 3, 9."
+     },
+     {
+      "q": "Coins worth 3 and 5. What is the largest amount you cannot pay?",
+      "a": "7: $3\\cdot5-3-5$."
+     },
+     {
+      "q": "Coins worth 4 and 6 (common factor 2). Does $ab-a-b$ still give the largest unpayable amount?",
+      "a": "No: every odd amount is unpayable, so there is no largest. The formula needs coprime coins."
+     }
+    ],
+    "verify": "ways=lambda n:[s for k in range(1,n+1) for s in range(1,n+1) if k*(2*s+k-1)==2*n]\nassert len(ways(15))==4==sum(1 for d in range(1,16,2) if 15%d==0)\nassert len(ways(9))==3\npay=lambda a,b,lim:{x*a+y*b for x in range(lim) for y in range(lim)}\nP=pay(3,5,40)\nassert max(n for n in range(100) if n not in P)==7==3*5-3-5\nQ=pay(4,6,60)\nassert all(n not in Q for n in range(1,100,2))\nassert 4*6-4-6 in Q\n"
+   }
   },
   {
    "id": "ex-nt-residues",
@@ -1386,7 +3443,81 @@
     "freshman-dream",
     "sum-two-squares",
     "pythagorean-triples"
-   ]
+   ],
+   "lesson": {
+    "title": "What do the powers of a number look like mod a prime?",
+    "case": "Find the order of 3 mod 7: the smallest $k\\ge1$ with $3^k\\equiv1\\pmod7$.",
+    "body": "Powers of 3 mod 7: $3,2,6,4,5,1$. It first returns to 1 at $k=6$, so the order is 6.\n\nAll six nonzero residues showed up. So 3 is a **primitive root** mod 7: its powers cover every unit. Now every unit is $3^j$ for some $j$, and orders are easy. For example $2=3^2$, so its order is $6/\\gcd(6,2)=3$. Check: $2,4,1$.\n\nFor a prime $p$ with primitive root $g$:\n\n- $\\mathrm{ord}(g^k)=(p-1)/\\gcd(p-1,k)$.\n- $x^k=1$ has $\\gcd(k,p-1)$ solutions.\n- The squares are the even powers, so $(p-1)/2$ of the nonzero residues. $-1$ is a square iff $p\\equiv1\\pmod4$.\n- Wilson: $(p-1)!\\equiv-1\\pmod p$.\n\nFor a composite modulus, split by the CRT into prime powers and multiply the counts.\n\nCost: solving $a^x\\equiv b$ takes about $\\sqrt m$ steps (baby-step giant-step).\n\nThe trap is assuming a primitive root always exists. It does not for most composite moduli.",
+    "facts": [
+     {
+      "card": "primitive-root-exist",
+      "line": "A primitive root (order $\\varphi(m)$) exists exactly for $m=1,2,4,p^k,2p^k$ ($p$ odd prime); there are $\\varphi(\\varphi(m))$ of them."
+     },
+     {
+      "card": "order-of-power",
+      "line": "If $\\mathrm{ord}(a)=d$ then $\\mathrm{ord}(a^k)=d/\\gcd(d,k)$."
+     },
+     {
+      "card": "roots-of-unity-mod-p",
+      "line": "$x^k=1$ has exactly $\\gcd(k,p-1)$ solutions mod a prime $p$."
+     },
+     {
+      "card": "crt-split-modulus",
+      "line": "Solutions mod $m$ multiply over its prime powers; for odd $p^e$, $x^k=1$ has $\\gcd(k,\\varphi(p^e))$ solutions."
+     },
+     {
+      "card": "quadratic-residue-count",
+      "line": "Mod an odd prime exactly $(p-1)/2$ nonzero residues are squares; $a$ is one iff $a^{(p-1)/2}\\equiv1$."
+     },
+     {
+      "card": "minus-one-square",
+      "line": "$-1$ is a square mod an odd prime $p$ iff $p\\equiv1\\pmod4$."
+     },
+     {
+      "card": "wilson",
+      "line": "$(p-1)!\\equiv-1\\pmod p$ for prime $p$."
+     },
+     {
+      "card": "euler-generalised-exponent",
+      "line": "If $b\\ge\\log_2m$: $a^b\\equiv a^{(b\\bmod\\varphi(m))+\\varphi(m)}\\pmod m$."
+     },
+     {
+      "card": "discrete-log-bsgs",
+      "line": "Solve $a^x\\equiv b\\pmod m$ in about $\\sqrt m$ steps: table of $b\\,a^j$, then giant steps $a^{ni}$."
+     },
+     {
+      "card": "repunit-divisibility",
+      "line": "$1/n$ repeats with period $\\mathrm{ord}_{n'}(10)$ ($n'$ is $n$ without 2s and 5s); $R_k=(10^k-1)/9$."
+     },
+     {
+      "card": "freshman-dream",
+      "line": "$(x+y)^p\\equiv x^p+y^p\\pmod p$ for prime $p$, since $\\binom pk\\equiv0$ for $0<k<p$."
+     },
+     {
+      "card": "sum-two-squares",
+      "line": "$n$ is a sum of two squares iff every prime $\\equiv3\\pmod4$ has an even exponent; signed ordered pairs: $4\\prod(e+1)$ over primes $\\equiv1\\pmod4$."
+     },
+     {
+      "card": "pythagorean-triples",
+      "line": "Primitive triples: $(m^2-n^2,\\ 2mn,\\ m^2+n^2)$ with $m>n\\ge1$, $\\gcd(m,n)=1$, $m-n$ odd; each exactly once."
+     }
+    ],
+    "turn": [
+     {
+      "q": "Find the order of 5 mod 7, using $5=3^5$.",
+      "a": "6: $6/\\gcd(6,5)=6$."
+     },
+     {
+      "q": "How many $x$ mod 7 satisfy $x^3\\equiv1$?",
+      "a": "3 ($x=1,2,4$): $\\gcd(3,6)=3$."
+     },
+     {
+      "q": "Mod 8 (not prime), does every unit have the form $g^j$ for one $g$?",
+      "a": "No: the units 1, 3, 5, 7 all square to 1, so no unit has order 4 and there is no primitive root."
+     }
+    ],
+    "verify": "from math import gcd\ndef order(a,m):\n    return next(k for k in range(1,m+1) if pow(a,k,m)==1)\nassert [pow(3,k,7) for k in range(1,7)]==[3,2,6,4,5,1] and order(3,7)==6\nassert order(2,7)==3==6//gcd(6,2) and pow(3,2,7)==2\nassert order(5,7)==6==6//gcd(6,5)\nassert [x for x in range(7) if pow(x,3,7)==1]==[1,2,4] and gcd(3,6)==3\nassert all(pow(u,2,8)==1 for u in (1,3,5,7))\nassert not any(order(g,8)==4 for g in (1,3,5,7))\n"
+   }
   },
   {
    "id": "ex-nt-primes",
@@ -1415,7 +3546,89 @@
     "geometric-series-dc",
     "lagrange-interpolation",
     "sum-floor-linear-euclid"
-   ]
+   ],
+   "lesson": {
+    "title": "How many times does a prime divide $x^n-y^n$?",
+    "case": "How many times does 3 divide $7^3-1$? (Here $7^3-1=342$.)",
+    "body": "Divide by hand: $342=3\\cdot114=3\\cdot3\\cdot38$, and 38 is not a multiple of 3. So 3 divides 342 exactly 2 times.\n\nNow the shortcut, lifting the exponent. Since $3\\mid7-1$, the rule for an odd prime $p$ gives\n\n$$v_p(x^n-y^n)=v_p(x-y)+v_p(n).$$\n\nHere $v_3(7-1)=1$ and $v_3(3)=1$. The sum is 2. It matches, and it works for exponents like $10^{18}$ where you could never compute the power.\n\nThe conditions matter: $p$ is odd, $p\\mid x-y$, and $p$ divides neither $x$ nor $y$. For $p=2$ with $x,y$ odd and $n$ even, use $v_2(x-y)+v_2(x+y)+v_2(n)-1$.\n\nThe rest of the family is big-number work.\n\n- Above $3\\cdot10^9$ a product mod $m$ overflows `long long`. Use a 128-bit product.\n- Miller-Rabin tests primes near $10^{18}$. Pollard rho factors them.\n- Prime gaps stay small (at most 1442 below $10^{18}$), so scanning to the next prime is fast.",
+    "facts": [
+     {
+      "card": "lte-odd",
+      "line": "Odd $p$, $p\\mid x-y$, $p\\nmid x,y$: $v_p(x^n-y^n)=v_p(x-y)+v_p(n)$."
+     },
+     {
+      "card": "lte-two",
+      "line": "$x,y$ odd: $n$ odd gives $v_2(x-y)$; $n$ even gives $v_2(x-y)+v_2(x+y)+v_2(n)-1$."
+     },
+     {
+      "card": "zsigmondy",
+      "line": "For coprime $a>b$ and $n\\ge2$, $a^n-b^n$ has a prime factor that divides no smaller $a^k-b^k$, except $(2,1,6)$ and $n=2$ with $a+b$ a power of 2."
+     },
+     {
+      "card": "mod-mult-overflow",
+      "line": "For $m$ above about $3\\cdot10^9$, $a\\cdot b\\bmod m$ overflows `long long`; use a 128-bit product or double-and-add."
+     },
+     {
+      "card": "fast-factor-1e18",
+      "line": "Miller-Rabin with the first 12 primes as bases is exact below $3.3\\cdot10^{24}$; Pollard rho finds a factor $p$ in about $\\sqrt p$ steps."
+     },
+     {
+      "card": "prime-gaps",
+      "line": "Largest prime gap up to $10^{18}$ is 1442 (average about 41): scanning up to the next prime takes at most about 1500 tests."
+     },
+     {
+      "card": "bertrand",
+      "line": "A prime lies in $(n,2n]$, so removing the largest prime $\\le m$ at least halves $m$."
+     },
+     {
+      "card": "goldbach-cf",
+      "line": "Fewest primes summing to $n$: 1 if prime; 2 if even, or odd with $n-2$ prime; else 3."
+     },
+     {
+      "card": "sum-two-primes-parity",
+      "line": "An odd $n$ is a sum of two primes iff $n-2$ is prime."
+     },
+     {
+      "card": "segmented-sieve",
+      "line": "Primes in $[L,R]$: cross out multiples of the primes up to $\\sqrt R$; cost about $(R-L)\\log\\log R+\\sqrt R$."
+     },
+     {
+      "card": "lucy-prime-sum",
+      "line": "Count primes up to $n$ in about $n^{3/4}$ steps by keeping $S(v)$ only at $v=\\lfloor n/i\\rfloor$."
+     },
+     {
+      "card": "perfect-power-count",
+      "line": "Perfect powers up to $n$: $1-\\sum_{k\\ge2}\\mu(k)(\\lfloor n^{1/k}\\rfloor-1)$."
+     },
+     {
+      "card": "geometric-series-dc",
+      "line": "$\\sum_{i<k}r^i\\bmod m$ without division: $S(2j)=S(j)(1+r^j)$, $S(k)=1+r\\,S(k-1)$."
+     },
+     {
+      "card": "lagrange-interpolation",
+      "line": "A degree-$d$ polynomial is fixed by $f(0..d)$; $\\sum_{i\\le N}i^k$ has degree $k+1$, so interpolate from $k+2$ points."
+     },
+     {
+      "card": "sum-floor-linear-euclid",
+      "line": "$\\sum_{i<n}\\lfloor(ai+b)/m\\rfloor$ is computed Euclid-style in $O(\\log m)$ steps."
+     }
+    ],
+    "turn": [
+     {
+      "q": "Find $v_3(10^9-1)$ with the rule.",
+      "a": "4: $v_3(10-1)=2$ plus $v_3(9)=2$. (Check: $10^9-1=999999999=3^4\\cdot37\\cdot333667$.)"
+     },
+     {
+      "q": "Find $v_2(3^4-1)$. ($3^4-1=80$.)",
+      "a": "4: $v_2(3-1)+v_2(3+1)+v_2(4)-1=1+2+2-1$."
+     },
+     {
+      "q": "Try the odd-prime rule on $5^3-1=124$ with $p=3$. Does it apply?",
+      "a": "No: $3\\nmid5-1=4$. The rule would say $0+1=1$, but 3 does not divide 124 at all."
+     }
+    ],
+    "verify": "v=lambda n,p:next(k for k in range(200) if n%p**(k+1))\nassert 7**3-1==342 and v(342,3)==2\nassert v(7-1,3)+v(3,3)==2\nassert v(10**9-1,3)==4==v(9,3)+v(9,3)\nassert 10**9-1==3**4*37*333667\nassert 3**4-1==80 and v(80,2)==4==v(2,2)+v(4,2)+v(4,2)-1\nassert 5**3-1==124 and v(124,3)==0 and v(4,3)==0\n"
+   }
   },
   {
    "id": "ex-dp-bounded",
@@ -1432,7 +3645,45 @@
     "dp-touch-reachable-only",
     "sum-bounds-distinct",
     "zero-weight-free"
-   ]
+   ],
+   "lesson": {
+    "title": "When can I stop checking the limit?",
+    "case": "Weights 2, 3, 1, 4, 2 come one per second. After second $t$ the total you have taken must be at most $t^2$. How many ways to choose which weights to take?",
+    "body": "The sum of all weights is $S=12$. The limits are 1, 4, 9, 16, 25. The first limit that is at least 12 is 16, at second 4. From then on nothing can break the limit, so only seconds 1 to 3 need the careful DP.\n\n- Second 1 (limit 1, weight 2): it does not fit. Only $\\{0:1\\}$.\n- Second 2 (limit 4, weight 3): $\\{0:1,\\,3:1\\}$.\n- Second 3 (limit 9, weight 1): both totals can add 1, so $\\{0:1,1:1,3:1,4:1\\}$, 4 ways.\n- Seconds 4 and 5 are free: multiply by 2 for each. $4\\cdot2\\cdot2=16$.\n\nThe answer is 16.\n\nWhy it works: any total is at most $S$, and $S\\le$ the limit from then on, so the check always passes.\n\nFor a limit $t^2$ this is about $\\sqrt S$ careful steps. For $2^t$ it is about $\\log_2 S$. Inside the DP, loop only up to $\\min(\\text{cap},\\text{sum so far})$, drop totals over the cap, and loop downward so each item is used once. Zero-weight items can be removed and the answer multiplied by $2^z$. If values add up to at most $S$, there are only about $\\sqrt{2S}$ different values, so group equal ones.",
+    "facts": [
+     {
+      "card": "limit-stops-binding",
+      "line": "Find the first step T with f(T) >= S (total of all weights); run the DP with totals above f(t) dropped before T; every item from T on is simply take-or-not, multiply by 2 each."
+     },
+     {
+      "card": "dp-touch-reachable-only",
+      "line": "Loop only up to min(cap, sum of items so far), downward; a total above the cap is never written; work n times min(cap,S)."
+     },
+     {
+      "card": "sum-bounds-distinct",
+      "line": "Values adding up to at most S give about sqrt(2S) different values (at most 446 for S=10^5); group equal ones and split c copies into 1,2,4,... pieces for a bitset knapsack."
+     },
+     {
+      "card": "zero-weight-free",
+      "line": "Take the z zero-weight items out, run the DP on the rest, multiply by 2^z mod p; this also avoids the in-place loop doubling cells when the weight is 0."
+     }
+    ],
+    "turn": [
+     {
+      "q": "The weights add up to 40, and the limit after second $t$ is $t^2$. From which second on can you stop checking?",
+      "a": "From second 7, since 49 is at least 40 (36 is not)."
+     },
+     {
+      "q": "Items 4, 6, 3 with cap 20. At the third item, what is the highest total you need to loop up to?",
+      "a": "min(20, 4+6+3) = 13."
+     },
+     {
+      "q": "Now the limit is 5 at every second, and the weights are 3, 4, 5 (sum 12). Can you stop checking after a few seconds?",
+      "a": "No. The limit never reaches the sum 12, so every item must still be checked. The true count is 4 ({}, {3}, {4}, {5})."
+     }
+    ],
+    "verify": "\nfrom itertools import combinations\ndef count(w,lim):\n    c=0\n    for m in range(1<<len(w)):\n        tot=0; ok=True\n        for t,x in enumerate(w,1):\n            if m>>(t-1)&1: tot+=x\n            if tot>lim(t): ok=False; break\n        c+=ok\n    return c\nassert count([2,3,1,4,2],lambda t:t*t)==16\nassert sum([2,3,1,4,2])==12\nassert [t for t in range(1,6) if t*t>=12][0]==4\nassert [t for t in range(1,20) if t*t>=40][0]==7 and 6*6<40\nassert min(20,4+6+3)==13\nassert count([3,4,5],lambda t:5)==4 and 5<12\n"
+   }
   },
   {
    "id": "ex-ends-mex",
@@ -1451,7 +3702,53 @@
     "mex-reach-by-lowering",
     "score-by-stretches",
     "build-burn-teardown"
-   ]
+   ],
+   "lesson": {
+    "title": "Which part of the string decides the answer: only its two ends?",
+    "case": "The string is 0110101. Count the neighbour pairs that read 01 and the pairs that read 10. How many of each?",
+    "body": "There are three pairs 01 and two pairs 10. The pairs are 01, 11, 10, 01, 10, 01. The pairs 11 and 00 count for neither.\n\nWhy 3 and 2? A 01 and a 10 must take turns: after a rise the next change is a fall. So the difference (01 minus 10) is $+1$, $0$ or $-1$, and it is decided by the ends alone: last character minus first. Here $1-0=1$. All the middle terms cancel.\n\nThe same shape appears with a MEX (smallest missing whole number) when values can only go down. Sort the values. Walk through them with a level counter starting at 0. A value that is at least the level takes that level and the level goes up by 1. Smaller values are skipped. The final level is the best MEX. Piles $0,0,2,2,2$ give level 3.\n\nIf each step earns the current MEX, do not simulate. Add MEX times length for each stretch where it stays the same.",
+    "facts": [
+     {
+      "card": "runs-boundaries",
+      "line": "Cut into blocks of equal characters; a flip changes only the two boundaries at its ends, so count boundaries, not characters."
+     },
+     {
+      "card": "ends-telescope",
+      "line": "Rises (01) minus falls (10) equals last minus first; fewest flips to balance is 0 if the ends match, else 1 (flip the first)."
+     },
+     {
+      "card": "mex",
+      "line": "MEX is the smallest missing value from 0; MEX $\\ge k$ exactly when $0..k-1$ are all present, and MEX $\\le n$."
+     },
+     {
+      "card": "mex-reach-by-lowering",
+      "line": "Sort ascending, level $=0$; if $v\\ge$ level then level$+=1$; the final level is the largest reachable MEX; cost of using $v$ for level $\\ell$ is $v-\\ell$."
+     },
+     {
+      "card": "score-by-stretches",
+      "line": "When each step pays the current value, add value $\\times$ steps for each stretch where the value stays the same; use 64-bit."
+     },
+     {
+      "card": "build-burn-teardown",
+      "line": "Build the staircase $0..k-1$, burn spares at $k$ each, then take piles down tallest first: pile $h$ earns $(h+1)+(h-1)h$."
+     }
+    ],
+    "turn": [
+     {
+      "q": "The string is 10100. Pairs 01 minus pairs 10?",
+      "a": "$-1$. There is one 01 and two 10, and last minus first is $0-1=-1$."
+     },
+     {
+      "q": "Piles $1,1,3,4$ can only lose balls. What is the largest MEX you can reach?",
+      "a": "4. Sorted values take levels 0, 1, 2, 3 in turn (each value is at least its level), so the level ends at 4."
+     },
+     {
+      "q": "Digits 0, 1 or 2 in a row, such as 0 2 1 2. Is rises minus falls (neighbour pairs going up minus going down) still last minus first?",
+      "a": "No. For 0 2 1 2 there are 2 rises and 1 fall, a difference of 1, but last minus first is 2. A rise can now jump by 2, so the cancelling only works for two values."
+     }
+    ],
+    "verify": "\ndef pairs(s):\n    p=[s[i:i+2] for i in range(len(s)-1)]\n    return p.count('01'),p.count('10')\nassert pairs('0110101')==(3,2)\nassert pairs('10100')==(1,2)\nfrom itertools import product\ndef mex(a):\n    s=set(a); m=0\n    while m in s: m+=1\n    return m\ndef best(piles):\n    return max(mex(c) for c in product(*[range(v+1) for v in piles]))\nassert best([0,0,2,2,2])==3\nassert best([1,1,3,4])==4\ndef lv(vals):\n    l=0\n    for v in sorted(vals):\n        if v>=l: l+=1\n    return l\nassert lv([0,0,2,2,2])==3 and lv([1,1,3,4])==4\nseq=[0,2,1,2]\nr=sum(1 for i in range(3) if seq[i]<seq[i+1]); f=sum(1 for i in range(3) if seq[i]>seq[i+1])\nassert (r,f)==(2,1) and seq[-1]-seq[0]==2 and r-f!=2\n"
+   }
   }
  ],
  "exercises": [

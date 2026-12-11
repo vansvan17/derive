@@ -138,6 +138,15 @@ def faults_of(data, tasks, ideas=None):
             for pid in f.get('real', []):
                 if pid not in probs:
                     faults.append(f'family {f["id"]}: real problem {pid} is not in content/problems.json')
+            # the one-page lesson: three questions to try, one fact line per card, and its numbers checked by its verify code
+            L = f.get('lesson')
+            if L:
+                if len(L.get('turn', [])) != 3 or [x.get('card') for x in L.get('facts', [])] != f.get('cards', []):
+                    faults.append(f'family {f["id"]}: the lesson needs 3 questions and one fact line per card, in card order')
+                import subprocess
+                run = subprocess.run([sys.executable, '-c', L.get('verify', '')], capture_output=True, text=True, timeout=30)
+                if run.returncode or 'assert' not in L.get('verify', ''):
+                    faults.append(f'family {f["id"]}: the lesson verify failed: {run.stderr.strip()[-200:]}')
             if items and items[0]['level'] > (2 if f.get('advanced') else 1):   # an advanced family may open at level 2
                 faults.append(f'family {f["id"]}: the first exercise should be level 1')
         have = {st: sum(1 for e in data['exercises'] if e.get('family') == f['id'] and e.get('stage') == st) for st in STAGES}

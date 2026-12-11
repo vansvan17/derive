@@ -26,10 +26,12 @@ await send('Page.enable');
 // open one page of the app, wait until its families and maths are drawn, and print it to A4 with page numbers
 async function print(hash, file) {
   await send('Page.navigate', {url: base + '/' + hash});
-  for (let i = 0; i < 120; i++) { if (await evaluate("document.querySelectorAll('.book-family').length > 0 && (!!document.querySelector('.katex') || !document.body.innerText.includes('$'))")) break; await sleep(250); }
+  for (let i = 0; i < 120; i++) { if (await evaluate("(document.querySelectorAll('.book-family').length > 0 || !!document.querySelector('.lesson')) && (!!document.querySelector('.katex') || !document.body.innerText.includes('$'))")) break; await sleep(250); }
   await evaluate("document.documentElement.dataset.theme = 'light'");   // light theme for paper
   await sleep(1200);
-  const pdf = await send('Page.printToPDF', {printBackground: false, paperWidth: 8.27, paperHeight: 11.69, marginTop: 0.5, marginBottom: 0.5, marginLeft: 0.5, marginRight: 0.5,
+  // a family's lesson is one page; the app's full-height layout adds a blank second page, so print page 1 only
+  const one = hash.startsWith('#/exbook/read/') && hash !== '#/exbook/read/lessons' && await evaluate("!!document.querySelector('.lesson')");
+  const pdf = await send('Page.printToPDF', {...(one ? {pageRanges: '1'} : {}), printBackground: false, paperWidth: 8.27, paperHeight: 11.69, marginTop: 0.5, marginBottom: 0.5, marginLeft: 0.5, marginRight: 0.5,
     displayHeaderFooter: true, headerTemplate: '<span></span>', footerTemplate: '<div style="font-size:8px;width:100%;text-align:center"><span class="pageNumber"></span></div>'});
   const bytes = Buffer.from(pdf.result.data, 'base64');
   writeFileSync(file, bytes);
@@ -40,6 +42,9 @@ console.log('wrote', out, Math.round(whole.length / 1024), 'KB');
 if (each) {
   // one short PDF per family, read before starting it
   mkdirSync(each, {recursive: true});
+  // every one-page lesson in one file, in the order she does the families
+  const all = await print('#/exbook/read/lessons', join(each, 'all-lessons.pdf'));
+  console.log('all lessons', (all.toString('latin1').match(/\/Type\s*\/Page[^s]/g) || []).length, 'pages');
   const fams = (await (await fetch(base + '/api/exbook')).json()).families.filter(f => !f.handed);
   for (const f of fams) {
     const bytes = await print('#/exbook/read/' + f.id, join(each, f.id + '.pdf'));

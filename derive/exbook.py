@@ -211,7 +211,9 @@ def book(service, only=None):
             # the warm-up (cued) exercises, worked: read with their solutions instead of practised
             worked = [{'prompt': e['prompt'], 'solution': e['solution'], 'answer': e['answer'] if e['kind'] != 'choice' else e['options'][e['answer']]}
                       for e in sorted((e for e in content.exercises.get('exercises', []) if e['family'] == f['id'] and e['stage'] == 'cued'), key=lambda e: e.get('num', 0))]
-            fams.append({'id': f['id'], 'title': f['title'], 'move': f['move'], 'example': f['example'], 'cards': cards, 'worked': worked})
+            # the one-page lesson (her chosen shape) without its verify code
+            lesson = {k: v for k, v in f['lesson'].items() if k != 'verify'} if f.get('lesson') else None
+            fams.append({'id': f['id'], 'title': f['title'], 'move': f['move'], 'example': f['example'], 'cards': cards, 'worked': worked, 'lesson': lesson})
         if fams:
             out.append({**ch, 'families': fams})
     return {'chapters': out}

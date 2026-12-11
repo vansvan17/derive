@@ -13,19 +13,18 @@ export async function renderExbook(ctx) {
   const sortBy = localStorage.getItem('exbook-sort') === 'regional' ? 'regional' : 'cf';
   page.families.sort((a, b) => (!a.practice_left - !b.practice_left) || (sortBy === 'regional' ? a.regional - b.regional : a.rank - b.rank));
   const whyOf = f => sortBy === 'regional' && f.why_regional ? f.why_regional : f.why;
-  // one door: the mixed sitting. Everything else is folded underneath for when she wants a particular family.
-  const book = page.families.filter(f => f.chapter);
-  const unread = book.filter(f => f.cards_unread && f.practice_left);
-  const draw = () => `<header class="page-head"><div><p class="eyebrow">Practise until it is easy</p><h1>Exercise book</h1></div></header>
-    <section class="surface notice"><p><strong>Keep going:</strong> a couple from each family, in turn, for as long as you like. Nothing to choose.</p><p><a class="btn btn-primary" href="#/exbook/today">Start the mixed sitting</a></p>
+  // one door: the mixed sitting. The book's chapters are folded underneath for when she wants a particular family.
+  const mine = page.families.filter(f => !f.handed && !f.later);
+  const later = page.families.filter(f => f.later);
+  const handed = page.families.filter(f => f.handed);
+  const left = mine.reduce((n, f) => n + f.practice_left, 0);
+  const draw = () => `<header class="page-head"><div><p class="eyebrow">Practise until it is easy</p><h1>Exercise book</h1>
+      <p class="muted">Read the book first for the basics (<a href="#/exbook/read">the book</a>, chapter by chapter, also <a href="/assets/regional-book.pdf" target="_blank" rel="noopener">as a PDF</a>), then learn the rest by solving.</p></div></header>
+    <section class="surface notice"><p><strong>Keep going:</strong> a couple from each family, in turn, for as long as you like. Nothing to choose. <span class="muted small">${left} questions left in practice.</span></p><p><a class="btn btn-primary" href="#/exbook/today">Start the mixed sitting</a></p>
       ${page.review_due ? `<p>${page.review_due} exercise${page.review_due === 1 ? '' : 's'} due in the review. <a class="btn btn-secondary btn-sm" href="#/exbook/review">Do the review</a></p>` : ''}</section>
-    ${unread.length ? `<section class="surface"><p><strong>Read first:</strong> ${unread.length} famil${unread.length === 1 ? 'y' : 'ies'} of the regional book join${unread.length === 1 ? 's' : ''} the mixed sitting once you have read ${unread.length === 1 ? 'its' : 'their'} cards. Next: <a href="#/exbook/${e(unread[0].id)}">${e(unread[0].title)}</a> <span class="muted small">(${unread[0].cards_unread} card${unread[0].cards_unread === 1 ? '' : 's'})</span></p></section>` : ''}
-    <details class="surface"><summary><strong>The regional book</strong> <span class="muted small">· ${book.length} families of facts and techniques, by chapter</span></summary>
-      ${page.chapters.map(c => { const rows = book.filter(f => f.chapter === c.id); return rows.length ? `<h3>${e(c.title)}</h3>${table(rows)}` : ''; }).join('')}</details>
-    <details class="surface"><summary><strong>Every other family</strong> <span class="muted small">· the ${page.cut} before the regional, then the rest</span></summary>
-      <p class="muted small">Sort for: <button class="btn btn-sm ${sortBy === 'cf' ? 'btn-primary' : 'btn-secondary'}" data-sort="cf">Codeforces</button> <button class="btn btn-sm ${sortBy === 'regional' ? 'btn-primary' : 'btn-secondary'}" data-sort="regional">ICPC regional</button></p>
-      <h3>Before the regional</h3>${table(page.families.filter(f => !f.chapter && f.regional <= page.cut))}
-      <h3>After the regional</h3>${table(page.families.filter(f => !f.chapter && f.regional > page.cut))}</details>`;
+    ${page.chapters.map(c => { const rows = mine.filter(f => f.chapter === c.id); return rows.length ? `<details class="surface"><summary><strong>${e(c.title)}</strong> <span class="muted small">· ${rows.length} famil${rows.length === 1 ? 'y' : 'ies'} · ${rows.reduce((n, f) => n + f.practice_left, 0)} left</span></summary>${c.about ? `<p class="muted small">${inline(c.about)}</p>` : ''}${table(rows)}</details>` : ''; }).join('')}
+    ${later.length ? `<details class="surface"><summary><strong>For later</strong> <span class="muted small">· ${later.map(f => e(f.title)).join(' · ')}</span></summary><p class="muted small">Kept for after the number theory and counting. Not in the mixed sitting yet.</p>${table(later)}</details>` : ''}
+    ${handed.length ? `<details class="surface"><summary><strong>Handed to your teammates</strong> <span class="muted small">· ${handed.map(f => e(f.title)).join(' · ')}</span></summary><p class="muted small">Not in the mixed sitting or the review. Still open if you want them.</p>${table(handed)}</details>` : ''}`;
   function table(rows) {
     return `<section class="surface"><table class="prose-table"><thead><tr><th>Family</th><th>Practice</th><th title="right on the first try, no hint, during practice">Right first try in practice</th><th title="right on the first try in the mixed review, with no family named">Right first try in the mixed review</th><th title="judged tasks accepted">Judged tasks accepted</th><th></th></tr></thead><tbody>
       ${rows.map(f => `<tr><td><strong>${e(f.title)}</strong><br><span class="muted small">${inline(f.move)}</span>${whyOf(f) && f.practice_left ? `<br><span class="small"><em>Why here:</em> ${inline(whyOf(f))}</span>` : ''}</td><td>${f.practice_total - f.practice_left} of ${f.practice_total}</td>
@@ -180,6 +179,29 @@ export async function renderExFamily(ctx, family, at = null) {
     exercise(ctx, host, page.exercise, 'practice', () => { if (at) ctx.navigate('#/exbook/' + family + (page.next ? '/' + page.next : '')); else load(); });
   }
   await load();
+}
+
+/* The book: every chapter, each family's move and worked example, then its cards in full. Read it before the exercises;
+   the same page is printed to derive/assets/regional-book.pdf. A card seen here is not marked read (nothing is recorded). */
+export async function renderExRead(ctx) {
+  const {api, escape: e, inline, markdown} = ctx;
+  const root = ctx.root;
+  const page = await api('/exbook/book');
+  if (ctx.root !== root) return;
+  // a card's parts, in the order of the atlas, without the recall machinery
+  const card = c => `<article class="book-card"><h4>${e(c.name)}</h4><p class="muted">${inline(c.statement)}</p>
+    <p class="atlas-label">When to think of it</p><ul>${c.trigger.map(t => `<li>${inline(t)}</li>`).join('')}</ul>
+    <p class="atlas-label">The idea</p>${markdown(c.idea)}<p class="atlas-label">A small example</p>${markdown(c.example)}
+    <p class="atlas-label">The usual mistake</p><p>${inline(c.trap)}</p>${c.code ? `<p class="atlas-label">In code</p><pre>${e(c.code)}</pre>` : ''}</article>`;
+  root.innerHTML = `<header class="page-head"><div><p class="eyebrow"><a href="#/exbook">Exercise book</a></p><h1>The book</h1>
+      <p class="muted">The basics, chapter by chapter: read a chapter, then do its families. <a href="/assets/regional-book.pdf" target="_blank" rel="noopener">The same as a PDF</a>.</p></div></header>
+    <nav class="surface book-toc"><ol>${page.chapters.map(c => `<li><a href="#book-${e(c.id)}" data-jump>${e(c.title)}</a> <span class="muted small">· ${c.families.length} famil${c.families.length === 1 ? 'y' : 'ies'}</span></li>`).join('')}</ol></nav>
+    ${page.chapters.map((c, i) => `<section class="book-chapter" id="book-${e(c.id)}"><h2>${i + 1}. ${e(c.title)}</h2>${c.about ? `<p class="muted">${inline(c.about)}</p>` : ''}
+      ${c.families.map(f => `<section class="book-family"><h3>${e(f.title)}</h3>${markdown(f.move)}<p class="atlas-label">Worked example</p>${markdown(f.example)}${f.cards.map(card).join('')}
+        <p class="no-print"><a class="btn btn-secondary btn-sm" href="#/exbook/${e(f.id)}">Do this family</a></p></section>`).join('')}</section>`).join('')}`;
+  // the contents links scroll inside the page instead of changing the app's address
+  root.querySelectorAll('[data-jump]').forEach(a => a.addEventListener('click', ev => { ev.preventDefault(); root.querySelector(a.getAttribute('href'))?.scrollIntoView(); }));
+  ctx.typeset?.(root);
 }
 
 export async function renderExToday(ctx, at = null) {

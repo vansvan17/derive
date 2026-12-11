@@ -1249,7 +1249,8 @@ class App(unittest.TestCase):
             ids = store.get('exbook_today')['ids']
         fams = [exbook._ex(content)[i]['family'] for i in ids]
         ranks = {f['id']: f['regional'] for f in content.exercises['families']}
-        self.assertTrue(all(ranks[f] <= exbook.BEFORE_REGIONAL for f in fams))      # only families before the cut line
+        handed = {f['id'] for f in content.exercises['families'] if f.get('handed')}
+        self.assertFalse(handed & set(fams))                                          # never her teammates' topics
         self.assertGreater(len(set(fams)), 5)                                       # and mixed
         first = page['exercise']
         e = exbook._ex(content)[first['id']]
@@ -1284,10 +1285,8 @@ class App(unittest.TestCase):
             plan2 = store.get('exbook_today')['ids']
         first = {exbook._ex(content)[i]['family'] for i in plan2[:len(plan['ids'])]}
         second = {exbook._ex(content)[i]['family'] for i in plan2[len(plan['ids']):]}
-        eligible = {f['id'] for f in content.exercises['families'] if f['regional'] <= exbook.BEFORE_REGIONAL and not f.get('chapter')}
-        self.assertTrue((eligible - first) <= second | first and (eligible - first) & second)
-        # a regional-book family waits until its cards are read
-        self.assertNotIn('ex-gcdsum', first | second)
+        self.assertTrue(second - first)                                               # new families come in
+        self.assertFalse(handed & (first | second))
 
     def test_held_back_exercises_and_numbers_are_fixed_and_a_modelling_exercise_feeds_solve(self):
         from derive import exbook

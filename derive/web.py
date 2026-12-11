@@ -1522,6 +1522,8 @@ class Service:
                 return {**sec, 'parts': parts}
             if path == '/exbook':
                 return exbook.overview(self, store)
+            if path == '/exbook/book':                       # the book to read, chapter by chapter
+                return exbook.book(self)
             if path == '/exbook/today':
                 return exbook.today_next(self, store)
             if path.startswith('/exbook/today/'):             # going back to an earlier question of today's sitting

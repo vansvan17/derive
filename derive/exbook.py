@@ -42,6 +42,8 @@ def split(content, family):
     reserve kept for the mixed review. Both are stored in the content, so adding exercises never moves one she has
     already practised into the review, and never renumbers her questions."""
     items = sorted((e for e in content.exercises.get('exercises', []) if e['family'] == family), key=lambda e: (e.get('num', 10 ** 6), e['id']))
+    if _fams(content).get(family, {}).get('hard_only'):        # she asked for the hard ones only here: no cued or uncued stage
+        items = [e for e in items if e['stage'] not in ('cued', 'uncued')]
     return [e for e in items if not e.get('reserve')], [e for e in items if e.get('reserve')]
 
 
@@ -92,7 +94,7 @@ def overview(service, store):
         left = sum(1 for e in path if not _solved(store, e['id'], 'practice'))
         # due only while the review still has an exercise of this family to give
         waiting = st and any(not x.get('decoy') and not _solved(store, x['id'], 'mixed') and not store.one("SELECT 1 FROM exercise_tries WHERE ex=? AND mode='practice'", (x['id'],)) for x in reserve)
-        out.append({'id': f['id'], 'title': f['title'], 'move': f['move'], 'why': f.get('why', ''), 'why_regional': f.get('why_regional', ''), 'chapter': f.get('chapter'), 'cards': len(f.get('cards', [])), 'cards_unread': sum(1 for c in _cards(service, store, f) if c['state'] == 'new'),
+        out.append({'id': f['id'], 'title': f['title'], 'move': f['move'], 'why': f.get('why', ''), 'why_regional': f.get('why_regional', ''), 'chapter': f.get('chapter'), 'handed': bool(f.get('handed')), 'later': bool(f.get('later')), 'hard_only': bool(f.get('hard_only')), 'cards': len(f.get('cards', [])), 'cards_unread': sum(1 for c in _cards(service, store, f) if c['state'] == 'new'),
                     'rank': rank, 'regional': f.get('regional', 1000 + rank), 'measures': measures(service, store, f['id']),
                     'practice_left': left, 'practice_total': len(path), 'in_review': bool(st),
                     'due': bool(waiting and _due_today(st)), 'next_review': _local_day(st['due']) if waiting else None,
@@ -119,6 +121,28 @@ def _cards(service, store, fam):
         if idea and cid in service.content.atlas:
             out.append({'id': cid, 'name': idea['name'], 'statement': idea['statement'], 'state': study.card_state(store, cid)})
     return out
+
+
+def book(service):
+    """The book to read before the exercises: chapter by chapter, each family's move and worked example, then its cards
+    in full (the fact, a small example, the usual mistake, the code). Graphs and trees (her teammates') are left out."""
+    content = service.content
+    out = []
+    for ch in content.exercises.get('chapters', []):
+        fams = []
+        for f in content.exercises.get('families', []):
+            if f.get('chapter') != ch['id'] or f.get('handed'):
+                continue
+            cards = []
+            for cid in f.get('cards', []):
+                card, idea = content.atlas.get(cid), content.ideas.get(cid)
+                if card and idea:
+                    cards.append({'id': cid, 'name': idea['name'], 'statement': idea['statement'], 'trigger': card['trigger'], 'idea': card['idea'],
+                                  'example': card['example'], 'uses': card['uses'], 'trap': card['trap'], 'code': card.get('code')})
+            fams.append({'id': f['id'], 'title': f['title'], 'move': f['move'], 'example': f['example'], 'cards': cards})
+        if fams:
+            out.append({**ch, 'families': fams})
+    return {'chapters': out}
 
 
 def practice_next(service, store, family, error, at=None):
@@ -183,7 +207,6 @@ def _batch(content, store, exclude):
     """The next stretch of the mixed sitting: the families before the cut line with practice left, in regional order,
     take turns giving their next exercises (two at a time). When those families are all finished, the ones after the
     cut line join, so the sitting never runs dry."""
-    from . import study
     exs = _ex(content)
     # how many of each family's exercises the day's list already holds: the families served least go first in the
     # next stretch, so every family gets its turn instead of the same first fifteen again and again
@@ -196,10 +219,9 @@ def _batch(content, store, exclude):
         out = []
         fams = sorted(content.exercises.get('families', []), key=lambda f: (served.get(f['id'], 0), f.get('regional', 1000)))
         for f in fams:
-            if f.get('regional', 1000) > limit and not f.get('chapter'):   # the regional book's chapters always count as before the regional
+            if f.get('handed') or f.get('later'):   # graphs and trees are her teammates'; strings wait until later
                 continue
-            # a regional-book family joins once its cards are read: the fact is taught before it is asked
-            if f.get('chapter') and any(study.card_state(store, c) == 'new' for c in f.get('cards', []) if c in content.atlas):
+            if f.get('regional', 1000) > limit and not f.get('chapter'):   # a family in a chapter of the book always counts
                 continue
             practice, _ = split(content, f['id'])
             todo = [e['id'] for e in _path(store, f['id'], practice) if not _solved(store, e['id'], 'practice') and e['id'] not in exclude]
@@ -278,7 +300,7 @@ def review_pool(service, store):
     pool = []
     for f in content.exercises.get('families', []):
         st = _state(store, f['id'])
-        if not st or not _due_today(st):
+        if f.get('handed') or f.get('later') or not st or not _due_today(st):
             continue
         _, reserve = split(content, f['id'])
         # never one she has already met in labelled practice: answering it here would not be recognition

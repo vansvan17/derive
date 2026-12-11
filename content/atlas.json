@@ -3072,5 +3072,1202 @@
   "level": "medium",
   "mode": "read",
   "priority": 1
+ },
+ "catalan-family": {
+  "trigger": [
+   "a count that comes out 1, 2, 5, 14, 42 for sizes 1, 2, 3, 4, 5",
+   "non-crossing pairings, triangulating a polygon, binary trees, balanced brackets",
+   "an order that one stack can produce, or a sequence with no 3-2-1 pattern"
+  ],
+  "idea": "**Fact:** $C_n=\\frac1{n+1}\\binom{2n}{n}=\\binom{2n}{n}-\\binom{2n}{n-1}$. The values $C_0,C_1,\\dots$ are 1, 1, 2, 5, 14, 42, 132, 429.\n\nAll of these are counted by $C_n$:\n- balanced bracket strings with $n$ pairs\n- binary trees with $n$ nodes\n- rooted trees with ordered children and $n+1$ nodes\n- triangulations of a convex $(n+2)$-gon\n- ways to pair up $2n$ points on a circle with no two chords crossing\n- monotone grid paths $(0,0)\\to(n,n)$ that never go above the diagonal\n- permutations of $n$ with no pattern 3-2-1 (and the orders one stack can sort)\n\n**Why one number:** in each object, cut off the first piece. What is left splits into a left part of size $j$ and a right part of size $n-j$. So $C_{n+1}=\\sum_{j=0}^{n}C_jC_{n-j}$ (this is the code below). The two-binomial formula is the reflection count from the Toolbox page 'Balanced brackets by counting paths'.",
+  "example": "**Question:** In how many ways can a convex 8-gon be cut into triangles by diagonals that do not cross?\n\n- A polygon with $n+2$ corners has $C_n$ triangulations, so $n=6$.\n- Table from the recurrence: $C_0..C_6$ = 1, 1, 2, 5, 14, 42, 132.\n- Check: $\\binom{12}{6}/7=924/7=132$.\n- A brute force that lists all sets of non-crossing diagonals agrees for every polygon up to 8 corners.\n\n**Answer:** 132 (checked)",
+  "uses": [
+   "Ways to put brackets on a product of $n+1$ factors: $C_n$.",
+   "Mountain ranges: up/down walks of length $2n$ that never go below the ground.",
+   "Pair up $2n$ people on a circle by handshake lines that must not cross."
+  ],
+  "trap": "Off-by-one in the size: $n+2$ corners but $C_n$; $n$ nodes for binary trees but $n+1$ nodes for ordered rooted trees. Always test the first values 1, 2, 5, 14.",
+  "code": "// Catalan numbers C[0..n], exact (fits in long long up to n = 33; add % mod for bigger n)\n// C[0] = 1 and C[i+1] = sum over j of C[j] * C[i-j]\nvector<long long> catalan(int n) {\n    vector<long long> C(n + 1, 0);\n    C[0] = 1;                                  // the empty structure counts once\n    for (int i = 0; i < n; i++)                // build C[i+1] from the smaller ones\n        for (int j = 0; j <= i; j++)           // j = size of the left part, i-j = size of the right part\n            C[i + 1] += C[j] * C[i - j];\n    return C;\n}\n",
+  "level": "medium",
+  "mode": "read",
+  "priority": 0
+ },
+ "derangement": {
+  "trigger": [
+   "permutations with $p_i\\ne i$ for every $i$",
+   "everyone must receive something other than their own (gifts, hats, envelopes)",
+   "a recurrence needs the count of such permutations for smaller $n$"
+  ],
+  "idea": "**Fact:** $D_0=1$, $D_1=0$, $D_n=(n-1)(D_{n-1}+D_{n-2})$. Also $D_n=nD_{n-1}+(-1)^n$, and $D_n$ is $n!/e$ rounded to the nearest integer. Values: 1, 0, 1, 2, 9, 44, 265, 1854.\n\n**Why the recurrence:** item $n$ goes to some place $i$ ($n-1$ choices). Now look at item $i$:\n- if item $i$ goes to place $n$ (a swap), the other $n-2$ items form a derangement: $D_{n-2}$\n- otherwise item $i$ may not go to place $n$ and not to its own place: that is a derangement of $n-1$ items: $D_{n-1}$\n\nThe inclusion-exclusion sum $n!\\sum_k(-1)^k/k!$ gives the same numbers.",
+  "example": "**Question:** Seven letters are put one each into seven addressed envelopes at random. In how many of the $7!=5040$ orders does no letter reach its own envelope?\n\n- $D_2=1\\cdot(0+1)=1$, $D_3=2\\cdot(1+0)=2$\n- $D_4=3\\cdot(2+1)=9$, $D_5=4\\cdot(9+2)=44$\n- $D_6=5\\cdot(44+9)=265$, $D_7=6\\cdot(265+44)=1854$\n- Check: $5040/e\\approx1854.07$, rounded 1854.\n\n**Answer:** 1854 (checked)",
+  "uses": [
+   "Secret Santa where nobody may draw their own name.",
+   "Rearrange an array so that every element moves to a new position.",
+   "The chance that a random permutation has no fixed point is about $1/e\\approx0.368$."
+  ],
+  "trap": "Using $n!/e$ without rounding, and forgetting the starting values $D_0=1$, $D_1=0$.",
+  "code": "// D[0..n]: permutations of n items with no fixed point (exact; fits in long long up to n = 20)\nvector<long long> derangements(int n) {\n    vector<long long> D(n + 2, 0);\n    D[0] = 1;                                    // the empty permutation has no fixed point\n    D[1] = 0;                                    // one item can only stay in its own place\n    for (int i = 2; i <= n; i++)\n        D[i] = (i - 1) * (D[i - 1] + D[i - 2]);  // item i picks one of i-1 partners; swap back or go round\n    return D;\n}\n",
+  "level": "easy",
+  "mode": "read",
+  "priority": 0
+ },
+ "partial-fixed-points": {
+  "trigger": [
+   "count permutations with exactly $k$ positions where $p_i=i$",
+   "at most $k$ or at least $k$ fixed points (add the exact counts)",
+   "some items must stay, all the rest must move"
+  ],
+  "idea": "**Fact:** permutations of $n$ with exactly $k$ fixed points: $\\binom nk D_{n-k}$.\n\n**Why:**\n- choose which $k$ items stay put: $\\binom nk$\n- the other $n-k$ items must all move: $D_{n-k}$\n\n'At most $k$' and 'at least $k$' are sums of these. Check: $\\sum_k\\binom nkD_{n-k}=n!$.",
+  "example": "**Question:** How many permutations of $1,\\dots,7$ have exactly 2 fixed points?\n\n- Choose the 2 fixed positions: $\\binom72=21$.\n- The other 5 items all move: $D_5=44$.\n- $21\\cdot44=924$.\n- A brute force over all permutations up to $n=8$ agrees for every $k$.\n\n**Answer:** 924 (checked)",
+  "uses": [
+   "Permutations with at most one fixed point: $D_n+nD_{n-1}$.",
+   "Shuffle an array and count shuffles that keep exactly $k$ elements in place.",
+   "Two rows of a table agree in exactly $k$ columns after the second is permuted."
+  ],
+  "trap": "Writing $\\binom nk(n-k)!$: that counts \"at least these $k$ stay\", so a permutation with more fixed points is counted several times.",
+  "code": "// permutations of n items with exactly k fixed points = C(n,k) * D(n-k)   (exact, n <= 20)\nlong long exactlyFixed(int n, int k) {\n    if (k < 0 || k > n) return 0;\n    vector<long long> D(n + 2, 0);\n    D[0] = 1;                                    // D[1] stays 0\n    for (int i = 2; i <= n; i++) D[i] = (i - 1) * (D[i - 1] + D[i - 2]);   // derangement numbers\n    long long c = 1;                             // C(n,k), built one factor at a time (stays an integer)\n    for (int i = 1; i <= k; i++) c = c * (n - k + i) / i;\n    return c * D[n - k];                         // choose the fixed ones, derange the rest\n}\n",
+  "level": "easy",
+  "mode": "read",
+  "priority": 1
+ },
+ "perfect-matchings": {
+  "trigger": [
+   "pair up the players / split the group into teams of two",
+   "every vertex has exactly one partner",
+   "pairs that must not cross when people stand on a circle (then it is Catalan)"
+  ],
+  "idea": "**Fact:** the number of ways to split $2n$ people into $n$ unordered pairs is $(2n-1)!!=1\\cdot3\\cdot5\\cdots(2n-1)=\\frac{(2n)!}{2^n\\,n!}$. Values for $n=1,2,3,4,5$: 1, 3, 15, 105, 945.\n\n**Why:**\n- the first free person picks a partner: $2n-1$ ways\n- the next free person picks among $2n-3$ people, and so on\n- or: line all $2n$ up ($(2n)!$), then forget the order inside each pair ($2^n$) and the order of the pairs ($n!$)\n\nIf the people stand on a circle and no two chords may cross, the count is the Catalan number $C_n$.",
+  "example": "**Question:** Ten people are split into five pairs (no order between pairs, no order inside a pair). How many splits are there?\n\n- Person 1 has 9 possible partners.\n- The lowest free person among the other 8 has 7, then 5, then 3, then 1.\n- $9\\cdot7\\cdot5\\cdot3\\cdot1=945$, and $10!/(2^5\\cdot5!)=945$.\n- A brute force listing every pairing agrees for up to 10 people.\n\n**Answer:** 945 (checked)",
+  "uses": [
+   "Teams of two for a doubles tournament.",
+   "Count graphs in which every vertex has degree exactly 1 (perfect matchings of $K_{2n}$).",
+   "Pairings that avoid some forbidden pairs: inclusion-exclusion where a term with $j$ forced pairs is $(2(n-j)-1)!!$."
+  ],
+  "trap": "If the pairs get labels (court 1, court 2, ...) multiply by $n!$; if the two people inside a pair are told apart (home, away) multiply by $2^n$.",
+  "code": "// ways to split 2n people into n unordered pairs: (2n-1)!!   (exact for n <= 17)\nlong long pairings(int n) {\n    long long r = 1;\n    for (int i = 1; i < 2 * n; i += 2) r *= i;   // the first free person has 2n-1 partners, then 2n-3, ... 1\n    return r;\n}\n",
+  "level": "easy",
+  "mode": "read",
+  "priority": 1
+ },
+ "ballot": {
+  "trigger": [
+   "strictly ahead (or never behind) at every prefix",
+   "a queue where the till must never run short of change",
+   "a path that stays on one side of a line and ends at a given height"
+  ],
+  "idea": "**Fact:** $a$ votes for A, $b<a$ for B. Orders where A is **strictly** ahead after every vote:\n\n$\\binom{a+b-1}{a-1}-\\binom{a+b-1}{a}=\\frac{a-b}{a+b}\\binom{a+b}{a}$.\n\nOrders where A is **never behind** (ties allowed, $a\\ge b$): $\\binom{a+b}{b}-\\binom{a+b}{b-1}=\\frac{a-b+1}{a+1}\\binom{a+b}{a}$. With $a=b$ this is the Catalan number $C_a$.\n\n**Why:**\n- strictly ahead forces the first vote to be A: $\\binom{a+b-1}{a-1}$ orders start that way\n- the ones that later touch a tie are matched, by mirroring the part before the first tie, with the orders that start with B: $\\binom{a+b-1}{a}$\n- this is the reflection idea of 'lattice-paths' and of the Toolbox page on brackets",
+  "example": "**Question:** A gets 7 votes and B gets 4. In how many counting orders is A strictly ahead after every vote?\n\n- Orders that start with A: $\\binom{10}{6}=210$.\n- Of those, the ones that touch a tie: $\\binom{10}{7}=120$.\n- $210-120=90$. Same as $\\frac{3}{11}\\binom{11}{4}=\\frac3{11}\\cdot330=90$.\n- A brute force over all orders agrees for every $a,b\\le8$.\n\n**Answer:** 90 (checked)",
+  "uses": [
+   "A cinema queue: $a$ people pay with a 5 note and $b$ with a 10 note; the till never runs out of change.",
+   "Bracket strings of length $a+b$ that never go below zero and end at height $a-b$.",
+   "An election where candidate A leads from the first vote to the last."
+  ],
+  "trap": "Mixing the two cases. Strictly ahead has the factor $(a-b)/(a+b)$; never behind has $(a-b+1)/(a+1)$. Decide whether ties are allowed first.",
+  "code": "// C(n,k) exactly (safe for n <= 60)\nlong long binom(int n, int k) {\n    if (k < 0 || k > n) return 0;\n    long long r = 1;\n    for (int i = 1; i <= k; i++) r = r * (n - k + i) / i;\n    return r;\n}\n// orders of a votes for A and b votes for B where A is strictly ahead after every vote\nlong long ballotStrict(int a, int b) {\n    if (b >= a) return 0;\n    // the first vote must be A; of those orders remove the ones that touch a tie (mirror them)\n    return binom(a + b - 1, a - 1) - binom(a + b - 1, a);   // = (a-b)/(a+b) * C(a+b, a)\n}\n// orders where A is never behind (ties allowed), a >= b\nlong long ballotNeverBehind(int a, int b) {\n    if (b > a) return 0;\n    return binom(a + b, b) - binom(a + b, b - 1);           // all orders minus those that touch \"B ahead by 1\"\n}\n",
+  "level": "medium",
+  "mode": "read",
+  "priority": 1
+ },
+ "circular-arrangements": {
+  "trigger": [
+   "people (or beads) round a table, rotations count as the same",
+   "two people must (or must not) sit next to each other on a circle",
+   "necklace or bracelet of distinct objects"
+  ],
+  "idea": "**Fact:** $n$ distinct people at a round table, rotations equal: $(n-1)!$. Rotations and mirror images equal (distinct beads on a bracelet, $n\\ge3$): $(n-1)!/2$.\n\n**Why:**\n- a line-up has $n$ rotations and they are all different as lists, so divide $n!$ by $n$\n- or fix one person at a chosen seat and line up the others: $(n-1)!$\n- a mirror image is a different seating when $n\\ge3$, so seatings pair up: divide by 2\n\nTwo people who must be neighbours: glue them into one block with 2 inner orders, giving $(n-2)!\\cdot2$. If the seats are numbered, rotations differ and the answer is $n!$.",
+  "example": "**Question:** Eight people sit round a table (rotations are the same seating). Two of them, A and B, must sit next to each other. How many seatings are there?\n\n- Glue A and B into one block: now 7 units round the table, $(7-1)!=720$ seatings.\n- The block has 2 inner orders (AB or BA): $720\\cdot2$.\n- A brute force over the 5040 ways to place the other seven (A fixed at the first seat) agrees.\n\n**Answer:** 1440 (checked)",
+  "uses": [
+   "Couples round a table with each couple together: $(c-1)!\\cdot2^c$.",
+   "Men and women alternating round a table: $(m-1)!\\cdot m!$.",
+   "Arrangements of distinct beads on a necklace or bracelet."
+  ],
+  "trap": "Dividing by $n$ (or by 2) when the setting has a marked seat. Beads that are not all different need Burnside (Toolbox: counting when turned copies are the same).",
+  "code": "// seatings of n distinct people at a round table; a rotation is the same seating\n// (and, if mirrorSame, a mirror image is the same too; only for n >= 3)\nlong long roundTable(int n, bool mirrorSame) {\n    long long f = 1;\n    for (int i = 2; i < n; i++) f *= i;          // (n-1)!: fix person 1, line up the others\n    if (mirrorSame && n >= 3) f /= 2;            // every seating has a different mirror twin\n    return f;\n}\n",
+  "level": "easy",
+  "mode": "read",
+  "priority": 1
+ },
+ "color-tree-path-cycle": {
+  "trigger": [
+   "colour vertices so that adjacent ones differ",
+   "paint a fence or a ring of lamps with no two neighbours equal",
+   "a tree or forest where each child only avoids its parent colour"
+  ],
+  "idea": "**Fact:** $k$ colours, adjacent vertices must differ.\n- path or tree with $n$ vertices: $k(k-1)^{n-1}$\n- forest with $c$ trees: $k^c(k-1)^{n-c}$\n- cycle with $n\\ge3$ vertices: $(k-1)^n+(-1)^n(k-1)$\n- complete graph on $n$ vertices: $k(k-1)\\cdots(k-n+1)$\n\n**Why:**\n- tree: the root has $k$ colours; every other vertex only avoids its parent: $k-1$\n- cycle: closed walks of length $n$ on the $k$ colours where each step changes colour; this gives $(k-1)^n+(-1)^n(k-1)$ (check $n=3$, $k=3$: $8-2=6=3!$)\n- complete graph: each vertex avoids all earlier colours",
+  "example": "**Question:** A ring of 6 lamps has 3 colours. Neighbouring lamps (including lamp 6 and lamp 1) must differ. How many colourings?\n\n- Formula for a cycle: $(k-1)^n+(-1)^n(k-1)$ with $k=3$, $n=6$.\n- $2^6+2=66$.\n- A brute force over all $3^6$ colourings agrees (and the tree, path and complete-graph formulas were checked the same way).\n\n**Answer:** 66 (checked)",
+  "uses": [
+   "Paint a fence of $n$ planks so that neighbouring planks differ.",
+   "Colour the corners of a polygon with no two adjacent corners equal.",
+   "Colour a tree with an extra rule at the root: still $k-1$ choices per child."
+  ],
+  "trap": "Using $k(k-1)^{n-1}$ for a cycle: the last vertex touches two neighbours, so it does not simply have $k-1$ choices.",
+  "code": "long long power(long long b, int e) { long long r = 1; while (e-- > 0) r *= b; return r; }\n// proper colourings (neighbours differ) of a tree or path with n vertices and k colours\nlong long colourTree(int n, int k) {\n    if (n == 0) return 1;\n    return (long long)k * power(k - 1, n - 1);   // root: k choices; every other vertex: k-1 (not its parent's colour)\n}\n// proper colourings of a cycle with n >= 3 vertices\nlong long colourCycle(int n, int k) {\n    return power(k - 1, n) + (n % 2 ? -1 : 1) * (long long)(k - 1);\n}\n// proper colourings of the complete graph on n vertices: k * (k-1) * ... * (k-n+1)\nlong long colourComplete(int n, int k) {\n    long long r = 1;\n    for (int i = 0; i < n; i++) r *= max(0, k - i);   // each vertex must avoid all colours used so far\n    return r;\n}\n",
+  "level": "medium",
+  "mode": "read",
+  "priority": 1
+ },
+ "count-surjective-functions-pie": {
+  "trigger": [
+   "every colour appears / every box is non-empty / nobody is left without a gift",
+   "strings over $k$ letters that contain all $k$ letters",
+   "items are distinct and boxes are labelled"
+  ],
+  "idea": "**Fact:** functions from $n$ distinct items to $k$ values that use every value: $\\sum_{j=0}^{k}(-1)^j\\binom kj(k-j)^n$. This equals $k!\\,S(n,k)$ (Toolbox: Stirling numbers).\n\n**Why:**\n- all functions: $k^n$\n- force $j$ chosen values to be missed: $(k-j)^n$, and there are $\\binom kj$ ways to choose them\n- add and subtract alternately (inclusion-exclusion)\n\nFor boxes without labels, divide by $k!$.",
+  "example": "**Question:** Six different tasks are given to four different workers, each task to one worker, and every worker gets at least one task. How many ways?\n\n- $j=0$: $4^6=4096$\n- $j=1$: $-4\\cdot3^6=-2916$\n- $j=2$: $+6\\cdot2^6=+384$\n- $j=3$: $-4\\cdot1^6=-4$\n- Total $4096-2916+384-4=1560$. A brute force over all $4^6$ assignments agrees.\n\n**Answer:** 1560 (checked)",
+  "uses": [
+   "Strings of length $n$ over $k$ letters in which every letter appears.",
+   "Give $n$ different gifts to $k$ children so that nobody is left out.",
+   "Roll $n$ distinguishable dice so that every face $1..k$ shows at least once."
+  ],
+  "trap": "Sign errors and forgetting the $j=0$ term. The count is for labelled boxes; unlabelled groups need a division by $k!$.",
+  "code": "long long binom(int n, int k) {\n    if (k < 0 || k > n) return 0;\n    long long r = 1;\n    for (int i = 1; i <= k; i++) r = r * (n - k + i) / i;\n    return r;\n}\n// functions from n distinct items to k values that hit every value at least once (exact, small n)\nlong long surjections(int n, int k) {\n    long long total = 0;\n    for (int j = 0; j <= k; j++) {               // j = how many values we force to be missed\n        long long term = binom(k, j);            // which j values are missed\n        for (int i = 0; i < n; i++) term *= (k - j);   // every item picks among the other k-j values\n        total += (j % 2 ? -term : term);         // alternate the signs\n    }\n    return total;\n}\n",
+  "level": "medium",
+  "mode": "read",
+  "priority": 1
+ },
+ "handshake-tree-edges": {
+  "trigger": [
+   "count or bound the edges of a graph",
+   "a connected network with the fewest cables, or how many cables are redundant",
+   "degree conditions where parity or the total matters"
+  ],
+  "idea": "**Fact:**\n- sum of degrees $=2\\cdot$ number of edges, so the number of odd-degree vertices is even\n- a tree on $n$ vertices has $n-1$ edges; a forest with $c$ trees has $n-c$\n- the complete graph has $\\binom n2$ edges\n- a graph with $m$ edges and $c$ connected pieces has $m-(n-c)$ redundant edges (delete them all and nothing is cut off)\n\n**Why:** every edge adds 1 to the degree at each end. Start with $n$ lone vertices ($c=n$). An edge that joins two pieces lowers $c$ by 1, so after $n-c$ such edges you have $c$ pieces. Any more edges close a cycle.",
+  "example": "**Question:** 8 towns and 9 roads: 0-1, 1-2, 2-0, 3-4, 4-5, 5-3, 2-3, 6-7, 1-3. At least how many roads must be closed so that no cycle remains?\n\n- The towns form 2 pieces: $\\{0,\\dots,5\\}$ and $\\{6,7\\}$.\n- A forest with $c=2$ pieces has $n-c=6$ edges.\n- Roads to close: $9-6=3$.\n- A brute force (largest cycle-free set of roads) agrees on 300 random graphs; the code below uses union-find.\n\n**Answer:** 3 (checked)",
+  "uses": [
+   "A network with $n$ nodes and $m$ cables: how many cables are redundant.",
+   "A party where everyone shakes hands with exactly 3 others: $3n/2$ handshakes, so $n$ is even.",
+   "Joining $c$ separate pieces into one tree takes $c-1$ new edges."
+  ],
+  "trap": "The formula $n-c$ is for forests only. A graph with a cycle has more edges than that; loops and repeated edges are cycles too.",
+  "code": "// how many edges must be deleted so that the graph (n vertices, given edges) has no cycle\nint edgesToRemove(int n, const vector<pair<int,int>>& edges) {\n    vector<int> p(n);\n    iota(p.begin(), p.end(), 0);                         // every vertex is its own piece\n    function<int(int)> find = [&](int x) { return p[x] == x ? x : p[x] = find(p[x]); };\n    int comps = n;\n    for (auto e : edges) {\n        int a = find(e.first), b = find(e.second);\n        if (a != b) { p[a] = b; comps--; }               // this edge joins two pieces\n    }\n    // a forest with this many pieces has exactly n - comps edges; every other edge is extra\n    return (int)edges.size() - (n - comps);\n}\n",
+  "level": "easy",
+  "mode": "read",
+  "priority": 1
+ },
+ "sum-xor-array-free": {
+  "trigger": [
+   "count arrays with a fixed XOR or a fixed sum modulo $m$",
+   "values range over a full block: all of $[0,2^k)$ or all residues mod $m$",
+   "one element can be solved for from the others"
+  ],
+  "idea": "**Fact:**\n- arrays of length $n$, values in $[0,2^k)$, total XOR equal to a fixed $x$: $2^{k(n-1)}$\n- arrays of length $n$, values in $[0,m)$, sum $\\equiv r\\pmod m$: $m^{n-1}$\n\n**Why:**\n- choose the first $n-1$ values freely\n- the last value is forced: XOR the others with $x$, or take $r-\\text{sum}\\pmod m$\n- the forced value always lies in the range, so every free choice works\n\nCode: one fast power of $m$ with exponent $n-1$ (use $m=2^k$ for XOR).",
+  "example": "**Question:** How many arrays of length 5 with values in $[0,8)$ have XOR equal to 3?\n\n- Choose the first 4 values freely: $8^4$.\n- The fifth value is forced: $3\\oplus a_1\\oplus a_2\\oplus a_3\\oplus a_4$, which is in $[0,8)$.\n- $8^4=4096$. A brute force over all $8^5$ arrays agrees (also for sums mod $m$).\n\n**Answer:** 4096 (checked)",
+  "uses": [
+   "Sum divisible by $m$ when every element is in $[0,m)$.",
+   "Fill a bit grid so that every row has even parity: $2^{m-1}$ ways per row.",
+   "Fix a few elements first; the rest are free with a changed target."
+  ],
+  "trap": "It needs the full range. With values in $[0,6)$ and a XOR target the forced value can fall outside the range, and then the count is not free.",
+  "code": "// arrays of length n whose values are free except for one fixed total:\n//   XOR fixed, values in [0, 2^k): use m = 2^k      sum fixed mod m, values in [0, m): use m\n// the last element is forced, so the answer is m^(n-1) mod p\nlong long freeCount(long long n, long long m, long long mod) {\n    long long base = m % mod, r = 1 % mod;\n    for (long long e = n - 1; e > 0; e >>= 1, base = base * base % mod)   // fast power\n        if (e & 1) r = r * base % mod;\n    return r;\n}\n",
+  "level": "easy",
+  "mode": "read",
+  "priority": 1
+ },
+ "generating-function-basics": {
+  "trigger": [
+   "count ways to reach a total from independent parts (dice, coins, digits)",
+   "a convolution-shaped count",
+   "the number of solutions of $x_1+\\dots+x_k=s$ with each $x_i$ in a range"
+  ],
+  "idea": "**Fact:** the coefficient of $x^s$ in the product counts the ways to reach total $s$.\n- one die with faces 1..6: $x+x^2+\\dots+x^6$\n- independent parts: multiply the polynomials\n- any number of coins of value $c$: $\\frac1{1-x^c}=1+x^c+x^{2c}+\\dots$\n- $(1+x)^n$ has coefficients $\\binom nk$; $\\frac1{(1-x)^k}$ has coefficient $\\binom{s+k-1}{k-1}$ (stars and bars)\n\n**Why:** expanding the product picks one term from each factor. The exponents add up to the total, so each way to reach $s$ is exactly one term.\n\nPlain multiplication is a double loop; for long polynomials use NTT (Toolbox: multiplying polynomials fast).",
+  "example": "**Question:** Four fair six-sided dice, told apart, are rolled. How many of the $6^4$ outcomes have the total 12?\n\n- One die is $x+x^2+\\dots+x^6$.\n- Multiply four of them and read the coefficient of $x^{12}$.\n- The code below does this with a truncated polynomial product.\n- A brute force over all outcomes agrees.\n\n**Answer:** 125 (checked)",
+  "uses": [
+   "Knapsack counting with unlimited coins: multiply $\\frac1{1-x^c}$ for each coin value.",
+   "The distribution of the sum of independent digits.",
+   "Solutions of $x_1+\\dots+x_k=s$ with $0\\le x_i\\le L$: coefficient in $(1+x+\\dots+x^L)^k$."
+  ],
+  "trap": "Keep only powers up to the target, or the polynomials get huge. Dice (ordered) use one factor per die; coins (unordered) use one factor per coin type.",
+  "code": "// multiply two polynomials (coefficient lists, index = power of x); keep only powers <= limit\nvector<long long> polyMul(const vector<long long>& a, const vector<long long>& b, int limit) {\n    vector<long long> c(min((int)(a.size() + b.size()) - 1, limit + 1), 0);\n    for (int i = 0; i < (int)a.size(); i++)\n        for (int j = 0; j < (int)b.size() && i + j <= limit; j++)\n            c[i + j] += a[i] * b[j];             // x^i * x^j = x^(i+j): choices combine\n    return c;\n}\n// orderings of n dice (faces 1..f) with total s = coefficient of x^s in (x + x^2 + ... + x^f)^n\nlong long diceWays(int n, int f, int s) {\n    vector<long long> die(f + 1, 1);\n    die[0] = 0;                                  // one die: x + x^2 + ... + x^f\n    vector<long long> p = {1};                   // zero dice: the polynomial 1 (total 0 in one way)\n    for (int i = 0; i < n; i++) p = polyMul(p, die, s);\n    return s < (int)p.size() ? p[s] : 0;\n}\n",
+  "level": "medium",
+  "mode": "read",
+  "priority": 1
+ },
+ "fibonacci-counting": {
+  "trigger": [
+   "no two chosen things next to each other in a row",
+   "steps of size 1 or 2 (stairs, tiles in a row)",
+   "a recurrence $a_n=a_{n-1}+a_{n-2}$ appears when you look at the last piece"
+  ],
+  "idea": "**Fact:** with $F_1=F_2=1$ and $F_n=F_{n-1}+F_{n-2}$:\n- binary strings of length $n$ with no two adjacent 1s: $F_{n+2}$\n- ways to write $n$ as an ordered sum of 1s and 2s (stairs, a row of tiles of length 1 and 2): $F_{n+1}$\n- parts from any set $S$ give $a_n=\\sum_{s\\in S}a_{n-s}$ (for $S=\\{1,2,3\\}$: three terms)\n\n**Why:** look at the last piece.\n- a good string ends in 0 (the rest is any good string of length $n-1$) or in 01 (the rest has length $n-2$), so $a_n=a_{n-1}+a_{n-2}$ with $a_1=2$, $a_2=3$\n- stairs: the last step is 1 or 2\n\nIf the first and last positions are also neighbours (a circle of $n$), the count is $F_{n-1}+F_{n+1}$.",
+  "example": "**Question:** How many binary strings of length 10 have no two adjacent 1s?\n\n- $a_1=2$ (0, 1) and $a_2=3$ (00, 01, 10).\n- Each next term is the sum of the previous two: 2, 3, 5, 8, 13, 21, 34, 55, 89, 144.\n- So $a_{10}=F_{12}=144$.\n- A brute force over all $2^n$ strings agrees for every $n\\le16$.\n\n**Answer:** 144 (checked)",
+  "uses": [
+   "Count the ways to climb $n$ stairs taking 1 or 2 at a time.",
+   "Choose seats or lamps in a row so that no two chosen ones are neighbours.",
+   "Steps from $\\{1,3\\}$ or $\\{1,2,3\\}$: the same method with more terms in the sum."
+  ],
+  "trap": "The index shift: strings of length $n$ give $F_{n+2}$, compositions of $n$ give $F_{n+1}$. Check length 1 (2 strings) and length 2 (3 strings). On a circle the ends touch, so $F_{n+2}$ is wrong.",
+  "code": "// a[i] = ways to write i as an ordered sum of parts taken from `steps` (stairs, tilings of a row, ...)\nvector<long long> countCompositions(int n, const vector<int>& steps) {\n    vector<long long> a(n + 1, 0);\n    a[0] = 1;                                    // the empty sum\n    for (int i = 1; i <= n; i++)\n        for (int s : steps)                      // look at the LAST part: it has size s\n            if (i >= s) a[i] += a[i - s];\n    return a;\n}\n// binary strings of length n with no two adjacent 1s = F(n+2) = compositions of n+1 into 1s and 2s\nlong long noAdjacentOnes(int n) {\n    return countCompositions(n + 1, {1, 2})[n + 1];\n}\n",
+  "level": "easy",
+  "mode": "read",
+  "priority": 0
+ },
+ "fibonacci-identities": {
+  "trigger": [
+   "a sum of Fibonacci numbers or their squares",
+   "$F_n \\bmod m$ for $n$ up to $10^{18}$",
+   "gcd or divisibility between Fibonacci numbers"
+  ],
+  "idea": "**Fact:** ($F_0=0$, $F_1=1$)\n- $F_1+\\dots+F_n=F_{n+2}-1$\n- $F_1^2+\\dots+F_n^2=F_nF_{n+1}$\n- Cassini: $F_{n-1}F_{n+1}-F_n^2=(-1)^n$\n- $F_{m+n}=F_mF_{n+1}+F_{m-1}F_n$. With $m=n=k$ and $m=k+1,n=k$ this gives fast doubling: $F_{2k}=F_k(2F_{k+1}-F_k)$ and $F_{2k+1}=F_k^2+F_{k+1}^2$\n- $\\gcd(F_m,F_n)=F_{\\gcd(m,n)}$\n\n**Why:**\n- sum: $F_i=F_{i+2}-F_{i+1}$, so the sum telescopes\n- squares: squares of side $F_1,\\dots,F_n$ fit together in a spiral into an $F_n\\times F_{n+1}$ rectangle\n- addition formula: count tilings of a $2\\times L$ strip; either the board is cut cleanly after some column, or two horizontal dominoes straddle the cut (see 'domino-tiling')\n\nCode: fast doubling returns the pair $(F_n,F_{n+1})$ in $O(\\log n)$.",
+  "example": "**Question:** What is $F_1+F_2+\\dots+F_{98}$ modulo $10^9+7$?\n\n- By the sum identity it is $F_{100}-1$.\n- Fast doubling gives $F_{100} \\bmod (10^9+7)=687995182$ in 7 levels of recursion.\n- Subtract 1 and keep the result in $[0,p)$.\n- Checked against adding up $F_1,\\dots,F_{98}$ one by one (and the code was checked for $n$ up to $2\\cdot10^6$).\n\n**Answer:** 687995181 (checked)",
+  "uses": [
+   "$F_n \\bmod m$ for $n$ up to $10^{18}$ without a loop.",
+   "A range sum $F_a+\\dots+F_b=F_{b+2}-F_{a+1}$.",
+   "The gcd of two Fibonacci numbers, or which $F_d$ divide which $F_n$."
+  ],
+  "trap": "Index convention. Here $F_0=0$, $F_1=1$; some statements start at $F_1=F_2=1$ so the sum shifts. Test $n=1,2,3$. Add the modulus before the final remainder after a subtraction.",
+  "code": "// returns {F(n), F(n+1)} modulo mod by fast doubling (F(0)=0, F(1)=1); O(log n)\npair<long long, long long> fibPair(long long n, long long mod) {\n    if (n == 0) return {0, 1 % mod};\n    auto h = fibPair(n / 2, mod);                  // a = F(k), b = F(k+1) for k = n/2\n    long long a = h.first, b = h.second;\n    long long c = a * ((2 * b - a + mod) % mod) % mod;   // F(2k)   = F(k) * (2 F(k+1) - F(k))\n    long long d = (a * a + b * b) % mod;                 // F(2k+1) = F(k)^2 + F(k+1)^2\n    if (n % 2 == 0) return {c, d};\n    return {d, (c + d) % mod};                           // odd n: shift by one\n}\n// F(1) + F(2) + ... + F(n) = F(n+2) - 1\nlong long fibPrefixSum(long long n, long long mod) {\n    return (fibPair(n + 2, mod).first - 1 + mod) % mod;\n}\n",
+  "level": "medium",
+  "mode": "read",
+  "priority": 1
+ },
+ "domino-tiling": {
+  "trigger": [
+   "tile a strip of width 2, 3 or up to about 10 with $1\\times2$ pieces",
+   "a floor covered by tiles and the count is asked, maybe for huge $n$",
+   "a recurrence over columns with a few cell patterns"
+  ],
+  "idea": "**Fact:** tilings with $1\\times2$ dominoes (turned either way):\n- $2\\times n$: $F_{n+1}$\n- $3\\times n$: 0 for odd $n$; for even $n$, $a_n=4a_{n-2}-a_{n-4}$ with $a_0=1$, $a_2=3$. Values: 1, 3, 11, 41, 153, 571, 2131\n- narrow strip of height $h\\le10$: a table over the columns whose state is the set of cells already covered from the left; for huge $n$ turn it into a matrix and take a power\n\n**Why:**\n- $2\\times n$: the last column is one vertical domino (the rest is $a_{n-1}$) or the end of two horizontal ones (the rest is $a_{n-2}$)\n- other heights: describe the frontier (a bit mask) and the moves that fill the next cell. The code walks cell by cell (a 'broken profile'); Toolbox: 'What the top edge looks like'.",
+  "example": "**Question:** In how many ways can a $3\\times10$ board be tiled with $1\\times2$ dominoes?\n\n- $n=10$ is even, so tilings exist. $a_0=1$, $a_2=3$.\n- $a_4=4\\cdot3-1=11$, $a_6=4\\cdot11-3=41$, $a_8=4\\cdot41-11=153$, $a_{10}=4\\cdot153-41=571$.\n- The cell-by-cell table in the code gives the same.\n- A brute force that lays dominoes one by one agrees for every board up to $5\\times6$.\n\n**Answer:** 571 (checked)",
+  "uses": [
+   "Tile a $2\\times n$ floor with $1\\times2$ tiles.",
+   "Tiles of two kinds, such as dominoes and $2\\times2$ squares: $a_n=a_{n-1}+2a_{n-2}$.",
+   "A frontier mask for strips of height up to 10, then a matrix power for huge $n$."
+  ],
+  "trap": "A board with an odd number of cells has 0 tilings, so $3\\times n$ with odd $n$ is 0. The rule $4a_{n-2}-a_{n-4}$ skips two columns at a time and holds only for even $n$.",
+  "code": "// tilings of an h x w board with 1x2 dominoes (h <= 10), cell by cell, column by column.\n// mask bit r says: is the cell of row r at the \"frontier\" already covered by an earlier piece?\nlong long dominoTilings(int h, int w) {\n    vector<long long> dp(1 << h, 0), nd;\n    dp[0] = 1;\n    for (int col = 0; col < w; col++)\n        for (int row = 0; row < h; row++) {\n            nd.assign(1 << h, 0);\n            for (int m = 0; m < (1 << h); m++) {\n                if (!dp[m]) continue;\n                if (m >> row & 1) {                       // already covered from the left or from above\n                    nd[m ^ (1 << row)] += dp[m];          // move on; the cell to the right starts uncovered\n                    continue;\n                }\n                nd[m | (1 << row)] += dp[m];              // horizontal domino: covers the cell to the right\n                if (row + 1 < h && !(m >> (row + 1) & 1)) // vertical domino: covers the cell below\n                    nd[m | (1 << (row + 1))] += dp[m];\n            }\n            dp = nd;\n        }\n    return dp[0];                                         // nothing may stick out past the last column\n}\n",
+  "level": "medium",
+  "mode": "read",
+  "priority": 1
+ },
+ "matrix-pow-identity-assoc": {
+  "trigger": [
+   "a state vector that changes by the same linear step each time",
+   "steps that alternate between two rules",
+   "a doubt whether binary exponentiation is valid for matrices"
+  ],
+  "idea": "**Fact:**\n- $(AB)C=A(BC)$: you can group the multiplications as you like\n- $AB\\ne BA$ in general\n- $A^{m+n}=A^mA^n$: powers of the same matrix commute, so $A^{13}=A^8\\cdot A^4\\cdot A^1$\n- the starting value of the product is the identity matrix $I$ ($IA=AI=A$)\n\n**Why it matters:**\n- repeated squaring needs only associativity, so it works for matrices (and for min-plus matrices, permutations, ...)\n- with column vectors, 'step $A$ first, then step $B$' is the matrix $BA$; the first step is the rightmost\n- a pattern of steps that repeats ($A$, then $B$, then $A$, then $B$...) is one matrix $P=BA$; $k$ repeats is $P^k$\n\nThe code is the generic power for any size (see the Toolbox page 'A recurrence taken 10^18 steps' for the Fibonacci-type use).",
+  "example": "**Question:** A pair $(x,y)$ starts as $(1,1)$. Odd steps do $(x,y)\\to(x+y,\\,y)$ and even steps do $(x,y)\\to(x,\\,x+y)$. What is $x$ after 20 steps?\n\n- Odd step is $A=\\begin{pmatrix}1&1\\\\0&1\\end{pmatrix}$, even step is $B=\\begin{pmatrix}1&0\\\\1&1\\end{pmatrix}$.\n- One round (odd then even) is $BA=\\begin{pmatrix}1&1\\\\1&2\\end{pmatrix}$, not $AB$. Twenty steps are 10 rounds: $(BA)^{10}(1,1)^T$.\n- The code gives $x=10946$. The wrong order $(AB)^{10}$ would give a different number.\n- A simulation of the 20 steps agrees.\n\n**Answer:** 10946 (checked)",
+  "uses": [
+   "Rules that alternate (odd and even days, two kinds of moves): one period matrix to the power of the number of periods.",
+   "Walks of length $n$ in a graph: the adjacency matrix to the power $n$.",
+   "Min-plus or other semiring powers use the same squaring, because only associativity is needed."
+  ],
+  "trap": "Multiplying different matrices in the wrong order ($AB$ instead of $BA$), and starting the result at the zero matrix instead of the identity.",
+  "code": "typedef vector<vector<long long>> Mat;\n// product of two square matrices, entries modulo mod (the ORDER matters: A*B is not B*A)\nMat matMul(const Mat& A, const Mat& B, long long mod) {\n    int n = A.size();\n    Mat C(n, vector<long long>(n, 0));\n    for (int i = 0; i < n; i++)\n        for (int k = 0; k < n; k++)\n            for (int j = 0; j < n; j++)\n                C[i][j] = (C[i][j] + A[i][k] * B[k][j]) % mod;\n    return C;\n}\n// A^e by repeated squaring: start from the identity matrix (the \"1\" of matrices)\nMat matPow(Mat A, long long e, long long mod) {\n    int n = A.size();\n    Mat R(n, vector<long long>(n, 0));\n    for (int i = 0; i < n; i++) R[i][i] = 1 % mod;     // identity: I*X = X*I = X\n    for (; e > 0; e >>= 1, A = matMul(A, A, mod))      // A, A^2, A^4, ... (the same matrix, so they commute)\n        if (e & 1) R = matMul(R, A, mod);\n    return R;\n}\n",
+  "level": "medium",
+  "mode": "read",
+  "priority": 1
+ },
+ "matrix-augment-sum": {
+  "trigger": [
+   "the sum of the first $n$ terms of a linear recurrence, $n$ huge",
+   "a geometric sum modulo a number that is not prime (no division)",
+   "a prefix sum of the values a transfer-matrix count produces"
+  ],
+  "idea": "**Fact:** to get $S_n=a_0+\\dots+a_{n-1}$ for $a_{i+2}=c_1a_{i+1}+c_2a_i$, keep the state $(a_{i+1},\\,a_i,\\,S_i)$ and use\n\n$\\begin{pmatrix}c_1&c_2&0\\\\1&0&0\\\\0&1&1\\end{pmatrix}$.\n\nThe last row says $S_{i+1}=S_i+a_i$. Raise it to the power $n$, apply it to $(a_1,a_0,0)$ and read the third entry.\n\n**Why:** the new sum is the old sum plus the term you are leaving, and that term is already an entry of the state. Anything that is a linear mix of the old state fits in one more row. There is no division, so any modulus works. A geometric sum $1+r+\\dots+r^{n-1}$ is the case $c_1=r$, $c_2=0$, $a_0=1$, $a_1=r$.",
+  "example": "**Question:** $a_0=2$, $a_1=1$, $a_{i+2}=a_{i+1}+a_i$. Find $a_0+a_1+\\dots+a_{999999}$ modulo $10^9+7$.\n\n- State $(a_{i+1},a_i,S_i)$, matrix rows $(1,1,0)$, $(1,0,0)$, $(0,1,1)$.\n- Take the matrix to the power $n=10^6$ (about 20 squarings) and apply it to $(1,2,0)$.\n- The third entry is the sum. For $n=10^{18}$ it would take 60 squarings; a loop could not do that.\n- Checked against a plain loop of $10^6$ steps (and against loops for random recurrences and moduli, including 1000).\n\n**Answer:** 370583180 (checked)",
+  "uses": [
+   "The sum of the first $n$ Fibonacci numbers modulo $m$.",
+   "A geometric sum $1+r+\\dots+r^{n-1}$ modulo a composite number.",
+   "A prefix sum of a DP count that is computed by a transfer matrix: add one accumulator state."
+  ],
+  "trap": "The accumulator row must add the term you are leaving ($a_i$), not the new term, or the sum is off by one term. Test $n=0,1,2$ against a loop.",
+  "code": "typedef array<array<long long, 3>, 3> M3;\nM3 mul3(const M3& A, const M3& B, long long mod) {\n    M3 C{};                                            // all zeros\n    for (int i = 0; i < 3; i++)\n        for (int k = 0; k < 3; k++)\n            for (int j = 0; j < 3; j++)\n                C[i][j] = (C[i][j] + A[i][k] * B[k][j]) % mod;\n    return C;\n}\n// a_{i+2} = c1*a_{i+1} + c2*a_i, with a_0 and a_1 given (all non-negative).\n// returns a_0 + a_1 + ... + a_{n-1} modulo mod.  Works for any mod (no division).\nlong long sumFirst(long long n, long long c1, long long c2, long long a0, long long a1, long long mod) {\n    // state v_i = (a_{i+1}, a_i, S_i) with S_i = a_0 + ... + a_{i-1}\n    M3 step = {{{c1 % mod, c2 % mod, 0},               // new a_{i+1+1} = c1*a_{i+1} + c2*a_i\n                {1, 0, 0},                             // new a_{i+1}   = old a_{i+1}\n                {0, 1, 1}}};                           // new S = S + a_i   <- the accumulator row\n    M3 r = {{{1 % mod, 0, 0}, {0, 1 % mod, 0}, {0, 0, 1 % mod}}};   // identity\n    for (long long e = n; e > 0; e >>= 1, step = mul3(step, step, mod))\n        if (e & 1) r = mul3(r, step, mod);             // r = step^n\n    // apply to v_0 = (a_1, a_0, 0) and read the third entry\n    return (r[2][0] * (a1 % mod) + r[2][1] * (a0 % mod)) % mod;\n}\n// geometric sum 1 + r + r^2 + ... + r^(n-1) mod m is sumFirst(n, r, 0, 1, r, m)\n",
+  "level": "medium",
+  "mode": "read",
+  "priority": 1
+ },
+ "count-multiples": {
+  "trigger": [
+   "\"How many numbers in $[l,r]$ are divisible by $d$\"",
+   "Range up to $10^{18}$, so no loop is possible",
+   "Counting numbers divisible by $a$ or $b$ (you need this count for each of $a$, $b$, $\\mathrm{lcm}(a,b)$)"
+  ],
+  "idea": "- Multiples of $d$ up to $n$ are $d, 2d, 3d, \\dots$. The last one is $kd\\le n$, so $k=\\lfloor n/d\\rfloor$.\n- For a range, count up to $r$, then remove the ones up to $l-1$.\n- Take away $l-1$, not $l$: if $l$ itself is a multiple, it must stay in.\n- One division, no loop.",
+  "example": "**Question:** How many multiples of 7 are in $[100, 1000]$?\n\n- Up to 1000: $\\lfloor 1000/7\\rfloor = 142$.\n- Up to 99: $\\lfloor 99/7\\rfloor = 14$.\n- Inside the range: $142-14=128$.\n\n**Answer:** 128 (checked)",
+  "uses": [
+   "Numbers in $[l,r]$ divisible by $a$ or by $b$: $f(a)+f(b)-f(\\mathrm{lcm}(a,b))$.",
+   "How many of $1..n$ are NOT divisible by 2, 3 or 5 (inclusion-exclusion over the counts).",
+   "Number of full weeks, pages or boxes: how many times a period fits into a total."
+  ],
+  "trap": "Writing $\\lfloor l/d\\rfloor$ instead of $\\lfloor (l-1)/d\\rfloor$. It drops $l$ when $l$ is a multiple. Also, `/` in C++ rounds toward 0 for negatives, so keep $l\\ge1$.",
+  "code": "// Count the multiples of d inside [l, r]. Needs l >= 1 and d >= 1.\nlong long countMultiples(long long l, long long r, long long d) {\n    // multiples up to r, minus the multiples that come before l (those up to l-1)\n    return r / d - (l - 1) / d;\n}",
+  "level": "easy",
+  "mode": "read",
+  "priority": 0
+ },
+ "arith-series-counts": {
+  "trigger": [
+   "A list that grows by the same step each time, with a cap",
+   "\"Sum of all numbers up to $n$ that leave remainder $r$ when divided by $d$\"",
+   "Days, rows or seats that increase by a fixed amount"
+  ],
+  "idea": "- Count: after the first term, you can take $\\lfloor (n-a)/d\\rfloor$ more steps. So add 1 for the first term.\n- Sum: first term plus last term, times the count, over 2.\n- Last term is $a+(k-1)d$, so the sum is $k\\cdot(2a+(k-1)d)/2$.\n- $k(2a+(k-1)d)$ is always even, so integer division is exact.",
+  "example": "**Question:** Add up all numbers $5, 12, 19, 26, \\dots$ that are at most 100.\n\n- Here $a=5$, $d=7$.\n- Count: $\\lfloor (100-5)/7\\rfloor+1=13+1=14$.\n- Sum: $14\\cdot(2\\cdot5+13\\cdot7)/2=14\\cdot101/2=707$.\n\n**Answer:** 707 (checked)",
+  "uses": [
+   "Sum of all multiples of $d$ up to $n$: $a=d$, so the sum is $d\\cdot k(k+1)/2$ with $k=\\lfloor n/d\\rfloor$.",
+   "Sum of numbers with $x\\bmod d=r$ up to $n$: $a=r$ (or $r+d$ if $r=0$).",
+   "Closed form inside a loop over blocks: each block is an arithmetic progression."
+  ],
+  "trap": "Using $\\lfloor (n-a)/d\\rfloor$ as the count and forgetting the $+1$. Also check $a\\le n$ first, otherwise the count is 0, not 1.",
+  "code": "// Number of terms of a, a+d, a+2d, ... that are <= n. Needs d >= 1 and a <= n.\nlong long apCount(long long a, long long d, long long n) {\n    // (n-a)/d full steps fit after the first term, so add 1 for the first term\n    return (n - a) / d + 1;\n}\n// Sum of the first k terms a, a+d, ..., a+(k-1)d.\nlong long apSum(long long a, long long d, long long k) {\n    // k*(2a+(k-1)d) is always even, so the division by 2 is exact\n    return k * (2 * a + (k - 1) * d) / 2;\n}",
+  "level": "easy",
+  "mode": "read",
+  "priority": 0
+ },
+ "power-sums-faulhaber": {
+  "trigger": [
+   "A sum of $i$, $i^2$ or $i^3$ for $i$ up to a huge $n$",
+   "A double sum like $\\sum_i\\sum_{j\\le i}(\\dots)$ that collapses to powers of $i$",
+   "A formula in $n$ is wanted and a loop is too slow"
+  ],
+  "idea": "- Learn the three formulas by heart.\n- Sum of cubes is the square of the sum of $i$.\n- For a bigger power $k$ the answer is a polynomial of degree $k+1$ in $n$. Compute $k+2$ small values and interpolate.\n- Divide in an order that stays exact: $n(n+1)$ is even, and $n(n+1)(2n+1)$ is a multiple of 6.",
+  "example": "**Question:** What is $1^2+2^2+\\dots+100^2$?\n\n- $n=100$: $n(n+1)(2n+1)=100\\cdot101\\cdot201=2\\,030\\,100$.\n- Divide by 6: $338\\,350$.\n\n**Answer:** 338350 (checked)",
+  "uses": [
+   "$\\sum_{i\\le n} i\\cdot(n-i)$ or $\\sum i(i+1)$: expand into $\\sum i$ and $\\sum i^2$.",
+   "Total of all subarray lengths, all pair distances on a line, triangle numbers added up.",
+   "A sum modulo $10^9+7$ with $n$ up to $10^{18}$: use the formula with modular inverses of 2 and 6."
+  ],
+  "trap": "Overflow. $n(n+1)(2n+1)$ passes $2^{63}$ near $n=1.7\\cdot10^6$, and $\\sum i^3$ near $n=78000$. For bigger $n$ reduce each factor mod $p$ first and use the inverse of 6.",
+  "code": "typedef long long ll;\n// 1+2+...+n. Fine for n up to about 3e9.\nll sumI(ll n) { return n * (n + 1) / 2; }\n// 1^2+...+n^2. The product n(n+1)(2n+1) must fit in ll: n up to about 1.66e6.\nll sumI2(ll n) { return n * (n + 1) * (2 * n + 1) / 6; }\n// 1^3+...+n^3 = (1+...+n)^2. The result must fit in ll: n up to about 77000.\nll sumI3(ll n) { ll s = n * (n + 1) / 2; return s * s; }\n\nconst ll MOD = 1000000007;\nll powmod(ll b, ll e) { ll r = 1; b %= MOD; for (; e; e >>= 1, b = b * b % MOD) if (e & 1) r = r * b % MOD; return r; }\n// Sum of squares mod 1e9+7 for huge n: reduce each factor mod p, divide by 6 with its inverse.\nll sumI2Mod(ll n) {\n    ll inv6 = powmod(6, MOD - 2);\n    ll a = n % MOD, b = (n + 1) % MOD, c = (2 * n + 1) % MOD;\n    return a * b % MOD * c % MOD * inv6 % MOD;\n}",
+  "level": "easy",
+  "mode": "read",
+  "priority": 0
+ },
+ "negative-mod": {
+  "trigger": [
+   "A subtraction under a modulus: $(a-b)\\bmod m$",
+   "A hash or prefix value that must stay in $0..m-1$",
+   "An index that walks backwards around a circular array"
+  ],
+  "idea": "- C++ and Java: $-17\\,\\%\\,7 = -3$, not 4.\n- Python gives 4, so a Python check can hide this bug.\n- Fix: `((a % m) + m) % m`. The `% m` first makes it between $-(m-1)$ and $m-1$. Then `+ m` makes it positive. The last `% m` handles the already-fine case.\n- For differences: $(a-b)\\bmod m=((a\\bmod m)-(b\\bmod m)+m)\\bmod m$.",
+  "example": "**Question:** In C++, what do you need to print as $(3-20)\\bmod 7$ so that the answer is in $0..6$?\n\n- $3-20=-17$.\n- `-17 % 7` is $-3$ in C++.\n- Add 7: $4$. Then `% 7`: still 4.\n\n**Answer:** 4 (checked)",
+  "uses": [
+   "Prefix-hash of a substring: $h[r]-h[l]\\cdot p^{len}$ can go negative.",
+   "Circular arrays: step back by $k$ with `(i - k % n + n) % n`.",
+   "Counting answers modulo $10^9+7$ where a term is subtracted (inclusion-exclusion)."
+  ],
+  "trap": "Writing `(a - b) % m` and printing it. The sample tests pass when no term goes negative, and a big test fails.",
+  "code": "// Remainder of a divided by m that is always in 0..m-1, even when a is negative (m >= 1).\nlong long modn(long long a, long long m) {\n    // a % m can be negative in C++; adding m moves it into 1..m-1 (or 0..m-1), then % m fixes the edge\n    return ((a % m) + m) % m;\n}",
+  "level": "easy",
+  "mode": "read",
+  "priority": 0
+ },
+ "floor-composition": {
+  "trigger": [
+   "Divide by $a$, round down, then divide by $b$ and round down again",
+   "\"How many boxes / pages / trips are needed\" (a ceiling)",
+   "Floating `ceil(n / (double)m)` with big $n$"
+  ],
+  "idea": "- Rounding down twice is the same as dividing by the product once. So $\\lfloor\\lfloor n/a\\rfloor/b\\rfloor=\\lfloor n/(ab)\\rfloor$.\n- Ceiling by integers: $\\lceil n/m\\rceil=(n+m-1)/m$. Adding $m-1$ pushes every inexact quotient up by 1 and leaves exact ones alone.\n- This is all integer math, so there is no rounding error.",
+  "example": "**Question:** 1000 items are packed in boxes of 7. How many boxes are needed? Then check: $\\lfloor\\lfloor 1000/7\\rfloor/5\\rfloor$ equals $\\lfloor 1000/35\\rfloor$.\n\n- $(1000+7-1)/7=1006/7=143$ (since $143\\cdot7=1001\\ge1000$ and $142\\cdot7=994<1000$).\n- Check: $\\lfloor1000/7\\rfloor=142$, $\\lfloor142/5\\rfloor=28$, and $\\lfloor1000/35\\rfloor=28$.\n\n**Answer:** 143 (checked)",
+  "uses": [
+   "The number of times $d$ divides $n!$ in steps: $\\lfloor n/p\\rfloor+\\lfloor n/p^2\\rfloor+\\dots$ is built by repeated division.",
+   "Time or capacity problems: days needed $=\\lceil \\text{work}/\\text{per day}\\rceil$.",
+   "Binary search bounds and midpoints that must round up: `(lo + hi + 1) / 2`."
+  ],
+  "trap": "`(n+m-1)/m` is for $n\\ge0$ only; for negative $n$ it is wrong. And $n+m-1$ can overflow when $n$ is near the type limit.",
+  "code": "// ceil(n / m) for n >= 0, m >= 1, with no floating point.\nlong long ceilDiv(long long n, long long m) {\n    // adding m-1 pushes every non-exact quotient up by one\n    return (n + m - 1) / m;\n}\n// floor(floor(n/a)/b), computed as one division. Needs a*b to fit in long long.\nlong long floorTwice(long long n, long long a, long long b) {\n    return n / (a * b);\n}",
+  "level": "easy",
+  "mode": "read",
+  "priority": 1
+ },
+ "gcd-lcm-product": {
+  "trigger": [
+   "lcm of two numbers up to $10^{18}$ (overflow)",
+   "A given gcd and lcm, and you need $a$ or $b$ or their product",
+   "gcd or lcm of several numbers, or an identity mixing them"
+  ],
+  "idea": "- For each prime, $\\min(x,y)+\\max(x,y)=x+y$. That is the product rule.\n- Compute `a / gcd * b`, not `a * b / gcd`. Dividing first keeps the value at most the answer.\n- gcd takes the min exponent, lcm the max. So gcd and lcm distribute over each other: $\\gcd(a,\\mathrm{lcm}(b,c))=\\mathrm{lcm}(\\gcd(a,b),\\gcd(a,c))$, and the same with the two swapped.\n- Three numbers: $\\gcd(a,b,c)\\cdot\\mathrm{lcm}(a,b,c)$ is NOT $abc$. Try $2,2,2$: $2\\cdot2=4\\ne8$.",
+  "example": "**Question:** What is $\\mathrm{lcm}(360,84)$?\n\n- $360=2^3\\cdot3^2\\cdot5$ and $84=2^2\\cdot3\\cdot7$.\n- Larger exponent of each prime: $2^3\\cdot3^2\\cdot5\\cdot7=2520$.\n- Check with the product rule: $\\gcd=12$, and $12\\cdot2520=30240=360\\cdot84$.\n\n**Answer:** 2520 (checked)",
+  "uses": [
+   "Given $\\gcd=g$ and $\\mathrm{lcm}=L$: $a$ and $b$ are $g\\cdot x$, $g\\cdot y$ with $xy=L/g$ and $\\gcd(x,y)=1$.",
+   "$\\gcd$ of a list after replacing one number by its lcm with another (use the distributive law).",
+   "Folding lcm over an array: `l = l / gcd(l, x) * x`, and stop if it passes the cap."
+  ],
+  "trap": "Using $\\gcd\\cdot\\mathrm{lcm}=\\text{product}$ for three or more numbers. It holds for two only.",
+  "code": "typedef long long ll;\nll gcdll(ll a, ll b) { return b ? gcdll(b, a % b) : a; }\n// lcm(a,b) = a*b/gcd, but divide first so the intermediate value never exceeds the answer.\nll lcmll(ll a, ll b) { return a / gcdll(a, b) * b; }",
+  "level": "easy",
+  "mode": "read",
+  "priority": 0
+ },
+ "gcd-consecutive": {
+  "trigger": [
+   "\"Largest gcd over all pairs in $[l,r]$ or in an array range\"",
+   "Two consecutive numbers, or two numbers that differ by a small $k$",
+   "A pair with gcd at least $g$: both must be multiples of $g$"
+  ],
+  "idea": "- A common divisor of $n$ and $n+k$ also divides the difference $k$. So $\\gcd(n,n+k)\\mid k$. With $k=1$ it is always 1.\n- If a pair has gcd $G$, both numbers are multiples of $G$. So the answer is the largest $g$ with at least two multiples in $[l,r]$.\n- Test with `r/g - (l-1)/g >= 2`, going down from $g=\\lfloor r/2\\rfloor$.\n- For $l=1$ the best is $g=\\lfloor n/2\\rfloor$, from the pair $(g,2g)$.",
+  "example": "**Question:** What is the largest gcd of two different numbers in $[501, 1000]$?\n\n- $g=500$: only 1000 is a multiple (500 is below 501). One multiple, not enough.\n- Keep going down. $g=334$: multiples 668 only (1002 is too big).\n- $g=333$: multiples 666 and 999. Two multiples, so the pair $(666,999)$ works.\n\n**Answer:** 333 (checked)",
+  "uses": [
+   "Pick two different numbers from an array with the biggest gcd: count how many array elements each $g$ divides.",
+   "Reduce a fraction or a pair $(n,n+k)$: the gcd is a divisor of $k$.",
+   "Fractions: $n/(n+1)$ is always in lowest terms, and $n/(n+k)$ can only reduce by a divisor of $k$."
+  ],
+  "trap": "The pair must have two DIFFERENT numbers: $\\gcd(x,x)=x$ would break the $\\lfloor n/2\\rfloor$ answer. The loop is $O(r)$; for much bigger $r$ you need another way.",
+  "code": "// Largest gcd of two different numbers chosen from [l, r], with 1 <= l < r.\nlong long maxGcdPair(long long l, long long r) {\n    // a pair with gcd g needs two different multiples of g inside [l, r], so g <= r/2\n    for (long long g = r / 2; g >= 1; g--)\n        if (r / g - (l - 1) / g >= 2) return g;   // two multiples of g exist: their gcd is at least g\n    return 1;\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 1
+ },
+ "divisors-in-pairs-sqrt": {
+  "trigger": [
+   "List, count or add all divisors of one number up to $10^{12}$",
+   "A loop `for d in 1..n` that should be `for d in 1..sqrt(n)`",
+   "A condition on the pair $(d, n/d)$, like the closest pair"
+  ],
+  "idea": "- Loop $d$ from 1 while $d\\cdot d\\le n$. If $d\\mid n$, take both $d$ and $n/d$.\n- If $d=n/d$ (a perfect square), take it once.\n- Cost is $O(\\sqrt n)$: about $10^6$ steps for $n=10^{12}$.\n- Write the test as `d <= n / d` so $d\\cdot d$ cannot overflow.",
+  "example": "**Question:** What is the sum of all divisors of 360?\n\n- $360$ has the pairs $(1,360),(2,180),(3,120),(4,90),(5,72),(6,60),(8,45),(9,40),(10,36),(12,30),(15,24),(18,20)$.\n- Each pair adds up: $361,182,123,94,77,66,53,49,46,42,39,38$.\n- Total of the 12 pair sums: $1170$.\n\n**Answer:** 1170 (checked)",
+  "uses": [
+   "Check if $n$ is prime: no divisor from 2 up to $\\sqrt n$.",
+   "Sum over divisors $d$ of $n$ of a function of $d$ and $n/d$.",
+   "Count numbers that have an odd number of divisors: only perfect squares have an unpaired divisor."
+  ],
+  "trap": "Counting $\\sqrt n$ twice for a perfect square ($n=36$: $d=6$ gives the pair $(6,6)$, one divisor). Also `d*d <= n` overflows for $n$ near $9\\cdot10^{18}$.",
+  "code": "// All divisors of n in increasing order, in O(sqrt n).\nvector<long long> divisors(long long n) {\n    vector<long long> small, large;\n    for (long long d = 1; d <= n / d; d++) {      // d <= n/d means d*d <= n, with no overflow\n        if (n % d == 0) {\n            small.push_back(d);                   // the small half of the pair\n            if (d != n / d) large.push_back(n / d); // the partner; skip it when d*d == n\n        }\n    }\n    reverse(large.begin(), large.end());\n    small.insert(small.end(), large.begin(), large.end());\n    return small;\n}",
+  "level": "easy",
+  "mode": "read",
+  "priority": 1
+ },
+ "min-max-prime-factor-bound": {
+  "trigger": [
+   "Trial division for primality or factoring: how far must $d$ go?",
+   "A process that divides $n$ by one of its prime factors each step: how many steps at most?",
+   "A recursion over prime factors: its depth is bounded"
+  ],
+  "idea": "- If $n=ab$ with $a\\le b$, then $a\\le\\sqrt n$. So no divisor up to $\\sqrt n$ means $n$ is prime.\n- Every prime factor is at least 2, so $2^{k}\\le n$ where $k$ counts factors with repeats. So $k\\le\\log_2 n$.\n- After dividing out all small primes up to $\\sqrt n$, what is left is 1 or one prime.\n- For $n\\le10^{18}$: at most 59 factors with repeats ($2^{59}\\le10^{18}<2^{60}$).",
+  "example": "**Question:** Among all $n$ from 1 to $10^6$, what is the largest number of prime factors counted with multiplicity?\n\n- $2^{19}=524288\\le10^6$, and it has 19 factors.\n- $2^{20}=1048576>10^6$. Any $n$ with 20 factors is at least $2^{20}$.\n- Running over all $n\\le10^6$ confirms the maximum is 19.\n\n**Answer:** 19 (checked)",
+  "uses": [
+   "Each step replaces $n$ by $n/p$ for a prime $p\\mid n$: the number of steps is at most $\\log_2 n$.",
+   "Factoring with the smallest prime factor sieve: each $n$ takes at most $\\log_2 n$ steps.",
+   "Fully dividing out a prime $p$ from $n$ costs $v_p(n)\\le\\log_p n$ divisions."
+  ],
+  "trap": "Stopping trial division at $\\sqrt n$ and forgetting the leftover: if $n>1$ after the loop, that leftover is a prime factor. Do not forget to count it.",
+  "code": "// Smallest prime factor of n >= 2. If nothing up to sqrt(n) divides n, then n is prime.\nlong long smallestPrimeFactor(long long n) {\n    for (long long d = 2; d <= n / d; d++)   // only d*d <= n is needed\n        if (n % d == 0) return d;\n    return n;                                 // no divisor found: n itself is prime\n}\n// Number of prime factors of n counted with multiplicity. It is at most log2(n).\nint bigOmega(long long n) {\n    int c = 0;\n    for (long long d = 2; d <= n / d; d++)\n        while (n % d == 0) { n /= d; c++; }   // divide each prime out completely\n    if (n > 1) c++;                           // what is left is one prime\n    return c;\n}",
+  "level": "easy",
+  "mode": "read",
+  "priority": 1
+ },
+ "isqrt-exact": {
+  "trigger": [
+   "\"Is $n$ a perfect square (or cube)?\" with $n$ up to $10^{18}$",
+   "$\\lfloor\\sqrt n\\rfloor$ is needed as a loop limit or bound",
+   "A binary search for the largest $x$ with $x^2\\le n$"
+  ],
+  "idea": "- A double has 53 bits. A number near $10^{18}$ needs 60. So `(double)n` is rounded.\n- Use the floating `sqrtl` only as a first guess $r$.\n- Fix it: `while (r*r > n) r--;` and `while ((r+1)*(r+1) <= n) r++;`.\n- Multiply in `__int128`: $(r+1)^2$ can exceed $2^{63}$ when $n$ is close to it.\n- Same plan for cube root, and for checks $a^b\\le n$.",
+  "example": "**Question:** What is $\\lfloor\\sqrt{999999999999999999}\\rfloor$? (That is $10^{18}-1$.)\n\n- In a double, $10^{18}-1$ rounds to exactly $10^{18}$, so `sqrt` gives $10^9$.\n- But $10^9\\cdot10^9=10^{18}>n$, so $10^9$ is too big.\n- $999999999^2=999999998000000001\\le n$, so the answer is $999999999$.\n\n**Answer:** 999999999 (checked)",
+  "uses": [
+   "Perfect-square test: `isqrt(n)^2 == n`.",
+   "The number of squares at most $n$ is $\\lfloor\\sqrt n\\rfloor$; the number of non-squares is $n-\\lfloor\\sqrt n\\rfloor$.",
+   "Perfect-power checks $a^b\\le n$: multiply step by step and stop when it passes $n$."
+  ],
+  "trap": "Trusting `(long long)sqrt(n)` for big $n$. It passes small tests and gives off-by-one answers at $10^{18}$.",
+  "code": "typedef long long ll;\n// floor(sqrt(n)) for 0 <= n <= 9.2e18, exact.\nll isqrtll(ll n) {\n    ll r = (ll)sqrtl((long double)n);                       // a first guess, maybe off by one\n    while ((__int128)r * r > n) r--;                        // guess too big: step down\n    while ((__int128)(r + 1) * (r + 1) <= n) r++;           // guess too small: step up\n    return r;\n}\nbool isSquare(ll n) { ll r = isqrtll(n); return r * r == n; }\n// floor(cbrt(n)) for 0 <= n <= 9.2e18, exact.\nll icbrtll(ll n) {\n    ll r = (ll)cbrtl((long double)n);\n    while ((__int128)r * r * r > n) r--;\n    while ((__int128)(r + 1) * (r + 1) * (r + 1) <= n) r++;\n    return r;\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 1
+ },
+ "factor-pair-min-sum": {
+  "trigger": [
+   "\"Rectangle of area $n$ with the smallest perimeter\"",
+   "Split $n$ into two factors as equal as possible",
+   "Arrange $n$ items in a grid with the fewest rows plus columns"
+  ],
+  "idea": "- For $ab=n$, the sum $a+b$ is smallest when $a$ and $b$ are closest (AM-GM: the sum is at least $2\\sqrt n$).\n- Take $a=\\lfloor\\sqrt n\\rfloor$. While $a\\nmid n$, do $a\\leftarrow a-1$.\n- The partner is $n/a$.\n- The walk down is short in practice, and always ends at $a=1$ at worst (for a prime $n$).",
+  "example": "**Question:** A rectangle has area 360 with whole sides. What is the smallest possible $a+b$?\n\n- $\\lfloor\\sqrt{360}\\rfloor=18$. Does 18 divide 360? Yes, $360/18=20$.\n- So the closest pair is $(18,20)$, sum 38.\n- Another pair, $(15,24)$, gives 39. $(12,30)$ gives 42.\n\n**Answer:** 38 (checked)",
+  "uses": [
+   "Minimum number of rows and columns for $n$ items with no gaps.",
+   "Cost $a+b$ to build a structure of volume $n=ab$ (two dimensions).",
+   "Splitting a number into two balanced factors for a meet-in-the-middle."
+  ],
+  "trap": "For a prime $n$ the closest pair is $(1,n)$ and the walk down is long: it costs $O(\\sqrt n)$. That is fine for $n\\le10^{12}$.",
+  "code": "// Pair (a, b) with a*b = n, a <= b, where b-a (and also a+b) is smallest.\npair<long long, long long> closestPair(long long n) {\n    long long a = (long long)sqrtl((long double)n);          // start near sqrt(n)\n    while (a * a > n) a--;                                   // make it the exact floor\n    while ((a + 1) * (a + 1) <= n) a++;\n    while (n % a != 0) a--;                                  // walk down to the first divisor\n    return {a, n / a};\n}",
+  "level": "easy",
+  "mode": "read",
+  "priority": 1
+ },
+ "coprime-sum-pairs": {
+  "trigger": [
+   "Pairs of positive numbers with a fixed sum and a gcd condition",
+   "Fractions $a/b$ with $a+b=n$ in lowest terms",
+   "\"gcd of $a$ and $b$ where $a+b=n$ is 1\""
+  ],
+  "idea": "- $\\gcd(a,b)$ divides $a+b=n$. And $\\gcd(a,n-a)=\\gcd(a,n)$ (subtract $a$ from $n$).\n- So the pair is coprime exactly when $a$ is coprime to $n$.\n- Count $a$ from 1 to $n-1$ coprime to $n$: that is $\\varphi(n)$ for $n\\ge2$.\n- Unordered pairs: $\\varphi(n)/2$ for $n\\ge3$.",
+  "example": "**Question:** How many ordered pairs $(a,b)$ of positive integers satisfy $a+b=30$ and $\\gcd(a,b)=1$?\n\n- $30=2\\cdot3\\cdot5$.\n- $\\varphi(30)=30\\cdot\\frac12\\cdot\\frac23\\cdot\\frac45=8$.\n- The pairs are $a\\in\\{1,7,11,13,17,19,23,29\\}$.\n\n**Answer:** 8 (checked)",
+  "uses": [
+   "Count fractions in lowest terms $a/b$ with $a+b=n$ (a Stern-Brocot style count).",
+   "Number of ways to split $n$ items into two coprime groups.",
+   "Sum over $n$ of such counts becomes a sum of $\\varphi$."
+  ],
+  "trap": "$n=1$ has no pair at all (both parts must be positive), though $\\varphi(1)=1$. Also $n=2$ has the pair $(1,1)$ once.",
+  "code": "typedef long long ll;\n// Euler phi by trial division, O(sqrt n).\nll phi(ll n) {\n    ll r = n;\n    for (ll p = 2; p <= n / p; p++)\n        if (n % p == 0) {\n            while (n % p == 0) n /= p;   // remove the prime p completely\n            r -= r / p;                  // keep the fraction (1 - 1/p) of the numbers\n        }\n    if (n > 1) r -= r / n;               // one prime left over\n    return r;\n}\n// Ordered pairs (a, b), a, b >= 1, a + b = n, gcd(a, b) = 1.\nll coprimeSumPairs(ll n) { return n == 1 ? 0 : phi(n); }",
+  "level": "medium",
+  "mode": "read",
+  "priority": 1
+ },
+ "jump-orbit-cycles": {
+  "trigger": [
+   "\"Pass the ball to the person $k$ places ahead\" around a circle of $n$",
+   "Skip $k$ positions each time on a ring; do all positions get visited?",
+   "A step $a$ modulo $m$ repeated; how many different values appear?"
+  ],
+  "idea": "- Starting at 0, after $t$ jumps you are at $ta\\bmod m$. You return to 0 when $m\\mid ta$, which first happens at $t=m/\\gcd(a,m)$.\n- So each cycle has $m/g$ positions, with $g=\\gcd(a,m)$.\n- All cycles have the same size, so there are $m/(m/g)=g$ of them.\n- The positions in the cycle of 0 are exactly the multiples of $g$.",
+  "example": "**Question:** 1000 kids stand in a circle, numbered 0 to 999. The ball starts with kid 0 and each pass goes 36 places ahead (wrapping around). How many different kids ever hold the ball?\n\n- $\\gcd(36,1000)=4$.\n- One cycle has $1000/4=250$ kids.\n- They are kids $0,36,72,\\dots$, which are all the multiples of 4.\n\n**Answer:** 250 (checked)",
+  "uses": [
+   "Josephus-like \"skip $k$\" visits: all positions are reached iff $\\gcd(k,n)=1$.",
+   "The number of distinct values of $ai\\bmod m$ for $i=0..m-1$ is $m/\\gcd(a,m)$.",
+   "Time on a clock: a repeated step of $a$ minutes returns to start after $60/\\gcd(a,60)$ steps."
+  ],
+  "trap": "Thinking the number of cycles is $m/\\gcd$. It is $\\gcd$ cycles of size $m/\\gcd$. Mixing them up gives the wrong answer unless $\\gcd=\\sqrt m$.",
+  "code": "long long gcdOf(long long a, long long b) { return b ? gcdOf(b, a % b) : a; }\n// Circle of m positions 0..m-1, a jump moves x to (x+a) mod m.\n// Returns {number of cycles, positions in each cycle}.\npair<long long, long long> jumpCycles(long long m, long long a) {\n    long long g = gcdOf(m, a);       // gcd(m, 0) = m, so a jump of 0 gives m cycles of size 1\n    return {g, m / g};\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 1
+ },
+ "max-divisors-table": {
+  "trigger": [
+   "\"For every divisor of $x$ do ...\" with $x$ up to $10^{9}$ to $10^{18}$",
+   "You must bound the running time of a loop over divisors",
+   "Many queries, each enumerating the divisors of a number"
+  ],
+  "idea": "- Learn the table: 240 at $10^6$, 1344 at $10^9$, 6720 at $10^{12}$, 103680 at $10^{18}$.\n- So enumerating all divisors is cheap once you have the prime factorisation. The slow part is factoring, not looping over divisors.\n- The number with most divisors has exponents that never increase on $2,3,5,7,\\dots$. The code searches only those shapes.\n- Typical numbers have far fewer divisors; the table is the worst case.",
+  "example": "**Question:** What is the most divisors any $n\\le10^9$ can have?\n\n- Search shapes $2^a3^b5^c\\cdots$ with $a\\ge b\\ge c\\ge\\cdots$ and value at most $10^9$.\n- The code compares the search with a divisor-count sieve for every limit up to $10^6$, and they agree.\n- For $10^9$ it finds 1344 (for example $735134400=2^6\\cdot3^3\\cdot5^2\\cdot7\\cdot11\\cdot13\\cdot17$).\n\n**Answer:** 1344 (checked)",
+  "uses": [
+   "Sum of $f(d)$ over all divisors $d$ of $n$ for each of $10^5$ queries with $n\\le10^{9}$: at most $1344\\cdot10^5$ steps.",
+   "Number of pairs $(a,b)$ with $ab=n$ or $\\mathrm{lcm}(a,b)=n$: count divisors first, the bound is small.",
+   "A DP over divisors of $n$ (states are divisors, at most 6720 for $n\\le10^{12}$)."
+  ],
+  "trap": "Thinking a loop over divisors is slow. It is the divisor LIST that is small; trial division to $\\sqrt n$ for each query is the part that costs.",
+  "code": "typedef long long ll;\nconst int PRIMES15[15] = {2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47};\nll bestDiv;\n// The number with the most divisors has exponents that never increase: 2^a * 3^b * 5^c ... with a >= b >= c >= ...\n// So search only those shapes. cur = the number built so far, divs = its divisor count.\nvoid searchDiv(int i, ll cur, int maxExp, ll divs, ll limit) {\n    bestDiv = max(bestDiv, divs);                 // cur is a valid candidate\n    if (i == 15) return;                          // 15 primes are enough up to 1e18\n    ll x = cur;\n    for (int e = 1; e <= maxExp; e++) {\n        if (x > limit / PRIMES15[i]) break;       // multiplying would pass the limit\n        x *= PRIMES15[i];\n        searchDiv(i + 1, x, e, divs * (e + 1), limit);   // later primes get exponent at most e\n    }\n}\n// Largest divisor count of any n in [1, limit], for limit up to 1e18.\nll maxDivisors(ll limit) {\n    bestDiv = 1;\n    searchDiv(0, 1, 63, 1, limit);\n    return bestDiv;\n}",
+  "level": "easy",
+  "mode": "read",
+  "priority": 1
+ },
+ "omega-bound": {
+  "trigger": [
+   "A bitmask over the distinct primes of $n$",
+   "Inclusion-exclusion over the prime factors of $n$",
+   "\"How many subsets of the prime factors?\" with $n$ huge"
+  ],
+  "idea": "- The smallest number with $k$ distinct primes is the product of the first $k$ primes (primorial).\n- So the most distinct primes in $n\\le L$ is the largest $k$ with primorial$(k)\\le L$.\n- Primorials: $2,6,30,210,2310,30030,510510,9699690,223092870,6469693230,\\dots$\n- $2^{15}=32768$ subsets for $n\\le10^{18}$. A mask DP or inclusion-exclusion over primes is cheap.",
+  "example": "**Question:** What is the most distinct prime factors of any $n\\le10^9$?\n\n- Multiply the primes in order: $2,6,30,210,2310,30030,510510,9699690,223092870$.\n- The next product, $223092870\\cdot29=6469693230$, is above $10^9$.\n- 9 primes fit.\n\n**Answer:** 9 (checked)",
+  "uses": [
+   "Count integers up to $m$ coprime to $n$ by inclusion-exclusion over the prime factors of $n$: at most $2^{15}$ terms for $n\\le10^{18}$.",
+   "Number of squarefree divisors of $n$ is $2^{\\omega(n)}$, so at most 512 for $n\\le10^9$.",
+   "A sieve that stores the distinct primes of each $n\\le10^6$: at most 7 per number."
+  ],
+  "trap": "Mixing this with the number of prime factors counted with repeats, which can be 29 for $n\\le10^9$ ($2^{29}$). Distinct and with-repeats are different bounds.",
+  "code": "// Largest number of DISTINCT prime factors of any n <= limit: multiply the smallest primes while it still fits.\nint maxDistinct(long long limit) {\n    int primes[16] = {2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53};\n    long long prod = 1;\n    int k = 0;\n    while (k < 16 && prod <= limit / primes[k]) {   // prod * primes[k] <= limit, with no overflow\n        prod *= primes[k];\n        k++;\n    }\n    return k;\n}",
+  "level": "easy",
+  "mode": "read",
+  "priority": 1
+ },
+ "prime-count-pi": {
+  "trigger": [
+   "Size of a list of all primes up to $10^6$ to $10^9$",
+   "Time or memory for a loop over primes",
+   "Trial division only by primes: how many divisions"
+  ],
+  "idea": "- Roughly 1 in $\\ln n$ numbers near $n$ is prime. $\\ln10^6\\approx13.8$, $\\ln10^9\\approx20.7$.\n- $n/\\ln n$ is a little too low: it gives 72382 for $10^6$ (true 78498) and about 48.3 million for $10^9$ (true 50.8 million).\n- Remember: 78498, 664579, 50847534.\n- Trial division of $n\\le10^{12}$ by primes up to $10^6$ is only 78498 divisions.",
+  "example": "**Question:** How many primes are at most $10^7$?\n\n- Sieve of Eratosthenes up to $10^7$ and count the numbers never crossed out.\n- The same code gives 9592 for $10^5$ and 78498 for $10^6$; a bit sieve gives 50847534 for $10^9$.\n- The estimate $10^7/\\ln10^7\\approx620421$ is too low by about 7 percent.\n\n**Answer:** 664579 (checked)",
+  "uses": [
+   "Memory for a vector of all primes up to $10^7$: $664579\\cdot4$ bytes.",
+   "Factorising $n\\le10^{12}$ by trial division using primes up to $10^6$: 78498 divisions.",
+   "The 100000-th prime is 1299709, a bit above $k\\ln k\\approx1.15\\cdot10^6$: size a sieve from this."
+  ],
+  "trap": "Believing primes are rare. Near $10^9$ about one number in 21 is prime, so a loop over primes up to $10^9$ is 50 million steps, not 1000.",
+  "code": "// Number of primes <= n, by the sieve of Eratosthenes. Memory n bytes: fine up to about 1e8.\nint countPrimes(int n) {\n    if (n < 2) return 0;\n    vector<char> comp(n + 1, 0);\n    int cnt = 0;\n    for (long long i = 2; i <= n; i++) {\n        if (!comp[i]) {\n            cnt++;                                      // i is prime\n            for (long long j = i * i; j <= n; j += i)   // cross out its multiples, starting at i*i\n                comp[j] = 1;\n        }\n    }\n    return cnt;\n}",
+  "level": "easy",
+  "mode": "read",
+  "priority": 1
+ },
+ "size-limits": {
+  "trigger": [
+   "`int` or `long long`?",
+   "Factorial or product that might overflow",
+   "Length of a table indexed by bits (about 30 or 60 entries)"
+  ],
+  "idea": "- `int` holds up to $2^{31}-1=2147483647$ (about $2.1\\cdot10^9$). `long long` holds up to $2^{63}-1\\approx9.22\\cdot10^{18}$.\n- $12!=479001600$ fits in `int`; $13!$ does not. $20!=2432902008176640000$ fits in `long long`; $21!$ does not.\n- Two numbers up to $10^9+7$ multiply to at most about $1.0\\cdot10^{18}$: fits. A product of two numbers up to $3.04\\cdot10^9$ is the largest square that fits.\n- $2^{60}\\approx1.15\\cdot10^{18}$. A bit loop over $10^{18}$ has 60 steps.\n- Use `__builtin_mul_overflow` when in doubt.",
+  "example": "**Question:** What is the largest $n$ such that $n!$ fits in a signed 64-bit integer?\n\n- Multiply $1,2,3,\\dots$ and stop when the next product overflows.\n- $20!=2432902008176640000$ is below $2^{63}=9223372036854775808$.\n- $21!=51090942171709440000$ is above it.\n\n**Answer:** 20 (checked)",
+  "uses": [
+   "A sum of $10^5$ values up to $10^9$ is $10^{14}$: needs `long long`.",
+   "Computing $a\\cdot b\\bmod p$ with $a,b<10^9+7$: the product fits in `long long`, no `__int128` needed.",
+   "Binary lifting or bit tables for values up to $10^{18}$: 60 levels, not 30."
+  ],
+  "trap": "Summing or multiplying `int` values: `int a = 1e9, b = 1e9; a * b` overflows before it is stored in a `long long`. Cast one side first.",
+  "code": "typedef long long ll;\n// Largest n such that n! fits in a signed 64-bit integer.\nint largestFactorialFit() {\n    ll f = 1;\n    int n = 1;\n    while (true) {\n        ll g;\n        if (__builtin_mul_overflow(f, (ll)(n + 1), &g)) return n;   // (n+1)! would overflow\n        f = g;\n        n++;\n    }\n}\n// a*b with an overflow check: returns false (and out is garbage) when the product does not fit in ll.\nbool mulFits(ll a, ll b, ll &out) {\n    return !__builtin_mul_overflow(a, b, &out);\n}\n// Number of bits needed to write n >= 1 in binary.\nint bitsNeeded(ll n) {\n    return 64 - __builtin_clzll(n);\n}",
+  "level": "easy",
+  "mode": "read",
+  "priority": 1
+ },
+ "known-primes": {
+  "trigger": [
+   "A problem says \"print the answer modulo $998244353$\" or $10^9+7$",
+   "You divide by 2 under a modulus",
+   "Choosing a modulus for a hash"
+  ],
+  "idea": "- All three of $10^9+7$, $998244353$, $10^9+9$ are prime, so every number from 1 to $p-1$ has an inverse.\n- $2\\cdot\\frac{p+1}2=p+1\\equiv1$, so $\\frac{p+1}2$ is the inverse of 2: 500000004 for $10^9+7$, 499122177 for $998244353$.\n- $998244353-1=2^{23}\\cdot7\\cdot17$ with primitive root 3. That is why the NTT uses it.\n- $2^{61}-1$ is prime: a big modulus for hashing.",
+  "example": "**Question:** What is the inverse of 2 modulo 998244353? That is, the $x$ in $0..p-1$ with $2x\\equiv1$.\n\n- $p+1=998244354$.\n- Half of it: $x=499122177$.\n- Check: $2x=998244354=p+1\\equiv1\\pmod p$.\n\n**Answer:** 499122177 (checked)",
+  "uses": [
+   "Expected values: $\\frac{n}{2}$ as a residue is $n\\cdot\\frac{p+1}2\\bmod p$.",
+   "The sum $1+2+\\dots+n$ mod $p$ as $n(n+1)\\cdot\\frac{p+1}2$.",
+   "Probability $1/2^k$ of $k$ fair coin flips mod $p$: $(\\frac{p+1}2)^k$."
+  ],
+  "trap": "Assuming any large number is a safe modulus. A composite modulus has numbers with no inverse. Use only these known primes (or test with Miller-Rabin).",
+  "code": "typedef long long ll;\ntypedef unsigned long long ull;\null mulmod64(ull a, ull b, ull m) { return (unsigned __int128)a * b % m; }\null powmod64(ull b, ull e, ull m) { ull r = 1; b %= m; for (; e; e >>= 1, b = mulmod64(b, b, m)) if (e & 1) r = mulmod64(r, b, m); return r; }\n// Miller-Rabin primality test, exact for every n < 2^64 with these 12 bases.\nbool isPrime64(ull n) {\n    if (n < 2) return false;\n    for (ull p : {2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37}) { if (n % p == 0) return n == p; }\n    ull d = n - 1; int s = 0;\n    while (d % 2 == 0) { d /= 2; s++; }              // n-1 = d * 2^s with d odd\n    for (ull a : {2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37}) {\n        ull x = powmod64(a, d, n);\n        if (x == 1 || x == n - 1) continue;\n        bool ok = false;\n        for (int i = 1; i < s && !ok; i++) { x = mulmod64(x, x, n); if (x == n - 1) ok = true; }\n        if (!ok) return false;                        // a witnesses that n is composite\n    }\n    return true;\n}\n// Inverse of 2 modulo an odd prime p: 2 * (p+1)/2 = p + 1 = 1 (mod p).\nll inverseOfTwo(ll p) { return (p + 1) / 2; }",
+  "level": "easy",
+  "mode": "read",
+  "priority": 1
+ },
+ "lcm-prefix-growth": {
+  "trigger": [
+   "lcm of many numbers: it may overflow",
+   "\"The lcm of the whole array\" or of every prefix or window",
+   "A cap such as $10^9$ or $10^{18}$ above which the answer is \"too big\""
+  ],
+  "idea": "- The new lcm is a multiple of the old one. If it differs, it is at least twice as big.\n- So below a cap $B$ the prefix lcm changes at most $\\log_2B$ times. That is 59 for $B=10^{18}$.\n- Compute `lcm(a,b)` as `a / gcd * b`, and if it passes the cap return \"too big\" at once. Check by `x > cap / b`.\n- For the numbers $1..n$: $\\mathrm{lcm}(1..n)$ grows about like $e^n$. It first passes $10^9$ at $n=23$, and $10^{18}$ at $n=43$.",
+  "example": "**Question:** What is the smallest $n$ with $\\mathrm{lcm}(1,2,\\dots,n)>10^9$?\n\n- $\\mathrm{lcm}(1..22)=232792560$, still below $10^9$.\n- Adding 23 multiplies by 23 (it is prime): $\\mathrm{lcm}(1..23)=5354228880>10^9$.\n\n**Answer:** 23 (checked)",
+  "uses": [
+   "A window or segment tree storing lcms: cap each value so it never overflows.",
+   "Distinct values of $\\mathrm{lcm}(a_l..a_r)$ for a fixed $r$ and growing window: at most about $\\log_2$ of the cap.",
+   "A cycle length that is an lcm of many cycle sizes can be astronomically large: cap it."
+  ],
+  "trap": "Writing `a * b / gcd(a, b)`. The product $ab$ overflows even when the lcm itself fits.",
+  "code": "typedef long long ll;\n// lcm(a, b), but if it would be above cap return cap+1. Needs cap < 2^62 and a, b >= 1.\nll lcmCapped(ll a, ll b, ll cap) {\n    ll g = __gcd(a, b);\n    ll x = a / g;                          // divide first\n    if (x > cap / b) return cap + 1;       // x*b would be above cap\n    return min(x * b, cap + 1);\n}\n// Smallest n such that lcm(1..n) > cap.\nint firstLcmOver(ll cap) {\n    ll l = 1;\n    for (int n = 1;; n++) {\n        l = lcmCapped(l, n, cap);\n        if (l > cap) return n;\n    }\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 1
+ },
+ "and-or-monotone": {
+  "trigger": [
+   "Count subarrays whose AND, OR or both satisfy a condition",
+   "AND or OR of a window with two pointers",
+   "\"Number of distinct AND values over all subarrays\""
+  ],
+  "idea": "- AND of $a[l..r]$ as $l$ moves left: every step can only clear bits. So the value goes down (as a set of bits) and never comes back.\n- A number below $2^{30}$ has 30 bits to lose, so there are at most 31 different values.\n- For each right end $r$, keep a short list of (AND value, how many $l$ give it). Update it with the new element and merge equal neighbours.\n- That is $O(n\\log\\max)$ in total. OR works the same way.",
+  "example": "**Question:** How many subarrays of $[12,4,6,4,5]$ have AND equal to 4?\n\n- End at 12: [12]. AND 12. None.\n- End at 4: ANDs (from the longest) are 4, 4: two. Running total 2.\n- End at 6: 4, 4, 6 (the last is [6] itself): two. Total 4.\n- End at the second 4: 4, 4, 4, 4: four. Total 8.\n- End at 5: 4, 4, 4, 4, 5: four. Total 12.\n\n**Answer:** 12 (checked)",
+  "uses": [
+   "Longest subarray with AND at least $K$: the AND only drops as the window grows, so two pointers or binary search work.",
+   "Number of distinct values of OR over all subarrays: at most $31n$ in total.",
+   "A sparse table or segment tree for AND, with the answer found by binary search on the length."
+  ],
+  "trap": "Thinking XOR behaves the same way. It does not: XOR can go up and down as you extend the segment.",
+  "code": "// Number of subarrays whose AND equals target.\n// For each right end r, the ANDs of a[l..r] over all l form a non-decreasing run as l moves right,\n// and they lose bits as the subarray grows, so there are at most 31 different values (for 30-bit numbers).\n// We keep those values with how many l give each.\nlong long countAndEqual(const vector<unsigned>& a, unsigned target) {\n    vector<pair<unsigned, long long>> cur;           // (and value, number of left ends), longest subarray first\n    long long total = 0;\n    for (unsigned x : a) {\n        vector<pair<unsigned, long long>> nxt;\n        for (auto [v, c] : cur) {\n            unsigned w = v & x;                      // extend every subarray by x\n            if (!nxt.empty() && nxt.back().first == w) nxt.back().second += c;   // equal values merge\n            else nxt.push_back({w, c});\n        }\n        if (!nxt.empty() && nxt.back().first == x) nxt.back().second += 1;       // the subarray [x] alone\n        else nxt.push_back({x, 1});\n        cur = nxt;\n        for (auto [v, c] : cur) if (v == target) total += c;\n    }\n    return total;\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 1
+ },
+ "powers-of-two-dominate": {
+  "trigger": [
+   "Weights $1,2,4,\\dots$, or edge weights $2^i$",
+   "Comparing two sums of distinct powers of two",
+   "\"Fewest coins of values $1,2,4,\\dots$\""
+  ],
+  "idea": "- The sum of all powers below $2^k$ is $2^k-1$, one short of $2^k$. So to compare two sums, look at the biggest exponent that is in one list and not in the other. That one decides.\n- Every $n\\ge0$ is a unique sum of distinct powers of two: take the biggest power that fits, subtract, repeat. That is the binary form of $n$.\n- Fewest coins of values $1,2,4,\\dots$ (any number of each) for an amount $n$: the number of 1-bits of $n$.\n- Same for any base $b$: digits below $b$ never reach the next place value.",
+  "example": "**Question:** How many distinct powers of two add up to 1000?\n\n- Largest power at most 1000 is 512. Left: 488.\n- Then 256, left 232. Then 128, left 104. Then 64, left 40. Then 32, left 8. Then 8, left 0.\n- $1000=512+256+128+64+32+8$: six terms.\n\n**Answer:** 6 (checked)",
+  "uses": [
+   "Edge weights $2^{i}$ for edge $i$: the path with the larger biggest edge is heavier; compare in decreasing order.",
+   "Choosing items with values $2^i$ greedily from the biggest.",
+   "A subset of $\\{2^0..2^{k-1}\\}$ has a different sum from every other subset: the sums are exactly $0..2^k-1$."
+  ],
+  "trap": "Using \"largest first\" with other values. With coin values $1,3,4$ and amount 6, largest first gives $4+1+1$ (3 coins) but $3+3$ uses 2. The rule needs each value to be double the previous one.",
+  "code": "typedef long long ll;\n// Write n as a sum of distinct powers of two. Greedy works: take the largest power that fits, repeat.\n// Returns the exponents, biggest first.\nvector<int> greedyPowers(ll n) {\n    vector<int> ex;\n    while (n > 0) {\n        int k = 63 - __builtin_clzll(n);      // 2^k is the largest power of two <= n\n        ex.push_back(k);\n        n -= 1LL << k;                        // what remains is below 2^k, so the next exponent is smaller\n    }\n    return ex;\n}\n// Compare sum(2^A[i]) with sum(2^B[j]). Both lists hold DISTINCT exponents, biggest first.\n// The biggest exponent that differs decides: -1 if A is smaller, 0 if equal, 1 if A is bigger.\nint compareSums(const vector<int>& A, const vector<int>& B) {\n    size_t i = 0;\n    while (i < A.size() && i < B.size()) {\n        if (A[i] != B[i]) return A[i] < B[i] ? -1 : 1;\n        i++;\n    }\n    if (A.size() == B.size()) return 0;\n    return A.size() < B.size() ? -1 : 1;      // a longer list has extra positive terms\n}",
+  "level": "easy",
+  "mode": "read",
+  "priority": 1
+ },
+ "lowbit-popcount": {
+  "trigger": [
+   "A Fenwick tree update or query loop",
+   "Test for a power of two",
+   "Loop over the set bits of a mask, or count them"
+  ],
+  "idea": "- $x=12=1100_2$: `x & -x` is $4=100_2$ and `x & (x-1)` is $8=1000_2$.\n- Fenwick tree: `i += i & -i` goes up, `i -= i & -i` goes down.\n- Powers of two have one set bit, so clearing it gives 0.\n- Loop over set bits: `while (x) { low = x & -x; ...; x ^= low; }`.\n- `__builtin_popcountll(x)` counts bits; parity is `popcount & 1`.",
+  "example": "**Question:** What is $\\sum_{x=1}^{100}(x\\ \\&\\ -x)$?\n\n- The value $x\\ \\&\\ -x$ is $2^k$ when $x$ has exactly $k$ trailing zeros.\n- Count of $x\\le100$ with $2^k$: $\\lfloor100/2^k\\rfloor-\\lfloor100/2^{k+1}\\rfloor$. That is 50, 25, 13, 6, 3, 2, 1 for $k=0..6$.\n- Add $2^k$ times those counts: $50+50+52+48+48+64+64=376$.\n\n**Answer:** 376 (checked)",
+  "uses": [
+   "Fenwick tree: the number of steps of an update or query is at most the number of bits (20 for $n=10^6$).",
+   "Iterate over all set bits of a mask $m$ in $O(\\text{popcount})$.",
+   "Parity of popcount: the number of set bits is odd or even (Thue-Morse), used in games and XOR problems."
+  ],
+  "trap": "Writing `x & (x-1) == 0` without brackets. In C++ `==` binds tighter than `&`, so it means `x & ((x-1) == 0)`. Write `(x & (x-1)) == 0`.",
+  "code": "typedef unsigned long long ull;\n// Lowest set bit of x as a number (x > 0): 12 = 1100 gives 4.\null lowbit(ull x) { return x & (~x + 1); }          // same as x & -x, written to work for unsigned too\n// x with its lowest set bit cleared: 12 gives 8.\null clearLowest(ull x) { return x & (x - 1); }\n// True when x is a power of two (x > 0).\nbool isPowerOfTwo(ull x) { return x != 0 && (x & (x - 1)) == 0; }   // the brackets around & matter\n// Number of set bits: clear the lowest one until nothing is left.\nint popcountLoop(ull x) { int c = 0; while (x) { x = clearLowest(x); c++; } return c; }\n// Parity of the number of set bits.\nint parityBits(ull x) { return popcountLoop(x) & 1; }",
+  "level": "easy",
+  "mode": "read",
+  "priority": 0
+ },
+ "base-conversion-digit-count": {
+  "trigger": [
+   "Digits of a number in some base",
+   "\"Last $k$ digits\" or \"drop the last digit\"",
+   "How many digits or levels a number needs in base 2, 3 or 10"
+  ],
+  "idea": "- Repeat: take $n\\bmod b$, then $n\\leftarrow\\lfloor n/b\\rfloor$. The digits come out last first.\n- $n\\bmod b^k$ is the number made by the last $k$ digits.\n- Digits needed: $10^9$ has 30 bits, $10^{18}$ has 60 bits and 19 decimal digits.\n- Legendre: the power of a prime $p$ in $n!$ is $(n-s_p(n))/(p-1)$, where $s_p$ is the digit sum in base $p$.",
+  "example": "**Question:** Write 2024 in base 7. Give the digits as one number.\n\n- $2024=7\\cdot289+1$, last digit 1.\n- $289=7\\cdot41+2$, next digit 2.\n- $41=7\\cdot5+6$, next digit 6. Then $5=7\\cdot0+5$.\n- Reading from the last quotient: 5, 6, 2, 1.\n\n**Answer:** 5621 (checked)",
+  "uses": [
+   "Decimal digits of $n$: `to_string` or repeated `% 10`; the same loop works for any base.",
+   "Numbers with digits only 0 and 1 in base 3 correspond to subsets (masks).",
+   "Number of levels of a base-$b$ trie or a $b$-ary tree for $n$ items."
+  ],
+  "trap": "Digits come out in reverse order. Reverse the list, or build the number with a running place value.",
+  "code": "typedef long long ll;\n// Digits of n >= 1 in base b (2 <= b <= 36), most significant digit first.\nvector<int> toBase(ll n, int b) {\n    vector<int> d;\n    while (n > 0) { d.push_back(n % b); n /= b; }    // n % b is the last digit, n / b drops it\n    reverse(d.begin(), d.end());\n    return d;\n}\n// How many digits n >= 1 has in base b.\nint numDigits(ll n, int b) { return (int)toBase(n, b).size(); }\n// Value of the last k digits of n in base b.\nll lastDigitsValue(ll n, int b, int k) { ll m = 1; while (k--) m *= b; return n % m; }",
+  "level": "easy",
+  "mode": "read",
+  "priority": 1
+ },
+ "digit-sum-mod9": {
+  "trigger": [
+   "Divisibility by 3, 9 or 11 from the digits",
+   "\"Repeat the digit sum until one digit is left\" (digital root)",
+   "A huge number given as a string of digits, asked mod 9 or 11"
+  ],
+  "idea": "- $10\\equiv1\\pmod9$, so $10^k\\equiv1$ and $n=\\sum d_i10^i\\equiv\\sum d_i$.\n- Same in base $b$: $b\\equiv1\\pmod{b-1}$. So $s_b(n)\\equiv n\\pmod{b-1}$.\n- $10\\equiv-1\\pmod{11}$: so alternating sum of digits (last digit +) gives $n\\bmod11$.\n- Digital root for $n\\ge1$: $1+(n-1)\\bmod9$.",
+  "example": "**Question:** What is $123456789012\\bmod9$, using only the digits?\n\n- Digits: $1+2+3+4+5+6+7+8+9+0+1+2=48$.\n- $48=5\\cdot9+3$.\n\n**Answer:** 3 (checked)",
+  "uses": [
+   "Is a concatenation like $123456789101112\\ldots$ divisible by 9? Add the digit sums.",
+   "Digital root of a big power: $\\mathrm{dr}(n)=1+(n-1)\\bmod9$.",
+   "Invariant under a move that rewrites digits: the value mod 9 does not change when digits are shuffled."
+  ],
+  "trap": "The rule gives the remainder mod 9, not mod 10 or 12. A digit sum of 0 mod 9 means divisible by 9 (digital root 9, not 0).",
+  "code": "typedef long long ll;\n// Sum of the digits of n in base b.\nll digitSum(ll n, int b) { ll s = 0; while (n > 0) { s += n % b; n /= b; } return s; }\n// n mod 9 using only the digit sum (a digit sum is far smaller than n).\nint mod9ByDigits(ll n) { return (int)(digitSum(n, 10) % 9); }\n// n mod 11: alternating sum of decimal digits, last digit with +, brought into 0..10.\nint mod11ByDigits(ll n) {\n    ll s = 0; int sign = 1;\n    while (n > 0) { s += sign * (n % 10); sign = -sign; n /= 10; }\n    return (int)(((s % 11) + 11) % 11);\n}\n// Digital root: repeat digit sum until one digit is left (for n >= 1).\nint digitalRoot(ll n) { return 1 + (int)((n - 1) % 9); }",
+  "level": "easy",
+  "mode": "read",
+  "priority": 1
+ },
+ "power-of-two-mod-structure": {
+  "trigger": [
+   "A number of the shape $a^n\\pm b^n$ and a divisor question",
+   "$2^n+1$ or $2^n-1$ divisible by something small",
+   "Showing a number is composite by factoring"
+  ],
+  "idea": "- $a^n-b^n=(a-b)(a^{n-1}+a^{n-2}b+\\dots+b^{n-1})$. The second factor is a sum of $n$ terms.\n- For odd $n$ replace $b$ by $-b$: $a^n+b^n$ has the factor $a+b$.\n- $2^{ab}-1$ is divisible by $2^a-1$.\n- Mod 3: $2\\equiv-1$, so $2^k\\equiv(-1)^k$.",
+  "example": "**Question:** What is $(2^{30}-1)/(2^{10}-1)$?\n\n- Write $2^{30}=(2^{10})^3$. With $a=2^{10}$, $b=1$, $n=3$: the quotient is $a^2+a+1$.\n- $a^2+a+1=1048576+1024+1$.\n\n**Answer:** 1049601 (checked)",
+  "uses": [
+   "Showing that $n^3+1$, $n^5+32$ or $4^n-1$ is composite.",
+   "Repunits: $\\underbrace{11\\ldots1}_{ab}$ is divisible by $\\underbrace{11\\ldots1}_{a}$.",
+   "Which $n$ make $a^n+b^n$ divisible by $a+b$: all odd $n$."
+  ],
+  "trap": "$a^n+b^n$ is divisible by $a+b$ only for odd $n$. For even $n$ it usually is not: $2^2+1=5$ is not divisible by 3.",
+  "code": "typedef long long ll;\n// (a^n - b^n) / (a - b) = a^(n-1) + a^(n-2) b + ... + b^(n-1), for a > b >= 0, n >= 1.\n// Summing the terms avoids the huge intermediate a^n.\nll quotientOfPowers(ll a, ll b, int n) {\n    ll s = 0, ap = 1;\n    vector<ll> bp(n, 1);\n    for (int i = 1; i < n; i++) bp[i] = bp[i - 1] * b;       // powers of b\n    for (int i = 0; i < n; i++) {\n        s += ap * bp[n - 1 - i];                              // a^i * b^(n-1-i)\n        ap *= a;\n    }\n    return s;\n}\n// 2^k mod 3 is 1 for even k and 2 for odd k.\nint pow2mod3(long long k) { return (k % 2 == 0) ? 1 : 2; }",
+  "level": "medium",
+  "mode": "read",
+  "priority": 1
+ },
+ "prob-conditional": {
+  "trigger": [
+   "Cards, balls or items are drawn one after another and not put back",
+   "\"Given that ...\" or \"knowing that ...\" in the question",
+   "The chance of a long sequence of successes, one step at a time"
+  ],
+  "idea": "- $P(A\\mid B)=\\dfrac{P(A\\cap B)}{P(B)}$: restrict to the cases where $B$ holds, then look at the part where $A$ also holds.\n- Chain rule: $P(A_1\\cap A_2\\cap A_3)=P(A_1)\\,P(A_2\\mid A_1)\\,P(A_3\\mid A_1\\cap A_2)$.\n- Without replacement, each step sees a smaller box: after $i$ good draws, $g-i$ good items are left among $n-i$.\n- Why: after the first draws the box has changed, so the next chance is a new number, not the old one.",
+  "example": "**Question:** A box has 5 red and 3 blue balls. Draw 3 without replacement. What is the chance all 3 are red? Write it as $a/b$ in lowest terms; the answer is $a+b$.\n\n- Step 1: 5 red among 8 balls: $5/8$.\n- Step 2 (one red gone): 4 red among 7: $4/7$.\n- Step 3: 3 red among 6: $3/6$.\n- Multiply: $\\frac{5\\cdot4\\cdot3}{8\\cdot7\\cdot6}=\\frac{60}{336}=\\frac{5}{28}$.\n- $5+28=33$.\n\n**Answer:** 33 (checked)",
+  "uses": [
+   "Probability that 3 chosen students are all from a group of 10 out of 25: the same product of shrinking fractions.",
+   "Given that a drawn card is a heart, the chance it is the queen: restrict to hearts first.",
+   "Bayes: $P(A\\mid B)=P(B\\mid A)P(A)/P(B)$ is the same formula written both ways."
+  ],
+  "trap": "Using the first step's fraction again at every step, as if the box were refilled.",
+  "code": "typedef long long ll;\nconst ll MOD = 998244353;\nll power(ll b, ll e) {                       // b^e mod MOD by repeated squaring\n    ll r = 1; b %= MOD; if (b < 0) b += MOD;\n    for (; e > 0; e >>= 1, b = b * b % MOD) if (e & 1) r = r * b % MOD;\n    return r;\n}\nll inv(ll x) { return power(x, MOD - 2); }  // 1/x mod MOD (MOD is prime)\n\n// Chance that k cards drawn without replacement from n cards (g of them good) are all good, mod MOD.\nll allGood(ll n, ll g, ll k) {\n    ll p = 1;\n    for (ll i = 0; i < k; i++) {\n        if (g - i <= 0) return 0;                          // no good card left: chance is 0\n        // after i good draws: g-i good cards remain among n-i cards\n        p = p * ((g - i) % MOD) % MOD * inv(n - i) % MOD;\n    }\n    return p;\n}",
+  "level": "easy",
+  "mode": "read",
+  "priority": 0
+ },
+ "prob-independence": {
+  "trigger": [
+   "Separate dice, coins, machines or shots that do not affect each other",
+   "\"All of them happen\" or \"none of them happens\"",
+   "\"At least one\" among several independent tries"
+  ],
+  "idea": "- Independent: knowing $A$ happened tells you nothing about $B$. Then $P(A\\cap B)=P(A)P(B)$.\n- All of $m$ independent events: multiply the $m$ chances.\n- None of them: multiply the chances to fail, $\\prod(1-p_i)$.\n- At least one: $1-\\prod(1-p_i)$ (the complement of none).\n- Why: each combination of outcomes is a product of per-event chances, and these products add up neatly.",
+  "example": "**Question:** Three independent shots hit with chances $1/2$, $1/3$, $1/4$. What is the chance at least one hits? Write $a/b$ in lowest terms; the answer is $a+b$.\n\n- All miss: $\\frac12\\cdot\\frac23\\cdot\\frac34=\\frac14$.\n- At least one hits: $1-\\frac14=\\frac34$.\n- $3+4=7$.\n\n**Answer:** 7 (checked)",
+  "uses": [
+   "Chance that every one of 20 independent servers is up: multiply 20 numbers.",
+   "Chance a random test finds a bug at least once in $k$ independent runs: $1-(1-p)^k$.",
+   "Two dice: the chance of a specific pair is $1/6\\cdot1/6=1/36$."
+  ],
+  "trap": "Multiplying chances for draws without replacement or for events that share cause (two cards from one deck are not independent); and confusing independent with exclusive.",
+  "code": "typedef long long ll;\nconst ll MOD = 998244353;\nll power(ll b, ll e) {                       // b^e mod MOD by repeated squaring\n    ll r = 1; b %= MOD; if (b < 0) b += MOD;\n    for (; e > 0; e >>= 1, b = b * b % MOD) if (e & 1) r = r * b % MOD;\n    return r;\n}\nll inv(ll x) { return power(x, MOD - 2); }  // 1/x mod MOD (MOD is prime)\n\n// p[i] = {a, b} means event i has chance a/b; the events are independent.\n// Returns the chance that at least one happens, mod MOD.\nll atLeastOne(const vector<pair<ll, ll>>& p) {\n    ll none = 1;                                           // chance that none happens\n    for (auto [a, b] : p)\n        none = none * ((b - a) % MOD) % MOD * inv(b) % MOD; // multiply by this event's chance to fail\n    return (1 - none + MOD) % MOD;                         // complement\n}",
+  "level": "easy",
+  "mode": "read",
+  "priority": 0
+ },
+ "prob-union": {
+  "trigger": [
+   "\"A or B\", \"at least one of these two conditions\"",
+   "A random integer divisible by this or that",
+   "Two events that can both happen"
+  ],
+  "idea": "- Add the two chances, then subtract the overlap once. Adding alone counts the overlap twice.\n- For \"a random integer in $1..N$ is divisible by $a$ or $b$\": $\\lfloor N/a\\rfloor+\\lfloor N/b\\rfloor-\\lfloor N/\\mathrm{lcm}(a,b)\\rfloor$ good numbers, out of $N$.\n- For three or more events use inclusion-exclusion: add singles, subtract pairs, add triples.\n- If the events cannot both happen, the overlap is 0 and you only add.",
+  "example": "**Question:** A random integer from 1 to 60. How many are divisible by 4 or by 6? (The chance is that count over 60.)\n\n- Divisible by 4: $\\lfloor60/4\\rfloor=15$.\n- Divisible by 6: $\\lfloor60/6\\rfloor=10$.\n- Both means divisible by $\\mathrm{lcm}(4,6)=12$: $\\lfloor60/12\\rfloor=5$.\n- $15+10-5=20$, so the chance is $20/60=1/3$.\n\n**Answer:** 20 (checked)",
+  "uses": [
+   "Two independent alarms with chances $p$ and $q$: $p+q-pq$.",
+   "A random card is a heart or a face card: $13+12-3$ out of 52.",
+   "Random pair of numbers where at least one is divisible by 3: use the complement or inclusion-exclusion."
+  ],
+  "trap": "Adding two chances and forgetting the overlap; the sum can even go above 1.",
+  "code": "typedef long long ll;\nconst ll MOD = 998244353;\nll power(ll b, ll e) {                       // b^e mod MOD by repeated squaring\n    ll r = 1; b %= MOD; if (b < 0) b += MOD;\n    for (; e > 0; e >>= 1, b = b * b % MOD) if (e & 1) r = r * b % MOD;\n    return r;\n}\nll inv(ll x) { return power(x, MOD - 2); }  // 1/x mod MOD (MOD is prime)\n\n// Chance that a uniform random integer in 1..N is divisible by a or by b, mod MOD.\nll divisibleEither(ll N, ll a, ll b) {\n    ll l = a / __gcd(a, b) * b;                            // lcm: the numbers divisible by both\n    ll good = N / a + N / b - N / l;                       // add both, take the double-counted ones off once\n    return good % MOD * inv(N) % MOD;\n}",
+  "level": "easy",
+  "mode": "read",
+  "priority": 1
+ },
+ "uniform-expectation": {
+  "trigger": [
+   "A random value equally likely to be any integer in a range",
+   "Expected value of a square, e.g. a cost that grows as the square of a roll",
+   "A die or a random index"
+  ],
+  "idea": "- $E[X]=\\dfrac{a+b}{2}$: the average of the two ends.\n- $E[X^2]=\\dfrac{a^2+\\dots+b^2}{b-a+1}$. Use $1^2+\\dots+n^2=\\frac{n(n+1)(2n+1)}{6}$ and subtract the part below $a$.\n- $E[X^2]\\ne E[X]^2$. The gap is the variance: for a die, $91/6$ against $49/4$.\n- Why: $E[g(X)]=\\sum g(x)P(X=x)$, and every $P$ here is $1/(b-a+1)$.",
+  "example": "**Question:** $X$ is uniform on $3..8$. What is $6\\cdot E[X^2]$?\n\n- Values squared: $9,16,25,36,49,64$.\n- Sum: $9+16+25+36+49+64=199$.\n- $E[X^2]=199/6$, so $6\\cdot E[X^2]=199$.\n- Check by the formula: $\\frac{8\\cdot9\\cdot17}{6}-\\frac{2\\cdot3\\cdot5}{6}=204-5=199$.\n\n**Answer:** 199 (checked)",
+  "uses": [
+   "Expected squared distance of a random point from the origin on a line.",
+   "Expected cost when the cost is the square of a random die roll.",
+   "Expected value of a random index $i$ in $1..n$: $(n+1)/2$."
+  ],
+  "trap": "Squaring the average: $E[X]^2$ is not $E[X^2]$.",
+  "code": "typedef long long ll;\nconst ll MOD = 998244353;\nll power(ll b, ll e) {                       // b^e mod MOD by repeated squaring\n    ll r = 1; b %= MOD; if (b < 0) b += MOD;\n    for (; e > 0; e >>= 1, b = b * b % MOD) if (e & 1) r = r * b % MOD;\n    return r;\n}\nll inv(ll x) { return power(x, MOD - 2); }  // 1/x mod MOD (MOD is prime)\n\n// X is uniform on the integers a..b (a >= 1). Returns {E[X], E[X^2]} mod MOD.\npair<ll, ll> uniformMoments(ll a, ll b) {\n    ll cnt = b - a + 1;\n    auto squares = [](ll n) {                              // 1^2 + 2^2 + ... + n^2\n        return n % MOD * ((n + 1) % MOD) % MOD * ((2 * n + 1) % MOD) % MOD * inv(6) % MOD;\n    };\n    ll sumX = (a + b) % MOD * (cnt % MOD) % MOD * inv(2) % MOD;      // a + ... + b\n    ll sumX2 = (squares(b) - squares(a - 1) + MOD) % MOD;            // a^2 + ... + b^2\n    return {sumX * inv(cnt) % MOD, sumX2 * inv(cnt) % MOD};          // divide by the number of values\n}",
+  "level": "easy",
+  "mode": "read",
+  "priority": 0
+ },
+ "binomial-distribution": {
+  "trigger": [
+   "$n$ independent tries, each with the same chance $p$, count the successes",
+   "\"Exactly $k$\" or \"at least $k$\" out of $n$ identical trials",
+   "Coin flips, guessed answers, repeated random tests"
+  ],
+  "idea": "- Pick which $k$ of the $n$ trials succeed: $\\binom nk$ ways.\n- Each such choice has chance $p^k(1-p)^{n-k}$ (independence).\n- \"At least $k$\": add the terms for $k,k+1,\\dots,n$.\n- Mean $np$ (by linearity) and variance $np(1-p)$.\n- Modulo a prime: $p=a\\cdot b^{-1}$, and $\\binom nk$ from a loop of inverses.",
+  "example": "**Question:** A coin shows heads with chance $1/3$. Flip it 4 times. What is the chance of exactly 2 heads? Write $a/b$ in lowest terms; the answer is $a+b$.\n\n- Which 2 flips are heads: $\\binom42=6$ ways.\n- One such way: $(1/3)^2(2/3)^2=4/81$.\n- Total: $6\\cdot4/81=24/81=8/27$.\n- $8+27=35$.\n\n**Answer:** 35 (checked)",
+  "uses": [
+   "Chance of passing a quiz of 12 questions by guessing with chance $1/4$ each: add the terms for 10, 11, 12 correct.",
+   "Number of heads in $n$ fair flips: $\\binom nk/2^n$.",
+   "Expected number of successes is $np$ without any sum."
+  ],
+  "trap": "Using $p^k$ alone and forgetting both the failures $(1-p)^{n-k}$ and the $\\binom nk$ choices of positions.",
+  "code": "typedef long long ll;\nconst ll MOD = 998244353;\nll power(ll b, ll e) {                       // b^e mod MOD by repeated squaring\n    ll r = 1; b %= MOD; if (b < 0) b += MOD;\n    for (; e > 0; e >>= 1, b = b * b % MOD) if (e & 1) r = r * b % MOD;\n    return r;\n}\nll inv(ll x) { return power(x, MOD - 2); }  // 1/x mod MOD (MOD is prime)\n\n// P(X = k) for X ~ Bin(n, pn/pd): k successes in n independent trials, mod MOD.\nll binomP(int n, int k, ll pn, ll pd) {\n    ll c = 1;                                              // C(n,k) built one factor at a time\n    for (int i = 1; i <= k; i++) c = c * (n - k + i) % MOD * inv(i) % MOD;\n    ll p = pn % MOD * inv(pd) % MOD;                       // chance of success\n    ll q = (pd - pn) % MOD * inv(pd) % MOD;                // chance of failure\n    return c * power(p, k) % MOD * power(q, n - k) % MOD;\n}",
+  "level": "easy",
+  "mode": "read",
+  "priority": 1
+ },
+ "hypergeometric": {
+  "trigger": [
+   "A team, hand or sample chosen from a group where some items are special",
+   "\"Exactly $k$ of the chosen are ...\" and nothing is put back",
+   "Binomial-looking question, but the pool is small and shrinks"
+  ],
+  "idea": "- Count samples: $\\binom Nn$ equally likely sets of size $n$.\n- Good samples: choose $k$ of the $K$ marked and $n-k$ of the $N-K$ others.\n- Chance = good samples / all samples.\n- Mean number of marked items: $nK/N$ (each drawn item is marked with chance $K/N$).\n- With replacement it would be binomial. Without replacement, use this.",
+  "example": "**Question:** 12 items, 5 marked. Draw 4 without replacement. What is the chance exactly 2 are marked? Write $a/b$ in lowest terms; the answer is $a+b$.\n\n- Good: $\\binom52\\binom72=10\\cdot21=210$.\n- All: $\\binom{12}{4}=495$.\n- $210/495=14/33$.\n- $14+33=47$.\n\n**Answer:** 47 (checked)",
+  "uses": [
+   "Lottery: 6 numbers drawn from 40, chance that you match exactly 3.",
+   "A random committee of 3 from a class has exactly 2 girls.",
+   "Expected number of marked items in a random sample, by $nK/N$."
+  ],
+  "trap": "Using the binomial formula with $p=K/N$: that treats the draws as independent, which they are not.",
+  "code": "typedef long long ll;\nconst ll MOD = 998244353;\nll power(ll b, ll e) {                       // b^e mod MOD by repeated squaring\n    ll r = 1; b %= MOD; if (b < 0) b += MOD;\n    for (; e > 0; e >>= 1, b = b * b % MOD) if (e & 1) r = r * b % MOD;\n    return r;\n}\nll inv(ll x) { return power(x, MOD - 2); }  // 1/x mod MOD (MOD is prime)\n\nll binom(ll n, ll k) {                                     // C(n,k) mod MOD, loops k times\n    if (k < 0 || k > n) return 0;\n    ll r = 1;\n    for (ll i = 1; i <= k; i++) r = r * ((n - k + i) % MOD) % MOD * inv(i) % MOD;\n    return r;\n}\n// N items, K marked. Draw n without replacement. Chance that exactly k drawn items are marked.\nll hyperP(ll N, ll K, ll n, ll k) {\n    ll good = binom(K, k) * binom(N - K, n - k) % MOD;     // ways to pick k marked and n-k unmarked\n    return good * inv(binom(N, n)) % MOD;                  // out of all ways to pick n items\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 1
+ },
+ "probability-same-element": {
+  "trigger": [
+   "Two random elements of an array: chance they are equal",
+   "Two socks, cards or balls drawn from a bag with repeated types",
+   "Counting equal pairs when each pair of positions is equally likely"
+  ],
+  "idea": "- Count types: $c_t$ = how many items have type $t$.\n- Without replacement: first item is any type, second must be another item of the same type. Ordered pairs of different items with the same type: $\\sum c_t(c_t-1)$, out of $n(n-1)$.\n- With replacement: $\\sum c_t^2$ out of $n^2$.\n- Why: the first draw picks a type with chance $c_t/n$; the second matches with $(c_t-1)/(n-1)$ or $c_t/n$.",
+  "example": "**Question:** A bag has 3 red, 2 green and 2 blue marbles. Draw two without replacement. What is the chance they have the same colour? Write $a/b$ in lowest terms; the answer is $a+b$.\n\n- Same-colour ordered pairs: $3\\cdot2+2\\cdot1+2\\cdot1=10$.\n- All ordered pairs: $7\\cdot6=42$.\n- $10/42=5/21$.\n- $5+21=26$.\n\n**Answer:** 26 (checked)",
+  "uses": [
+   "A random pair of positions in an array has equal values.",
+   "Two random students share a birthday month, given the counts per month.",
+   "Chance two random lottery tickets are the same type."
+  ],
+  "trap": "Using $\\sum(c_t/n)^2$ when the draws are without replacement: the second chance is $(c_t-1)/(n-1)$, not $c_t/n$.",
+  "code": "typedef long long ll;\nconst ll MOD = 998244353;\nll power(ll b, ll e) {                       // b^e mod MOD by repeated squaring\n    ll r = 1; b %= MOD; if (b < 0) b += MOD;\n    for (; e > 0; e >>= 1, b = b * b % MOD) if (e & 1) r = r * b % MOD;\n    return r;\n}\nll inv(ll x) { return power(x, MOD - 2); }  // 1/x mod MOD (MOD is prime)\n\n// c[t] = number of items of type t. Two items are drawn WITHOUT replacement.\n// Returns the chance that both have the same type, mod MOD.\nll sameWithout(const vector<ll>& c) {\n    ll n = 0, s = 0;\n    for (ll x : c) { n += x; s = (s + x % MOD * ((x - 1) % MOD)) % MOD; }   // sum of c*(c-1)\n    return s * inv(n % MOD * ((n - 1) % MOD) % MOD) % MOD;                   // divide by n*(n-1)\n}\n// The same, but the first item is put back before the second draw.\nll sameWith(const vector<ll>& c) {\n    ll n = 0, s = 0;\n    for (ll x : c) { n += x; s = (s + x % MOD * (x % MOD)) % MOD; }          // sum of c*c\n    return s * inv(n % MOD * (n % MOD) % MOD) % MOD;                         // divide by n*n\n}",
+  "level": "easy",
+  "mode": "read",
+  "priority": 1
+ },
+ "birthday-bound": {
+  "trigger": [
+   "How many random values until two are equal",
+   "Hash collisions or random ids: is $M$ big enough",
+   "A random process where you want the chance that all picks are different"
+  ],
+  "idea": "- The $i$-th value (counting from 0) must avoid the $i$ earlier ones: chance $1-i/M$.\n- Multiply: $P(\\text{all different})=\\prod_{i=0}^{n-1}(1-i/M)$.\n- Using $1-x\\approx e^{-x}$: $\\approx e^{-n^2/(2M)}$.\n- Set that to $1/2$: $n\\approx\\sqrt{2M\\ln2}\\approx1.18\\sqrt M$.\n- So $M=365$ gives about 23, and $M=10^9$ gives about 37 000 values.",
+  "example": "**Question:** Each of $n$ people has a birthday uniform on 365 days. What is the smallest $n$ with at least a 50% chance that two share a birthday?\n\n- $P(\\text{all different})=\\frac{365}{365}\\cdot\\frac{364}{365}\\cdots$.\n- The code multiplies one factor at a time and stops when $1-P\\ge0.5$.\n- Rule of thumb: $\\sqrt{2\\cdot365\\cdot\\ln2}\\approx22.5$, so 23 is expected.\n\n**Answer:** 23 (checked)",
+  "uses": [
+   "Random 64-bit hashes of $10^5$ strings: $n^2/2M\\approx10^{-9}$, so a collision is very unlikely.",
+   "Random testing that draws values from a small range will repeat soon.",
+   "Choosing the modulus of a hash: $M$ must be much larger than $n^2$."
+  ],
+  "trap": "Thinking you need about $M/2$ values for a collision. It is about $\\sqrt M$.",
+  "code": "typedef long long ll;\nconst ll MOD = 998244353;\nll power(ll b, ll e) {                       // b^e mod MOD by repeated squaring\n    ll r = 1; b %= MOD; if (b < 0) b += MOD;\n    for (; e > 0; e >>= 1, b = b * b % MOD) if (e & 1) r = r * b % MOD;\n    return r;\n}\nll inv(ll x) { return power(x, MOD - 2); }  // 1/x mod MOD (MOD is prime)\n\n// Chance that n values, each uniform in 1..M and independent, are all different.\nlong double noCollision(long long M, int n) {\n    long double p = 1;\n    for (int i = 0; i < n; i++) p *= (long double)(M - i) / M;   // value i must avoid the i values before it\n    return p;\n}\n// Smallest n such that the chance of at least one equal pair is at least target.\nint smallestN(long long M, long double target) {\n    int n = 1;\n    while (1 - noCollision(M, n) < target) n++;\n    return n;\n}\n// Rule of thumb for the same question: n is about sqrt(2 * M * ln(1 / (1 - target))).",
+  "level": "medium",
+  "mode": "read",
+  "priority": 1
+ },
+ "randomised-success-amplification": {
+  "trigger": [
+   "A randomised algorithm or check that is right only with some chance",
+   "How many repetitions so that the failure chance is below a bound",
+   "Random pivots, random hash bases, random test inputs"
+  ],
+  "idea": "- All $k$ attempts fail: $(1-p)^k$ (independent attempts).\n- Want $(1-p)^k\\le\\varepsilon$.\n- Since $(1-p)\\le e^{-p}$, it is enough that $k\\ge\\ln(1/\\varepsilon)/p$.\n- For the exact smallest $k$: multiply by $(1-p)$ in a loop until the product drops to $\\varepsilon$.\n- Each extra attempt divides the failure chance by $1/(1-p)$.",
+  "example": "**Question:** One attempt succeeds with chance $1/5$. What is the smallest number of independent attempts so that all fail with chance at most $10^{-6}$?\n\n- All fail: $(4/5)^k\\le10^{-6}$.\n- The loop multiplies by $0.8$ each time. After 61 attempts it is still above $10^{-6}$, after 62 it is below.\n- The estimate $\\ln(10^6)/0.2\\approx69.1$ is safe but too large.\n\n**Answer:** 62 (checked)",
+  "uses": [
+   "Random tests: a bug is found by one random input with chance $1/50$; how many inputs for 99.9%.",
+   "Pick a random pivot until it is in the middle half: each try succeeds with chance $1/2$.",
+   "Random hash bases: repeat the equality check until the false-match chance is tiny."
+  ],
+  "trap": "Adding the chances ($k\\cdot p$) instead of multiplying the failures, which gives chances above 1.",
+  "code": "typedef long long ll;\nconst ll MOD = 998244353;\nll power(ll b, ll e) {                       // b^e mod MOD by repeated squaring\n    ll r = 1; b %= MOD; if (b < 0) b += MOD;\n    for (; e > 0; e >>= 1, b = b * b % MOD) if (e & 1) r = r * b % MOD;\n    return r;\n}\nll inv(ll x) { return power(x, MOD - 2); }  // 1/x mod MOD (MOD is prime)\n\n// One attempt succeeds with chance p, attempts are independent.\n// Smallest number of attempts k with (1-p)^k <= eps (all attempts fail with chance at most eps).\nint attempts(long double p, long double eps) {\n    int k = 0;\n    long double allFail = 1;\n    while (allFail > eps) { allFail *= (1 - p); k++; }   // one more failed attempt\n    return k;\n}\n// Quick estimate without a loop: k about ln(1/eps) / p (a little too large, so safe).",
+  "level": "medium",
+  "mode": "read",
+  "priority": 1
+ },
+ "geometric-distribution": {
+  "trigger": [
+   "Repeat until something good happens: how many tries on average",
+   "A die is rolled until a six; a random pick repeated until it is valid",
+   "The chance that the first success is exactly at try $k$"
+  ],
+  "idea": "- First success at trial $k$: $k-1$ failures, then a success: $(1-p)^{k-1}p$.\n- Expected number of trials: $E=1/p$.\n- Variance: $(1-p)/p^2$.\n- Why $1/p$: $E=1+(1-p)E$ (one trial, then start over if it failed), so $pE=1$.\n- Example sizes: a fair die needs 6 rolls for a six on average; $p=1/1000$ needs 1000.",
+  "example": "**Question:** Each trial succeeds with chance $2/5$. What is the chance the first success is at trial 3? Write $a/b$ in lowest terms; the answer is $a+b$. (The expected number of trials is $5/2$.)\n\n- Two failures, then a success: $\\frac35\\cdot\\frac35\\cdot\\frac25=\\frac{18}{125}$.\n- $18+125=143$.\n\n**Answer:** 143 (checked)",
+  "uses": [
+   "Expected number of random picks until one lands in a good set of density $p$.",
+   "Random hash seeds tried until one has no collision.",
+   "Expected waiting time until a rare event with probability $p$ per step."
+  ],
+  "trap": "Answering $p$ instead of $1/p$, or forgetting that the trials must be independent with the same $p$.",
+  "code": "typedef long long ll;\nconst ll MOD = 998244353;\nll power(ll b, ll e) {                       // b^e mod MOD by repeated squaring\n    ll r = 1; b %= MOD; if (b < 0) b += MOD;\n    for (; e > 0; e >>= 1, b = b * b % MOD) if (e & 1) r = r * b % MOD;\n    return r;\n}\nll inv(ll x) { return power(x, MOD - 2); }  // 1/x mod MOD (MOD is prime)\n\n// First success happens at trial k, success chance pn/pd per trial (mod MOD).\nll geoProb(int k, ll pn, ll pd) {\n    ll p = pn % MOD * inv(pd) % MOD, q = (pd - pn) % MOD * inv(pd) % MOD;\n    return power(q, k - 1) * p % MOD;               // k-1 failures, then one success\n}\nll geoExpect(ll pn, ll pd) { return pd % MOD * inv(pn) % MOD; }                 // 1/p\nll geoVar(ll pn, ll pd) {                                                       // (1-p)/p^2\n    ll p = pn % MOD * inv(pd) % MOD, q = (pd - pn) % MOD * inv(pd) % MOD;\n    return q * inv(p * p % MOD) % MOD;\n}",
+  "level": "easy",
+  "mode": "read",
+  "priority": 0
+ },
+ "coupon-collector": {
+  "trigger": [
+   "Draw or roll until every type has appeared",
+   "Expected time to collect a full set of equally likely items",
+   "Expected draws until $t$ different types appeared"
+  ],
+  "idea": "- When $j$ types are already seen, a draw is new with chance $(n-j)/n$.\n- Waiting for the next new type is a geometric wait: $n/(n-j)$ draws on average.\n- Add over $j=0..n-1$: $\\frac nn+\\frac n{n-1}+\\dots+\\frac n1=nH_n$.\n- To stop at $t$ different types: add only the first $t$ terms.\n- Only for equally likely types. Unequal chances need a different method.",
+  "example": "**Question:** A fair 6-sided die is rolled until all six faces have appeared. What is $10\\cdot E$, where $E$ is the expected number of rolls?\n\n- Waits: $\\frac66+\\frac65+\\frac64+\\frac63+\\frac62+\\frac61=1+1.2+1.5+2+3+6$.\n- Sum: $E=14.7$.\n- $10E=147$.\n\n**Answer:** 147 (checked)",
+  "uses": [
+   "Expected packs to complete a set of stickers, one random sticker per pack.",
+   "Expected number of random queries until every cell of an array has been touched.",
+   "Expected draws until $t$ distinct values have appeared in a stream of $n$ equally likely values."
+  ],
+  "trap": "Using $n$ draws per type or $n^2$; and applying it when the types are not equally likely.",
+  "code": "typedef long long ll;\nconst ll MOD = 998244353;\nll power(ll b, ll e) {                       // b^e mod MOD by repeated squaring\n    ll r = 1; b %= MOD; if (b < 0) b += MOD;\n    for (; e > 0; e >>= 1, b = b * b % MOD) if (e & 1) r = r * b % MOD;\n    return r;\n}\nll inv(ll x) { return power(x, MOD - 2); }  // 1/x mod MOD (MOD is prime)\n\n// Expected draws until all n types have been seen (each draw uniform), mod MOD: n * H_n.\nll couponExpect(int n) {\n    ll h = 0;\n    for (int k = 1; k <= n; k++) h = (h + inv(k)) % MOD;   // harmonic number\n    return h * n % MOD;\n}\n// Expected draws until t different types have been seen: n/n + n/(n-1) + ... (t terms).\nll couponPartial(int n, int t) {\n    ll s = 0;\n    for (int i = 0; i < t; i++) s = (s + n % MOD * inv(n - i)) % MOD;   // wait for the (i+1)-th new type: p=(n-i)/n\n    return s;\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 1
+ },
+ "harmonic-number": {
+  "trigger": [
+   "An expected count that is a sum of $1/k$ terms",
+   "Need $H_n$ for huge $n$, or the size of the sum",
+   "Quicksort-like or record-like expected counts"
+  ],
+  "idea": "- $H_n=\\sum_{k=1}^n 1/k$. It grows like $\\ln n$: $H_{10}\\approx2.93$, $H_{1000}\\approx7.49$, $H_{10^6}\\approx14.39$.\n- Estimate: $H_n\\approx\\ln n+0.5772+\\frac1{2n}$ (error about $1/(12n^2)$).\n- Exact value modulo a prime: add the modular inverses of $1..n$.\n- Random quicksort: each pair at distance $d$ in sorted order is compared with chance $\\frac2{d+1}$, which gives $2(n+1)H_n-4n$ comparisons.",
+  "example": "**Question:** $H_{10}=a/b$ in lowest terms. What is $2520\\cdot H_{10}$? ($2520$ is the lcm of $1..10$, so it is an integer.)\n\n- $2520\\cdot(1+\\frac12+\\dots+\\frac1{10})=2520+1260+840+630+504+420+360+315+280+252$.\n- Sum: $7381$.\n- Decimal: $7381/2520\\approx2.929$.\n\n**Answer:** 7381 (checked)",
+  "uses": [
+   "Expected number of left-to-right maxima in a random order.",
+   "Sum over $i$ of $n/i$ in a harmonic-lemma loop: $n\\ln n$ total work.",
+   "Expected cycles of a random permutation of $n$: $H_n$."
+  ],
+  "trap": "Thinking $H_n$ stays small or is exactly $\\ln n$; it is $\\ln n$ plus a constant 0.58.",
+  "code": "typedef long long ll;\nconst ll MOD = 998244353;\nll power(ll b, ll e) {                       // b^e mod MOD by repeated squaring\n    ll r = 1; b %= MOD; if (b < 0) b += MOD;\n    for (; e > 0; e >>= 1, b = b * b % MOD) if (e & 1) r = r * b % MOD;\n    return r;\n}\nll inv(ll x) { return power(x, MOD - 2); }  // 1/x mod MOD (MOD is prime)\n\n// H_n = 1 + 1/2 + ... + 1/n mod MOD (n smaller than MOD).\nll harmonicMod(int n) {\n    ll h = 0;\n    for (int k = 1; k <= n; k++) h = (h + inv(k)) % MOD;\n    return h;\n}\n// H_n as a real number without a loop: ln n + 0.5772156649 + 1/(2n). Good for huge n.\ndouble harmonicApprox(long long n) { return log((double)n) + 0.5772156649 + 1.0 / (2.0 * n); }",
+  "level": "easy",
+  "mode": "read",
+  "priority": 1
+ },
+ "expected-empty-boxes": {
+  "trigger": [
+   "Random values, how many different values are missing or present",
+   "Balls into bins, hash buckets, random picks with repeats",
+   "Expected number of distinct values in a random sequence"
+  ],
+  "idea": "- One box stays empty if every ball misses it: $(1-\\frac1n)^m$.\n- One counter per box (1 if empty). By linearity: $E[\\text{empty}]=n(1-\\frac1n)^m$.\n- Expected distinct values (non-empty boxes): $n-n(1-\\frac1n)^m$.\n- With $m=n$: about $n/e\\approx0.37n$ boxes stay empty.\n- Boxes are not independent, but linearity does not need that.",
+  "example": "**Question:** 4 balls go into 4 boxes, each ball into a uniform random box. The expected number of empty boxes is $E=a/b$ in lowest terms. What is $a$ (here $b=64$)?\n\n- One box stays empty: $(3/4)^4=81/256$.\n- Four boxes: $E=4\\cdot81/256=81/64$.\n- Check by listing all $4^4=256$ outcomes: the total of empty boxes is 324, and $324/256=81/64$.\n\n**Answer:** 81 (checked)",
+  "uses": [
+   "Expected number of different values in a random array of length $m$ with values in $1..n$.",
+   "Expected number of unused servers after $m$ random assignments.",
+   "Expected number of cells not touched after $m$ random cell updates."
+  ],
+  "trap": "Trying to find the distribution of the number of empty boxes. Only the chance for one box is needed.",
+  "code": "typedef long long ll;\nconst ll MOD = 998244353;\nll power(ll b, ll e) {                       // b^e mod MOD by repeated squaring\n    ll r = 1; b %= MOD; if (b < 0) b += MOD;\n    for (; e > 0; e >>= 1, b = b * b % MOD) if (e & 1) r = r * b % MOD;\n    return r;\n}\nll inv(ll x) { return power(x, MOD - 2); }  // 1/x mod MOD (MOD is prime)\n\n// Throw `balls` balls, each into a uniform random one of `boxes` boxes. Expected number of empty boxes, mod MOD.\nll expectedEmpty(ll boxes, ll balls) {\n    ll stayEmpty = (boxes - 1) % MOD * inv(boxes) % MOD;   // chance one ball misses a given box\n    return boxes % MOD * power(stayEmpty, balls) % MOD;   // linearity: boxes times chance a box is missed by all balls\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 1
+ },
+ "expected-fixed-points": {
+  "trigger": [
+   "Shuffle and count items that stay or match",
+   "Hat check, secret santa with possible self-gift, seating that matches a wish",
+   "Expected number of positions where a shuffled array equals the original"
+  ],
+  "idea": "- Item $i$ lands at each place with chance $1/n$.\n- It is a fixed point with chance $1/n$. There are $n$ items, so $E=n\\cdot\\frac1n=1$.\n- If item $i$ counts as a match at $a_i$ of the places: $E=\\sum a_i/n$.\n- Total over all $n!$ permutations: $\\sum a_i\\cdot(n-1)!$. For fixed points that is $n!$.\n- No need to know the distribution (it is far from simple).",
+  "example": "**Question:** What is the total number of fixed points over all 24 permutations of 4 items?\n\n- Expected fixed points: $1$.\n- Total = expected $\\times$ number of permutations $=1\\cdot24$.\n- Check: item at place $i$ is fixed in $3!=6$ permutations, for 4 items $4\\cdot6=24$.\n\n**Answer:** 24 (checked)",
+  "uses": [
+   "Shuffle an array with repeated values: expected positions with unchanged value is $\\sum c_v^2/n$.",
+   "Each student has a list of acceptable seats: expected students happy $=\\sum a_i/n$.",
+   "Number of cycles of length $k$ in a random permutation: expected $1/k$ (the same one-counter idea)."
+  ],
+  "trap": "Computing derangement numbers for an expected value. The expected count needs none of them.",
+  "code": "typedef long long ll;\nconst ll MOD = 998244353;\nll power(ll b, ll e) {                       // b^e mod MOD by repeated squaring\n    ll r = 1; b %= MOD; if (b < 0) b += MOD;\n    for (; e > 0; e >>= 1, b = b * b % MOD) if (e & 1) r = r * b % MOD;\n    return r;\n}\nll inv(ll x) { return power(x, MOD - 2); }  // 1/x mod MOD (MOD is prime)\n\n// A uniformly random permutation of n positions. allowed[i] = how many positions item i counts as a \"match\" at.\n// Returns the expected number of matched items, mod MOD. (Fixed points: allowed[i] = 1 for all i, answer 1.)\nll expectedMatches(const vector<ll>& allowed, ll n) {\n    ll s = 0;\n    for (ll a : allowed) s = (s + a) % MOD;        // each item lands at a uniform place: chance allowed[i]/n\n    return s * inv(n) % MOD;\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 1
+ },
+ "expected-product-independent": {
+  "trigger": [
+   "Expected value of a product or of a square",
+   "A count $X$ and the question asks for $E[X^2]$",
+   "Two random numbers from separate dice, or a product that secretly equals another product"
+  ],
+  "idea": "- Independent $X,Y$: $E[XY]=E[X]E[Y]$. Not for dependent ones.\n- $E[X^2]=\\sum_i E[X_i]+\\sum_{i\\ne j}E[X_iX_j]$ for 0-or-1 counters $X_i$ (since $X_i^2=X_i$).\n- Independent counters with chance $p$: $E[X^2]=np+n(n-1)p^2$.\n- A trick: for two dice $X,Y$, $\\max\\cdot\\min=XY$, so $E[\\max\\cdot\\min]=E[X]E[Y]$ even though max and min are dependent.",
+  "example": "**Question:** Roll 3 fair dice. $X$ is the number of sixes. $E[X^2]=a/b$ in lowest terms. What is $a+b$?\n\n- $E[X]=3\\cdot\\frac16=\\frac12$.\n- Diagonal pairs: $3\\cdot\\frac16=\\frac12$.\n- Off-diagonal ordered pairs: $3\\cdot2=6$, each $\\frac1{36}$: $\\frac16$.\n- $E[X^2]=\\frac12+\\frac16=\\frac23$, and $2+3=5$.\n- Note $E[X]^2=\\frac14\\ne\\frac23$.\n\n**Answer:** 5 (checked)",
+  "uses": [
+   "Variance of a sum of independent counters: $np(1-p)$.",
+   "Expected number of equal pairs squared in a random array.",
+   "Expected area $E[XY]$ of a rectangle with independent random sides."
+  ],
+  "trap": "Writing $E[X^2]=E[X]^2$, or using $E[XY]=E[X]E[Y]$ for variables that depend on each other.",
+  "code": "typedef long long ll;\nconst ll MOD = 998244353;\nll power(ll b, ll e) {                       // b^e mod MOD by repeated squaring\n    ll r = 1; b %= MOD; if (b < 0) b += MOD;\n    for (; e > 0; e >>= 1, b = b * b % MOD) if (e & 1) r = r * b % MOD;\n    return r;\n}\nll inv(ll x) { return power(x, MOD - 2); }  // 1/x mod MOD (MOD is prime)\n\n// X = number of successes in n independent trials with chance pn/pd. Returns {E[X], E[X^2]} mod MOD.\npair<ll, ll> binomMoments(ll n, ll pn, ll pd) {\n    ll p = pn % MOD * inv(pd) % MOD;\n    ll ex = n % MOD * p % MOD;                                   // E[X] = n p\n    // E[X^2] = sum over pairs (i,j): i=j gives p, i!=j gives p*p (independent): n p + n (n-1) p^2\n    ll ex2 = (ex + n % MOD * ((n - 1) % MOD) % MOD * p % MOD * p) % MOD;\n    return {ex, ex2};\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 1
+ },
+ "expected-number-of-runs": {
+  "trigger": [
+   "Expected number of blocks, runs or changes between neighbours",
+   "Random binary string, count alternations",
+   "A neighbour comparison where each pair matters on its own"
+  ],
+  "idea": "- A new run starts at position 1, and at each place where a character differs from the one before.\n- Two neighbours differ with chance $(k-1)/k$ (for bits: $1/2$).\n- By linearity: $E[\\text{runs}]=1+(n-1)\\frac{k-1}k$.\n- Biased bits (1 with chance $p$): neighbours differ with chance $2p(1-p)$, so $1+(n-1)\\cdot2p(1-p)$.\n- Total over all $k^n$ strings: multiply by $k^n$.",
+  "example": "**Question:** Over all 32 binary strings of length 5, what is the total number of runs (maximal blocks of equal bits)?\n\n- Expected runs per string: $1+4\\cdot\\frac12=3$.\n- Total over 32 strings: $3\\cdot32=96$.\n- Check: the code enumerates all 32 strings and counts the runs.\n\n**Answer:** 96 (checked)",
+  "uses": [
+   "Expected number of times a random binary string changes between 0 and 1.",
+   "Expected number of 'peaks' or adjacent equal pairs: one counter per neighbour pair.",
+   "Expected number of maximal equal blocks in a random colouring of a path."
+  ],
+  "trap": "Treating the runs as independent, or forgetting the first run (the $1+$).",
+  "code": "typedef long long ll;\nconst ll MOD = 998244353;\nll power(ll b, ll e) {                       // b^e mod MOD by repeated squaring\n    ll r = 1; b %= MOD; if (b < 0) b += MOD;\n    for (; e > 0; e >>= 1, b = b * b % MOD) if (e & 1) r = r * b % MOD;\n    return r;\n}\nll inv(ll x) { return power(x, MOD - 2); }  // 1/x mod MOD (MOD is prime)\n\n// Random string of length n, each character independent and uniform over k letters.\n// Expected number of runs (maximal blocks of equal letters), mod MOD.\nll expectedRuns(ll n, ll k) {\n    // a run starts at position 1, and again at every place where a character differs from the one before (chance (k-1)/k)\n    return (1 + (n - 1) % MOD * ((k - 1) % MOD) % MOD * inv(k)) % MOD;\n}\n// Binary string where each bit is 1 with chance pn/pd: neighbours differ with chance 2p(1-p).\nll expectedRunsBiased(ll n, ll pn, ll pd) {\n    ll p = pn % MOD * inv(pd) % MOD, q = (pd - pn) % MOD * inv(pd) % MOD;\n    return (1 + (n - 1) % MOD * 2 % MOD * p % MOD * q) % MOD;\n}",
+  "level": "easy",
+  "mode": "read",
+  "priority": 1
+ },
+ "records-in-permutation": {
+  "trigger": [
+   "Count prefix maxima, new highs, 'taller than everything before'",
+   "A random order and a running maximum",
+   "The number of times the best-so-far changes"
+  ],
+  "idea": "- Look only at the first $i$ items. The largest of them is equally likely to be in any of the $i$ places.\n- So position $i$ holds that largest item (a record) with chance $\\frac1i$.\n- Expected records: $\\sum\\frac1i=H_n$.\n- The records are independent of each other. This gives variances too.\n- Number of permutations with $k$ records: $c(n,k)=c(n-1,k-1)+(n-1)c(n-1,k)$.",
+  "example": "**Question:** Over all 24 orders of $1,2,3,4$, what is the total number of records?\n\n- Expected records: $H_4=1+\\frac12+\\frac13+\\frac14=\\frac{25}{12}$.\n- Total: $24\\cdot\\frac{25}{12}=50$.\n- Counts by number of records: 6 orders with 1, 11 with 2, 6 with 3, 1 with 4. Check: $6+22+18+4=50$.\n\n**Answer:** 50 (checked)",
+  "uses": [
+   "Expected number of times a running-minimum changes while scanning a random array.",
+   "Expected number of 'visible' buildings from the left when heights are in random order.",
+   "Expected number of cycles of a random permutation is the same $H_n$."
+  ],
+  "trap": "Looking at the whole permutation when only the first $i$ items matter for position $i$.",
+  "code": "typedef long long ll;\nconst ll MOD = 998244353;\nll power(ll b, ll e) {                       // b^e mod MOD by repeated squaring\n    ll r = 1; b %= MOD; if (b < 0) b += MOD;\n    for (; e > 0; e >>= 1, b = b * b % MOD) if (e & 1) r = r * b % MOD;\n    return r;\n}\nll inv(ll x) { return power(x, MOD - 2); }  // 1/x mod MOD (MOD is prime)\n\n// Expected number of left-to-right maxima of a random permutation of n: H_n mod MOD.\nll expectedRecords(int n) {\n    ll h = 0;\n    for (int i = 1; i <= n; i++) h = (h + inv(i)) % MOD;   // position i is a record with chance 1/i\n    return h;\n}\n// c[k] = number of permutations of n with exactly k records (unsigned Stirling numbers of the first kind).\nvector<ll> recordCounts(int n) {\n    vector<ll> c(n + 2, 0);\n    c[0] = 1;                                              // n = 0: the empty permutation has 0 records\n    for (int m = 1; m <= n; m++) {                         // add the m-th position\n        vector<ll> d(n + 2, 0);\n        for (int k = 0; k <= m; k++) {\n            if (k > 0) d[k] += c[k - 1];                   // the new element is a record\n            d[k] += (ll)(m - 1) * c[k];                    // it is not a record (m-1 ways to rank it)\n        }\n        c = d;\n    }\n    return c;\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 1
+ },
+ "expected-additive-geometric-sum": {
+  "trigger": [
+   "The process restarts or repeats until it stops, with an expected gain per round",
+   "Expected total reward of a repeated random game",
+   "E appears on both sides of the equation"
+  ],
+  "idea": "- Write one round: expected gain $a$, then with chance $b$ the same situation again.\n- $E=a+b\\cdot E$.\n- Solve for $E$ by hand: $E(1-b)=a$, so $E=a/(1-b)$.\n- If the game ends with chance $q=1-b$ every round, $E=a/q$.\n- Do not sum the infinite series. The equation is shorter and exact.",
+  "example": "**Question:** Each round roll a fair die. On 1 or 2 the game stops. Otherwise add the face value to the score and play another round. What is the expected final score?\n\n- One round adds on average $(3+4+5+6)/6=18/6=3$ (a 1 or 2 adds nothing).\n- The game goes on with chance $4/6$.\n- $E=3+\\frac46E$, so $\\frac26E=3$, $E=9$.\n- Check: push the exact distribution of the score forward for 300 rounds; the total matches 9.\n\n**Answer:** 9 (checked)",
+  "uses": [
+   "Random walk or process that restarts: expected time $E=1+bE+\\dots$.",
+   "Expected number of rounds with a stopping chance $q$: $E=1/q$.",
+   "Expected payoff of a game where you keep rolling until a bad face shows."
+  ],
+  "trap": "Adding the gain once and forgetting that the same situation repeats; or including the stopping round twice.",
+  "code": "typedef long long ll;\nconst ll MOD = 998244353;\nll power(ll b, ll e) {                       // b^e mod MOD by repeated squaring\n    ll r = 1; b %= MOD; if (b < 0) b += MOD;\n    for (; e > 0; e >>= 1, b = b * b % MOD) if (e & 1) r = r * b % MOD;\n    return r;\n}\nll inv(ll x) { return power(x, MOD - 2); }  // 1/x mod MOD (MOD is prime)\n\n// A process repeats rounds. From the start (and after every continuing round) the expected extra total is\n// E = a + b*E, where a = expected gain of one round and b = chance of going on. So E = a / (1 - b).\n// a = an/ad, b = bn/bd, result mod MOD.\nll solveSelf(ll an, ll ad, ll bn, ll bd) {\n    ll a = an % MOD * inv(ad) % MOD;\n    ll b = bn % MOD * inv(bd) % MOD;\n    return a * inv((1 - b + MOD) % MOD) % MOD;\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 1
+ },
+ "markov-chain-matrix": {
+  "trigger": [
+   "A random process with a few states and fixed move chances, probability after $k$ steps",
+   "Random walk with absorbing ends, chance to end at one end or expected time",
+   "$n\\le100$ states and $k$ up to $10^{18}$"
+  ],
+  "idea": "- $P[i][j]$ = chance to go from state $i$ to state $j$. Each row sums to 1.\n- After $k$ steps: start row vector $\\times P^k$. Use repeated squaring: $O(n^3\\log k)$.\n- Absorbing chain: let $Q$ be the part among non-absorbing states. Absorption probabilities and expected steps solve $(I-Q)x=b$ (Gaussian elimination modulo the prime).\n- For expected steps, $b$ is all ones.\n- Check each row sums to 1 before trusting the matrix.",
+  "example": "**Question:** A 3-state chain has one-step chances (in sixths): from 0: to 1 and 2 with $3/6$ each; from 1: to 0, 1, 2 with $2/6$ each; from 2: to 0 with $6/6$. Start in state 0. After 5 steps, the chance of state 0 is $N/6^5$. What is $N$?\n\n- Multiply the start vector by $P$ five times (the code does it with exact sixths).\n- Counting all $3^5$ paths with their weights gives the same $N$.\n- As a fraction: $2496/7776=26/81$.\n\n**Answer:** 2496 (checked)",
+  "uses": [
+   "Chance a token is on a given vertex after $k$ random moves on a small graph.",
+   "Gambler's ruin: chance of reaching the top before 0, from $(I-Q)x=b$.",
+   "Expected steps to be absorbed in a chain of $\\le100$ states."
+  ],
+  "trap": "Forgetting that the matrix must be reduced modulo the prime, and that absorbing states need an identity row (stay with chance 1) when using matrix powers.",
+  "code": "typedef long long ll;\nconst ll MOD = 998244353;\nll power(ll b, ll e) {                       // b^e mod MOD by repeated squaring\n    ll r = 1; b %= MOD; if (b < 0) b += MOD;\n    for (; e > 0; e >>= 1, b = b * b % MOD) if (e & 1) r = r * b % MOD;\n    return r;\n}\nll inv(ll x) { return power(x, MOD - 2); }  // 1/x mod MOD (MOD is prime)\n\ntypedef vector<vector<ll>> Mat;\nMat mul(const Mat& A, const Mat& B) {\n    int n = A.size();\n    Mat C(n, vector<ll>(n, 0));\n    for (int i = 0; i < n; i++)\n        for (int k = 0; k < n; k++) if (A[i][k])\n            for (int j = 0; j < n; j++) C[i][j] = (C[i][j] + A[i][k] * B[k][j]) % MOD;\n    return C;\n}\nMat matPow(Mat A, ll e) {                                  // A^e by repeated squaring\n    int n = A.size();\n    Mat R(n, vector<ll>(n, 0));\n    for (int i = 0; i < n; i++) R[i][i] = 1;               // identity\n    for (; e > 0; e >>= 1, A = mul(A, A)) if (e & 1) R = mul(R, A);\n    return R;\n}\n// Distribution after k steps: init (row vector) times P^k. P[i][j] = chance to go from state i to j (mod MOD).\nvector<ll> afterSteps(const vector<ll>& init, const Mat& P, ll k) {\n    Mat Pk = matPow(P, k);\n    int n = init.size();\n    vector<ll> r(n, 0);\n    for (int i = 0; i < n; i++) for (int j = 0; j < n; j++) r[j] = (r[j] + init[i] * Pk[i][j]) % MOD;\n    return r;\n}\n// Solve A x = b modulo MOD by Gaussian elimination (A is invertible). Used for absorbing chains: (I - Q) x = b.\nvector<ll> solveMod(Mat A, vector<ll> b) {\n    int n = A.size();\n    for (int c = 0; c < n; c++) {\n        int p = c;\n        while (A[p][c] == 0) p++;                          // find a row with a non-zero entry in column c\n        swap(A[p], A[c]); swap(b[p], b[c]);\n        ll iv = inv(A[c][c]);\n        for (int j = 0; j < n; j++) A[c][j] = A[c][j] * iv % MOD;\n        b[c] = b[c] * iv % MOD;                            // make the pivot 1\n        for (int r = 0; r < n; r++) if (r != c && A[r][c]) {\n            ll f = A[r][c];\n            for (int j = 0; j < n; j++) A[r][j] = ((A[r][j] - f * A[c][j]) % MOD + MOD) % MOD;\n            b[r] = ((b[r] - f * b[c]) % MOD + MOD) % MOD;  // clear column c in the other rows\n        }\n    }\n    return b;\n}",
+  "level": "subtle",
+  "mode": "read",
+  "priority": 1
+ },
+ "grundy-subtraction": {
+  "trigger": [
+   "A heap where you may remove only certain amounts (2 or 5, 1 or 3 or 4, ...) and the heap size is huge",
+   "Several such heaps together: you need a value per heap, not a win/lose label",
+   "The win/lose pattern of one heap repeats, and you must use that in a sum of heaps"
+  ],
+  "idea": "- Build the table: $g[n]=\\mathrm{mex}\\{g[n-m]: m\\text{ in the move set},\\ m\\le n\\}$.\n- Moves $\\{1,\\dots,k\\}$: $g[n]=n\\bmod(k+1)$. For $\\{1,2,3\\}$ that is $n\\bmod 4$.\n- Any finite move set: $g$ is eventually periodic. Compute 400 or so values, find the smallest period $p$ that holds on the second half, and use $g[n]=g[n']$ with $n'$ in the repeating part.\n- Several heaps: XOR the values $g[n_i]$. The XOR is 0 exactly when the player to move loses.\n- A win/lose table of one heap is not enough for a sum. You need the numbers.",
+  "example": "**Question:** One move removes 2 or 5 stones from a heap. Heaps of 9, 12 and 20 stones are on the table. What is the XOR of the Grundy values?\n\n- Table for $n=0..13$: `0 0 1 1 0 2 1 | 0 0 1 1 0 2 1`. It repeats with period 7.\n- $9\\bmod7=2$ gives 1. $12\\bmod7=5$ gives 2. $20\\bmod7=6$ gives 1.\n- XOR: $1\\oplus2\\oplus1=2$.\n- Not 0, so the player to move wins.\n\n**Answer:** 2 (checked)",
+  "uses": [
+   "Heap game with moves $\\{3,4,7\\}$ and a heap of $10^{15}$ stones: period 10, so only $10^{15}\\bmod10$ matters.",
+   "Count heap sizes up to $10^9$ that are losing: count zeros in one period, multiply.",
+   "A game with two heaps and the same subtraction rule: XOR of two table values."
+  ],
+  "trap": "Using the win/lose pattern of a single heap for a sum of heaps; and reading the period from too short a table (use at least several periods).",
+  "code": "// Grundy value of a heap of n stones for n = 0..N, when one move removes any number of stones from `moves`.\nvector<int> grundySub(const vector<int>& moves, int N) {\n    vector<int> g(N + 1, 0);\n    for (int n = 1; n <= N; n++) {\n        set<int> reach;                                    // Grundy values of the heaps we can move to\n        for (int m : moves) if (m <= n) reach.insert(g[n - m]);\n        int v = 0;\n        while (reach.count(v)) v++;                        // mex: smallest value not reachable\n        g[n] = v;\n    }\n    return g;\n}\n// Smallest p such that g[i] == g[i-p] for every i in the second half of the table (the table is eventually periodic).\nint findPeriod(const vector<int>& g) {\n    int N = g.size() - 1;\n    for (int p = 1; p <= N / 4; p++) {\n        bool ok = true;\n        for (int i = N / 2; i <= N && ok; i++) ok = (g[i] == g[i - p]);\n        if (ok) return p;\n    }\n    return -1;                                             // no period found: use a longer table\n}\n// Grundy of a huge heap n: build the table to a few periods, then reduce n into the periodic part.\nint grundyHuge(const vector<int>& moves, long long n, int N = 400) {\n    vector<int> g = grundySub(moves, N);\n    int p = findPeriod(g);\n    if (n <= N) return g[n];\n    return g[N / 2 + (n - N / 2) % p];                      // same position inside the repeating block\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 1
+ },
+ "game-on-dag": {
+  "trigger": [
+   "A token (or several) moves along arrows, the player who cannot move loses",
+   "A game where each position has a list of positions it can move to",
+   "The state space is a graph with $10^5$ vertices"
+  ],
+  "idea": "- Process vertices so that every vertex comes after all vertices it can move to (reverse topological order, or DFS finish order).\n- $g[v]=\\mathrm{mex}\\{g[u]: v\\to u\\}$. A sink has value 0.\n- Several tokens on the graph: XOR of their values. The mover loses exactly when it is 0.\n- Count winning first moves: moves of one token to a vertex whose value equals $g[\\text{token}]\\oplus X$, where $X$ is the total XOR.\n- If the graph has cycles (one token): put sinks as LOSE, any vertex with an arrow into LOSE as WIN, a vertex whose arrows all lead to WIN as LOSE. What is never labelled is a draw.",
+  "example": "**Question:** Five rooms $0..4$ with one-way doors: $0\\to1,3$; $1\\to2,3,4$; $2\\to3,4$; $3\\to4$. A token walks along doors. What is the Grundy value of room 1?\n\n- Room 4 has no doors: 0.\n- Room 3 reaches only room 4 (0): mex$\\{0\\}=1$.\n- Room 2 reaches rooms 3 and 4 (1 and 0): mex$\\{1,0\\}=2$.\n- Room 1 reaches rooms 2, 3, 4 (2, 1, 0): mex$\\{2,1,0\\}=3$.\n\n**Answer:** 3 (checked)",
+  "uses": [
+   "Several tokens on one DAG: XOR the values, as for Nim heaps.",
+   "A board where a piece moves up, left or diagonally: each cell is a vertex of a DAG with a value.",
+   "A game with cycles (a token can walk in a circle): vertices that are neither win nor lose are draws."
+  ],
+  "trap": "Taking the mex of the vertices on the board in the wrong order, or using win/lose labels for several tokens instead of numbers. With cycles, the Grundy method does not apply at all.",
+  "code": "// adj[v] = vertices one move away. The graph has no cycle. Returns the Grundy value of every vertex.\nvector<int> dagGrundy(const vector<vector<int>>& adj) {\n    int n = adj.size();\n    vector<int> g(n, -1), state(n, 0), order;\n    // iterative DFS to get an order where every vertex comes after all the vertices it can move to\n    for (int s = 0; s < n; s++) {\n        if (state[s]) continue;\n        vector<pair<int,int>> st = {{s, 0}};\n        state[s] = 1;\n        while (!st.empty()) {\n            auto& [v, i] = st.back();\n            if (i < (int)adj[v].size()) {\n                int u = adj[v][i++];\n                if (!state[u]) { state[u] = 1; st.push_back({u, 0}); }\n            } else { order.push_back(v); st.pop_back(); }\n        }\n    }\n    for (int v : order) {                                  // targets are already done\n        set<int> reach;\n        for (int u : adj[v]) reach.insert(g[u]);\n        int x = 0;\n        while (reach.count(x)) x++;                        // mex of the targets' values\n        g[v] = x;\n    }\n    return g;\n}\n// The graph may have cycles. One token, the player who cannot move loses.\n// Result per vertex: 1 = player to move wins, 0 = loses, 2 = draw (neither can force a win).\nvector<int> retro(const vector<vector<int>>& adj) {\n    int n = adj.size();\n    vector<vector<int>> rev(n);\n    vector<int> outdeg(n), res(n, 2);\n    queue<int> q;\n    for (int v = 0; v < n; v++) {\n        outdeg[v] = adj[v].size();\n        for (int u : adj[v]) rev[u].push_back(v);\n        if (outdeg[v] == 0) { res[v] = 0; q.push(v); }     // no move: the mover loses\n    }\n    while (!q.empty()) {\n        int v = q.front(); q.pop();\n        for (int u : rev[v]) {\n            if (res[u] != 2) continue;                     // already decided\n            if (res[v] == 0) { res[u] = 1; q.push(u); }    // u can move to a losing position: win\n            else if (--outdeg[u] == 0) { res[u] = 0; q.push(u); }  // every move of u leads to a win for the opponent\n        }\n    }\n    return res;\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 1
+ },
+ "take-last-vs-misere-nim-sum-ge2": {
+  "trigger": [
+   "Nim heaps, but each move takes at most $m$ stones from a heap",
+   "Ordinary Nim rule fails because of the limit on a take",
+   "Count or choose winning first moves in a limited-take Nim"
+  ],
+  "idea": "- A heap behaves like $x\\bmod(m+1)$: it can reach exactly the values below it (down to $x-m$), and the pattern repeats every $m+1$.\n- Winning iff $\\bigoplus(x_i\\bmod(m+1))\\ne0$. Plain XOR of the $x_i$ is wrong.\n- Winning move: for a heap with value $r$, the target value is $r\\oplus X$. If the target is at least $m+1$, this heap has no winning move.\n- Otherwise take $t=(r-\\text{target})\\bmod(m+1)$ stones, if $1\\le t\\le m$ and $t\\le x$.\n- Last-stone-wins only. The player who takes the last stone loses is a different game.",
+  "example": "**Question:** Heaps 5, 6, 8; one move takes 1, 2 or 3 stones from one heap ($m=3$). What is the XOR of the heap values?\n\n- Values $x\\bmod4$: $1,2,0$.\n- XOR: $1\\oplus2\\oplus0=3$.\n- Not 0, so the first player wins.\n- Plain Nim would say $5\\oplus6\\oplus8=11$, which is a different number and could give a wrong winner.\n\n**Answer:** 3 (checked)",
+  "uses": [
+   "Count the winning first moves in a limited Nim, one per heap at most.",
+   "Piles up to $10^{18}$ with a take limit: one modulo per pile.",
+   "Each heap has its own take limit: use $x_i\\bmod(m_i+1)$ per heap, then XOR."
+  ],
+  "trap": "Computing the target value as $r\\oplus X$ and always using it. If it is at least $m+1$, that heap has no winning move, because a heap cannot reach that value.",
+  "code": "// Nim where one move removes between 1 and m stones from ONE heap (last stone wins).\n// A heap of x stones has Grundy value x mod (m+1). The first player wins iff the XOR of those values is not 0.\nbool firstWins(const vector<long long>& heaps, long long m) {\n    long long x = 0;\n    for (long long h : heaps) x ^= h % (m + 1);\n    return x != 0;\n}\n// Number of different first moves (heap, number of stones) that leave a position where the mover loses.\nlong long countWinningMoves(const vector<long long>& heaps, long long m) {\n    long long M = m + 1, X = 0, cnt = 0;\n    for (long long h : heaps) X ^= h % M;\n    if (X == 0) return 0;                                  // already lost: no winning move\n    for (long long h : heaps) {\n        long long r = h % M, target = r ^ X;               // this heap must end with value target\n        if (target >= M) continue;                         // XOR can leave 0..m: such a value does not exist for a heap\n        long long t = ((r - target) % M + M) % M;          // stones to take so that the value becomes target (mod M)\n        // t = 0 would mean taking nothing; a take of 1..m needs t in 1..m, and we cannot take more than h\n        if (t >= 1 && t <= m && t <= h) cnt++;\n    }\n    return cnt;\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 1
  }
 }

@@ -4061,6 +4061,62 @@
     "verify": "import itertools\ndef bfs(a, c):\n    norm = lambda v: tuple(x - min(v) for x in v)\n    start = norm(a); seen = {start}; cur = [start]; d = 0\n    while cur and d < 12:\n        nxt = []\n        for v in cur:\n            if max(v) == 0: return d\n            for i in range(len(v)):\n                w = norm([x + (c if j != i else 0) for j, x in enumerate(v)])\n                if w not in seen and max(w) <= 12: seen.add(w); nxt.append(w)\n        cur = nxt; d += 1\n    return None\nassert bfs([2, 6, 3], 1) == 5\nassert bfs([3, 5, 8], 2) is None\nA, B = [1, 9, 5], [4, 2, 8]\nassert min(sum(abs(x - y) for x, y in zip(A, p)) for p in itertools.permutations(B)) == 3\nf = {0: 1, 1: 2, 2: 1}\nv = 0\nfor _ in range(1001): v = f[v]\nw = 0\nfor _ in range(1000): w = f[w]\nassert w == 2 and v == 1\n"
    },
    "compact": true
+  },
+  {
+   "id": "ex-simple-form",
+   "title": "If any answer works, a simple one does",
+   "move": "When you must pick a whole row, a meeting point, a threshold or a matching, first ask what the best answer must look like. Tidy any valid answer into a simple shape: all equal, two values, alternating or sorted. A single meeting point for distances is a median. A single integer from a huge range is an input value (or one step beside it). Items matched on a line are matched in sorted order. Then test only those few shapes, and check them against a brute force on small cases.",
+   "example": "**Question:** 7 lamps hang in a ring, each with a brightness from 0 to 5, and any two neighbours add up to at most 5. What is the largest total? Then, for six stalls at marks 4, 9, 10, 15, 30, 31, what is the smallest sum of distances to one depot?\n\n1. Ring: each lamp is in two pairs, so $2 \\cdot \\text{total} \\le 7 \\cdot 5$, so the total is at most 17.\n2. Try two values 3 and 2 with the three 3s never touching: $3 \\cdot 3 + 4 \\cdot 2 = 17$. The bound is met.\n3. Stalls: sorted marks are 4, 9, 10, 15, 30, 31. The depot goes at a median, 10 to 15.\n4. At 15 the distances are 11, 6, 5, 0, 15, 16, which add to 53.\n5. A brute force over all rows and all depot marks gives 17 and 53.",
+   "tasks": [],
+   "why": "Many problems look like a search over huge numbers of rows or positions. For each of these, the answer has a simple shape you can prove by tidying, and then only a handful of candidates are left.",
+   "why_regional": "A regional often hides one problem whose whole solution is \"the best answer is two-valued / the median / at an input value / sorted\", followed by a short check. Knowing these four shapes on the tip of the tongue saves an hour of searching.",
+   "regional": 64,
+   "chapter": "obs",
+   "compact": true,
+   "cards": [
+    "simple-form-exists",
+    "median-minimises",
+    "candidates-from-input",
+    "wlog-sorted-answer"
+   ],
+   "lesson": {
+    "title": "What must the best answer look like?",
+    "case": "Three lamps hang in a triangle, so every two lamps are neighbours. Each lamp gets a whole brightness from 0 to 3. Any two lamps must add up to at most 3. What is the largest total brightness? Give one best setting.",
+    "body": "The answer is 4. There are three pairs, and every lamp is in two of them. Add the three pair rules: $2 \\cdot \\text{total} \\le 3 \\cdot 3 = 9$, so the total is at most 4. The setting 2, 1, 1 reaches 4, and it uses only two values.\n\nNow scale up. With 30 lamps you cannot try every row. Instead take any valid row and tidy it: lift a lamp that has room, lower a lamp that blocks others. Each step keeps the rules true and never lowers the total. You end at a simple shape: all equal, two values, alternating, or sorted. Then you test only those few shapes.\n\nThe same question, \"what must the best answer look like?\", gives the other facts. One meeting point for total distance is a median. One integer from a range of $10^9$ is an input value, or one step beside it. Items matched on a line are matched in sorted order.\n\nThe trap: the shape depends on the rules. With a total budget the best row can be all extreme except one in-between value. Check the shape on small cases by brute force before you trust it.",
+    "facts": [
+     {
+      "card": "simple-form-exists",
+      "line": "Tidy any valid answer into all equal, two values, alternating or sorted; test only those shapes, and check them by brute force on small cases."
+     },
+     {
+      "card": "median-minimises",
+      "line": "The $x$ that minimises $\\sum |x - a_i|$ is a median (the mean is for squares); on a grid take the x-median and the y-median separately."
+     },
+     {
+      "card": "candidates-from-input",
+      "line": "If each item's cost bends only at its own value, test just the input values, one step either side, and the ends of the range."
+     },
+     {
+      "card": "wlog-sorted-answer",
+      "line": "When cost depends only on distance, some best matching is sorted: sort both lists, then match in order, or use $f(i,j)=\\min(f(i,j-1),\\ f(i-1,j-1)+\\text{cost}(i,j))$."
+     }
+    ],
+    "turn": [
+     {
+      "q": "Four lamps hang in a ring (each touches the next, and lamp 4 touches lamp 1). Brightness 0 to 3, neighbours add up to at most 3. Largest total?",
+      "a": "6. Four pair rules give $2 \\cdot \\text{total} \\le 12$, and 3, 0, 3, 0 reaches 6."
+     },
+     {
+      "q": "Stalls stand at marks 2, 3, 8 and 20. One depot goes at an integer mark. What is the smallest sum of distances?",
+      "a": "23. Any mark from 3 to 8 is a median; at 3 the distances are 1, 0, 5, 17."
+     },
+     {
+      "q": "Change the case: three lamps in a row, not a triangle (lamp 1 and lamp 3 are not neighbours; the other rules stay). Largest total, and does a two-valued row still reach it?",
+      "a": "6, with 3, 0, 3. Yes: two values still work, but the best row is now alternating, not 2, 1, 1."
+     }
+    ],
+    "verify": "\nimport itertools\ndef best(n, cap, ring):\n    b = -1; arg = None\n    for a in itertools.product(range(4), repeat=n):\n        ok = all(a[i]+a[i+1] <= cap for i in range(n-1)) and (not ring or a[-1]+a[0] <= cap)\n        if ok and sum(a) > b: b, arg = sum(a), a\n    return b\n# case: triangle = every pair are neighbours\ntri = max(sum(a) for a in itertools.product(range(4), repeat=3) if all(a[i]+a[j] <= 3 for i in range(3) for j in range(i+1, 3)))\nassert tri == 4 and (2*tri <= 9)\nassert sum((2,1,1)) == 4 and all(x+y <= 3 for x, y in [(2,1),(1,1),(2,1)])\n# turn 1\nassert best(4, 3, True) == 6 and 2*6 <= 12\n# turn 2\npts = [2, 3, 8, 20]\nassert min(sum(abs(x-v) for v in pts) for x in range(0, 30)) == 23\nassert sum(abs(3-v) for v in pts) == 23\n# turn 3\nassert best(3, 3, False) == 6\ntwo = max(sum(a) for a in itertools.product([0, 3], repeat=3) if a[0]+a[1] <= 3 and a[1]+a[2] <= 3)\nassert two == 6\n"
+   }
   }
  ],
  "exercises": [
@@ -27430,12 +27486,209 @@
    "family": "ex-obs-common",
    "num": 15,
    "answer": 10
+  },
+  {
+   "stage": "cued",
+   "level": 1,
+   "kind": "number",
+   "prompt": "Fourteen fish stalls stand along a straight canal quay. Stall number $i$ (for $i = 1, \\dots, 14$) is at kilometre mark $(7i^2 + 3) \\bmod 53$, so the marks are: 10, 31, 13, 9, 19, 43, 28, 27, 40, 14, 2, 4, 20, 50. A single ice depot will be built at an integer kilometre mark (it may share a mark with a stall). Every morning a cart makes one trip from the depot to each of the 14 stalls, so the daily distance is the sum of the distances from the depot to the 14 stalls.\n\n**Cue:** the best mark is a median of the stall marks. What is the smallest possible daily distance?",
+   "verify": "import itertools, random\np = [(7*i*i+3) % 53 for i in range(1,15)]\ndef total(x): return sum(abs(x-v) for v in p)\nbest = min(total(x) for x in range(0, 60))\nb = sorted(p); med = b[len(b)//2]\nassert total(med) == best == total(b[len(b)//2-1])\nresult = best\n",
+   "solution": "1. Sort the marks: 2, 4, 9, 10, 13, 14, 19, 20, 27, 28, 31, 40, 43, 50.\n2. There are 14 marks, so the two middle ones are 19 and 20. Either one is a median. Put the depot at 20.\n3. Add up the distances from 20 to all 14 marks.\n\nThe smallest daily distance is **168**",
+   "hint": "What does the sum of distances do to the total when you move the depot one step past the middle of the sorted marks?",
+   "id": "sf-1",
+   "family": "ex-simple-form",
+   "num": 1,
+   "answer": 168
+  },
+  {
+   "stage": "cued",
+   "level": 1,
+   "kind": "number",
+   "prompt": "A bakery bakes 7 trays. Each tray holds a whole number of muffins from 0 to 9, and exactly 40 muffins are baked in total. A tray holding $m$ muffins causes $m^2$ units of oven crowding, and the total crowding is the sum over the 7 trays.\n\n**Cue:** the least total crowding is reached when the tray counts use only two neighbouring values (here 5 and 6). What is the least total crowding?",
+   "verify": "import itertools, random\nbest = min(sum(v*v for v in c) for c in itertools.combinations_with_replacement(range(10), 7) if sum(c) == 40)\nq, r = divmod(40, 7)\nassert best == (7-r)*q*q + r*(q+1)**2\nresult = best\n",
+   "solution": "1. $40 = 7 \\cdot 5 + 5$, so give every tray 5 muffins and spread the 5 leftover muffins over 5 different trays.\n2. That makes 5 trays of 6 muffins and 2 trays of 5 muffins.\n3. Crowding: 5 $\\cdot$ 6$^2$ + 2 $\\cdot$ 5$^2$.\n4. A brute force over all tray counts agrees.\n\nThe least total crowding is **230**",
+   "hint": "If one tray has 2 or more muffins more than another, what happens to the total when you move one muffin from the fuller tray to the emptier one?",
+   "id": "sf-2",
+   "family": "ex-simple-form",
+   "num": 2,
+   "answer": 230
+  },
+  {
+   "stage": "cued",
+   "level": 2,
+   "kind": "number",
+   "prompt": "A ferry leaves a pier at an integer minute $t$ (any $t$ from 0 to $10^9$). Passenger $i$ reaches the pier at minute $a_i$, for $i = 1, \\dots, 25$ with $a_i = (7919 i^2 + 31 i) \\bmod 1000003$: 7950, 31738, 71364, 126828, 198130, 285270, 388248, 507064, 641718, 792210, 958540, 140705, 338711, 552555, 782237, 27754, 289112, 566308, 859342, 168211, 492921, 833469, 189852, 562076, 950138. A passenger who arrives by minute $t$ waits $t - a_i$ minutes, costing 1 coin per minute. A passenger who arrives after $t$ misses the ferry and is driven round by taxi, costing 3 coins for every minute between $t$ and $a_i$.\n\n**Cue:** you do not need to test all $10^9$ minutes. Only test minutes that equal an arrival time (the cost curve only bends at arrivals). What is the smallest total cost in coins?",
+   "verify": "import itertools, random\ndef cost_of(a, t, W=3): return sum(t-v if v <= t else W*(v-t) for v in a)\ndef best_cand(a, lo, hi, W=3):\n    c = set([lo, hi])\n    for v in a:\n        for d in (-1, 0, 1):\n            if lo <= v+d <= hi: c.add(v+d)\n    return min(cost_of(a, t, W) for t in c)\nrandom.seed(1)\nfor _ in range(300):\n    n = random.randint(1, 7); s = [random.randint(0, 30) for _ in range(n)]\n    assert min(cost_of(s, t) for t in range(0, 41)) == best_cand(s, 0, 40)\na = [(7919*i*i+31*i) % 1000003 for i in range(1, 26)]\nresult = best_cand(a, 0, 10**9)\nbest_t = min(sorted(set(a)), key=lambda t: cost_of(a, t))\n",
+   "solution": "1. The cost of one passenger is a straight line on each side of their arrival time, so the total only changes slope at arrival times.\n2. So the smallest total is reached at one of the 25 arrival times. Try each one (25 sums of 25 terms).\n3. The best minute is 641718.\n4. A brute force over all minutes on small cases agrees with this shortcut.\n\nThe smallest total cost is **10583011 coins**",
+   "id": "sf-3",
+   "family": "ex-simple-form",
+   "num": 3,
+   "answer": 10583011
+  },
+  {
+   "stage": "uncued",
+   "level": 2,
+   "kind": "number",
+   "prompt": "A delivery drone hub is placed at an integer street crossing $(x, y)$ with $0 \\le x, y \\le 30$. The drone flies only along streets, so the distance from the hub to a depot at $(u, v)$ is $|x-u| + |y-v|$. The eight depots are at (3, 17), (12, 4), (8, 9), (20, 21), (15, 2), (6, 25), (11, 13), (24, 8).\n\nHow many crossings $(x, y)$ make the sum of the distances to the eight depots as small as possible?",
+   "verify": "import itertools, random\npts = [(3,17),(12,4),(8,9),(20,21),(15,2),(6,25),(11,13),(24,8)]\ndef tot(x, y): return sum(abs(x-u)+abs(y-v) for u, v in pts)\nvals = {(x, y): tot(x, y) for x in range(31) for y in range(31)}\nm = min(vals.values()); count = sum(1 for v in vals.values() if v == m)\nxs = sorted(u for u, v in pts); ys = sorted(v for u, v in pts)\nassert count == (xs[4]-xs[3]+1)*(ys[4]-ys[3]+1)\nresult = count\n",
+   "solution": "1. The distance splits into an east-west part and a north-south part. Pick $x$ and $y$ separately.\n2. For $x$: sorted x-coordinates are 3, 6, 8, 11, 12, 15, 20, 24. With 8 values, every $x$ from the 4th to the 5th value, that is 11 to 12, is a median: 2 choices.\n3. For $y$: sorted y-coordinates are 2, 4, 8, 9, 13, 17, 21, 25, so $y$ from 9 to 13: 5 choices.\n4. The choices combine freely: 2 $\\cdot$ 5.\n\nThe number of best crossings is **10**",
+   "hint": "With an even number of points, how many integer values of one coordinate give the same smallest sum?",
+   "id": "sf-4",
+   "family": "ex-simple-form",
+   "num": 4,
+   "answer": 10
+  },
+  {
+   "stage": "uncued",
+   "level": 3,
+   "kind": "number",
+   "prompt": "Eight barges sit on a straight canal at kilometre marks 8, 26, 7, 45, 46, 10, 31, 15. Eight mooring posts stand on the same canal at marks 18, 51, 0, 24, 17, 32, 16, 22. Each barge must go to its own post (no two barges share a post), and all barges sail at the same time at the same speed. The trip is over when the last barge arrives.\n\nWhat is the smallest possible length of the longest single trip?",
+   "verify": "import itertools, random\nx = [(5*i*i+3*i) % 47 for i in range(1, 9)]\ny = [(11*i*i+7) % 53 for i in range(1, 9)]\ndef fast(x, y): return max(abs(a-b) for a, b in zip(sorted(x), sorted(y)))\nrandom.seed(2)\nfor _ in range(300):\n    n = random.randint(1, 6); u = [random.randint(0, 20) for _ in range(n)]; w = [random.randint(0, 20) for _ in range(n)]\n    assert fast(u, w) == min(max(abs(u[i]-w[p[i]]) for i in range(n)) for p in itertools.permutations(range(n)))\nsx, sy = sorted(x), sorted(y)\nassert fast(x, y) == min(max(abs(x[i]-y[p[i]]) for i in range(8)) for p in itertools.permutations(range(8)))\nresult = fast(x, y)\ntrips = [abs(a-b) for a, b in zip(sx, sy)]\n",
+   "solution": "1. Sort the barges: 7, 8, 10, 15, 26, 31, 45, 46. Sort the posts: 0, 16, 17, 18, 22, 24, 32, 51.\n2. Match the first barge to the first post, the second to the second, and so on. Crossing matches never helps: swapping two crossing pairs never makes the longest trip longer.\n3. The trips are 7, 8, 7, 3, 4, 7, 13, 5.\n4. A brute force over all $8! = 40320$ assignments gives the same value.\n\nThe smallest possible longest trip is **13**",
+   "hint": "If barge A is left of barge B but goes to a post right of B's post, what happens to the longest trip when you swap their posts?",
+   "id": "sf-5",
+   "family": "ex-simple-form",
+   "num": 5,
+   "answer": 13
+  },
+  {
+   "stage": "uncued",
+   "level": 3,
+   "kind": "number",
+   "prompt": "A theatre sets one integer ticket price $p$ (any whole number from 1 to $10^9$) for a single show. Fan $i$ is willing to pay strictly less than their limit $L_i$: they buy a ticket only if $p < L_i$. There are 30 fans, with $L_i = (48271 i^2 + 12345 i) \\bmod 1000000007$ for $i = 1, \\dots, 30$: 60616, 217774, 471474, 821716, 1268500, 1811826, 2451694, 3188104, 4021056, 4950550, 5976586, 7099164, 8318284, 9633946, 11046150, 12554896, 14160184, 15862014, 17660386, 19555300, 21546756, 23634754, 25819294, 28100376, 30478000, 32952166, 35522874, 38190124, 40953916, 43814250. Revenue is $p$ times the number of fans who buy.\n\nWhat is the largest revenue the theatre can make?",
+   "verify": "import itertools, random\ndef rev(L, p): return p * sum(1 for l in L if l > p)\ndef best(L, lo, hi):\n    c = set([lo, hi])\n    for l in L:\n        for d in (-1, 0, 1):\n            if lo <= l+d <= hi: c.add(l+d)\n    return max(rev(L, p) for p in c)\nrandom.seed(3)\nfor _ in range(300):\n    n = random.randint(1, 7); s = [random.randint(1, 30) for _ in range(n)]\n    assert max(rev(s, p) for p in range(1, 41)) == best(s, 1, 40)\nL = [(48271*i*i+12345*i) % 1000000007 for i in range(1, 31)]\nresult = best(L, 1, 10**9)\nbp = max(sorted(set(l-1 for l in L if l > 1)), key=lambda p: rev(L, p))\n",
+   "solution": "1. Revenue $p \\cdot (\\text{number of fans with } L_i > p)$ is a rising line in $p$ until $p$ reaches the next limit, then it drops. So the best price sits just below a limit: $p = L_i - 1$.\n2. Try $p = L_i - 1$ for each of the 30 fans (the price must be at least 1). The best one is $p =$ 21546755.\n3. A brute force over every price on small cases agrees with testing only these prices.\n\nThe largest revenue is **215467550**",
+   "hint": "Fans buy only if the price is strictly below their limit. At what price does the buyer count last stay the same?",
+   "id": "sf-6",
+   "family": "ex-simple-form",
+   "num": 6,
+   "answer": 215467550
+  },
+  {
+   "stage": "uncued",
+   "level": 3,
+   "kind": "number",
+   "prompt": "A bell ringer rings 12 strokes in a row. Each stroke has a loudness that is a whole number from 0 to 7, and the loudness values of all 12 strokes add up to at most 40. The jolt of the peal is the sum over the 11 neighbouring pairs of the absolute difference of the two loudness values.\n\nWhat is the largest jolt possible?",
+   "verify": "import itertools, random\ndef jolt(a): return sum(abs(a[i]-a[i+1]) for i in range(len(a)-1))\ndef shapes(n, cap, B):\n    best = 0\n    for pos in range(n):\n        for mid in range(cap+1):\n            for mask in range(1 << (n-1)):\n                a = []; k = 0\n                for i in range(n):\n                    if i == pos: a.append(mid)\n                    else:\n                        a.append(cap if mask >> k & 1 else 0); k += 1\n                if sum(a) <= B: best = max(best, jolt(a))\n    return best\ndef dp(n, cap, B):\n    cur = {(v, v): 0 for v in range(cap+1) if v <= B}\n    for _ in range(n-1):\n        nxt = {}\n        for (last, s), j in cur.items():\n            for v in range(cap+1):\n                if s+v <= B and nxt.get((v, s+v), -1) < j+abs(v-last): nxt[(v, s+v)] = j+abs(v-last)\n        cur = nxt\n    return max(cur.values())\nrandom.seed(4)\nfor _ in range(60):\n    n = random.randint(2, 6); cap = random.randint(1, 3); B = random.randint(0, n*cap)\n    best = max(jolt(a) for a in itertools.product(range(cap+1), repeat=n) if sum(a) <= B)\n    assert best == shapes(n, cap, B) == dp(n, cap, B), (n, cap, B)\nresult = shapes(12, 7, 40)\nassert result == dp(12, 7, 40)\n",
+   "solution": "1. A jolt grows the most when neighbours are as far apart as possible, so use only the loudest value 7 and silence 0, apart from possibly one stroke.\n2. Two loud strokes can never be neighbours. An inner loud stroke earns twice (both sides); a loud stroke at an end earns once.\n3. The budget of 40 allows five strokes of 7 (that is 35), with 5 left over. Those 5 go to the one stroke that is neither 0 nor 7, for example 0, 7, 0, 7, 0, 7, 0, 7, 0, 7, 0, 5.\n4. A brute force over all arrays on small cases and an exact table over all 12-stroke peals both agree.\n\nThe largest jolt is **75**",
+   "hint": "How many strokes at the top value fit in the budget, and where does the leftover go?",
+   "id": "sf-7",
+   "family": "ex-simple-form",
+   "num": 7,
+   "answer": 75
+  },
+  {
+   "stage": "hidden",
+   "level": 3,
+   "kind": "number",
+   "prompt": "A hill village has 20 houses at heights (in cm above the valley) 2148, 6770, 13866, 23436, 5469, 19987, 6968, 26434, 18363, 12766, 9643, 8994, 10819, 15118, 21891, 1127, 12848, 27043, 13701, 2833. One water tower is built with its outlet at some integer height $t$ (any $t$ from 0 to $10^9$ cm). A house at or below $t$ gets water by gravity, but wastes $t - a_i$ units of pressure, costing 1 coin per unit. A house above $t$ needs its own pump, costing a flat 5000 coins whatever its height.\n\nWhat is the smallest total cost, in coins?",
+   "verify": "import itertools, random\na = [(1237*i*i+911*i) % 30011 for i in range(1, 21)]\nF = 5000\ndef cost(a, t): return sum(t-v if v <= t else F for v in a)\ndef cand(a, lo, hi):\n    c = set([lo, hi])\n    for v in a:\n        for d in (-1, 0, 1):\n            if lo <= v+d <= hi: c.add(v+d)\n    return min(cost(a, t) for t in c)\nrandom.seed(5)\nfor _ in range(300):\n    n = random.randint(1, 7); s = [random.randint(0, 3000) for _ in range(n)]\n    assert min(cost(s, t) for t in range(0, 3001)) == cand(s, 0, 3000)\nassert min(cost(a, t) for t in range(0, 30012)) == cand(a, 0, 10**9)\nresult = cand(a, 0, 10**9)\nbt = min(sorted(set(a)), key=lambda t: cost(a, t))\n",
+   "solution": "1. For a fixed set of houses served by gravity, moving the outlet up by one adds one coin per served house. So the cost rises between two house heights and only drops when the outlet passes a house (that house leaves the pump fee).\n2. A rise followed by a drop means the best outlet sits exactly at a house height (or at the very bottom).\n3. Try each of the 20 house heights as $t$. The best is $t =$ 6968.\n4. A scan over every integer height up to the top gives the same cost.\n\nThe smallest total cost is **86493 coins**",
+   "id": "sf-8",
+   "family": "ex-simple-form",
+   "num": 8,
+   "answer": 86493
+  },
+  {
+   "stage": "hidden",
+   "level": 4,
+   "kind": "number",
+   "prompt": "A courier firm in a long straight valley has 9 jobs. Job $i$ is a parcel picked up at kilometre mark $p_i$ and dropped at mark $d_i$: (10, 40), (25, 3), (33, 18), (7, 50), (44, 12), (19, 29), (2, 36), (48, 21), (15, 9) (pickup, drop). One base is built at an integer mark $x$ (the same base for every job). For each job the courier rides from the base to the pickup, then to the drop, then back to the base, so job $i$ costs $|x - p_i| + |p_i - d_i| + |d_i - x|$ kilometres.\n\nWhat is the smallest possible total distance over all 9 jobs?",
+   "verify": "import itertools, random\njobs = [(10,40),(25,3),(33,18),(7,50),(44,12),(19,29),(2,36),(48,21),(15,9)]\ndef tot(x): return sum(abs(x-p)+abs(p-d)+abs(d-x) for p, d in jobs)\nbest = min(tot(x) for x in range(0, 101))\nallp = sorted([p for p, d in jobs] + [d for p, d in jobs])\nassert tot(allp[8]) == best == tot(allp[9])\nresult = best\nfixed = sum(abs(p-d) for p, d in jobs)\n",
+   "solution": "1. The part $|p_i - d_i|$ does not depend on the base. Over all jobs it adds up to 219.\n2. What is left is $\\sum |x - p_i| + \\sum |x - d_i|$: the distance from $x$ to 18 points, all pickups and drops together.\n3. Sorted, those 18 marks are 2, 3, 7, 9, 10, 12, 15, 18, 19, 21, 25, 29, 33, 36, 40, 44, 48, 50. A median is the 9th or 10th: 19 or 21.\n4. Put the base there and add up. A scan over all marks $0, \\dots, 100$ gives the same answer.\n\nThe smallest total distance is **450**",
+   "hint": "Which part of each job's cost can the base location change?",
+   "id": "sf-9",
+   "family": "ex-simple-form",
+   "num": 9,
+   "answer": 450
+  },
+  {
+   "stage": "hidden",
+   "level": 4,
+   "kind": "number",
+   "prompt": "Six fireflies sit on a long branch at positions 3, 14, 15, 29, 41, 58 (in cm). Nine landing buds sit on the same branch at positions 1, 9, 13, 17, 22, 35, 40, 52, 60. Each firefly flies to its own bud (two fireflies never share a bud), and some buds stay empty. The total distance flown is the sum of the six individual flights.\n\nWhat is the smallest possible total distance?",
+   "verify": "import itertools, random\nx = [3, 14, 15, 29, 41, 58]\ny = [1, 9, 13, 17, 22, 35, 40, 52, 60]\ndef dp(x, y):\n    x = sorted(x); y = sorted(y); n, m = len(x), len(y)\n    INF = 10**9\n    f = [[INF]*(m+1) for _ in range(n+1)]\n    for j in range(m+1): f[0][j] = 0\n    for i in range(1, n+1):\n        for j in range(i, m+1):\n            f[i][j] = min(f[i][j-1], f[i-1][j-1] + abs(x[i-1]-y[j-1]))\n    return f[n][m]\ndef brute(x, y):\n    return min(sum(abs(x[i]-y[p[i]]) for i in range(len(x))) for p in itertools.permutations(range(len(y)), len(x)))\nrandom.seed(6)\nfor _ in range(200):\n    n = random.randint(1, 4); m = n + random.randint(0, 3)\n    u = [random.randint(0, 30) for _ in range(n)]; w = [random.randint(0, 30) for _ in range(m)]\n    assert dp(u, w) == brute(u, w)\nassert dp(x, y) == brute(x, y)\nresult = dp(x, y)\n",
+   "solution": "1. Sort both lists. Crossing flights never help, so the fireflies, in order, use buds in increasing order. You never need to try all $9 \\cdot 8 \\cdot 7 \\cdot 6 \\cdot 5 \\cdot 4$ ways.\n2. Let $f(i, j)$ be the least total for the first $i$ fireflies using only the first $j$ buds. Then $f(i, j) = \\min(f(i, j-1),\\ f(i-1, j-1) + |x_i - y_j|)$: bud $j$ is skipped, or firefly $i$ takes it.\n3. Fill the table. A brute force over all injective assignments gives the same number.\n\nThe smallest total distance is **14**",
+   "hint": "If you list the used buds from left to right, in which order must the fireflies be listed?",
+   "id": "sf-10",
+   "family": "ex-simple-form",
+   "num": 10,
+   "answer": 14
+  },
+  {
+   "stage": "hidden",
+   "level": 4,
+   "kind": "number",
+   "prompt": "A ring of 11 lamps hangs round a pillar, and a straight chain of 11 lamps hangs along a wall. Each lamp is set to a whole brightness from 0 to 7. For safety, any two lamps that are neighbours (in the ring, lamp 11 and lamp 1 are neighbours too; in the chain they are not) must have brightnesses adding up to at most 7. You want the total brightness of all lamps as large as possible, separately for the ring and for the chain.\n\nHow many more units of total brightness can the chain reach than the ring?",
+   "verify": "import itertools, random\ndef valid(a, cap, ring):\n    n = len(a)\n    return all(a[i]+a[i+1] <= cap for i in range(n-1)) and (not ring or n < 3 or a[-1]+a[0] <= cap)\ndef full(n, cap, ring):\n    return max(sum(a) for a in itertools.product(range(cap+1), repeat=n) if valid(a, cap, ring))\ndef two(n, cap, ring):\n    best = 0\n    for lo in range(cap+1):\n        for hi in range(lo, cap+1):\n            for m in range(1 << n):\n                a = [hi if m >> i & 1 else lo for i in range(n)]\n                if valid(a, cap, ring): best = max(best, sum(a))\n    return best\ndef dp(n, cap, ring):\n    best = 0\n    for first in (range(cap+1) if ring else [None]):\n        cur = {v: v for v in range(cap+1)} if first is None else {first: first}\n        for _ in range(n-1):\n            nxt = {}\n            for last, s in cur.items():\n                for v in range(cap+1):\n                    if last+v <= cap: nxt[v] = max(nxt.get(v, -1), s+v)\n            cur = nxt\n        for last, s in cur.items():\n            if ring and last+first > cap: continue\n            best = max(best, s)\n    return best\nfor n in range(3, 7):\n    for cap in range(1, 5):\n        for ring in (False, True):\n            assert full(n, cap, ring) == two(n, cap, ring) == dp(n, cap, ring), (n, cap, ring)\nassert two(11, 7, True) == dp(11, 7, True) and two(11, 7, False) == dp(11, 7, False)\nchain, ring_ = dp(11, 7, False), dp(11, 7, True)\nresult = chain - ring_\n",
+   "solution": "1. Add the 11 neighbour conditions of the ring: each lamp appears in two of them, so $2 \\cdot \\text{total} \\le 11 \\cdot 7 = 77$ and the total is at most 38. Two values do it: 4 and 3 (4+3 is allowed, 3+3 too, 4+4 is not), with the 4s never neighbours. That gives 38.\n2. The chain has 11 lamps and 10 neighbour pairs. Pair up lamps (1,2), (3,4), ..., (9,10), and lamp 11 on its own: at most $5 \\cdot 7 + 7 = 42$. The pattern 7, 0, 7, 0, ..., 7 reaches it: 42.\n3. Both answers use only two values, and a brute force over all arrays for small sizes plus an exact table for size 11 agree.\n\nThe difference is **4**",
+   "hint": "What is the largest total for an odd ring, if you add up all the neighbour conditions?",
+   "reserve": true,
+   "id": "sf-11",
+   "family": "ex-simple-form",
+   "num": 11,
+   "answer": 4
+  },
+  {
+   "stage": "hidden",
+   "level": 4,
+   "kind": "number",
+   "prompt": "A DJ must play all 11 tracks exactly once, in an order of her choice. Track $i$ has a tempo of 88, 142, 121, 67, 130, 95, 174, 110, 59, 150, 103 beats per minute (in the order they are stored). Between two tracks played one after another the crowd feels a jolt equal to the difference of their tempos (always counted as a positive number). The DJ wants the total of the 10 jolts to be as large as possible.\n\nWhat is the largest possible total jolt?",
+   "verify": "import itertools, random\nt = [88, 142, 121, 67, 130, 95, 174, 110, 59, 150, 103]\ndef tot(o): return sum(abs(o[i]-o[i+1]) for i in range(len(o)-1))\ndef exact(t):\n    n = len(t); INF = -1\n    f = [[INF]*n for _ in range(1 << n)]\n    for i in range(n): f[1 << i][i] = 0\n    for m in range(1 << n):\n        for l in range(n):\n            if f[m][l] < 0: continue\n            for j in range(n):\n                if not m >> j & 1:\n                    v = f[m][l] + abs(t[l]-t[j])\n                    if v > f[m | 1 << j][j]: f[m | 1 << j][j] = v\n    return max(f[(1 << n)-1])\ndef fast(t):\n    s = sorted(t); n = len(s)\n    if n == 1: return 0\n    if n % 2 == 0:\n        lo, hi = s[:n//2], s[n//2:]\n        return 2*(sum(hi)-sum(lo)) - min(hi) + max(lo)\n    k = n//2\n    # more peaks: (k+1) peaks, k valleys, both ends are peaks\n    hi, lo = s[k:], s[:k]\n    opt1 = 2*(sum(hi)-sum(lo)) - hi[0] - hi[1]\n    # more valleys: k peaks, (k+1) valleys, both ends are valleys\n    hi, lo = s[k+1:], s[:k+1]\n    opt2 = 2*(sum(hi)-sum(lo)) + lo[-1] + lo[-2]\n    return max(opt1, opt2)\nrandom.seed(7)\nfor _ in range(300):\n    n = random.randint(2, 7); s = [random.randint(0, 40) for _ in range(n)]\n    assert fast(s) == max(tot(o) for o in itertools.permutations(s)), s\nassert fast(t) == exact(t)\nresult = fast(t)\nst = sorted(t)\n",
+   "solution": "1. A track in the middle of the playlist is counted in two jolts, a track at an end in only one. So the big tempos should sit between small ones: alternate low, high, low, high.\n2. With 11 tracks, split the sorted tempos 59, 67, 88, 95, 103, 110, 121, 130, 142, 150, 174 into a low group and a high group. There are two shapes: 6 lows and 5 highs (both ends low), or 5 lows and 6 highs (both ends high).\n3. Each inner track counts twice, so the total is $2(\\text{highs} - \\text{lows})$ minus or plus the correction for the two end tracks. Take the better of the two shapes.\n4. A brute force over every order on small playlists, and an exact table over all orders of these 11 tracks, agree.\n\nThe largest total jolt is **603**",
+   "hint": "Which tracks should sit at the two ends of the playlist?",
+   "reserve": true,
+   "id": "sf-12",
+   "family": "ex-simple-form",
+   "num": 12,
+   "answer": 603
+  },
+  {
+   "stage": "combined",
+   "level": 4,
+   "kind": "number",
+   "prompt": "A rescue boat company will serve exactly 700 of the 2000 islands on a coast line, its own choice which. A single pier is built at an integer kilometre mark, and the cost is the sum of the distances from the pier to the 700 served islands. Island $i$ (for $i = 1, \\dots, 2000$) is at mark $(7919 i^2 + 13 i) \\bmod 100003$.\n\nWhat is the smallest possible total cost? (Use the Code pad.)",
+   "verify": "import itertools, random\ndef fast(a, k):\n    s = sorted(a); n = len(s)\n    pre = [0]\n    for v in s: pre.append(pre[-1]+v)\n    best = None\n    for i in range(n-k+1):\n        j = i+k; mid = i + k//2\n        # distance sum of window s[i:j] to its median s[mid]\n        c = s[mid]*(mid-i) - (pre[mid]-pre[i]) + (pre[j]-pre[mid]) - s[mid]*(j-mid)\n        if best is None or c < best: best = c\n    return best\nrandom.seed(8)\nfor _ in range(200):\n    n = random.randint(1, 8); k = random.randint(1, n); a = [random.randint(0, 25) for _ in range(n)]\n    brute = min(sum(abs(x-a[i]) for i in c) for c in itertools.combinations(range(n), k) for x in range(0, 26))\n    assert fast(a, k) == brute\na = [(7919*i*i+13*i) % 100003 for i in range(1, 2001)]\nresult = fast(a, 700)\n",
+   "solution": "1. Whichever islands are served, the pier belongs at a median of them. And the best set to serve is always 700 islands that are next to each other in the sorted order: a gap in the set can be closed by swapping an outer island for a closer one.\n2. Sort the 2000 marks. For every window of 700 consecutive marks, the cost is (sum of the upper half) minus (sum of the lower half), after skipping the middle element. Prefix sums give each window in $O(1)$.\n3. Take the smallest of the 1301 windows. A brute force over all subsets and piers on small cases agrees.\n\nThe smallest possible total cost is **5961867**",
+   "hint": "Why can the served set be taken as a block of consecutive islands in sorted order?",
+   "id": "sf-13",
+   "family": "ex-simple-form",
+   "num": 13,
+   "answer": 5961867
+  },
+  {
+   "stage": "combined",
+   "level": 5,
+   "kind": "number",
+   "prompt": "A road has 1500 shops. Shop $i$ is at mark $(1000003 i^2 + 7919 i) \\bmod 999983$ metres. Two warehouses will be built, each at an integer mark (they may share a mark). Every shop is supplied from the nearer warehouse, and the total cost is the sum over shops of the distance to their warehouse.\n\nWhat is the smallest possible total cost? (Use the Code pad.)",
+   "verify": "import itertools, random\ndef cost_win(s, pre, i, j):\n    # distance sum of s[i:j] to its median\n    mid = (i+j)//2\n    return s[mid]*(mid-i) - (pre[mid]-pre[i]) + (pre[j]-pre[mid]) - s[mid]*(j-mid)\ndef fast(a):\n    s = sorted(a); n = len(s); pre = [0]\n    for v in s: pre.append(pre[-1]+v)\n    best = cost_win(s, pre, 0, n)\n    for c in range(1, n):\n        best = min(best, cost_win(s, pre, 0, c) + cost_win(s, pre, c, n))\n    return best\nrandom.seed(9)\nfor _ in range(200):\n    n = random.randint(1, 8); a = [random.randint(0, 20) for _ in range(n)]\n    brute = min(sum(min(abs(v-p), abs(v-q)) for v in a) for p in range(0, 21) for q in range(p, 21))\n    assert fast(a) == brute, a\na = [(1000003*i*i+7919*i) % 999983 for i in range(1, 1501)]\nresult = fast(a)\n",
+   "solution": "1. Sort the shops. Each shop takes the nearer warehouse, so the shops split into a left block and a right block at some cut.\n2. Inside a block, the best warehouse is its median shop (a warehouse at a median).\n3. Try every cut $c = 0, 1, \\dots, 1499$ (cut 0 means one warehouse serves all shops). With prefix sums the cost of a block is $O(1)$: sum of the upper half minus sum of the lower half.\n4. Take the smallest. A brute force over all pairs of warehouse marks on small cases agrees.\n\nThe smallest possible total cost is **187362147**",
+   "hint": "If a left shop uses the right warehouse and a right shop uses the left warehouse, what does swapping do?",
+   "id": "sf-14",
+   "family": "ex-simple-form",
+   "num": 14,
+   "answer": 187362147
+  },
+  {
+   "stage": "combined",
+   "level": 5,
+   "kind": "number",
+   "prompt": "A zebra crossing has 11 painted stripes in a row. Stripe $i$ now has width 12, 14, 13, 11, 12, 12, 11, 13, 12, 12, 14 (in cm, in order). The council will repaint them so that all odd-numbered stripes (1st, 3rd, ...) get one common width $x$ and all even-numbered stripes get one common width $y$, with $x$ and $y$ different whole numbers of at least 1 cm (so the stripes alternate visibly). Repainting a stripe from width $a$ to width $b$ costs $|a - b|$ coins.\n\nWhat is the smallest total repainting cost?",
+   "verify": "import itertools, random\ndef cost(a, x, y): return sum(abs(v-(x if i % 2 == 0 else y)) for i, v in enumerate(a))\ndef brute(a, top):\n    return min(cost(a, x, y) for x in range(1, top+1) for y in range(1, top+1) if x != y)\ndef fast(a):\n    cand = sorted(set(v+d for v in a for d in (-1, 0, 1) if v+d >= 1))\n    ox = {c: sum(abs(v-c) for v in a[0::2]) for c in cand}\n    oy = {c: sum(abs(v-c) for v in a[1::2]) for c in cand}\n    return min(ox[x]+oy[y] for x in cand for y in cand if x != y)\nrandom.seed(10)\nfor _ in range(300):\n    n = random.randint(2, 8); a = [random.randint(1, 9) for _ in range(n)]\n    assert fast(a) == brute(a, 12), a\nw = [12, 14, 13, 11, 12, 12, 11, 13, 12, 12, 14]\nodd, even = sorted(w[0::2]), sorted(w[1::2])\nmo, me = odd[len(odd)//2], even[len(even)//2]\nassert mo == me\nassert fast(w) == brute(w, 30)\nresult = fast(w)\n",
+   "solution": "1. If the two groups could choose freely, each would take its own median: the odd stripes (sorted 11, 12, 12, 12, 13, 14) have median 12, the even stripes (sorted 11, 12, 12, 13, 14) have median 12.\n2. The two medians are the same, but $x$ and $y$ must differ. So one group must move off its median by a small amount. Because each group's cost curve bends only at its own widths, the group should move to a nearby width: one step away from the median, or to the next input width.\n3. Try every pair $(x, y)$ with $x \\ne y$ from the input widths and their neighbours $\\pm 1$ (at least 1). A brute force over all pairs of widths on small cases agrees with this shortcut, and over all widths up to 30 here.\n\nThe smallest total repainting cost is **9**",
+   "hint": "When both medians coincide, which group is cheaper to move by one step, and which direction?",
+   "reserve": true,
+   "id": "sf-15",
+   "family": "ex-simple-form",
+   "num": 15,
+   "answer": 9
   }
  ],
  "roi_order": [
   "ex-subsets",
   "ex-obs-common",
   "ex-extremes",
+  "ex-simple-form",
   "ex-construct",
   "ex-invariant",
   "ex-smallcases",

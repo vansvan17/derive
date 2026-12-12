@@ -6530,5 +6530,81 @@
   "level": "medium",
   "mode": "read",
   "priority": 1
+ },
+ "simple-form-exists": {
+  "trigger": [
+   "You must choose a whole row of numbers (or an arrangement) to make a total as big or as small as possible",
+   "The rules only look at neighbours, or only at the total",
+   "On tiny cases the best rows look like 3 3 3 3 or 0 5 0 5"
+  ],
+  "idea": "- Take **any** valid answer and tidy it step by step. Each step must keep every rule true and must not make the score worse.\n- You end at a simple shape: **all equal**, **two values** (alternating, or in two blocks), or **sorted**.\n- Now test only those shapes: a handful of candidates instead of every row.\n- Always check the shape against a brute force on small cases first. The tidying argument is what makes it true, but the brute force catches a wrong shape.",
+  "example": "**Question:** 7 lamps hang in a ring. Each gets a whole brightness from 0 to 5. Any two neighbouring lamps (lamp 7 and lamp 1 too) must add up to at most 5. What is the largest total brightness?\n\n- Each lamp is in two neighbour pairs. Add all 7 pair conditions: $2 \\cdot \\text{total} \\le 7 \\cdot 5 = 35$. So the total is at most 17.\n- Try only two-valued rows. Values 3 and 2: put three 3s so that no two touch, and four 2s elsewhere. Pairs: $3+2 = 5$ and $2+2 = 4$, all fine.\n- Total: $3 \\cdot 3 + 4 \\cdot 2 = 17$. It meets the bound.\n- The code below tries every two-valued row and agrees with a brute force over all rows.\n\n**Answer:** 17 (checked)",
+  "uses": [
+   "Spread a fixed total over some trays to make the sum of squares smallest: the values differ by at most 1.",
+   "Alternating 0, top, 0, top, ... for the biggest sum of neighbour differences.",
+   "Order the items so neighbours are as different as possible: alternate low and high."
+  ],
+  "trap": "The shape depends on the rules. With a total budget the best row can be all extreme except one in-between value (0, 7, 0, 7, ..., 5), and an odd ring cannot alternate at all. Check on small cases before trusting a shape.",
+  "code": "// Best total over arrays of length n (n <= 20) with entries 0..cap, looking ONLY at arrays that use at most two values.\n// 'score' returns -1 when the array breaks a rule, otherwise the total to maximise.\ntemplate <class Score>\nlong long bestTwoValued(int n, int cap, Score score) {\n    long long best = -1;\n    for (int lo = 0; lo <= cap; lo++)                          // the smaller of the two allowed values\n        for (int hi = lo; hi <= cap; hi++)                     // the larger one (equal to lo means \"all equal\")\n            for (int mask = 0; mask < (1 << n); mask++) {      // each position takes lo (bit 0) or hi (bit 1)\n                vector<int> a(n);\n                for (int i = 0; i < n; i++) a[i] = (mask >> i & 1) ? hi : lo;\n                best = max(best, score(a));                    // keep the best allowed array\n            }\n    return best;\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 1
+ },
+ "median-minimises": {
+  "trigger": [
+   "One meeting point, depot or target value must be chosen to be close to many given points",
+   "Make all numbers equal using +1 and -1 steps",
+   "A total of distances (straight-line or grid) is to be made small"
+  ],
+  "idea": "- Sort the values. For an odd count the median is the middle value. For an even count every value from the lower middle to the upper middle is equally good.\n- Why: move $x$ one step to the right. Each point on the left costs 1 more, each point on the right costs 1 less. This helps until half the points are on each side.\n- On a grid with Manhattan distance, $x$ and $y$ are independent: take the median of the x-coordinates and the median of the y-coordinates separately.\n- If $x$ must be a multiple of $m$ (or otherwise restricted), the cost is bowl-shaped around the median, so only the allowed values nearest to the median on each side need testing.",
+  "example": "**Question:** Six stalls stand at marks 4, 9, 10, 15, 30, 31. Where should one depot go to make the sum of distances to all stalls smallest, and what is that sum?\n\n- Sorted: 4, 9, 10, 15, 30, 31. Six values, so the middle two are 10 and 15.\n- Any depot from 10 to 15 is best. Take 15.\n- Distances: 11, 6, 5, 0, 15, 16.\n- Sum: $11+6+5+0+15+16 = 53$.\n\n**Answer:** 53 (checked)",
+  "uses": [
+   "Meeting point on a 2D grid with Manhattan distance: two medians. Counting the best points gives a rectangle when the count is even.",
+   "Round trips base, pickup, drop, base: the pickup-to-drop part is fixed, the rest is a median of all the endpoints.",
+   "Make every number equal with +1 / -1 steps at least cost: the target is the median."
+  ],
+  "trap": "Using the mean for absolute distances (the mean is for squares). Also: for an even count there is a whole range of best values, which matters when you are asked to count them.",
+  "code": "// Smallest possible sum of |x - a_i| over integer x: put x at a median.\nlong long minTotalDistance(vector<long long> a) {\n    sort(a.begin(), a.end());                                  // the median needs the values in order\n    long long m = a[a.size() / 2];                             // a middle value (for an even count, either middle one works)\n    long long total = 0;\n    for (long long v : a) total += llabs(v - m);               // distance from every value to the median\n    return total;\n}\n// Same, but x must be a multiple of step. The cost curve is bowl-shaped, so only the two multiples around the median matter.\nlong long minTotalDistanceStep(vector<long long> a, long long step) {\n    sort(a.begin(), a.end());\n    long long m = a[a.size() / 2];\n    long long down = (m >= 0 ? m / step : -((-m + step - 1) / step)) * step;   // largest multiple of step that is <= m\n    long long best = LLONG_MAX;\n    for (long long x : {down, down + step}) {                  // the multiple just below and the one just above\n        long long total = 0;\n        for (long long v : a) total += llabs(v - x);\n        best = min(best, total);\n    }\n    return best;\n}",
+  "level": "easy",
+  "mode": "read",
+  "priority": 1
+ },
+ "candidates-from-input": {
+  "trigger": [
+   "Choose one integer (a price, a time, a threshold) from a huge range such as 0 to 1e9",
+   "The cost is a sum over input items and each item cost is made of straight pieces that bend at its own value",
+   "Strict versus non-strict comparisons decide who is counted"
+  ],
+  "idea": "- On a stretch between two input values, the cost is one straight line. A straight line is smallest at one of its ends.\n- So an optimal answer exists at an input value, or at the end of the allowed range.\n- Where a comparison is strict (a fan buys only if price is **below** the limit), the useful end of a stretch is one step beside the input value: test value $-1$ and value $+1$ too.\n- Cost of each candidate is $O(n)$ by direct sum, so $O(n^2)$ in all (or $O(n \\log n)$ with sorting and prefix sums).",
+  "example": "**Question:** Six fans have price limits 12, 5, 9, 30, 7, 9. A ticket costs a whole number $p$. A fan buys if the limit is at least $p$. Revenue is $p$ times the number of buyers. What is the largest revenue?\n\n- Revenue is a rising line in $p$ until $p$ passes the next limit, then it drops. So try $p$ = each limit.\n- $p=5$: 6 buyers, 30. $p=7$: 5 buyers, 35. $p=9$: 4 buyers, 36. $p=12$: 2 buyers, 24. $p=30$: 1 buyer, 30.\n- The best is $p=9$ with 36.\n\n**Answer:** 36 (checked)",
+  "uses": [
+   "A flat fee past a threshold: cost rises, then drops as the threshold passes an input value.",
+   "Pay 1 per minute waiting but 3 per minute late: the best time is an arrival time (a weighted median).",
+   "If a fan buys only when the limit is strictly bigger than the price, the best price is a limit minus 1."
+  ],
+  "trap": "Forgetting the neighbour values. With strict comparisons the winner is value $-1$ or value $+1$, not the value itself. Costs that curve (squares) are not straight pieces, so this does not apply.",
+  "code": "// Smallest cost(t) over integer t in [lo, hi] when the cost only changes its slope at input values.\n// So it is enough to test every input value, its two neighbours, and the two ends of the range.\ntemplate <class Cost>\nlong long minOverCandidates(const vector<long long>& a, long long lo, long long hi, Cost cost) {\n    long long best = cost(lo);                                  // the left end of the range\n    best = min(best, cost(hi));                                 // the right end of the range\n    for (long long v : a)\n        for (long long d = -1; d <= 1; d++) {                   // the value itself and one step either side\n            long long t = v + d;\n            if (lo <= t && t <= hi) best = min(best, cost(t));  // ignore candidates outside the allowed range\n        }\n    return best;\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 1
+ },
+ "wlog-sorted-answer": {
+  "trigger": [
+   "Match items from two groups so that a total distance or the longest distance is small",
+   "Pick some of the items, and the cost depends only on how far apart positions are",
+   "The count of assignments is huge (n factorial) but pairs are all on one line"
+  ],
+  "idea": "- Suppose two pairs cross: left item A goes to a right spot, right item B goes to a left spot.\n- Swap the two spots. When the cost depends on the distance (|x - y|, its square, or the longest trip), the swap is never worse.\n- Repeat until nothing crosses: the answer is sorted. Sort both lists.\n- Same size: match first to first, second to second. More spots than items: let $f(i, j)$ be the least cost for the first $i$ items using the first $j$ spots, with $f(i,j) = \\min(f(i, j-1),\\ f(i-1, j-1) + \\text{cost}(i, j))$.",
+  "example": "**Question:** Workers stand at 2, 9, 10 on a line. Five spots are at 1, 4, 8, 12, 20. Each worker takes a different spot. What is the smallest total walking?\n\n- Both lists are already sorted. Workers in order use spots in increasing order.\n- Best choice: 2 to 1 (cost 1), 9 to 8 (cost 1), 10 to 12 (cost 2).\n- Total $1 + 1 + 2 = 4$. The DP in the code checks every sorted choice.\n\n**Answer:** 4 (checked)",
+  "uses": [
+   "Same number of boats and posts: sort both, match in order. This also gives the smallest longest trip.",
+   "Choose exactly k out of n points and a meeting place: the chosen points are a block of consecutive points in sorted order.",
+   "Two warehouses: shops sorted by position split into a left block and a right block."
+  ],
+  "trap": "This needs the cost to depend only on the distance between positions. If every pair has its own arbitrary cost (a cost table), crossing can be best and you need a full matching algorithm.",
+  "code": "// n workers at positions x, m >= n spots at positions y. Every worker takes a different spot; minimise the total walking.\n// Some best answer is \"sorted\": the first worker (in order) gets an earlier spot than the second, and so on.\nlong long matchSorted(vector<long long> x, vector<long long> y) {\n    sort(x.begin(), x.end());                                   // workers in order\n    sort(y.begin(), y.end());                                   // spots in order\n    int n = x.size(), m = y.size();\n    const long long INF = LLONG_MAX / 4;\n    // dp[i][j] = least cost when the first i workers use only the first j spots (in order)\n    vector<vector<long long>> dp(n + 1, vector<long long>(m + 1, INF));\n    for (int j = 0; j <= m; j++) dp[0][j] = 0;                  // no workers: no cost\n    for (int i = 1; i <= n; i++)\n        for (int j = i; j <= m; j++)                            // need at least i spots for i workers\n            dp[i][j] = min(dp[i][j - 1],                        // spot j is not used\n                           dp[i - 1][j - 1] + llabs(x[i - 1] - y[j - 1]));   // worker i takes spot j\n    return dp[n][m];\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 1
  }
 }

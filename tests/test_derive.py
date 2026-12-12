@@ -1322,7 +1322,7 @@ class App(unittest.TestCase):
         # family by family: the front page carries on in the family she last answered in, in the book's order
         book = self.get('/exbook')
         self.assertEqual(book['carry_on'], e['family'])
-        known = [i for i in content.exercises['roi_order'] if i in {f['id'] for f in content.exercises['families']}]
+        known = [i for i in content.exercises['roi_order'] if i in {f['id'] for f in content.exercises['families'] if not (f.get('handed') or f.get('later'))}]  # set-aside families are skipped
         self.assertEqual(book['order'][:len(known)], known)                     # the payoff order comes first
         self.assertFalse({f['id'] for f in content.exercises['families'] if f.get('handed') or f.get('later')} & set(book['order']))
         # the sitting has no end point: when the day's list is used up, another stretch is added

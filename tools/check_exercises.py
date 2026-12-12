@@ -19,6 +19,7 @@ from derive.checks import check, CheckError  # noqa: E402
 # must find the representation herself; a problem that needs this move together with another
 STAGES = ('cued', 'uncued', 'hidden', 'combined')
 NEED = {'cued': 4, 'uncued': 5, 'hidden': 6, 'combined': 3}
+NEED_COMPACT = {'cued': 3, 'uncued': 4, 'hidden': 5, 'combined': 3}   # a family she asked to keep short
 
 
 # her table of mathematical techniques: the connecting layer. A modelling exercise names one of these and the tool it ends in.
@@ -150,7 +151,8 @@ def faults_of(data, tasks, ideas=None):
             if items and items[0]['level'] > (2 if f.get('advanced') else 1):   # an advanced family may open at level 2
                 faults.append(f'family {f["id"]}: the first exercise should be level 1')
         have = {st: sum(1 for e in data['exercises'] if e.get('family') == f['id'] and e.get('stage') == st) for st in STAGES}
-        short = [f'{st} {have[st]} of {NEED[st]}' for st in STAGES if have[st] < NEED[st]]
+        need = NEED_COMPACT if f.get('compact') else NEED
+        short = [f'{st} {have[st]} of {need[st]}' for st in STAGES if have[st] < need[st]]
         if short:
             faults.append(f'family {f["id"]}: too few exercises at some stages: ' + ', '.join(short))
     return faults

@@ -6131,5 +6131,404 @@
   "level": "medium",
   "mode": "read",
   "priority": 1
+ },
+ "one-big-prime": {
+  "trigger": [
+   "Many numbers, all at most a limit like $2500$ or $10^6$, and something about their prime factors",
+   "Subsets or masks over primes, but there are far too many different primes to give each one a bit",
+   "A question about \\\"a prime factor larger than $\\sqrt V$\\\" (count them, group by them, pair them up)"
+  ],
+  "idea": "- Small primes: those with $p\\cdot p\\le V$. For $V=2500$ that is the 15 primes up to 47.\n- Divide every small prime out of $n$. What is left is 1 or one big prime $b$.\n- Why one: two big primes would multiply to more than $V$. Why once: $b^2>V$.\n- So write $n=s\\cdot b$. Keep a bitmask of which small primes divide $n$ (15 bits), and the leftover $b$ as a plain number.\n- Boundary care: $47\\cdot53=2491\\le2500$ has one small and one big prime. Two big primes start at $53\\cdot53=2809$.\n- Counting: the numbers $n\\le V$ whose big prime is $b$ are $b\\cdot s$ with $s\\le V/b$, so there are $\\lfloor V/b\\rfloor$ of them (when $b>\\sqrt V$ every such $s$ is smooth).",
+  "example": "**Question:** Limit $V=100$. The small primes are $2,3,5,7$ (since $11^2=121>100$). For how many $n$ from 2 to 100 is the leftover exactly 1, after removing 2, 3, 5 and 7 completely?\n\n- $84=2^2\\cdot3\\cdot7$: nothing is left, leftover 1.\n- $78=2\\cdot3\\cdot13$: leftover 13.\n- $91=7\\cdot13$: leftover 13. Never two big primes, since $11\\cdot11=121>100$.\n- Run the split on all $n=2..100$. 21 different big primes show up (every prime from 11 to 97). The other numbers have leftover 1.\n\n**Answer:** 45 (checked)",
+  "uses": [
+   "Pairs of numbers with $\\gcd>1$ where all values are at most $2500$: two numbers share a prime iff their masks overlap or their leftovers are equal and above 1.",
+   "Pick numbers that are pairwise coprime: at most one number per big prime, and a mask DP over the small primes.",
+   "Count $n\\le10^6$ with a prime factor above 1000: each such $n=m\\cdot p$ with $m<1000$, so add up $\\lfloor 10^6/p\\rfloor$ over primes $p>1000$."
+  ],
+  "trap": "Using the wrong threshold. The cut must be $p^2\\le V$ for the LARGEST number $V$ in the problem. A smaller cut leaves two primes in the leftover, and then the leftover is not a single prime.",
+  "code": "// The small primes for a limit V: every prime p with p*p <= V.\nvector<int> smallPrimes(int V) {\n    vector<int> ps;\n    for (int p = 2; (long long)p * p <= V; p++) {\n        bool prime = true;                                   // trial division is enough: p is tiny\n        for (int d = 2; d * d <= p; d++) if (p % d == 0) { prime = false; break; }\n        if (prime) ps.push_back(p);\n    }\n    return ps;\n}\n// Split a (a <= V) into a small part and a leftover.\n// mask gets bit j set when small[j] divides a. The returned leftover is 1 or ONE big prime.\nint splitSmall(int a, const vector<int>& small, int& mask) {\n    mask = 0;\n    for (int j = 0; j < (int)small.size(); j++) {\n        if (a % small[j] == 0) {                             // this small prime divides a\n            mask |= 1 << j;\n            while (a % small[j] == 0) a /= small[j];         // remove it completely\n        }\n    }\n    return a;                                                // what is left has no small prime in it\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 1
+ },
+ "gcd-depends-on-prime-set": {
+  "trigger": [
+   "Conditions of the form $\\gcd(X,a_i)>1$ (or $=1$) for a whole list $a_i$",
+   "\\\"Find the smallest or cheapest number that ...\\\" where the number only has to share factors with given numbers",
+   "A repeated factor in a candidate ($p^2$) looks free to add, or a prime that divides none of the $a_i$ looks useful"
+  ],
+  "idea": "- $\\gcd(X,a)>1$ exactly when some prime divides both $X$ and $a$.\n- So replace $X$ by the set of its primes. A square or a higher power adds nothing: drop it.\n- A prime that divides none of the $a_i$ adds nothing either: drop it.\n- So an optimal $X$ is a product of different primes, all of them primes of some $a_i$, and the problem becomes: choose a set of primes that touches every $a_i$ (a hitting set).\n- Smallest product, fewest primes, cheapest sum: all are choices of such a set.",
+  "example": "**Question:** How many $X$ from 1 to 100 have $\\gcd(X,a)>1$ for all three $a\\in\\{6,10,15\\}$?\n\n- $a=6$ needs 2 or 3 in $X$. $a=10$ needs 2 or 5. $a=15$ needs 3 or 5.\n- A set of primes touches all three exactly when it holds at least two of $\\{2,3,5\\}$. One prime always misses a number.\n- So $X$ works iff it is divisible by at least two of 2, 3, 5, that is by 6, 10 or 15.\n- Count: $\\lfloor100/6\\rfloor+\\lfloor100/10\\rfloor+\\lfloor100/15\\rfloor-2\\lfloor100/30\\rfloor=16+10+6-6=26$.\n- The smallest such $X$ is $6=2\\cdot3$, squarefree, as the fact says.\n\n**Answer:** 26 (checked)",
+  "uses": [
+   "Fewest keys, where a key is a prime: the fewest primes that touch every label.",
+   "Cheapest set of primes when prime $p$ costs $p$: still a choice of a set.",
+   "Many labels all at most $2500$: only 15 small primes, so try every subset of them and force the rest (next card)."
+  ],
+  "trap": "Giving a prime a second copy (paying for $p^2$) or using a prime that divides no label. Neither changes any gcd.",
+  "code": "// The distinct primes of x.\nvector<int> primeSet(int x) {\n    vector<int> r;\n    for (int p = 2; p * p <= x; p++)\n        if (x % p == 0) { r.push_back(p); while (x % p == 0) x /= p; }\n    if (x > 1) r.push_back(x);\n    return r;\n}\n// Smallest X > 0 with gcd(X, a[i]) > 1 for every i. Only for inputs with at most 20 different primes in all.\n// By the fact, X is a product of DIFFERENT primes taken from the a[i], so try every set of those primes.\nlong long smallestHit(const vector<int>& a) {\n    vector<int> ps;                                          // all different primes of all a[i]\n    for (int x : a) for (int p : primeSet(x)) ps.push_back(p);\n    sort(ps.begin(), ps.end()); ps.erase(unique(ps.begin(), ps.end()), ps.end());\n    int m = ps.size();\n    vector<int> need(a.size(), 0);                           // need[i] = which primes of ps divide a[i]\n    for (size_t i = 0; i < a.size(); i++)\n        for (int j = 0; j < m; j++) if (a[i] % ps[j] == 0) need[i] |= 1 << j;\n    long long best = LLONG_MAX;\n    for (int S = 1; S < (1 << m); S++) {\n        bool ok = true;                                      // does the set S touch every a[i]?\n        for (int v : need) if (!(v & S)) { ok = false; break; }\n        if (!ok) continue;\n        long long prod = 1;\n        for (int j = 0; j < m; j++) if (S >> j & 1) prod *= ps[j];\n        best = min(best, prod);\n    }\n    return best;\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 1
+ },
+ "enumerate-small-force-big": {
+  "trigger": [
+   "Choose a set of primes that touches (hits) every number in a list, and all numbers are at most about $2500$",
+   "Something is cheap to brute force on a few choices (about 15) and the rest is decided by what the first choices leave over",
+   "Labels with at most one \\\"free\\\" prime each after the small ones are removed"
+  ],
+  "idea": "- Split each label $a_i$ into a bitmask of its small primes and a leftover (1 or one big prime), as in the first card.\n- Loop over every subset $S$ of the small primes.\n- Look at each label not touched by $S$ (its mask does not meet $S$):\n  - leftover is 1: nothing can hit it, so $S$ is impossible.\n  - leftover is a big prime $b$: we must take $b$. Put it in a set, because many labels may share the same $b$ (pay for it once).\n- Value of $S$ = what the small primes cost + what the forced big primes cost. Take the best over all $S$.\n- Time: $2^{15}$ subsets times $n$ labels for $V=2500$.",
+  "example": "**Question:** Labels $14,33,65,38,85,22$, all at most 100. What is the fewest number of different primes that touch every label?\n\n- Small primes: 2, 3, 5, 7. Splits (mask, leftover): $14=(\\{2,7\\},1)$, $33=(\\{3\\},11)$, $65=(\\{5\\},13)$, $38=(\\{2\\},19)$, $85=(\\{5\\},17)$, $22=(\\{2\\},11)$.\n- $S=\\{2,5\\}$ touches 14, 65, 38, 85, 22. Only 33 is left, so 11 is forced: 3 primes in all.\n- $S=\\{2\\}$ leaves 33, 65, 85, so 11, 13, 17 are forced: 4 primes.\n- $S=\\{\\}$ is impossible: label 14 has leftover 1.\n- The best over all 16 subsets is 3 (a brute force over all primes confirms it).\n\n**Answer:** 3 (checked)",
+  "uses": [
+   "Cheapest set of primes by total cost: the same loop, with costs added instead of counted.",
+   "The largest number of labels one set of $k$ primes can touch: after choosing the small ones, take the big primes that touch the most remaining labels.",
+   "Count the sets of minimum size: every subset $S$ gives exactly one completed set."
+  ],
+  "trap": "Paying twice for a big prime that two labels share, or forgetting that a label with leftover 1 that no chosen small prime touches kills that subset.",
+  "code": "// Fewest different primes (a \"key\") such that every a[i] is divisible by at least one chosen prime.\n// Every a[i] <= V. Returns -1 if some a[i] is 1 (nothing can hit it).\n// Idea: try every subset of the SMALL primes (p*p <= V); an a[i] that is still unhit can only be hit\n// by its one big prime, so those are forced. Cost: 2^(small primes) * n.\nint fewestPrimes(const vector<int>& a, int V) {\n    vector<int> small;                                       // primes p with p*p <= V\n    for (int p = 2; p * p <= V; p++) {\n        bool pr = true;\n        for (int d = 2; d * d <= p; d++) if (p % d == 0) pr = false;\n        if (pr) small.push_back(p);\n    }\n    int k = small.size(), n = a.size();\n    vector<int> mask(n, 0), left(n);                         // mask: small primes in a[i]; left: 1 or the big prime\n    for (int i = 0; i < n; i++) {\n        int x = a[i];\n        if (x == 1) return -1;\n        for (int j = 0; j < k; j++)\n            if (x % small[j] == 0) { mask[i] |= 1 << j; while (x % small[j] == 0) x /= small[j]; }\n        left[i] = x;\n    }\n    int best = INT_MAX;\n    for (int S = 0; S < (1 << k); S++) {                     // S = the small primes we choose\n        set<int> big;                                        // big primes we are forced to choose\n        bool ok = true;\n        for (int i = 0; i < n && ok; i++) {\n            if (S & mask[i]) continue;                       // already hit by a small prime\n            if (left[i] == 1) ok = false;                    // unhit and no big prime: this S is impossible\n            else big.insert(left[i]);                        // forced: the only prime left that can hit it\n        }\n        if (ok) best = min(best, __builtin_popcount(S) + (int)big.size());\n    }\n    return best == INT_MAX ? -1 : best;\n}",
+  "level": "subtle",
+  "mode": "read",
+  "priority": 1
+ },
+ "product-by-logs": {
+  "trigger": [
+   "The answer is a product of many numbers and is far above $10^{18}$",
+   "\\\"Which product is smaller?\\\" or \\\"how many digits?\\\"",
+   "A required output like \\\"3.93e33\\\" with relative error allowed"
+  ],
+  "idea": "- Compute $L=\\sum\\log(x_i)$ with `long double` (about 18 correct digits).\n- Compare two products by comparing their $L$ values.\n- Digits of the product: $\\lfloor L/\\ln10\\rfloor+1$.\n- Print as mantissa and exponent: $e=L/\\ln10$, exponent $=\\lfloor e\\rfloor$, mantissa $=10^{\\,e-\\lfloor e\\rfloor}$.\n- A relative error of $10^{-6}$ is easy: even a sum of thousands of logs is off by far less.",
+  "example": "**Question:** How many decimal digits does the product of all primes below 100 have?\n\n- There are 25 such primes: $2,3,5,\\dots,97$.\n- Sum of $\\log_{10}$ of them: about $36.3628$.\n- Floor is 36, plus 1 gives 37 digits. The product is about $2.3056\\cdot10^{36}$ (exact value checked with big-number multiplication).\n\n**Answer:** 37 (checked)",
+  "uses": [
+   "Choosing the smaller of two sets of primes when each product is too big to store.",
+   "Printing an answer like $1.5\\cdot10^{300}$ that is far beyond `double` range in plain form, but whose log is small.",
+   "Number of digits of $n!$ or of a big product of primes."
+  ],
+  "trap": "Using the digit count when the log is almost a whole number: a tiny error in the sum can change the floor. Also summing logs with `float`, which keeps only 7 digits.",
+  "code": "// Sum of natural logs of the numbers: compares or sizes a product without computing it.\nlong double logProduct(const vector<long long>& v) {\n    long double s = 0;\n    for (long long x : v) s += logl((long double)x);\n    return s;\n}\n// Number of decimal digits of the product: floor(log10) + 1.\nlong long digitsOfProduct(const vector<long long>& v) {\n    return (long long)floorl(logProduct(v) / logl(10.0L)) + 1;\n}\n// Write exp(lg) as \"mantissa e exponent\", like 3.932968e+33.\nstring sciString(long double lg) {\n    long double e10 = lg / logl(10.0L);                      // log10 of the value\n    long long ip = (long long)floorl(e10);                   // the exponent\n    long double mant = powl(10.0L, e10 - ip);                // the mantissa, between 1 and 10\n    char buf[64];\n    snprintf(buf, sizeof buf, \"%.9Lfe+%lld\", mant, ip);\n    return buf;\n}",
+  "level": "easy",
+  "mode": "read",
+  "priority": 1
+ },
+ "expected-time-integral": {
+  "trigger": [
+   "Each item has its own uniform random moment in $[0,1]$ (switch-on, burn-out, arrival), and you want the expected length of time something holds",
+   "\"Expected total time during which ...\" with a condition on which items are on or off",
+   "A condition that depends only on WHICH items are lit at a moment"
+  ],
+  "idea": "- Time is a sum of tiny moments, so expected time $=\\int_0^1 P(\\text{good at } t)\\,dt$.\n- Say each item is lit once its time has passed. At moment $t$ each item is lit with chance $t$, independently.\n- One fixed set of size $k$ is exactly the lit set with chance $t^k(1-t)^{n-k}$.\n- If $c_k$ sets of size $k$ are good, then $P(t)=\\sum_k c_k\\,t^k(1-t)^{n-k}$. Integrate it.\n- Why: this swaps one hard question about random times for one easy question about sets, counted by size.\n- (If items stay alive until their time instead, swap $t$ and $1-t$. The integral is the same.)",
+  "example": "**Question:** Five lamps are switched on at independent uniform moments in $[0,1]$ and then stay lit. What is the expected time during which lamps 1 and 2 are lit and lamp 3 is not? Write it as $p/q$ in lowest terms and give $p+q$.\n\n- The good sets contain $\\{1,2\\}$, not 3, and any part of $\\{4,5\\}$: 4 sets, of sizes 2, 3, 3, 4.\n- $P(t)=t^2(1-t)^3+2t^3(1-t)^2+t^4(1-t)$.\n- Factor out $t^2(1-t)$: $P(t)=t^2(1-t)\\big[(1-t)^2+2t(1-t)+t^2\\big]=t^2(1-t)\\cdot 1$.\n- That is just $P(t)=t^2-t^3$, as it should be: lamps 1,2 lit and 3 not lit has chance $t\\cdot t\\cdot(1-t)$ directly.\n- $\\int_0^1 (t^2-t^3)\\,dt=\\tfrac13-\\tfrac14=\\tfrac1{12}$.\n- $p+q=1+12=13$.\n\n**Answer:** 13 (checked)",
+  "uses": [
+   "Expected time a server is up while a set of machines is down, with random repair moments",
+   "Expected time a group of $n$ sensors, each dying at a uniform moment, still has at least $m$ alive",
+   "Expected total length where a random structure (alive set) satisfies a property that depends only on the set"
+  ],
+  "trap": "Using the time order of the events and trying to track them one by one. Do not: only the set at one moment matters. Also keep $t^k(1-t)^{n-k}$ for a FIXED set; the chance that SOME set of size $k$ is lit is $\\binom nk$ times that.",
+  "code": "const long long MOD = 998244353;\nlong long power(long long b, long long e) {          // b^e mod MOD by repeated squaring\n    long long r = 1; b %= MOD;\n    while (e) { if (e & 1) r = r * b % MOD; b = b * b % MOD; e >>= 1; }\n    return r;\n}\n// n lamps, each switched on (and then stays lit) at its own uniform time in [0,1].\n// c[k] = number of GOOD sets of size k (k = 0..n), mod MOD: a set is good if \"exactly these lamps are lit\" counts.\n// Returns the expected total time during which the set of lit lamps is good, mod MOD.\n// Method: P(t) = sum_k c_k t^k (1-t)^(n-k) is the chance the lit set is good at time t.\n// Expand it as a polynomial in t, then integrate term by term (t^m integrates to 1/(m+1)).\nlong long expectedByIntegral(int n, const vector<long long>& c) {\n    vector<vector<long long>> C(n + 1, vector<long long>(n + 1, 0));   // Pascal's triangle\n    for (int i = 0; i <= n; i++) {\n        C[i][0] = 1;\n        for (int j = 1; j <= i; j++) C[i][j] = (C[i - 1][j - 1] + (j <= i - 1 ? C[i - 1][j] : 0)) % MOD;\n    }\n    vector<long long> coef(n + 1, 0);                  // coef[m] = coefficient of t^m in P(t)\n    for (int k = 0; k <= n; k++)\n        for (int m = k; m <= n; m++) {                 // t^k * C(n-k, m-k) * (-t)^(m-k)\n            long long term = c[k] % MOD * C[n - k][m - k] % MOD;\n            if ((m - k) & 1) coef[m] = (coef[m] + MOD - term) % MOD;\n            else coef[m] = (coef[m] + term) % MOD;\n        }\n    long long ans = 0;\n    for (int m = 0; m <= n; m++) ans = (ans + coef[m] * power(m + 1, MOD - 2)) % MOD;   // integral of t^m is 1/(m+1)\n    return ans;\n}\n",
+  "level": "easy",
+  "mode": "read",
+  "priority": 1
+ },
+ "beta-integral": {
+  "trigger": [
+   "You have written the chance as a sum of $t^k(1-t)^{n-k}$ pieces and must integrate them fast",
+   "An answer modulo $998244353$ for an expected value of a continuous random time, with $n$ up to $10^5$ or more",
+   "A polynomial in $t$ and $1-t$ integrated over $[0,1]$"
+  ],
+  "idea": "- $\\displaystyle\\int_0^1 t^a(1-t)^b\\,dt=\\frac{a!\\,b!}{(a+b+1)!}$. Check: $a=b=1$ gives $\\tfrac16$, and $\\int t-t^2=\\tfrac12-\\tfrac13=\\tfrac16$. Yes.\n- So $E=\\sum_k c_k\\,\\dfrac{k!\\,(n-k)!}{(n+1)!}$. The same $(n+1)!$ is under every term: sum the tops, invert once.\n- Precompute factorials up to $n+1$. Cost $O(n)$ after you know $c_k$.\n- Why: integrate by parts $b$ times, or note that it is a probability about $a+b+1$ random points.",
+  "example": "**Question:** Same set-up as before: 5 lamps switch on at uniform moments, and the good lit sets are those that contain lamps 1 and 2 but not lamp 3. Use the beta integral. Give $p+q$ of the expected time.\n\n- Good sets by size: $c_2=1$, $c_3=2$, $c_4=1$.\n- Size 2: $1\\cdot 2!\\,3!=12$.\n- Size 3: $2\\cdot 3!\\,2!=24$.\n- Size 4: $1\\cdot 4!\\,1!=24$.\n- Top $=12+24+24=60$. Bottom $=6!=720$.\n- $\\tfrac{60}{720}=\\tfrac1{12}$, so $p+q=13$.\n\n**Answer:** 13 (checked)",
+  "uses": [
+   "Expected time two random intervals overlap, or a lamp is lit while others are not",
+   "Probability that a given item is the $k$-th among $n$ random ones (the same factorial ratio)",
+   "Any integral of the form $\\int t^a(1-t)^b$ in a counting-with-probability problem, answer mod a prime"
+  ],
+  "trap": "Forgetting the $+1$: the bottom is $(a+b+1)!$, which is $(n+1)!$ here, not $n!$. And factorials need inverses mod $p$, so $n+1$ must stay below the prime.",
+  "code": "const long long MOD = 998244353;\nlong long power(long long b, long long e) {          // b^e mod MOD\n    long long r = 1; b %= MOD;\n    while (e) { if (e & 1) r = r * b % MOD; b = b * b % MOD; e >>= 1; }\n    return r;\n}\n// Integral from 0 to 1 of t^a (1-t)^b dt  =  a! b! / (a+b+1)!   (mod MOD)\nlong long betaIntegral(int a, int b) {\n    vector<long long> f(a + b + 2, 1);                 // factorials 0..a+b+1\n    for (int i = 1; i < (int)f.size(); i++) f[i] = f[i - 1] * i % MOD;\n    return f[a] * f[b] % MOD * power(f[a + b + 1], MOD - 2) % MOD;\n}\n// c[k] = number of good sets of size k (k = 0..n). Expected time the lit set is good = sum_k c_k * k!(n-k)!/(n+1)!.\nlong long expectedByBeta(int n, const vector<long long>& c) {\n    vector<long long> f(n + 2, 1);                     // factorials 0..n+1\n    for (int i = 1; i <= n + 1; i++) f[i] = f[i - 1] * i % MOD;\n    long long top = 0;                                 // sum of c_k * k! * (n-k)!\n    for (int k = 0; k <= n; k++) top = (top + c[k] % MOD * f[k] % MOD * f[n - k]) % MOD;\n    return top * power(f[n + 1], MOD - 2) % MOD;       // divide once by (n+1)!\n}\n",
+  "level": "medium",
+  "mode": "read",
+  "priority": 1
+ },
+ "uniform-gaps": {
+  "trigger": [
+   "$n$ random points on a segment and a question about the $k$-th one, or the stretch between two of them",
+   "An expected time that depends only on how many items are lit (or alive), not which",
+   "Gaps between random events, with $n$ so large that you cannot sum over sets"
+  ],
+  "idea": "- All $n!$ orders of the $n$ moments are equally likely, and the $n+1$ gaps are symmetric. So each gap has mean $\\frac1{n+1}$.\n- During gap number $j$ (counting from 0) exactly $j$ lamps are lit, and they are a uniformly random set of size $j$.\n- So if EVERY set of size $k$ is good, size $k$ adds exactly $\\frac1{n+1}$. (This is $\\binom nk\\cdot\\frac{k!(n-k)!}{(n+1)!}$ from the beta formula.)\n- If only $c_k$ of the $\\binom nk$ sets are good, size $k$ adds $\\dfrac{c_k}{\\binom nk}\\cdot\\dfrac1{n+1}$.\n- Why: the beta integral and the gap picture are the same number written two ways.",
+  "example": "**Question:** Eight lamps switch on at independent uniform moments in $[0,1]$ and stay lit. What is the expected time during which between 3 and 6 lamps (both included) are lit? Write it as $p/q$ in lowest terms and give $p+q$.\n\n- The allowed counts are 3, 4, 5, 6: four counts. Every set of those sizes is good.\n- Each count contributes one gap of mean $\\frac1{9}$ (there are $n+1=9$ gaps).\n- Total $=\\frac49$.\n- $p+q=4+9=13$.\n\n**Answer:** 13 (checked)",
+  "uses": [
+   "Expected length of the stretch between the $a$-th and $b$-th of $n$ random points: $\\frac{b-a}{n+1}$",
+   "Expected total length of the odd-numbered pieces when $n$ random cuts are made in a rod",
+   "Time during which \"the number alive is a square\" with $n$ up to $10^{18}$: count the allowed numbers, divide by $n+1$"
+  ],
+  "trap": "Using $\\frac1n$ instead of $\\frac1{n+1}$: $n$ points make $n+1$ gaps (counts $0,1,\\dots,n$). The count $0$ and the count $n$ are gaps too.",
+  "code": "const long long MOD = 998244353;\nlong long power(long long b, long long e) {          // b^e mod MOD\n    long long r = 1; b %= MOD;\n    while (e) { if (e & 1) r = r * b % MOD; b = b * b % MOD; e >>= 1; }\n    return r;\n}\n// n uniform points on [0,1]: the k-th smallest sits at k/(n+1) on average; every gap has mean 1/(n+1).\nlong long expectedKthSmallest(int n, int k) { return (long long)k % MOD * power(n + 1, MOD - 2) % MOD; }\n// Same expected time as the beta formula, written with gaps: the lit set is a uniformly random set of its size,\n// and each of the n+1 gaps lasts 1/(n+1) on average. So size k contributes c_k / ((n+1) * C(n,k)).\n// c[k] = number of good sets of size k (k = 0..n).\nlong long expectedByGaps(int n, const vector<long long>& c) {\n    vector<long long> f(n + 2, 1);                     // factorials 0..n+1\n    for (int i = 1; i <= n + 1; i++) f[i] = f[i - 1] * i % MOD;\n    long long ans = 0;\n    for (int k = 0; k <= n; k++) {\n        long long binom = f[n] * power(f[k] * f[n - k] % MOD, MOD - 2) % MOD;      // C(n,k)\n        ans = (ans + c[k] % MOD * power((long long)(n + 1) % MOD * binom % MOD, MOD - 2)) % MOD;\n    }\n    return ans;\n}\n",
+  "level": "medium",
+  "mode": "read",
+  "priority": 1
+ },
+ "count-good-sets-by-size": {
+  "trigger": [
+   "The condition is about which items are lit, e.g. \"no two neighbours\", \"every pair has a lit one\", \"the lit items stay in one piece\"",
+   "A tree or a path, and $n$ up to a few thousand, so $O(n^2)$ is fine",
+   "You need $c_k$ for EVERY $k$, not just one total"
+  ],
+  "idea": "- Make a polynomial per vertex: the coefficient of $x^k$ counts good choices of size $k$ inside its subtree.\n- Keep one polynomial per state of the vertex. For no two neighbours: $\\text{off}[v]$ (not lit) and $\\text{on}[v]$ (lit).\n- Merging child $u$ into parent $p$ multiplies polynomials:\n  - $\\text{off}[p]\\mathrel{*}=\\text{off}[u]+\\text{on}[u]$\n  - $\\text{on}[p]\\mathrel{*}=\\text{off}[u]$\n- At the root, $c=\\text{off}+\\text{on}$.\n- Total cost is $O(n^2)$: merging sizes $a$ and $b$ costs $a\\cdot b$, and each pair of vertices meets once.\n- The same merge counts nonempty connected pieces: $g[p]\\mathrel{*}=1+g[u]$, and add every finished $g[v]$ into the answer.\n- Then weight: $E=\\sum_k c_k\\,k!(n-k)!/(n+1)!$.",
+  "example": "**Question:** A tree has vertices $0..5$. Vertex 0 is the root with children 1 and 2; vertex 1 has children 3 and 4; vertex 2 has child 5. How many vertex sets of size 3 have no two vertices joined by an edge?\n\n- Leaves first. Vertex 3, 4, 5: $\\text{off}=1$, $\\text{on}=x$.\n- Vertex 1 (children 3, 4): $\\text{off}=(1+x)^2=1+2x+x^2$; $\\text{on}=x\\cdot1\\cdot1=x$.\n- Vertex 2 (child 5): $\\text{off}=1+x$; $\\text{on}=x$.\n- Root 0: $\\text{off}=(\\text{off}_1+\\text{on}_1)(\\text{off}_2+\\text{on}_2)=(1+3x+x^2)(1+2x)=1+5x+7x^2+2x^3$.\n- $\\text{on}_0=x\\cdot\\text{off}_1\\cdot\\text{off}_2=x(1+2x+x^2)(1+x)=x+3x^2+3x^3+x^4$.\n- Sum: $1+6x+10x^2+5x^3+x^4$. The coefficient of $x^3$ is 5.\n\n**Answer:** 5 (checked)",
+  "uses": [
+   "Independent sets by size on a tree, then an expected time or a probability",
+   "Choosing $k$ cities on a tree so that the chosen ones form one connected piece, for every $k$",
+   "Any \"for every size $k$ count the good sets\" on a tree: merge by subtree size"
+  ],
+  "trap": "Merging with loops up to $n$ instead of up to the subtree size. That is $O(n^3)$ or worse. Loop only over each polynomial's real length.",
+  "code": "const long long MOD = 998244353;\n// Multiply two polynomials (index = set size) mod MOD.\nvector<long long> polyMul(const vector<long long>& a, const vector<long long>& b) {\n    vector<long long> r(a.size() + b.size() - 1, 0);\n    for (size_t i = 0; i < a.size(); i++) if (a[i])\n        for (size_t j = 0; j < b.size(); j++) r[i + j] = (r[i + j] + a[i] * b[j]) % MOD;\n    return r;\n}\nvector<long long> polyAdd(vector<long long> a, const vector<long long>& b) {\n    if (a.size() < b.size()) a.resize(b.size(), 0);\n    for (size_t i = 0; i < b.size(); i++) a[i] = (a[i] + b[i]) % MOD;\n    return a;\n}\n// Tree on vertices 0..n-1, root 0, par[i] < i for i >= 1 (par[0] = -1).\n// Returns c[k] = number of vertex sets of size k with no two adjacent vertices (independent sets), k = 0..n.\n// off[v] / on[v] = polynomial counting sets inside v's subtree, with v not in the set / in the set.\n// Merging a child into its parent is a knapsack over sizes; total work O(n^2) because sizes add up.\nvector<long long> independentBySize(int n, const vector<int>& par) {\n    vector<vector<long long>> off(n, vector<long long>{1}), on(n, vector<long long>{0, 1});\n    for (int u = n - 1; u >= 1; u--) {                 // children have larger index, so u is finished here\n        int p = par[u];\n        vector<long long> any = polyAdd(off[u], on[u]);            // child free to be in or out\n        off[p] = polyMul(off[p], any);                              // parent out: child anything\n        on[p] = polyMul(on[p], off[u]);                             // parent in: child must be out\n    }\n    vector<long long> c = polyAdd(off[0], on[0]);\n    c.resize(n + 1, 0);\n    return c;\n}\n// Same merge for nonempty connected vertex sets: g[v] counts connected sets whose top vertex is v.\n// A child is either not taken (factor 1) or taken with its own connected set below it (factor g[u]).\nvector<long long> connectedBySize(int n, const vector<int>& par) {\n    vector<vector<long long>> g(n, vector<long long>{0, 1});\n    vector<long long> c(n + 1, 0);\n    for (int u = n - 1; u >= 0; u--) {\n        for (size_t k = 0; k < g[u].size(); k++) c[k] = (c[k] + g[u][k]) % MOD;   // u is finished: add its sets\n        if (u >= 1) g[par[u]] = polyMul(g[par[u]], polyAdd(vector<long long>{1}, g[u]));\n    }\n    return c;\n}\n",
+  "level": "medium",
+  "mode": "read",
+  "priority": 1
+ },
+ "spreading-operation": {
+  "trigger": [
+   "An operation is done $k$ times (k huge) and a spread, range or max-minus-min is asked",
+   "Each step moves elements away from (or towards) a chosen element",
+   "You must decide which element to choose each time, and the choice looks like it changes everything"
+  ],
+  "idea": "- Equal values stay together and different values stay different: the order never changes, so the set of distinct values keeps its size.\n- 3 or more distinct values: pick a pivot strictly between the smallest and largest. The smallest moves down $d$, the largest up $d$, so the range grows by $2d$. The pivot is still strictly inside afterwards, so repeat.\n- Exactly 2 distinct values: the pivot is one of them, only the other end moves: $+d$ per push.\n- 1 distinct value: nothing ever moves: $+0$.\n- So after $k$ pushes the best range is (range now) $+\\,k\\cdot$growth, with no simulation.",
+  "example": "**Question:** Values 8, 3, 15, 8. A push picks a value; smaller ones go down 1, larger ones go up 1. After 4 pushes (best pivots), what is the largest possible max minus min?\n\n- Distinct values: 3, 8, 15. Three of them.\n- The range now is $15-3=12$.\n- Pivot 8 each time: 3 goes down, 15 goes up, 8 stays strictly inside. Each push adds 2.\n- $12+4\\cdot2=20$.\n\n**Answer:** 20 (checked)",
+  "uses": [
+   "Push strengths differ each time: total growth is twice the sum of the strengths (3 or more distinct values).",
+   "Ask for the fewest pushes to reach a range target: divide the missing range by the growth, round up.",
+   "The same idea with the pivot moving values towards it: the range can only shrink and the distinct count matters again."
+  ],
+  "trap": "Forgetting the two-distinct case (growth is $d$, not $2d$) or the all-equal case (no growth at all). Always count distinct values first.",
+  "code": "// Largest possible (max - min) after k pushes, when one push picks a value (the pivot)\n// and moves every smaller value down by d and every larger value up by d.\nlong long spreadRange(const vector<long long>& a, long long k, long long d) {\n    set<long long> distinct(a.begin(), a.end());              // pushes never merge or reorder values, so only the distinct values matter\n    long long range = *distinct.rbegin() - *distinct.begin(); // the range before any push\n    long long grow;                                           // how much one best push adds to the range\n    if (distinct.size() >= 3) grow = 2 * d;                   // pivot strictly inside: both ends move away\n    else if (distinct.size() == 2) grow = d;                  // pivot must be one of the two: only the other end moves\n    else grow = 0;                                            // all values equal: nothing ever moves\n    return range + k * grow;                                  // the best pivot can be chosen again every time\n}",
+  "level": "easy",
+  "mode": "read",
+  "priority": 1
+ },
+ "pairwise-diff-range": {
+  "trigger": [
+   "All pairwise differences $|a_i-a_j|$ are written, and only the largest or smallest matters",
+   "A new list is built from differences of an old list, maybe again and again",
+   "A zero in a list of differences would change what happens next"
+  ],
+  "idea": "- Largest: $\\max-\\min$. Any pair is at most that far apart, and the two extremes reach it.\n- Smallest: sort, then look only at neighbours. A pair that skips an element is at least as far apart as the neighbours between them.\n- 0 appears exactly when a value repeats.\n- Build a new list of all differences: its largest is the old range, its smallest is the old smallest gap. So the next round's largest is (old range) $-$ (old smallest gap), and if the old list had a repeat, that is just the old range.\n- Never build the $n^2$ pairs when only the largest or smallest is wanted.",
+  "example": "**Question:** For the list 2, 9, 15, 16, 30, what is (largest $|x-y|$) plus (smallest $|x-y|$) over all pairs?\n\n- Sorted: 2, 9, 15, 16, 30.\n- Largest: $30-2=28$.\n- Neighbour gaps: 7, 6, 1, 14. The smallest is 1.\n- $28+1=29$.\n\n**Answer:** 29 (checked)",
+  "uses": [
+   "A tournament sheet of point gaps: the biggest gap is first minus last, the closest race is the smallest neighbour gap.",
+   "Two rounds of differences: second-round maximum = (first-round maximum) $-$ (first-round minimum).",
+   "Fewest changes so that two elements meet: the smallest sorted gap tells which pair to merge."
+  ],
+  "trap": "Looking at all pairs, or at neighbours for the largest. Neighbours give the smallest, the two ends give the largest.",
+  "code": "// Largest |x - y| over all pairs: just max minus min.\nlong long maxDiff(const vector<long long>& a) {\n    return *max_element(a.begin(), a.end()) - *min_element(a.begin(), a.end());\n}\n// Smallest |x - y| over all pairs: the smallest gap between neighbours once sorted (0 if a value repeats).\nlong long minDiff(vector<long long> a) {\n    sort(a.begin(), a.end());\n    long long best = LLONG_MAX;\n    for (size_t i = 1; i < a.size(); i++) best = min(best, a[i] - a[i - 1]);   // only neighbours can be closest\n    return best;\n}",
+  "level": "easy",
+  "mode": "read",
+  "priority": 1
+ },
+ "blocks-palindromes": {
+  "trigger": [
+   "Count or maximise palindromic substrings of a string whose letter counts are fixed",
+   "A palindrome is decided by its ends, which must be equal letters",
+   "Equal letters placed together"
+  ],
+  "idea": "- A palindromic substring needs equal first and last letters. So it is chosen by a pair of positions $l\\le r$ holding the same letter.\n- Letter $c$ occurs $c_i$ times: it has $c_i(c_i+1)/2$ such pairs (counting $l=r$). That is the upper bound.\n- Make each letter one solid block: every substring inside a block is a palindrome, so every such pair works.\n- Answer: $\\sum c_i(c_i+1)/2$. For two letters with counts $a,b$: $a(a+1)/2+b(b+1)/2$.\n- The bound holds for any alphabet size.",
+  "example": "**Question:** A binary string has 4 zeros and 3 ones. What is the largest possible number of palindromic substrings (counted by position)?\n\n- Zeros: $4\\cdot5/2=10$ pairs of equal zeros (with $l\\le r$).\n- Ones: $3\\cdot4/2=6$.\n- The string 0000111 reaches $10+6=16$.\n- No string can beat the number of equal-letter pairs.\n\n**Answer:** 16 (checked)",
+  "uses": [
+   "Maximise symmetric parts of a necklace or thread with given colour counts.",
+   "Restrict the counts to a range (for example each letter at least some number) and use that $a(a+1)/2+b(b+1)/2$ is largest at the ends of the range.",
+   "Count how many substrings of a string are runs of one letter: sum $L(L+1)/2$ over runs."
+  ],
+  "trap": "Counting the palindromes that cross block boundaries. In the best string there are none that matter, and the bound already counts every possible pair.",
+  "code": "// Number of palindromic substrings of s (counted by position, so equal ones at different places count separately).\nlong long countPalSubstrings(const string& s) {\n    long long total = 0;\n    int n = s.size();\n    for (int c = 0; c < 2 * n - 1; c++) {                     // every centre: a letter or a gap between two letters\n        int l = c / 2, r = l + c % 2;\n        while (l >= 0 && r < n && s[l] == s[r]) { total++; l--; r++; }   // grow outwards while it stays a palindrome\n    }\n    return total;\n}\n// Largest possible count when the letters used are given as counts (a zeros and b ones, or more letters).\nlong long maxPalSubstrings(const vector<long long>& counts) {\n    long long best = 0;\n    for (long long c : counts) best += c * (c + 1) / 2;       // each letter as one solid run: L(L+1)/2 substrings, all palindromes\n    return best;\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 1
+ },
+ "bound-plus-construction": {
+  "trigger": [
+   "Maximise how many different values some measure takes over all choices of an array or a string",
+   "The values lie in a range, and one end of the range looks reachable but the structure forbids it",
+   "A small table of brute-force answers follows a simple line $2n-1$, $n+1$, ..."
+  ],
+  "idea": "- Step 1, bound: the measure lies in a range $1..T$. Count how many values that is.\n- Step 2, the extreme: ask whether the top value $T$ can really occur together with the others. Often it forces a rigid structure that makes many values impossible.\n- Step 3, if the extreme kills too many values, the answer is $T-1$ (or less). Check the next best structure.\n- Step 4, build: put the one \"odd\" piece at an end and the rest uniform, so that windows starting at the odd piece cover one residue class and windows in the uniform part cover the other.\n- Check the construction against a brute force for small $n$, then trust the formula.",
+  "example": "**Question:** An array has $n=5$ entries, each 1 or 2. Over all blocks of consecutive entries, what is the largest number of different sums?\n\n- Bound: sums are whole numbers from 1 to the total. The total is at most 10.\n- 10 needs all 2s, and then every sum is even: only 5 sums. So 10 is out.\n- Total 9 is possible with one 1. Build 1, 2, 2, 2, 2: blocks of 2s give 2, 4, 6, 8; blocks from the 1 give 1, 3, 5, 7, 9.\n- That is 9 different sums.\n\n**Answer:** 9 (checked)",
+  "uses": [
+   "Entries $+1$ or $-1$: sums lie between $-d$ and $u$, so at most $n+1$ values; one block of each sign reaches it.",
+   "Scaling all entries by a constant does not change how many different sums there are.",
+   "Extra rules (for example the array must read the same backwards) can lower the bound: redo the extreme-case check."
+  ],
+  "trap": "Trusting a bound without a construction, or a construction without checking it against brute force. Both halves are needed.",
+  "code": "// Number of different sums over all windows (contiguous non-empty parts) of a.\nint distinctWindowSums(const vector<int>& a) {\n    set<int> sums;\n    for (size_t l = 0; l < a.size(); l++) {\n        int s = 0;\n        for (size_t r = l; r < a.size(); r++) { s += a[r]; sums.insert(s); }   // extend the window one by one\n    }\n    return sums.size();\n}\n// Array of n entries, each 1 or 2, with the most different window sums.\nvector<int> bestArray(int n) {\n    vector<int> a(n, 2);\n    a[0] = 1;                  // one single 1 in front of all the 2s: windows starting there give every odd sum\n    return a;                  // windows of 2s give every even sum\n}\n// The most different window sums possible: 2n - 1 (the sum 2n would need all 2s, and then every sum is even).\nint bestDistinct(int n) { return 2 * n - 1; }",
+  "level": "subtle",
+  "mode": "read",
+  "priority": 1
+ },
+ "colour-by-left-endpoint": {
+  "trigger": [
+   "Colour edges (or intervals) so that anything that can be chained together has all-different colours",
+   "Paths that only go forward along increasing numbers",
+   "A minimum number of colours equals the length of the longest chain"
+  ],
+  "idea": "- Along an increasing path, the smaller endpoints strictly grow: $a_1<a_2<\\dots$. So colour by $a$ and no colour repeats.\n- Lower bound: the path $1\\to2\\to\\dots\\to n$ has $n-1$ edges that all lie on one path, so they need $n-1$ different colours.\n- Both match: $n-1$ colours.\n- If only some edges exist, colour by the length of the longest path ending at the left endpoint. The minimum number of colours is the length of the longest path.\n- Same for intervals: two intervals chain when one ends no later than the other begins; the answer is the biggest set of intervals that chain.",
+  "example": "**Question:** Complete graph on vertices 1 to 9. Edges are coloured by their smaller endpoint. How many colours does the colouring need, and is it the fewest possible?\n\n- Smaller endpoints used: 1 to 8 (vertex 9 is never a smaller endpoint). That is 8 colours.\n- The path $1,2,\\dots,9$ has 8 edges on one path, so 8 colours are needed anyway.\n- So 8 is the fewest.\n\n**Answer:** 8 (checked)",
+  "uses": [
+   "Intervals that may be attended one after another: minimum colours equals the most intervals you can attend in a row (greedy by end time).",
+   "Lanes only between stations at least $d$ apart: the longest route has $\\lfloor (n-1)/d\\rfloor$ lanes, so that many colours.",
+   "Any directed acyclic graph: the fewest colours so every path is rainbow is the number of edges on its longest path."
+  ],
+  "trap": "Thinking the colour must come from both endpoints, or that you need more colours than the longest chain. One endpoint is enough.",
+  "code": "// Complete graph on vertices 1..n. Colour of the edge (a, b) with a < b: its smaller endpoint a.\nint edgeColour(int a, int b) { return a; }\n// Two edges (a,b) and (c,d) lie on a common increasing path exactly when b <= c (or d <= a, the other way round).\n// With this colouring they never share a colour, because b <= c gives a < c.\nbool onCommonPath(int a, int b, int c, int d) { return b <= c || d <= a; }\n// Fewest colours that make every increasing path rainbow: the path 1-2-...-n has n-1 edges, so n-1 are needed.\nint coloursNeeded(int n) { return n - 1; }",
+  "level": "medium",
+  "mode": "read",
+  "priority": 1
+ },
+ "monotone-state-dominance": {
+  "trigger": [
+   "A resource of the opponent (money, stock, health) can only fall, and a lower value only helps you later",
+   "There is a free or paid-for action that lowers it, and a later phase that profits from it",
+   "The only real decision looks like \"when do I stop and switch\""
+  ],
+  "idea": "- Ask: does a lower state ever hurt me later? If never, lowering is never a mistake.\n- Take the lowering move at its full size, not partly: partial lowering leaves a higher state and earns less.\n- Now the plan has the shape: lower on days $0..k-1$, then use the lowered state on days $k..n-1$.\n- Try every switch point $k$. Prefix sums give the state after $k$ days and the lowering gain. A sum over the suffix gives the rest.\n- Take the best $k$. Brute-force a small case (every partial amount, every $k$) to check.",
+  "example": "**Question:** A rival has 10 coins. Days 1 to 5: while the market is open you sell, and he pays up to $s=(4,3,5,2,6)$ (never more than he has). When you stop selling, you work every later day: day $i$ earns $b=(7,6,8,5,9)$ only if he has fewer than $t=(6,5,4,3,2)$ coins. Largest total?\n\n- Sell fully before switching. Try each switch day $k$.\n- $k=0$: he has 10, no day works: 0. $k=1$: he has 6, sold 4. No later $t$ is above 6, so no work: 4.\n- $k=2$: he has 3, sold 7. Only day 3 has $t=4>3$, so working earns 8: total 15.\n- $k=3$: he has 0, sold 10. Days 4 and 5 both work: $5+9=14$, total 24.\n- $k=4$: 19. $k=5$: 10. Best is 24.\n\n**Answer:** 24 (checked)",
+  "uses": [
+   "Spend your turns removing the opponent's shield first, then attack.",
+   "Cleaning up a state that only helps you later: do it before the profitable part.",
+   "Any two-phase plan where phase 1 only changes a state that phase 2 reads, and lower is better."
+  ],
+  "trap": "Selling only part of the amount, or mixing the two modes. With a lower-is-better state the lowering always comes first and in full.",
+  "code": "// Days come in order. At first the market is open: each day you may sell to the rival (he pays you up to s[i],\n// never more than he has left, and his money drops by what he paid). Once you stop selling the market closes for good\n// and every later day you WORK: you earn b[i], but only if the rival's money is below t[i] that day (else he blocks you).\n// Lower rival money never hurts you, and selling is free money that lowers it, so in the selling phase\n// always take the full amount. What is left is to try every day k where you switch from selling to working.\nlong long bestPlan(long long R, const vector<long long>& s, const vector<long long>& b, const vector<long long>& t) {\n    int n = s.size();\n    long long best = 0, sold = 0;                              // sold = total of s over the first k days\n    for (int k = 0; k <= n; k++) {\n        if (k > 0) sold += s[k - 1];\n        long long rem = max(0LL, R - sold);                    // rival's money after k full days of selling\n        long long total = min(R, sold);                        // what selling earned (he cannot pay more than he has)\n        for (int j = k; j < n; j++)                            // the suffix: working days he cannot afford to block\n            if (rem < t[j]) total += b[j];\n        best = max(best, total);\n    }\n    return best;\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 1
+ },
+ "answer-is-tiny": {
+  "trigger": [
+   "A minimum number of operations is asked, but any string or array seems to be clearable in a couple of steps",
+   "Two kinds of things (letters, colours, signs) and an operation that can remove or fix all of one kind at once",
+   "Brute force on small cases shows answers that never exceed 2 or 3"
+  ],
+  "idea": "- First brute-force tiny inputs and look at the largest answer. If it stops growing at 2, suspect \"always at most 2\".\n- Find the cheap upper bound: here one pass takes all the a's (equal letters read the same) and one pass takes all the b's. So 2 always works.\n- Then only decide when the answer is smaller: 0 if nothing to do, 1 if the whole string is itself one palindrome.\n- The problem turns into a yes/no test, not a search.\n- With three letters the bound breaks (abc needs 3), so re-check when the alphabet grows.",
+  "example": "**Question:** The string aabbab is cleared by passes. One pass deletes the letters at some chosen positions that, read in order, form a palindrome. What is the fewest number of passes?\n\n- It is not empty, so not 0.\n- aabbab reversed is babbaa, which is different. It is not a palindrome, so not 1.\n- Two passes always work: all a's, then all b's.\n\n**Answer:** 2 (checked)",
+  "uses": [
+   "Count the strings of length $n$ that need 2 passes: all of them except the $2^{\\lceil n/2\\rceil}$ palindromes.",
+   "Fewest operations to make a 0/1 array equal when one operation can set a whole value class: often 0, 1 or 2.",
+   "Graph colouring with 2 colours when the graph is bipartite: the answer is 1 (no edges) or 2."
+  ],
+  "trap": "Assuming it carries over to more letters. The bound 2 comes from \"one pass per letter\", so with 3 letters the bound is 3.",
+  "code": "// Fewest passes to clear a string of letters a and b, when one pass removes the letters at any chosen set of\n// positions whose letters read the same forwards and backwards (a palindromic subsequence).\nint minWipes(const string& s) {\n    if (s.empty()) return 0;                       // nothing to clear\n    string t(s.rbegin(), s.rend());\n    if (s == t) return 1;                          // the whole string is one palindrome: one pass takes it all\n    return 2;                                      // otherwise: one pass for all the a's (they read the same), one for all the b's\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 1
+ },
+ "big-n-forces-answer": {
+  "trigger": [
+   "A set or subset of numbers must xor to 0 (or two subsets must have the same xor), and $n$ can be large",
+   "Values are below a power of two like $2^{20}$ or $2^{60}$ while $n$ goes up to $10^5$ or more",
+   "A search over subsets is asked, but one of the limits is tiny compared with the other"
+  ],
+  "idea": "- Keep a basis: for each leading bit, one stored number. A new number is reduced by the stored ones.\n- If it reduces to 0, it is a xor of earlier numbers: there is a non-empty subset with xor 0.\n- At most $k$ numbers can be stored for $k$-bit values. So the $(k+1)$-th number always reduces to 0.\n- So: if $n>k$ (for example $n>60$ with 60-bit values), answer \"yes\" immediately. Only $n\\le k$ needs real work, and it is cheap.\n- Largest set with no zero-xor subset $=$ rank $=$ size of the basis.",
+  "example": "**Question:** Among the numbers 5, 9, 12, 7, 2, what is the largest number of them you can keep so that no non-empty kept subset xors to 0?\n\n- 5 and 9 go into the basis. $12=5\\oplus9$ reduces to 0: drop it.\n- $7=5\\oplus2$, and 2 is new (it adds the direction 2). Keep 5, 9, 2. Then 7 reduces to 0.\n- Basis size 3.\n\n**Answer:** 3 (checked)",
+  "uses": [
+   "More than $\\log_2(\\max)$ numbers always contain two different subsets with the same xor.",
+   "Smallest non-empty subset xor: 0 if $n>$ bits, otherwise reduce the basis and take its smallest vector.",
+   "Any problem where the \"state\" has few degrees of freedom but many items: the items must repeat or depend."
+  ],
+  "trap": "Searching subsets for a big $n$ instead of noticing that $n$ above the bit count already decides it. Also forgetting that fewer numbers can still be dependent.",
+  "code": "// Size of the largest set of the numbers with no non-empty subset xoring to 0 (the \"xor rank\").\n// Numbers below 2^k have rank at most k, so more than k numbers ALWAYS contain a subset with xor 0.\nint xorRank(const vector<long long>& a) {\n    long long basis[62] = {0};                      // basis[b] is a kept number whose top bit is b\n    int rank = 0;\n    for (long long x : a) {\n        for (int b = 61; b >= 0 && x; b--) {\n            if (!(x >> b & 1)) continue;\n            if (!basis[b]) { basis[b] = x; rank++; x = 0; break; }   // a new direction: keep it\n            x ^= basis[b];                                          // remove the part we can already make\n        }\n    }\n    return rank;\n}\n// Is there a non-empty subset with xor 0? Yes exactly when some number is not independent of the others.\nbool zeroXorSubset(const vector<long long>& a) {\n    if (a.size() > 62) return true;                 // too many numbers: forced, no search needed\n    return xorRank(a) < (int)a.size();\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 1
+ },
+ "sort-first": {
+  "trigger": [
+   "Two lists of the same length must be matched one to one, minimising total difference (or squared difference)",
+   "The input order is irrelevant: positions mean nothing",
+   "A greedy choice of a nearest partner keeps being wrong, but a sorted sweep looks promising"
+  ],
+  "idea": "- If $a<a'$ and $b<b'$, then pairing $(a,b),(a',b')$ is never worse than $(a,b'),(a',b)$ (try it on a number line).\n- Repeat this swap on any crossing and the pairing becomes sorted. So sorted pairing is optimal.\n- It works for the sum of $|a-b|$ and for sums of squares, and any convex cost.\n- Cost: sorting, $O(n\\log n)$, no search.",
+  "example": "**Question:** Row A has heights 8, 3, 10, 5 and row B has heights 4, 9, 6, 12. Every A is paired with a different B; the cost of a pair is the height gap. What is the smallest total?\n\n- Sorted A: 3, 5, 8, 10. Sorted B: 4, 6, 9, 12.\n- Pair in order: gaps 1, 1, 1, 2.\n\n**Answer:** 5 (checked)",
+  "uses": [
+   "Assign workers to jobs by skill so the total mismatch is least: sort both skill lists.",
+   "Move people to chairs on a line with the least total walking: sort positions and chairs.",
+   "Any \"match $i$ to $p_i$\" problem where only the multiset of each side matters."
+  ],
+  "trap": "Pairing greedily by nearest partner first, or keeping the input order. Sorted order is the whole answer.",
+  "code": "// Fewest total |a_i - b_j| when every a is paired with a different b. Only the multisets matter, so sort both.\nlong long matchCost(vector<long long> a, vector<long long> b) {\n    sort(a.begin(), a.end());\n    sort(b.begin(), b.end());                      // the k-th smallest goes with the k-th smallest: crossing pairs only cost more\n    long long total = 0;\n    for (size_t i = 0; i < a.size(); i++) total += llabs(a[i] - b[i]);\n    return total;\n}",
+  "level": "easy",
+  "mode": "read",
+  "priority": 1
+ },
+ "min-decides": {
+  "trigger": [
+   "A move changes all elements but one (or all but a chosen group) by the same amount",
+   "The goal is to make everything equal, and the numbers can only move in one direction",
+   "The answer depends on the smallest or largest element and nothing else"
+  ],
+  "idea": "- Reframe: \"+1 to everyone else\" and \"$-1$ to me\" differ by a +1 on everyone, which changes no differences.\n- Now each move shrinks one number by 1. Everything must meet at some level that cannot go below the smallest number if all numbers only shrink.\n- The best level is the minimum. Moves needed: $\\sum (a_i-\\min)$.\n- If a move gives +2 to the others, each move shrinks by 2: all gaps must be even, or it is impossible; the answer is $\\sum(a_i-\\min)/2$.",
+  "example": "**Question:** Plants are 3, 7, 4 and 10 cm tall. Each morning one plant is picked and all the others grow 1 cm. What is the fewest number of mornings until all four plants are equally tall?\n\n- Same as lowering the picked plant by 1.\n- Bring every plant down to the smallest, 3 cm.\n- $0+4+1+7=12$.\n\n**Answer:** 12 (checked)",
+  "uses": [
+   "Fewest moves to equalise when each move increases $n-1$ elements: $\\sum(a_i-\\min)$.",
+   "A move changes everything except one by $c$: gaps must be multiples of $c$.",
+   "Games and processes where \"all but one\" moves can be rewritten as a move on just one thing."
+  ],
+  "trap": "Raising the small plants towards the tall one. The target is the smallest number, because the move can only lower things relative to the rest.",
+  "code": "// Each move: pick one number and add 1 to ALL THE OTHERS. Fewest moves until all numbers are equal.\n// Adding 1 to everyone else is the same as lowering the chosen one by 1 (only differences matter),\n// so every number must come down to the smallest one.\nlong long movesToEqual(const vector<long long>& a) {\n    long long lo = *min_element(a.begin(), a.end()), total = 0;\n    for (long long x : a) total += x - lo;         // number x needs x - lo \"lowerings\"\n    return total;\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 1
+ },
+ "functional-graph": {
+  "trigger": [
+   "\"Press the button $k$ times\" with $k$ up to $10^{18}$ and every state has one next state",
+   "An array $a$ where $a_i$ is a position ($i\\to a_i$)",
+   "A process repeats the same map and you must find the value or count of nodes that are repeated forever"
+  ],
+  "idea": "- Walk from the start, remembering the step when each node was first seen.\n- The first repeated node tells the tail length $t$ (steps before the cycle) and the cycle length $c$.\n- If $k<t+c$ read the answer from the walked list. Else position $=t+(k-t)\\bmod c$ in the list.\n- Nodes on cycles (for all starts at once): repeatedly remove nodes with in-degree 0 and lower the in-degree of their exit. What remains is the cycles.\n- A permutation is the special case with no tails.",
+  "example": "**Question:** Pads 0 to 6 send you to the pads 1, 2, 3, 4, 5, 3, 0 in that order (pad 0 to 1, pad 1 to 2, ..., pad 5 to 3, pad 6 to 0). You start on pad 0 and press the button $10^{18}$ times. Which pad are you on?\n\n- Walk: 0, 1, 2, 3, 4, 5, then 3 again. Tail 0, 1, 2 (length 3), cycle 3, 4, 5 (length 3).\n- $10^{18}-3\\equiv 1\\pmod 3$ since $10^{18}\\equiv1$.\n- Position 3 + 1 in the walk: pad 4.\n\n**Answer:** 4 (checked)",
+  "uses": [
+   "Count the nodes that lie on a cycle (in-degree peeling), or find which start nodes end in the same cycle.",
+   "Binary lifting is not needed if you only want one start: the cycle trick is $O(n)$.",
+   "A permutation applied $k$ times: each cycle rotates by $k\\bmod$ its length."
+  ],
+  "trap": "Simulating $k$ steps, or forgetting the tail: the cycle formula only works once you are on the cycle, so subtract the tail length first.",
+  "code": "// Every node i has exactly one exit nxt[i]. Starting at `start`, where are we after k steps (k up to 10^18)?\n// The walk first runs along a tail and then goes round a cycle forever, so we only need the tail and cycle lengths.\nint jumpK(const vector<int>& nxt, int start, long long k) {\n    vector<int> firstSeen(nxt.size(), -1), path;     // path[t] = node reached after t steps\n    int v = start;\n    while (firstSeen[v] < 0) {                       // walk until some node repeats\n        firstSeen[v] = path.size();\n        path.push_back(v);\n        v = nxt[v];\n    }\n    long long tail = firstSeen[v];                   // steps before the cycle starts\n    long long len = (long long)path.size() - tail;   // cycle length\n    if (k < (long long)path.size()) return path[k];  // still inside the part we walked\n    return path[tail + (k - tail) % len];            // otherwise only the position on the cycle matters\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 1
+ },
+ "sum-sizes-sqrt": {
+  "trigger": [
+   "The sum of the sizes (group sizes, cycle lengths, pile heights) is at most $N$ and you loop over the different sizes",
+   "All pieces must have different sizes (a staircase)",
+   "A bound like $\\sum n\\le 2\\cdot10^5$ and a method that costs something per different value"
+  ],
+  "idea": "- $m$ different positive sizes have sum at least $m(m+1)/2$.\n- So $m(m+1)/2\\le N$: $m\\le\\sqrt{2N}$. For $N=10^6$ at most 1413 different sizes.\n- Use it two ways: (1) a loop over each distinct size is $O(\\sqrt N)$ iterations; (2) when sizes must be all different, the number of pieces is at most this $m$, which also makes listing every split feasible.\n- A multiset of distinct sizes with total $N$ is a partition into distinct parts: there are few.",
+  "example": "**Question:** A choir of 100 singers stands in rows, no two rows with the same number of singers. What is the most rows possible?\n\n- $m$ rows need $1+2+\\dots+m=m(m+1)/2$ singers at least.\n- $13\\cdot14/2=91\\le100$ and $14\\cdot15/2=105>100$.\n- 13 rows (the 9 spare singers join the last row).\n\n**Answer:** 13 (checked)",
+  "uses": [
+   "Cycle lengths of a permutation of $N$ items: at most about $\\sqrt{2N}$ different lengths.",
+   "Test cases with total size $\\le N$: only $O(\\sqrt N)$ different sizes can appear, so cache results by size.",
+   "Distribute $N$ candies to children, all different counts: at most $m$ children."
+  ],
+  "trap": "Thinking the bound is $N$ or $\\log N$. It is $\\sqrt{2N}$, which is why per-size loops pass but per-item pair loops do not.",
+  "code": "// Pieces whose sizes add up to N: how many DIFFERENT sizes can occur at most?\n// m different sizes need at least 1 + 2 + ... + m = m(m+1)/2 in total, so m is about sqrt(2N).\nint maxDistinctSizes(long long N) {\n    long long m = 0;\n    while ((m + 1) * (m + 2) / 2 <= N) m++;        // largest m with m(m+1)/2 <= N (m is at most about 1.5 * 10^6 for N = 10^12)\n    return m;\n}",
+  "level": "easy",
+  "mode": "read",
+  "priority": 1
+ },
+ "endpoints-suffice": {
+  "trigger": [
+   "Each variable has an allowed range and the objective is a sum of $|x_i-x_j|$ terms to maximise",
+   "A convex function of one variable (absolute value, square) is maximised at an end of an interval",
+   "The values are huge but each position only has \"low\" and \"high\" as sensible choices"
+  ],
+  "idea": "- Fix every variable but $x_i$. The objective is $\\sum|x_i-c|$ in $x_i$: it bends upwards (convex).\n- A convex function on an interval has its maximum at an end. So $x_i\\in\\{l_i,r_i\\}$.\n- DP: `low[i]` and `high[i]` are the best totals so far if $x_i=l_i$ or $r_i$. Each new state is the better of coming from yesterday's low or high.\n- Cost $O(n)$ for any range size.\n- This is for maximising. For minimising, the answer is different (values in the middle are good).",
+  "example": "**Question:** Choose $x_1..x_5$ with $x_i\\in[l_i,r_i]$: $[1,2],[3,5],[0,3],[2,4],[1,6]$. What is the largest possible $\\sum|x_i-x_{i+1}|$?\n\n- Only the ends 1 or 2, 3 or 5, 0 or 3, 2 or 4, 1 or 6 matter.\n- Take 1, 5, 0, 4, 1: gaps 4, 5, 4, 3 sum to 16. The DP over the end values gives no better.\n\n**Answer:** 16 (checked)",
+  "uses": [
+   "Maximise the total change of a signal that can be set inside daily windows.",
+   "Choose heights in ranges to maximise a total of differences or squared differences.",
+   "Any maximisation of a convex function over a box: look at the corners."
+  ],
+  "trap": "Trying every value in the range, or using this for minimising (convexity helps only for maximising).",
+  "code": "// Choose a number x[i] in [l[i], r[i]] for each position to make sum |x[i] - x[i+1]| as large as possible.\n// The sum is \"bent upwards\" in each x[i] separately, so the best value is always l[i] or r[i]: two states per position.\nlong long maxZigzag(const vector<long long>& l, const vector<long long>& r) {\n    int n = l.size();\n    long long lowEnd = 0, highEnd = 0;               // best total so far if x[i] = l[i] (lowEnd) or x[i] = r[i] (highEnd)\n    for (int i = 1; i < n; i++) {\n        long long a = max(lowEnd + llabs(l[i] - l[i - 1]), highEnd + llabs(l[i] - r[i - 1]));   // x[i] = l[i]\n        long long b = max(lowEnd + llabs(r[i] - l[i - 1]), highEnd + llabs(r[i] - r[i - 1]));   // x[i] = r[i]\n        lowEnd = a; highEnd = b;\n    }\n    return max(lowEnd, highEnd);\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 1
  }
 }

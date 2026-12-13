@@ -2317,7 +2317,7 @@
   "statement": "A string of $n$ brackets contains equally many `(` and `)`. In one move you take any one bracket out and put it at the **end** of the string. A string is balanced if it can be read as correctly nested brackets, like `(())()`. What is the smallest number of moves that makes the string balanced?\n\n**Input.** The first line contains an even number $n$ ($2 \\le n \\le 2 \\cdot 10^5$). The second line contains the string.\n\n**Output.** The smallest number of moves.",
   "code": "def ints(text):\n    return list(map(int, text.split()))\n\ndef gen(rng, size):\n    n = {'small': rng.choice([2, 4, 6, 8, 10]), 'medium': 3000, 'large': 200000}[size]; s = list('(' * (n // 2) + ')' * (n // 2)); rng.shuffle(s)\n    if rng.random() < 0.2: s.sort(reverse=True)\n    return f\"{n}\\n{''.join(s)}\\n\"\ndef solve(text):\n    s = text.split()[1]; b = mn = 0\n    for ch in s:\n        b += 1 if ch == '(' else -1; mn = min(mn, b)\n    return str(-mn)\ndef ok(s):\n    b = 0\n    for ch in s:\n        b += 1 if ch == '(' else -1\n        if b < 0: return False\n    return b == 0\ndef brute(text):\n    s = text.split()[1]; seen = {s: 0}; todo = [s]\n    for x in todo:\n        if ok(x): return str(seen[x])\n        for i in range(len(x) - 1):\n            y = x[:i] + x[i + 1:] + x[i]\n            if y not in seen: seen[y] = seen[x] + 1; todo.append(y)\n",
   "hints": [
-   "Read the string left to right keeping a counter: +1 for `(`, −1 for `)`. The string is balanced when the counter never goes below 0. Do this for `())(` and for `)))(((`.",
+   "Read the string left to right keeping a counter: +1 for `(`, -1 for `)`. The string is balanced when the counter never goes below 0. Do this for `())(` and for `)))(((`.",
    "Call the lowest value the counter reaches $-d$. Moving one `)` to the end raises the counter by 1 at every position after where it stood. By how much can a single move improve the lowest value?",
    "By at most 1, so at least $d$ moves are needed. And $d$ moves are enough: each time, move the first `)` at which the counter becomes negative. So the answer is $d$: minus the lowest value of the counter."
   ],
@@ -2342,7 +2342,7 @@
   "found": {
    "move": "bound",
    "steps": [
-    "Walk the string with a counter: +1 for `(`, −1 for `)`. Balanced means the counter never goes below 0.",
+    "Walk the string with a counter: +1 for `(`, -1 for `)`. Balanced means the counter never goes below 0.",
     "Say the lowest value is $-d$. One move takes one bracket away from the front part, so it lifts the counter by at most 1.",
     "So at least $d$ moves are needed. That is a floor under the answer.",
     "Now show $d$ moves are enough: each time, move the first `)` at which the counter goes negative.",
@@ -2553,7 +2553,7 @@
     "Look at the leftmost coin. Only one move touches it: the one covering coins 1 to $k$.",
     "Doing a move twice is pointless, so that move is made exactly when coin 1 shows tails. No choice.",
     "After that, coin 2 has only one undecided move touching it. Again no choice. And so on to the right.",
-    "So there is nothing to optimise; just carry out the forced moves, and say −1 if a coin near the right end still needs one.",
+    "So there is nothing to optimise; just carry out the forced moves, and say -1 if a coin near the right end still needs one.",
     "Second idea, for speed: keep a running \"flipped or not\" flag instead of turning $k$ coins each time."
    ],
    "rule": "Find the item that only one move can fix. That move is decided. Then find the next such item. If this reaches the end, there was never a choice to make.",
@@ -2938,7 +2938,7 @@
   "statement": "You are given $a_1, \\dots, a_n$. Choose two positions $i < j$ with $a_i < a_j$ (the later one strictly larger) and make the product $a_i \\cdot a_j$ as large as possible.\n\n**Input.** The first line contains $n$ ($2 \\le n \\le 2 \\cdot 10^5$). The second line contains $a_1, \\dots, a_n$ ($-10^9 \\le a_i \\le 10^9$).\n\n**Output.** The largest product, or `IMPOSSIBLE` if no such pair exists.",
   "code": "def ints(text):\n    return list(map(int, text.split()))\n\ndef gen(rng, size):\n    n = {'small': rng.randint(2, 7), 'medium': 2000, 'large': 200000}[size]\n    top = rng.choice([3, 9]) if size == 'small' else 10 ** 9\n    shape = rng.choice(['mixed', 'mixed', 'neg', 'pos', 'down'])\n    lo, hi = {'mixed': (-top, top), 'neg': (-top, -1), 'pos': (1, top), 'down': (-top, top)}[shape]\n    a = [rng.randint(lo, hi) for _ in range(n)]\n    if shape == 'down': a.sort(reverse=True)\n    return f\"{n}\\n\" + ' '.join(map(str, a)) + \"\\n\"\ndef solve(text):\n    v = ints(text); n, a = v[0], v[1:]; best = None\n    def take(x):\n        nonlocal best\n        best = x if best is None or x > best else best\n    pmin = pnp = None\n    for x in a:\n        if x < 0 and pmin is not None and pmin < x: take(pmin * x)\n        if x == 0 and pmin is not None and pmin < 0: take(0)\n        if x > 0 and pnp is not None: take(pnp * x)\n        if pmin is None or x < pmin: pmin = x\n        if x <= 0 and (pnp is None or x > pnp): pnp = x\n    smax = None\n    for x in reversed(a):\n        if x > 0 and smax is not None and smax > x: take(x * smax)\n        if smax is None or x > smax: smax = x\n    return 'IMPOSSIBLE' if best is None else str(best)\ndef brute(text):\n    v = ints(text); n, a = v[0], v[1:]\n    c = [a[i] * a[j] for i in range(n) for j in range(i + 1, n) if a[i] < a[j]]\n    return str(max(c)) if c else 'IMPOSSIBLE'\n",
   "hints": [
-   "Work the samples by hand, and for each one write the signs of the winning pair: (+, +), (−, −) or (−, +). The best partner looks different in each case.",
+   "Work the samples by hand, and for each one write the signs of the winning pair: (+, +), (-, -) or (-, +). The best partner looks different in each case.",
    "Split by signs. Two negatives: fix the later one; which earlier value makes the product largest? Two positives: fixing the later one does not work well (why?), so fix the earlier one and look to the right. A negative then a positive: the product is below zero, so you want it as close to zero as possible.",
    "Two negatives: for each negative $a_j$, the smallest value before it (if it is smaller than $a_j$). Two positives: for each positive $a_i$, the largest value after it (if it is larger). Negative or zero then positive: for each positive $a_j$, the largest value before it that is at most 0. Do not forget a negative followed by a zero, which gives 0. Take the best of all candidates; products reach $10^{18}$, so use 64 bits."
   ],
@@ -3005,7 +3005,7 @@
   "hints": [
    "For the first sample and $x = 5$, write \"no\" or \"yes\" under each position for the question \"is $a_i \\ge 5$?\". What does the row look like?",
    "A row of no followed by a row of yes. Keep two positions, one known to be a no and one known to be a yes, and test the middle. Where can you start so that this is true even when all are no, or all are yes?",
-   "Start with lo = 0 (pretend a no stands before the list) and hi = n + 1 (pretend a yes stands after it). While hi − lo > 1: test mid; a yes moves hi to mid, a no moves lo to mid. At the end hi is the answer, with no special cases."
+   "Start with lo = 0 (pretend a no stands before the list) and hi = n + 1 (pretend a yes stands after it). While hi - lo > 1: test mid; a yes moves hi to mid, a no moves lo to mid. At the end hi is the answer, with no special cases."
   ],
   "samples": [
    [
@@ -3055,7 +3055,7 @@
   "hints": [
    "Sort the first sample and ask a different question: if every two cows must be at least 3 apart, how many cows can you fit? And at least 4 apart?",
    "For a fixed distance $d$, put the first cow in the leftmost stall and each next cow in the first stall that is at least $d$ beyond the last one. That places as many cows as possible. The count never grows when $d$ grows.",
-   "Sort. Halve on $d$ between lo = 0 (always possible) and hi = (largest position − smallest position) + 1 (impossible for two cows). A $d$ that fits $k$ cows moves lo up, otherwise hi comes down; lo is the answer."
+   "Sort. Halve on $d$ between lo = 0 (always possible) and hi = (largest position - smallest position) + 1 (impossible for two cows). A $d$ that fits $k$ cows moves lo up, otherwise hi comes down; lo is the answer."
   ],
   "track": "search",
   "samples": [
@@ -3109,7 +3109,7 @@
   "hints": [
    "There can be about $2 \\cdot 10^{10}$ pairs, so they cannot be listed. Sort the first sample and answer instead: how many pairs are at most 2 apart? At most 3 apart?",
    "After sorting, \"how many pairs are at most $d$ apart\" is a counting question: for each house, count the houses to its left within $d$. As you move right, the left end of that window only moves right too. The $k$-th smallest distance is the smallest $d$ for which the count reaches $k$.",
-   "Sort. Halve on $d$ between lo = −1 (count 0) and hi = largest minus smallest (count is everything). For each mid count the pairs with two pointers in one pass; a count of at least $k$ moves hi to mid, otherwise lo. The answer is hi. The count needs 64 bits."
+   "Sort. Halve on $d$ between lo = -1 (count 0) and hi = largest minus smallest (count is everything). For each mid count the pairs with two pointers in one pass; a count of at least $k$ moves hi to mid, otherwise lo. The answer is hi. The count needs 64 bits."
   ],
   "track": "search",
   "samples": [
@@ -3193,7 +3193,7 @@
   "code": "def ints(text):\n    return list(map(int, text.split()))\n\nimport math\ndef gen(rng, size):\n    n = {'small': rng.randint(1, 7), 'medium': 2000, 'large': 200000}[size]; out = []\n    base = [(rng.randint(-3, 3), rng.randint(-3, 3)) for _ in range(4 if size == 'small' else rng.choice([5, 1000, n]))]\n    base = [b for b in base if b != (0, 0)] or [(1, 0)]\n    for _ in range(n):\n        x, y = rng.choice(base); top = 3 if size == 'small' else 10 ** 9 // 3\n        k = rng.choice([-1, 1]) * rng.randint(1, top) if rng.random() < 0.7 else 1\n        if rng.random() < 0.15: x, y = rng.randint(-top, top), rng.randint(-top, top)\n        if (x, y) == (0, 0): x = 1\n        out.append((x * k, y * k) if abs(x * k) <= 10 ** 9 and abs(y * k) <= 10 ** 9 else (x, y))\n    return f\"{n}\\n\" + ''.join(f\"{x} {y}\\n\" for x, y in out)\ndef solve(text):\n    v = ints(text); seen = set()\n    for i in range(v[0]):\n        x, y = v[1 + 2 * i], v[2 + 2 * i]; g = math.gcd(abs(x), abs(y)); x //= g; y //= g\n        if x < 0 or (x == 0 and y < 0): x, y = -x, -y\n        seen.add((x, y))\n    return str(len(seen))\ndef brute(text):\n    v = ints(text); pts = [(v[1 + 2 * i], v[2 + 2 * i]) for i in range(v[0])]; reps = []\n    for p in pts:\n        if not any(p[0] * q[1] == p[1] * q[0] for q in reps): reps.append(p)\n    return str(len(reps))\n",
   "hints": [
    "In the first sample, which arrows lie on the same line? What could you write down for each arrow so that two arrows get the same note exactly when they share a line?",
-   "Shrink each arrow as far as it goes: divide both numbers by their greatest common divisor. That makes (2, 4) and (3, 6) equal, but (1, 2) and (−1, −2) are still different. What rule fixes the sign?",
+   "Shrink each arrow as far as it goes: divide both numbers by their greatest common divisor. That makes (2, 4) and (3, 6) equal, but (1, 2) and (-1, -2) are still different. What rule fixes the sign?",
    "After dividing by the gcd, flip both signs if $x$ is negative, or if $x$ is 0 and $y$ is negative. Now each line has exactly one note. Put the notes in a set and print its size."
   ],
   "samples": [
@@ -3324,7 +3324,7 @@
   "hints": [
    "Write the example 4 4 9 9 2 7 7 with its positions. Before the lonely value, at which positions do the pairs start (odd or even)? And after it?",
    "Before the lonely value, positions $2m - 1$ and $2m$ hold equal values. From the lonely value on, they do not. So \"are positions $2m - 1$ and $2m$ equal?\" is yes, yes, ..., no, no as $m$ grows: it flips once.",
-   "Halve on $m$ between `lo = 0` (count it as a yes) and `hi = (n − 1)/2 + 1` (a no). Each test asks for two neighbouring values. At the end the first `lo` pairs are complete, so the lonely value is at position $2 \\cdot lo + 1$."
+   "Halve on $m$ between `lo = 0` (count it as a yes) and `hi = (n - 1)/2 + 1` (a no). Each test asks for two neighbouring values. At the end the first `lo` pairs are complete, so the lonely value is at position $2 \\cdot lo + 1$."
   ],
   "interactive": true,
   "track": "interactive",
@@ -3463,7 +3463,7 @@
   "statement": "A row of $n$ dials all show 0. In one move you choose a position $i$ and turn dial $i$ **and every dial to its right** up by 1, or all of them down by 1 (dials may show negative numbers). You cannot turn a single dial on its own. What is the smallest number of moves after which the dials show $b_1, \\dots, b_n$?\n\n**Input.** The first line contains $n$ ($1 \\le n \\le 2 \\cdot 10^5$). The second line contains $b_1, \\dots, b_n$ ($-10^9 \\le b_i \\le 10^9$).\n\n**Output.** The smallest number of moves.",
   "code": "def ints(text):\n    return list(map(int, text.split()))\n\ndef gen(rng, size):\n    n = {'small': rng.randint(1, 4), 'medium': 2000, 'large': 200000}[size]; top = 2 if size == 'small' else 10 ** 9\n    return f\"{n}\\n\" + ' '.join(str(rng.randint(-top, top)) for _ in range(n)) + \"\\n\"\ndef solve(text):\n    v = ints(text); b = [0] + v[1:]\n    return str(sum(abs(b[i] - b[i - 1]) for i in range(1, len(b))))\ndef brute(text):\n    from collections import deque\n    v = ints(text); n, b = v[0], tuple(v[1:]); start = (0,) * n; dist = {start: 0}; q = deque([start])\n    while q:\n        x = q.popleft()\n        if x == b: return str(dist[x])\n        for i in range(n):\n            for d in (1, -1):\n                y = x[:i] + tuple(t + d for t in x[i:])\n                if y not in dist and all(abs(t) <= 5 for t in y): dist[y] = dist[x] + 1; q.append(y)\n",
   "hints": [
-   "Work out the answer by hand for targets 2 2 5 and for 1 −1 1 −1. For each move you made, which dial did you choose, and how many times?",
+   "Work out the answer by hand for targets 2 2 5 and for 1 -1 1 -1. For each move you made, which dial did you choose, and how many times?",
    "A move changes many dials at once, which is hard to think about. Look instead at the **steps** between neighbours: $b_1 - 0$, $b_2 - b_1$, $b_3 - b_2$, ... What does one move do to that list of steps?",
    "A move at position $i$ changes exactly one step, the one between dial $i - 1$ and dial $i$, by 1. The steps are independent, so the answer is $|b_1| + |b_2 - b_1| + \\dots + |b_n - b_{n-1}|$, in 64 bits."
   ],
@@ -3510,7 +3510,7 @@
    "steps": [
     "The ring breaks the one-pass method for a row, because a stretch can run off the end and come back.",
     "Do not chase the wrapped stretch. Look at what it leaves out: an ordinary stretch in the middle that does not wrap.",
-    "Wrapped sum = total − leftover sum. The total is fixed, so the best wrapped stretch leaves out the stretch with the SMALLEST sum.",
+    "Wrapped sum = total - leftover sum. The total is fixed, so the best wrapped stretch leaves out the stretch with the SMALLEST sum.",
     "Now both cases are ordinary one-pass questions on the row. Watch the case where everything is negative: an empty choice is not allowed."
    ],
    "rule": "When the thing you want is awkward (it wraps round, or it is \"everything except ...\"), describe it by what it leaves out. The leftover is often an ordinary object you already know how to optimise.",
@@ -3578,11 +3578,11 @@
    "steps": [
     "The absolute value blocks any formula: you would have to know which of the two is larger for every pair.",
     "Ask what the answer cannot depend on. It does not depend on the order of the houses. So choose the order: sort them.",
-    "In sorted order every pair is (smaller, larger) and its distance is larger − smaller. The absolute value is gone.",
+    "In sorted order every pair is (smaller, larger) and its distance is larger - smaller. The absolute value is gone.",
     "Now count how often each house is added and subtracted: once per house on its left, once per house on its right. One pass."
    ],
    "rule": "When an absolute value, a maximum or a minimum inside a sum blocks you, look for an order of the items that settles every comparison in advance. Sorting is free whenever the answer does not depend on the order.",
-   "elsewhere": "Sums of |a_i − a_j|, sums of max or min over all pairs, \"for every pair, the larger one\" questions."
+   "elsewhere": "Sums of |a_i - a_j|, sums of max or min over all pairs, \"for every pair, the larger one\" questions."
   },
   "samples": [
    [

@@ -60,7 +60,8 @@ const EMBLEM = '<svg viewBox="0 0 40 40" fill="none" aria-hidden="true"><rect wi
 
 /* ---------- Text with maths ----------
    A small escaped Markdown renderer. $...$ and $$...$$ are typeset by the bundled KaTeX. */
-const tex = (source, display) => { try { return katex.renderToString(source, {throwOnError: false, displayMode: display}); } catch { return escape(source); } };
+// the minus sign KaTeX draws is U+2212; a normal hyphen is drawn instead so copying (also from the printed PDFs) gives '-'
+const tex = (source, display) => { try { return katex.renderToString(source, {throwOnError: false, displayMode: display}).replace(/\u2212/g, '-'); } catch { return escape(source); } };
 export function inline(source) {
   const held = [];
   const hold = html => { held.push(html); return `\u0000${held.length - 1}\u0000`; };
@@ -357,3 +358,10 @@ async function boot() {
   await route();
 }
 boot();
+
+// Copying from the app gives normal hyphens: rendered maths shows a minus sign (U+2212) that code and answer boxes do not take.
+document.addEventListener('copy', ev => {
+  const text = String(window.getSelection() || '');
+  const plain = text.replace(/[−–—‐‑‒]/g, '-');
+  if (plain !== text && ev.clipboardData) { ev.clipboardData.setData('text/plain', plain); ev.preventDefault(); }
+});

@@ -128,7 +128,7 @@ def judge(task, language, source):
     seconds = task.get('seconds', 1.0) * (PYTHON_FACTOR if language == 'python' else 1)
     with tempfile.TemporaryDirectory(prefix='derive-task-') as folder:
         path = Path(folder) / ('main.py' if language == 'python' else 'main.cpp')
-        path.write_text(source)
+        path.write_text(source.translate({ord(c): '-' for c in '\u2212\u2013\u2014\u2010\u2011\u2012'}))   # a pasted minus sign would not compile
         try:
             program = Executable(path, seconds, 512)
         except JudgeError as exc:

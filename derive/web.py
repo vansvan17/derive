@@ -26,7 +26,7 @@ import webbrowser
 
 from datetime import datetime, timezone
 from . import bio, breaks, contest, discover, exbook, sprint, evidence, grader, recognise, session, stars, study, sync, tasks, training, tutor
-from .checks import CheckError, check
+from .checks import CheckError, check, plain_dashes
 from .content import Content
 from .runner import Executable, JudgeError, same_output
 from .store import Store, now
@@ -1394,7 +1394,7 @@ class Service:
         with tempfile.TemporaryDirectory(prefix='derive-src-') as folder:
             def build(name):
                 path = Path(folder) / (name + suffix)
-                path.write_text(payload[name])
+                path.write_text(plain_dashes(payload[name]))   # a pasted minus sign would not compile
                 try:
                     return Executable(path, RUN_SECONDS, RUN_MEMORY)
                 except JudgeError as exc:

@@ -220,9 +220,19 @@ def _partial(right, values, answer, where):
     return note
 
 
+DASHES = {ord(c): '-' for c in '\u2212\u2013\u2014\u2010\u2011\u2012'}
+
+
+def plain_dashes(text):
+    """Turn the minus sign and the long dashes (what copying from a page or a PDF gives) into a normal hyphen."""
+    return text.translate(DASHES)
+
+
 def check(step, raw):
     """Return (correct, message). The message never contains the answer."""
     kind = step['kind']
+    if isinstance(raw, str):
+        raw = plain_dashes(raw)        # a minus sign pasted from a page or PDF counts as a normal hyphen
     if raw is None or (isinstance(raw, str) and not raw.strip()):
         raise CheckError('Write an answer first.')
     if kind == 'number':

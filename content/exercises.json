@@ -1552,11 +1552,41 @@
    "why": "Binary-string and bracket questions are the most common 1400-1700 problems built on boundary, height and inversion counts, and the same three numbers decide them every time.",
    "why_regional": "Few of the 78 regional problems read are plain binary-string or bracket problems (none was found tagged that way), so this is a lighter family: it trains the 1400-1900 Codeforces form of the same moves, which also decide parts of larger regional problems.",
    "regional": 22,
-   "later": true,
    "cards": [
     "runs-boundaries",
     "balance"
-   ]
+   ],
+   "chapter": "impl",
+   "lesson": {
+    "title": "What do the places where the string changes tell you?",
+    "case": "One move flips every character of a substring (0 becomes 1, 1 becomes 0). What is the fewest moves that turn `0011010` into all 0s?",
+    "body": "The answer is 2. Cut the string into blocks of equal characters: 00, 11, 0, 1, 0. There are two blocks of 1s, and one flip can clear at most one whole block without creating a new one. Flip `11`, then flip `1`: two moves.\n\nThe move behind it: stop looking at single characters. Look at the **blocks**, or at the **boundaries** where two neighbours differ. A flip of a substring changes only the two boundaries at its ends, so answers come from counting blocks or boundaries.\n\nFor two kinds of characters, also try a **walk**: score one kind $+1$ and the other $-1$ and keep the running height. A substring has equal counts exactly when the walk has the same height at its two ends. A bracket string is correct exactly when the walk never goes below 0 and ends at 0.",
+    "facts": [
+     {
+      "card": "runs-boundaries",
+      "line": "Cut into blocks of equal characters; a substring flip changes only the 2 boundaries at its ends, so count blocks or boundaries, not characters."
+     },
+     {
+      "card": "balance",
+      "line": "Score +1 / −1 and keep the running height: equal counts in s[l..r] ⇔ height(l−1) = height(r); brackets correct ⇔ height never < 0 and ends at 0."
+     }
+    ],
+    "turn": [
+     {
+      "q": "How many blocks does `1100011101` have?",
+      "a": "5: 11, 000, 111, 0, 1."
+     },
+     {
+      "q": "Score `(` as +1 and `)` as −1. What is the lowest running height of `())(()`, and is it a correct bracket string?",
+      "a": "Heights 1, 0, −1, 0, 1, 0: lowest −1, so it is not correct, even though it ends at 0."
+     },
+     {
+      "q": "Change the case: one move flips a PREFIX (the first k characters) instead of any substring. Fewest moves to turn `0011010` into all 0s?",
+      "a": "4. Each prefix flip removes one boundary at a time, and there are 4 boundaries (0|1, 1|0, 0|1, 1|0), so the block count no longer decides it: count boundaries."
+     }
+    ],
+    "verify": "from itertools import product\ndef bfs(s, moves):\n    start = s; goal = '0'*len(s); seen = {start}; cur = [start]; d = 0\n    while cur:\n        if goal in cur: return d\n        nxt = []\n        for t in cur:\n            for l, r in moves(len(t)):\n                u = t[:l] + ''.join('1' if c == '0' else '0' for c in t[l:r]) + t[r:]\n                if u not in seen: seen.add(u); nxt.append(u)\n        cur = nxt; d += 1\nsub = lambda n: [(l, r) for l in range(n) for r in range(l+1, n+1)]\npre = lambda n: [(0, r) for r in range(1, n+1)]\nassert bfs('0011010', sub) == 2\nassert bfs('0011010', pre) == 4\nblocks = lambda s: 1 + sum(s[i] != s[i-1] for i in range(1, len(s)))\nassert blocks('1100011101') == 5\nh = 0; hs = []\nfor c in '())(()':\n    h += 1 if c == '(' else -1; hs.append(h)\nassert hs == [1, 0, -1, 0, 1, 0] and min(hs) == -1\nassert sum('0011010'[i] != '0011010'[i+1] for i in range(6)) == 4\n"
+   }
   },
   {
    "id": "ex-integer",
@@ -4116,6 +4146,66 @@
      }
     ],
     "verify": "\nimport itertools\ndef best(n, cap, ring):\n    b = -1; arg = None\n    for a in itertools.product(range(4), repeat=n):\n        ok = all(a[i]+a[i+1] <= cap for i in range(n-1)) and (not ring or a[-1]+a[0] <= cap)\n        if ok and sum(a) > b: b, arg = sum(a), a\n    return b\n# case: triangle = every pair are neighbours\ntri = max(sum(a) for a in itertools.product(range(4), repeat=3) if all(a[i]+a[j] <= 3 for i in range(3) for j in range(i+1, 3)))\nassert tri == 4 and (2*tri <= 9)\nassert sum((2,1,1)) == 4 and all(x+y <= 3 for x, y in [(2,1),(1,1),(2,1)])\n# turn 1\nassert best(4, 3, True) == 6 and 2*6 <= 12\n# turn 2\npts = [2, 3, 8, 20]\nassert min(sum(abs(x-v) for v in pts) for x in range(0, 30)) == 23\nassert sum(abs(3-v) for v in pts) == 23\n# turn 3\nassert best(3, 3, False) == 6\ntwo = max(sum(a) for a in itertools.product([0, 3], repeat=3) if a[0]+a[1] <= 3 and a[1]+a[2] <= 3)\nassert two == 6\n"
+   }
+  },
+  {
+   "id": "ex-str-algos",
+   "title": "String algorithms: prefix function, Z, hashing, Manacher",
+   "move": "When a question is about a string and its own start (a prefix that is also a suffix, a period, a repeated block, how often each prefix occurs), run the prefix function or the Z-function once and read the answer off the array. To find a pattern in a text, run either on `pattern + '#' + text`. To compare many pieces of strings, build prefix hashes and compare in $O(1)$. For palindromes, run Manacher: one pass gives the longest palindrome around every centre, and the radii give the number of palindromes, the longest one, and whether any piece is a palindrome.",
+   "example": "How many times does `aba` occur in `ababa`, and what is the smallest period of `ababa`?\n1. Join with a separator: `aba#ababa`.\n2. Prefix function of `aba#ababa`: $0\\ 0\\ 1\\ 0\\ 1\\ 2\\ 3\\ 2\\ 3$.\n3. The value 3 (the pattern length) appears twice, at the end of the occurrences starting at 0 and at 2. So `aba` occurs 2 times (overlapping).\n4. For `ababa` alone: $\\pi = 0\\ 0\\ 1\\ 2\\ 3$, so the smallest period is $5 - 3 = 2$.\n5. 2 does not divide 5, so `ababa` is not a repeated block: it is `ab ab a`.",
+   "tasks": [],
+   "why": "These four tools are short, always written the same way, and each turns a question that looks like $n^2$ (compare every pair of pieces, grow from every centre) into one linear pass. The real work in a contest is to see which array the question is hiding.",
+   "why_regional": "Every regional set has a string problem, and at this level it is nearly always one of these: borders and periods, pattern search, equal-substring queries, or palindromes. If the arrays come out of your fingers in a few minutes, the problem is half solved the moment you recognise it.",
+   "regional": 65,
+   "chapter": "impl",
+   "cards": [
+    "prefix-function",
+    "border-period",
+    "z-function",
+    "string-hash",
+    "manacher"
+   ],
+   "lesson": {
+    "title": "Where does a string repeat itself?",
+    "case": "List every border of `abaabaab` (a border is a proper prefix that is also a suffix). Then say the smallest period: the smallest $p$ so that every letter equals the one $p$ places later.",
+    "body": "The borders are `ab` (length 2) and `abaab` (length 5). The longest one has length 5, so the smallest period is $8 - 5 = 3$: the word is `aba aba ab`.\n\nThat is the whole move for questions about a string and its own start. Do not compare pieces by hand. Run the **prefix function** once. $\\pi[i]$ is the longest border of the first $i+1$ letters. Then:\n- the smallest period is $n - \\pi[n-1]$;\n- the other borders are the chain $\\pi[n-1]$, then $\\pi[\\pi[n-1]-1]$, down to 0;\n- the same array on `pattern + '#' + text` finds every occurrence of the pattern.\n\nThe **Z-function** says the same thing from the other side: how far each suffix agrees with the start. **Hashing** compares any two pieces in $O(1)$. **Manacher** does the job of the prefix function for palindromes: the longest palindrome around every centre.\n\nAll four run in $O(n)$. The trap: a period is a repeated block only if it divides $n$. Here 3 does not divide 8, so `abaabaab` is not `aba` written out whole times.",
+    "facts": [
+     {
+      "card": "prefix-function",
+      "line": "$\\pi[i]$ = longest border of $s[0..i]$; $k=\\pi[i-1]$, fall back with $k=\\pi[k-1]$ until $s[i]=s[k]$; $O(n)$; pattern search on `p#t` where $\\pi=|p|$."
+     },
+     {
+      "card": "border-period",
+      "line": "smallest period $p=n-\\pi[n-1]$; a repeated block iff $p<n$ and $p\\mid n$; borders: $\\pi[n-1],\\pi[\\pi[n-1]-1],\\dots$; count occurrences of each prefix by pushing counts down the $\\pi$ chain."
+     },
+     {
+      "card": "z-function",
+      "line": "$z[i]$ = common prefix of $s$ and $s[i..]$; keep the window $[l,r)$, start from $\\min(r-i,z[i-l])$; $z[i]+i=n$ marks a border; $\\sum z+n$ counts all (prefix, place) pairs."
+     },
+     {
+      "card": "string-hash",
+      "line": "$H(i)=H(i-1)B+s_i$; piece $l..r$ is $H(r)-H(l-1)B^{r-l+1}$; random base, mod $2^{61}-1$; halving on the length finds the longest repeated piece."
+     },
+     {
+      "card": "manacher",
+      "line": "$d1[i]$, $d2[i]$ = number of odd, even palindromes at centre $i$, mirror inside the palindrome reaching furthest right; count $=\\sum d1+\\sum d2$; longest $=\\max(2\\max d1-1,\\,2\\max d2)$."
+     }
+    ],
+    "turn": [
+     {
+      "q": "Find the prefix function of `aabaa`.",
+      "a": "0 1 0 1 2"
+     },
+     {
+      "q": "What is the smallest period of `abcabcab`, and is it a repeated block?",
+      "a": "Period 3 (the longest border is 5, and $8-5=3$). It is not a repeated block, because 3 does not divide 8."
+     },
+     {
+      "q": "Add one letter to the case word to get `abaabaaba`. Does \"smallest period is $n$ minus the longest border\" still work, and is it a repeated block now?",
+      "a": "Yes, it still works: the longest border is 6, so the period is $9-6=3$. Now 3 divides 9, so it is `aba` written three times."
+     }
+    ],
+    "verify": "def borders(s):\n    n = len(s); return [b for b in range(1, n) if s[:b] == s[n-b:]]\ndef period(s):\n    n = len(s)\n    return min(p for p in range(1, n + 1) if all(s[i] == s[i+p] for i in range(n - p)))\ndef pi(s):\n    return [max(k for k in range(i + 1) if s[:k] == s[i+1-k:i+1]) for i in range(len(s))]\ndef is_block(s):\n    n = len(s)\n    return any(n % d == 0 and s == s[:d] * (n // d) for d in range(1, n))\n# the case\ns = 'abaabaab'\nassert borders(s) == [2, 5]\nassert period(s) == 3 == len(s) - 5\n# turn 1\nassert pi('aabaa') == [0, 1, 0, 1, 2]\n# turn 2\nt = 'abcabcab'\nassert borders(t) == [2, 5] and period(t) == 3 and len(t) - pi(t)[-1] == 3\nassert not is_block(t) and len(t) % 3 != 0\n# turn 3\nu = 'abaabaaba'\nassert period(u) == 3 == len(u) - pi(u)[-1] and is_block(u) and len(u) % 3 == 0\n"
    }
   }
  ],
@@ -27682,6 +27772,289 @@
    "family": "ex-simple-form",
    "num": 15,
    "answer": 9
+  },
+  {
+   "stage": "cued",
+   "level": 1,
+   "kind": "list",
+   "prompt": "The prefix function: $\\pi[i]$ is the length of the longest proper prefix of $s[0..i]$ that is also a suffix of it. Work it out for `abaabab` (7 letters). You are given $\\pi[0] = 0$ (always) and $\\pi[1] = 0$ (`b` is not `a`). List $\\pi[0], \\pi[1], \\dots, \\pi[6]$, separated by spaces.",
+   "verify": "import random\ndef gen(seed, n, k):\n    x = seed; o = []\n    for _ in range(n):\n        x = x * 48271 % 2147483647\n        o.append(chr(97 + (x >> 8) % k))\n    return ''.join(o)\ndef pi_f(s):\n    p = [0] * len(s)\n    for i in range(1, len(s)):\n        k = p[i-1]\n        while k and s[i] != s[k]: k = p[k-1]\n        if s[i] == s[k]: k += 1\n        p[i] = k\n    return p\ndef pi_b(s):\n    return [max([k for k in range(i + 1) if s[:k] == s[i+1-k:i+1]]) for i in range(len(s))]\ndef z_f(s):\n    n = len(s); z = [0] * n; z[0] = n; l = r = 0\n    for i in range(1, n):\n        if i < r: z[i] = min(r - i, z[i-l])\n        while i + z[i] < n and s[z[i]] == s[i + z[i]]: z[i] += 1\n        if i + z[i] > r: l, r = i, i + z[i]\n    return z\ndef z_b(s):\n    n = len(s); o = []\n    for i in range(n):\n        k = 0\n        while i + k < n and s[k] == s[i + k]: k += 1\n        o.append(k)\n    return o\ndef man(s):\n    n = len(s); d1 = [1] * n; d2 = [0] * n; l, r = 0, -1\n    for i in range(n):\n        k = 1 if i > r else min(d1[l + r - i], r - i + 1)\n        while i - k >= 0 and i + k < n and s[i-k] == s[i+k]: k += 1\n        d1[i] = k\n        if i + k - 1 > r: l, r = i - k + 1, i + k - 1\n    l, r = 0, -1\n    for i in range(n):\n        k = 0 if i > r else min(d2[l + r - i + 1], r - i + 1)\n        while i - k - 1 >= 0 and i + k < n and s[i-k-1] == s[i+k]: k += 1\n        d2[i] = k\n        if i + k - 1 > r: l, r = i - k, i + k - 1\n    return d1, d2\ndef fib(n):\n    a, b = 'a', 'ab'\n    while len(b) < n: a, b = b, b + a\n    return b[:n]\ndef rnd(rg, n, k): return ''.join(chr(97 + rg.randrange(k)) for _ in range(n))\ndef borders_b(s):\n    n = len(s); return [b for b in range(1, n) if s[:b] == s[n-b:]]\nrg = random.Random(1)\n# the fast functions agree with the plain definitions on many small strings\nfor _ in range(300):\n    t = rnd(rg, rg.randint(1, 14), rg.randint(1, 3))\n    assert pi_f(t) == pi_b(t) and z_f(t)[1:] == z_b(t)[1:]\ns = 'abaabab'\nresult = ' '.join(map(str, pi_b(s)))\nassert result == ' '.join(map(str, pi_f(s)))\nif isinstance(result, str): result = [int(x) for x in result.split()]   # the answer is a list of numbers\n",
+   "solution": "1. $i = 2$: letter `a` matches $s[0]$, so $\\pi[2] = 1$.\n2. $i = 3$: $k = 1$ and $s[1] = $ `b` differs from `a`. Fall back to $k = \\pi[0] = 0$. Now `a` matches: $\\pi[3] = 1$.\n3. $i = 4$: $k = 1$ and $s[1] = $ `b` matches, so $\\pi[4] = 2$.\n4. $i = 5$: $k = 2$ and $s[2] = $ `a` matches, so $\\pi[5] = 3$.\n5. $i = 6$: $k = 3$ and $s[3] = $ `a` differs from `b`. Fall back to $k = \\pi[2] = 1$. Now $s[1] = $ `b` matches: $\\pi[6] = 2$.\n\n**0 0 1 1 2 3 2**",
+   "ordered": true,
+   "hint": "When a letter does not match, which shorter border do you try next?",
+   "id": "sa-1",
+   "family": "ex-str-algos",
+   "num": 1,
+   "answer": [
+    0,
+    0,
+    1,
+    1,
+    2,
+    3,
+    2
+   ],
+   "multiset": true
+  },
+  {
+   "stage": "cued",
+   "level": 1,
+   "kind": "list",
+   "prompt": "The Z-function: $z[i]$ is the length of the longest common prefix of $s$ and the suffix of $s$ that starts at position $i$. Compute $z[1], z[2], \\dots, z[6]$ for `aabaaab` (positions start at 0). First value: $z[1] = 1$, because `abaaab` and `aabaaab` agree on one letter, then `b` meets `a`. List the six values separated by spaces.",
+   "verify": "import random\ndef gen(seed, n, k):\n    x = seed; o = []\n    for _ in range(n):\n        x = x * 48271 % 2147483647\n        o.append(chr(97 + (x >> 8) % k))\n    return ''.join(o)\ndef pi_f(s):\n    p = [0] * len(s)\n    for i in range(1, len(s)):\n        k = p[i-1]\n        while k and s[i] != s[k]: k = p[k-1]\n        if s[i] == s[k]: k += 1\n        p[i] = k\n    return p\ndef pi_b(s):\n    return [max([k for k in range(i + 1) if s[:k] == s[i+1-k:i+1]]) for i in range(len(s))]\ndef z_f(s):\n    n = len(s); z = [0] * n; z[0] = n; l = r = 0\n    for i in range(1, n):\n        if i < r: z[i] = min(r - i, z[i-l])\n        while i + z[i] < n and s[z[i]] == s[i + z[i]]: z[i] += 1\n        if i + z[i] > r: l, r = i, i + z[i]\n    return z\ndef z_b(s):\n    n = len(s); o = []\n    for i in range(n):\n        k = 0\n        while i + k < n and s[k] == s[i + k]: k += 1\n        o.append(k)\n    return o\ndef man(s):\n    n = len(s); d1 = [1] * n; d2 = [0] * n; l, r = 0, -1\n    for i in range(n):\n        k = 1 if i > r else min(d1[l + r - i], r - i + 1)\n        while i - k >= 0 and i + k < n and s[i-k] == s[i+k]: k += 1\n        d1[i] = k\n        if i + k - 1 > r: l, r = i - k + 1, i + k - 1\n    l, r = 0, -1\n    for i in range(n):\n        k = 0 if i > r else min(d2[l + r - i + 1], r - i + 1)\n        while i - k - 1 >= 0 and i + k < n and s[i-k-1] == s[i+k]: k += 1\n        d2[i] = k\n        if i + k - 1 > r: l, r = i - k, i + k - 1\n    return d1, d2\ndef fib(n):\n    a, b = 'a', 'ab'\n    while len(b) < n: a, b = b, b + a\n    return b[:n]\ndef rnd(rg, n, k): return ''.join(chr(97 + rg.randrange(k)) for _ in range(n))\ndef borders_b(s):\n    n = len(s); return [b for b in range(1, n) if s[:b] == s[n-b:]]\nrg = random.Random(1)\n# the fast functions agree with the plain definitions on many small strings\nfor _ in range(300):\n    t = rnd(rg, rg.randint(1, 14), rg.randint(1, 3))\n    assert pi_f(t) == pi_b(t) and z_f(t)[1:] == z_b(t)[1:]\ns = 'aabaaab'\nresult = ' '.join(map(str, z_b(s)[1:]))\nassert result == ' '.join(map(str, z_f(s)[1:]))\nif isinstance(result, str): result = [int(x) for x in result.split()]   # the answer is a list of numbers\n",
+   "solution": "1. $z[1] = 1$ (given).\n2. $i = 2$: `baaab` against `aabaaab`. `b` meets `a`. $z[2] = 0$.\n3. $i = 3$: `aaab` against `aaba...`. Two letters agree, then `a` meets `b`. $z[3] = 2$.\n4. $i = 4$: `aab` against `aab`. All three agree. $z[4] = 3$.\n5. $i = 5$: `ab` against `aa`. One agrees. $z[5] = 1$.\n6. $i = 6$: `b` against `a`. $z[6] = 0$.\n\n**1 0 2 3 1 0**",
+   "ordered": true,
+   "id": "sa-2",
+   "family": "ex-str-algos",
+   "num": 2,
+   "answer": [
+    1,
+    0,
+    2,
+    3,
+    1,
+    0
+   ],
+   "multiset": true
+  },
+  {
+   "stage": "cued",
+   "level": 2,
+   "kind": "list",
+   "prompt": "A border of a string is a proper prefix that is also a suffix. For `abaababaabaab` (13 letters) the prefix function is $\\pi = 0\\ 0\\ 1\\ 1\\ 2\\ 3\\ 2\\ 3\\ 4\\ 5\\ 6\\ 4\\ 5$. First step: the longest border has length $\\pi[12] = 5$. List the lengths of all borders, smallest first, separated by spaces.",
+   "verify": "import random\ndef gen(seed, n, k):\n    x = seed; o = []\n    for _ in range(n):\n        x = x * 48271 % 2147483647\n        o.append(chr(97 + (x >> 8) % k))\n    return ''.join(o)\ndef pi_f(s):\n    p = [0] * len(s)\n    for i in range(1, len(s)):\n        k = p[i-1]\n        while k and s[i] != s[k]: k = p[k-1]\n        if s[i] == s[k]: k += 1\n        p[i] = k\n    return p\ndef pi_b(s):\n    return [max([k for k in range(i + 1) if s[:k] == s[i+1-k:i+1]]) for i in range(len(s))]\ndef z_f(s):\n    n = len(s); z = [0] * n; z[0] = n; l = r = 0\n    for i in range(1, n):\n        if i < r: z[i] = min(r - i, z[i-l])\n        while i + z[i] < n and s[z[i]] == s[i + z[i]]: z[i] += 1\n        if i + z[i] > r: l, r = i, i + z[i]\n    return z\ndef z_b(s):\n    n = len(s); o = []\n    for i in range(n):\n        k = 0\n        while i + k < n and s[k] == s[i + k]: k += 1\n        o.append(k)\n    return o\ndef man(s):\n    n = len(s); d1 = [1] * n; d2 = [0] * n; l, r = 0, -1\n    for i in range(n):\n        k = 1 if i > r else min(d1[l + r - i], r - i + 1)\n        while i - k >= 0 and i + k < n and s[i-k] == s[i+k]: k += 1\n        d1[i] = k\n        if i + k - 1 > r: l, r = i - k + 1, i + k - 1\n    l, r = 0, -1\n    for i in range(n):\n        k = 0 if i > r else min(d2[l + r - i + 1], r - i + 1)\n        while i - k - 1 >= 0 and i + k < n and s[i-k-1] == s[i+k]: k += 1\n        d2[i] = k\n        if i + k - 1 > r: l, r = i - k, i + k - 1\n    return d1, d2\ndef fib(n):\n    a, b = 'a', 'ab'\n    while len(b) < n: a, b = b, b + a\n    return b[:n]\ndef rnd(rg, n, k): return ''.join(chr(97 + rg.randrange(k)) for _ in range(n))\ndef borders_b(s):\n    n = len(s); return [b for b in range(1, n) if s[:b] == s[n-b:]]\nrg = random.Random(1)\n# the fast functions agree with the plain definitions on many small strings\nfor _ in range(300):\n    t = rnd(rg, rg.randint(1, 14), rg.randint(1, 3))\n    assert pi_f(t) == pi_b(t) and z_f(t)[1:] == z_b(t)[1:]\ns = 'abaababaabaab'\nassert pi_f(s) == [0, 0, 1, 1, 2, 3, 2, 3, 4, 5, 6, 4, 5]\nb = borders_b(s)\np = pi_f(s); chain = []; k = p[-1]\nwhile k: chain.append(k); k = p[k-1]\nassert sorted(chain) == b\nresult = ' '.join(map(str, b))\nif isinstance(result, str): result = [int(x) for x in result.split()]   # the answer is a list of numbers\n",
+   "solution": "1. The longest border has length 5: `abaab`.\n2. The next shorter border is the longest border of `abaab`, which is $\\pi[4] = 2$: `ab`.\n3. Next: $\\pi[1] = 0$. Stop.\n4. Check: the string starts with `ab` and ends with `ab`, and starts and ends with `abaab`.\n\nSmallest first: **2 5**",
+   "ordered": true,
+   "hint": "What is the longest border of the border `abaab` itself?",
+   "id": "sa-3",
+   "family": "ex-str-algos",
+   "num": 3,
+   "answer": [
+    2,
+    5
+   ],
+   "multiset": true
+  },
+  {
+   "stage": "cued",
+   "level": 2,
+   "kind": "number",
+   "prompt": "Manacher's arrays: $d1[i]$ is the number of odd palindromes centred at letter $i$, and $d2[i]$ is the number of even palindromes whose right middle letter is $i$. For `abbabba` (7 letters), write $d1$ and $d2$ and add all of them. This is the number of palindromic substrings, counted by position. How many are there?",
+   "verify": "import random\ndef gen(seed, n, k):\n    x = seed; o = []\n    for _ in range(n):\n        x = x * 48271 % 2147483647\n        o.append(chr(97 + (x >> 8) % k))\n    return ''.join(o)\ndef pi_f(s):\n    p = [0] * len(s)\n    for i in range(1, len(s)):\n        k = p[i-1]\n        while k and s[i] != s[k]: k = p[k-1]\n        if s[i] == s[k]: k += 1\n        p[i] = k\n    return p\ndef pi_b(s):\n    return [max([k for k in range(i + 1) if s[:k] == s[i+1-k:i+1]]) for i in range(len(s))]\ndef z_f(s):\n    n = len(s); z = [0] * n; z[0] = n; l = r = 0\n    for i in range(1, n):\n        if i < r: z[i] = min(r - i, z[i-l])\n        while i + z[i] < n and s[z[i]] == s[i + z[i]]: z[i] += 1\n        if i + z[i] > r: l, r = i, i + z[i]\n    return z\ndef z_b(s):\n    n = len(s); o = []\n    for i in range(n):\n        k = 0\n        while i + k < n and s[k] == s[i + k]: k += 1\n        o.append(k)\n    return o\ndef man(s):\n    n = len(s); d1 = [1] * n; d2 = [0] * n; l, r = 0, -1\n    for i in range(n):\n        k = 1 if i > r else min(d1[l + r - i], r - i + 1)\n        while i - k >= 0 and i + k < n and s[i-k] == s[i+k]: k += 1\n        d1[i] = k\n        if i + k - 1 > r: l, r = i - k + 1, i + k - 1\n    l, r = 0, -1\n    for i in range(n):\n        k = 0 if i > r else min(d2[l + r - i + 1], r - i + 1)\n        while i - k - 1 >= 0 and i + k < n and s[i-k-1] == s[i+k]: k += 1\n        d2[i] = k\n        if i + k - 1 > r: l, r = i - k, i + k - 1\n    return d1, d2\ndef fib(n):\n    a, b = 'a', 'ab'\n    while len(b) < n: a, b = b, b + a\n    return b[:n]\ndef rnd(rg, n, k): return ''.join(chr(97 + rg.randrange(k)) for _ in range(n))\ndef borders_b(s):\n    n = len(s); return [b for b in range(1, n) if s[:b] == s[n-b:]]\nrg = random.Random(1)\n# the fast functions agree with the plain definitions on many small strings\nfor _ in range(300):\n    t = rnd(rg, rg.randint(1, 14), rg.randint(1, 3))\n    assert pi_f(t) == pi_b(t) and z_f(t)[1:] == z_b(t)[1:]\ns = 'abbabba'\nd1, d2 = man(s)\ntot = sum(1 for i in range(len(s)) for j in range(i + 1, len(s) + 1) if s[i:j] == s[i:j][::-1])\nassert tot == sum(d1) + sum(d2)\nfor _ in range(300):\n    t = rnd(rg, rg.randint(1, 16), rg.randint(1, 3))\n    a, b = man(t)\n    assert sum(a) + sum(b) == sum(1 for i in range(len(t)) for j in range(i + 1, len(t) + 1) if t[i:j] == t[i:j][::-1])\nresult = tot",
+   "solution": "1. Odd centres: only the middle `a` (position 3) grows: `a`, `bab`, `bbabb`, `abbabba`. So $d1 = 1\\ 1\\ 1\\ 4\\ 1\\ 1\\ 1$, sum 10.\n2. Even centres: the two `bb` pairs have right middle letters at positions 2 and 5. Each gives `bb` and then `abba`. So $d2 = 0\\ 0\\ 2\\ 0\\ 0\\ 2\\ 0$, sum 4.\n3. Add: $10 + 4 =$ **14**",
+   "hint": "Which centre gives the longest palindrome, and how many palindromes sit inside that one around the same centre?",
+   "id": "sa-4",
+   "family": "ex-str-algos",
+   "num": 4,
+   "answer": 14
+  },
+  {
+   "stage": "uncued",
+   "level": 2,
+   "kind": "number",
+   "prompt": "How many times does `abab` occur in the text `ababababbabababaabababab`? Occurrences may overlap, and each starting position counts once.",
+   "verify": "import random\ndef gen(seed, n, k):\n    x = seed; o = []\n    for _ in range(n):\n        x = x * 48271 % 2147483647\n        o.append(chr(97 + (x >> 8) % k))\n    return ''.join(o)\ndef pi_f(s):\n    p = [0] * len(s)\n    for i in range(1, len(s)):\n        k = p[i-1]\n        while k and s[i] != s[k]: k = p[k-1]\n        if s[i] == s[k]: k += 1\n        p[i] = k\n    return p\ndef pi_b(s):\n    return [max([k for k in range(i + 1) if s[:k] == s[i+1-k:i+1]]) for i in range(len(s))]\ndef z_f(s):\n    n = len(s); z = [0] * n; z[0] = n; l = r = 0\n    for i in range(1, n):\n        if i < r: z[i] = min(r - i, z[i-l])\n        while i + z[i] < n and s[z[i]] == s[i + z[i]]: z[i] += 1\n        if i + z[i] > r: l, r = i, i + z[i]\n    return z\ndef z_b(s):\n    n = len(s); o = []\n    for i in range(n):\n        k = 0\n        while i + k < n and s[k] == s[i + k]: k += 1\n        o.append(k)\n    return o\ndef man(s):\n    n = len(s); d1 = [1] * n; d2 = [0] * n; l, r = 0, -1\n    for i in range(n):\n        k = 1 if i > r else min(d1[l + r - i], r - i + 1)\n        while i - k >= 0 and i + k < n and s[i-k] == s[i+k]: k += 1\n        d1[i] = k\n        if i + k - 1 > r: l, r = i - k + 1, i + k - 1\n    l, r = 0, -1\n    for i in range(n):\n        k = 0 if i > r else min(d2[l + r - i + 1], r - i + 1)\n        while i - k - 1 >= 0 and i + k < n and s[i-k-1] == s[i+k]: k += 1\n        d2[i] = k\n        if i + k - 1 > r: l, r = i - k, i + k - 1\n    return d1, d2\ndef fib(n):\n    a, b = 'a', 'ab'\n    while len(b) < n: a, b = b, b + a\n    return b[:n]\ndef rnd(rg, n, k): return ''.join(chr(97 + rg.randrange(k)) for _ in range(n))\ndef borders_b(s):\n    n = len(s); return [b for b in range(1, n) if s[:b] == s[n-b:]]\nrg = random.Random(1)\n# the fast functions agree with the plain definitions on many small strings\nfor _ in range(300):\n    t = rnd(rg, rg.randint(1, 14), rg.randint(1, 3))\n    assert pi_f(t) == pi_b(t) and z_f(t)[1:] == z_b(t)[1:]\np, t = 'abab', 'ababababbabababaabababab'\ndef cnt(p, t):\n    u = p + '#' + t; q = pi_f(u)\n    return sum(1 for i in range(len(p) + 1, len(u)) if q[i] == len(p))\nfor _ in range(300):\n    pp = rnd(rg, rg.randint(1, 4), 2); tt = rnd(rg, rg.randint(1, 16), 2)\n    assert cnt(pp, tt) == sum(tt[i:i+len(pp)] == pp for i in range(len(tt)))\nresult = sum(t[i:i+4] == p for i in range(len(t)))\nassert result == cnt(p, t)",
+   "solution": "1. Join them: `abab#ababababbabababaabababab`.\n2. Run the prefix function. Every place where $\\pi = 4$ is the end of one occurrence.\n3. Counting them (overlaps included) gives the answer.\n\n**8**",
+   "id": "sa-5",
+   "family": "ex-str-algos",
+   "num": 5,
+   "answer": 8
+  },
+  {
+   "stage": "uncued",
+   "level": 2,
+   "kind": "number",
+   "prompt": "Eight words: `abcabcabc`, `abababa`, `abaabaab`, `aaaaaa`, `abcdabc`, `abaaba`, `bcbcbcbc`, `aabaabaab`. How many of them are one shorter block written out two or more whole times? (`abaaba` is `aba` twice. `abcdabc` is not a repetition.)",
+   "verify": "import random\ndef gen(seed, n, k):\n    x = seed; o = []\n    for _ in range(n):\n        x = x * 48271 % 2147483647\n        o.append(chr(97 + (x >> 8) % k))\n    return ''.join(o)\ndef pi_f(s):\n    p = [0] * len(s)\n    for i in range(1, len(s)):\n        k = p[i-1]\n        while k and s[i] != s[k]: k = p[k-1]\n        if s[i] == s[k]: k += 1\n        p[i] = k\n    return p\ndef pi_b(s):\n    return [max([k for k in range(i + 1) if s[:k] == s[i+1-k:i+1]]) for i in range(len(s))]\ndef z_f(s):\n    n = len(s); z = [0] * n; z[0] = n; l = r = 0\n    for i in range(1, n):\n        if i < r: z[i] = min(r - i, z[i-l])\n        while i + z[i] < n and s[z[i]] == s[i + z[i]]: z[i] += 1\n        if i + z[i] > r: l, r = i, i + z[i]\n    return z\ndef z_b(s):\n    n = len(s); o = []\n    for i in range(n):\n        k = 0\n        while i + k < n and s[k] == s[i + k]: k += 1\n        o.append(k)\n    return o\ndef man(s):\n    n = len(s); d1 = [1] * n; d2 = [0] * n; l, r = 0, -1\n    for i in range(n):\n        k = 1 if i > r else min(d1[l + r - i], r - i + 1)\n        while i - k >= 0 and i + k < n and s[i-k] == s[i+k]: k += 1\n        d1[i] = k\n        if i + k - 1 > r: l, r = i - k + 1, i + k - 1\n    l, r = 0, -1\n    for i in range(n):\n        k = 0 if i > r else min(d2[l + r - i + 1], r - i + 1)\n        while i - k - 1 >= 0 and i + k < n and s[i-k-1] == s[i+k]: k += 1\n        d2[i] = k\n        if i + k - 1 > r: l, r = i - k, i + k - 1\n    return d1, d2\ndef fib(n):\n    a, b = 'a', 'ab'\n    while len(b) < n: a, b = b, b + a\n    return b[:n]\ndef rnd(rg, n, k): return ''.join(chr(97 + rg.randrange(k)) for _ in range(n))\ndef borders_b(s):\n    n = len(s); return [b for b in range(1, n) if s[:b] == s[n-b:]]\nrg = random.Random(1)\n# the fast functions agree with the plain definitions on many small strings\nfor _ in range(300):\n    t = rnd(rg, rg.randint(1, 14), rg.randint(1, 3))\n    assert pi_f(t) == pi_b(t) and z_f(t)[1:] == z_b(t)[1:]\nW = ['abcabcabc', 'abababa', 'abaabaab', 'aaaaaa', 'abcdabc', 'abaaba', 'bcbcbcbc', 'aabaabaab']\ndef rep_b(s):\n    n = len(s)\n    return any(n % d == 0 and s == s[:d] * (n // d) for d in range(1, n))\ndef rep_f(s):\n    n = len(s); p = n - pi_f(s)[-1]\n    return p < n and n % p == 0\nfor _ in range(300):\n    t = rnd(rg, rg.randint(2, 14), 2)\n    assert rep_b(t) == rep_f(t)\nresult = sum(rep_b(w) for w in W)\nassert result == sum(rep_f(w) for w in W)",
+   "solution": "1. For each word find $p = n - \\pi[n-1]$.\n2. It is a repetition only if $p < n$ and $p$ divides $n$.\n3. `abcabcabc` ($p = 3$), `aaaaaa` ($p = 1$), `abaaba` ($p = 3$), `bcbcbcbc` ($p = 2$) and `aabaabaab` ($p = 3$) pass. `abababa` has $p = 2$ but 2 does not divide 7. `abaabaab` has $p = 3$, which does not divide 8. `abcdabc` has $p = 4$, which does not divide 7.\n\n**5**",
+   "id": "sa-6",
+   "family": "ex-str-algos",
+   "num": 6,
+   "answer": 5
+  },
+  {
+   "stage": "uncued",
+   "level": 3,
+   "kind": "number",
+   "prompt": "The letters come from the generator $G(\\text{seed}, n, k)$: start with $x = \\text{seed}$; for each of the $n$ letters do $x \\leftarrow 48271\\,x \\bmod 2147483647$ and write the letter number $\\lfloor x/256 \\rfloor \\bmod k$ (0 is `a`, 1 is `b`, 2 is `c`, and so on). Let $t = G(4242, 2000, 4)$ (letters `a` to `d`). The string $s$ is $t_1 t_2 \\dots t_{1100}$, then $t_{1100}\\, t_{1099} \\dots t_{701}$, then $t_{1101}\\, t_{1102} \\dots t_{1400}$. It has 1800 letters. How long is its longest palindromic substring? Use the Code pad.",
+   "verify": "import random\ndef gen(seed, n, k):\n    x = seed; o = []\n    for _ in range(n):\n        x = x * 48271 % 2147483647\n        o.append(chr(97 + (x >> 8) % k))\n    return ''.join(o)\ndef pi_f(s):\n    p = [0] * len(s)\n    for i in range(1, len(s)):\n        k = p[i-1]\n        while k and s[i] != s[k]: k = p[k-1]\n        if s[i] == s[k]: k += 1\n        p[i] = k\n    return p\ndef pi_b(s):\n    return [max([k for k in range(i + 1) if s[:k] == s[i+1-k:i+1]]) for i in range(len(s))]\ndef z_f(s):\n    n = len(s); z = [0] * n; z[0] = n; l = r = 0\n    for i in range(1, n):\n        if i < r: z[i] = min(r - i, z[i-l])\n        while i + z[i] < n and s[z[i]] == s[i + z[i]]: z[i] += 1\n        if i + z[i] > r: l, r = i, i + z[i]\n    return z\ndef z_b(s):\n    n = len(s); o = []\n    for i in range(n):\n        k = 0\n        while i + k < n and s[k] == s[i + k]: k += 1\n        o.append(k)\n    return o\ndef man(s):\n    n = len(s); d1 = [1] * n; d2 = [0] * n; l, r = 0, -1\n    for i in range(n):\n        k = 1 if i > r else min(d1[l + r - i], r - i + 1)\n        while i - k >= 0 and i + k < n and s[i-k] == s[i+k]: k += 1\n        d1[i] = k\n        if i + k - 1 > r: l, r = i - k + 1, i + k - 1\n    l, r = 0, -1\n    for i in range(n):\n        k = 0 if i > r else min(d2[l + r - i + 1], r - i + 1)\n        while i - k - 1 >= 0 and i + k < n and s[i-k-1] == s[i+k]: k += 1\n        d2[i] = k\n        if i + k - 1 > r: l, r = i - k, i + k - 1\n    return d1, d2\ndef fib(n):\n    a, b = 'a', 'ab'\n    while len(b) < n: a, b = b, b + a\n    return b[:n]\ndef rnd(rg, n, k): return ''.join(chr(97 + rg.randrange(k)) for _ in range(n))\ndef borders_b(s):\n    n = len(s); return [b for b in range(1, n) if s[:b] == s[n-b:]]\nrg = random.Random(1)\n# the fast functions agree with the plain definitions on many small strings\nfor _ in range(300):\n    t = rnd(rg, rg.randint(1, 14), rg.randint(1, 3))\n    assert pi_f(t) == pi_b(t) and z_f(t)[1:] == z_b(t)[1:]\nt = gen(4242, 2000, 4)\ns = t[:1100] + t[700:1100][::-1] + t[1100:1400]\nassert len(s) == 1800\nd1, d2 = man(s)\nbest = max(2 * max(d1) - 1, 2 * max(d2))\nbb = 0\nfor c in range(len(s)):\n    for odd in (1, 0):\n        k = 0\n        while True:\n            l, r = (c - k, c + k) if odd else (c - k - 1, c + k)\n            if l < 0 or r >= len(s) or s[l] != s[r]: break\n            k += 1\n        bb = max(bb, 2 * k - 1 if odd else 2 * k)\nassert bb == best\nresult = best",
+   "solution": "1. Growing from every centre can cost $n^2$ in the worst case, so use Manacher.\n2. Compute $d1$ and $d2$. The longest odd palindrome has length $2 \\max d1 - 1$, the longest even one $2 \\max d2$.\n3. The planted mirror gives at least 800; random luck at both ends can add a little more.\n\n**802**",
+   "hint": "Which of the two arrays holds the planted palindrome, and how do you turn a radius into a length?",
+   "id": "sa-7",
+   "family": "ex-str-algos",
+   "num": 7,
+   "answer": 802
+  },
+  {
+   "stage": "uncued",
+   "level": 3,
+   "kind": "number",
+   "prompt": "The letters come from the generator $G(\\text{seed}, n, k)$: start with $x = \\text{seed}$; for each of the $n$ letters do $x \\leftarrow 48271\\,x \\bmod 2147483647$ and write the letter number $\\lfloor x/256 \\rfloor \\bmod k$ (0 is `a`, 1 is `b`, 2 is `c`, and so on). Let $s = G(777, 200000, 2)$ (letters `a` and `b`). How many different strings of length 22 appear as a substring of $s$? Use the Code pad.",
+   "verify": "import random\ndef gen(seed, n, k):\n    x = seed; o = []\n    for _ in range(n):\n        x = x * 48271 % 2147483647\n        o.append(chr(97 + (x >> 8) % k))\n    return ''.join(o)\ndef pi_f(s):\n    p = [0] * len(s)\n    for i in range(1, len(s)):\n        k = p[i-1]\n        while k and s[i] != s[k]: k = p[k-1]\n        if s[i] == s[k]: k += 1\n        p[i] = k\n    return p\ndef pi_b(s):\n    return [max([k for k in range(i + 1) if s[:k] == s[i+1-k:i+1]]) for i in range(len(s))]\ndef z_f(s):\n    n = len(s); z = [0] * n; z[0] = n; l = r = 0\n    for i in range(1, n):\n        if i < r: z[i] = min(r - i, z[i-l])\n        while i + z[i] < n and s[z[i]] == s[i + z[i]]: z[i] += 1\n        if i + z[i] > r: l, r = i, i + z[i]\n    return z\ndef z_b(s):\n    n = len(s); o = []\n    for i in range(n):\n        k = 0\n        while i + k < n and s[k] == s[i + k]: k += 1\n        o.append(k)\n    return o\ndef man(s):\n    n = len(s); d1 = [1] * n; d2 = [0] * n; l, r = 0, -1\n    for i in range(n):\n        k = 1 if i > r else min(d1[l + r - i], r - i + 1)\n        while i - k >= 0 and i + k < n and s[i-k] == s[i+k]: k += 1\n        d1[i] = k\n        if i + k - 1 > r: l, r = i - k + 1, i + k - 1\n    l, r = 0, -1\n    for i in range(n):\n        k = 0 if i > r else min(d2[l + r - i + 1], r - i + 1)\n        while i - k - 1 >= 0 and i + k < n and s[i-k-1] == s[i+k]: k += 1\n        d2[i] = k\n        if i + k - 1 > r: l, r = i - k, i + k - 1\n    return d1, d2\ndef fib(n):\n    a, b = 'a', 'ab'\n    while len(b) < n: a, b = b, b + a\n    return b[:n]\ndef rnd(rg, n, k): return ''.join(chr(97 + rg.randrange(k)) for _ in range(n))\ndef borders_b(s):\n    n = len(s); return [b for b in range(1, n) if s[:b] == s[n-b:]]\nrg = random.Random(1)\n# the fast functions agree with the plain definitions on many small strings\nfor _ in range(300):\n    t = rnd(rg, rg.randint(1, 14), rg.randint(1, 3))\n    assert pi_f(t) == pi_b(t) and z_f(t)[1:] == z_b(t)[1:]\ns = gen(777, 200000, 2)\nL = 22\nMOD = (1 << 61) - 1\nB = 911382323\nH = [0]\nfor ch in s: H.append((H[-1] * B + ord(ch)) % MOD)\npw = pow(B, L, MOD)\nhs = set((H[i + L] - H[i] * pw) % MOD for i in range(len(s) - L + 1))\nexact = len(set(s[i:i+L] for i in range(len(s) - L + 1)))\nassert len(hs) == exact\nresult = exact",
+   "solution": "1. Build prefix hashes once. The hash of any window of length 22 comes from two of them.\n2. Put the 199979 window hashes in a set. Equal windows give equal hashes, so the set size is the answer (a 61-bit modulus makes a false match very unlikely).\n\n**195061**",
+   "hint": "How can you compare two windows without reading all 22 letters?",
+   "id": "sa-8",
+   "family": "ex-str-algos",
+   "num": 8,
+   "answer": 195061
+  },
+  {
+   "stage": "uncued",
+   "level": 3,
+   "kind": "number",
+   "prompt": "The letters come from the generator $G(\\text{seed}, n, k)$: start with $x = \\text{seed}$; for each of the $n$ letters do $x \\leftarrow 48271\\,x \\bmod 2147483647$ and write the letter number $\\lfloor x/256 \\rfloor \\bmod k$ (0 is `a`, 1 is `b`, 2 is `c`, and so on). Let $t = G(31, 3000, 3)$. Make $s$ from $t$ by overwriting letters 2001 to 2437 with a copy of letters 1 to 437, and then changing letter 2300 to the next letter in the alphabet (`c` becomes `a`). So $s$ still has 3000 letters. Find the largest $L$ such that the first $L$ letters of $s$ also appear starting at some later position of $s$ (the later copy may overlap the first one). Use the Code pad.",
+   "verify": "import random\ndef gen(seed, n, k):\n    x = seed; o = []\n    for _ in range(n):\n        x = x * 48271 % 2147483647\n        o.append(chr(97 + (x >> 8) % k))\n    return ''.join(o)\ndef pi_f(s):\n    p = [0] * len(s)\n    for i in range(1, len(s)):\n        k = p[i-1]\n        while k and s[i] != s[k]: k = p[k-1]\n        if s[i] == s[k]: k += 1\n        p[i] = k\n    return p\ndef pi_b(s):\n    return [max([k for k in range(i + 1) if s[:k] == s[i+1-k:i+1]]) for i in range(len(s))]\ndef z_f(s):\n    n = len(s); z = [0] * n; z[0] = n; l = r = 0\n    for i in range(1, n):\n        if i < r: z[i] = min(r - i, z[i-l])\n        while i + z[i] < n and s[z[i]] == s[i + z[i]]: z[i] += 1\n        if i + z[i] > r: l, r = i, i + z[i]\n    return z\ndef z_b(s):\n    n = len(s); o = []\n    for i in range(n):\n        k = 0\n        while i + k < n and s[k] == s[i + k]: k += 1\n        o.append(k)\n    return o\ndef man(s):\n    n = len(s); d1 = [1] * n; d2 = [0] * n; l, r = 0, -1\n    for i in range(n):\n        k = 1 if i > r else min(d1[l + r - i], r - i + 1)\n        while i - k >= 0 and i + k < n and s[i-k] == s[i+k]: k += 1\n        d1[i] = k\n        if i + k - 1 > r: l, r = i - k + 1, i + k - 1\n    l, r = 0, -1\n    for i in range(n):\n        k = 0 if i > r else min(d2[l + r - i + 1], r - i + 1)\n        while i - k - 1 >= 0 and i + k < n and s[i-k-1] == s[i+k]: k += 1\n        d2[i] = k\n        if i + k - 1 > r: l, r = i - k, i + k - 1\n    return d1, d2\ndef fib(n):\n    a, b = 'a', 'ab'\n    while len(b) < n: a, b = b, b + a\n    return b[:n]\ndef rnd(rg, n, k): return ''.join(chr(97 + rg.randrange(k)) for _ in range(n))\ndef borders_b(s):\n    n = len(s); return [b for b in range(1, n) if s[:b] == s[n-b:]]\nrg = random.Random(1)\n# the fast functions agree with the plain definitions on many small strings\nfor _ in range(300):\n    t = rnd(rg, rg.randint(1, 14), rg.randint(1, 3))\n    assert pi_f(t) == pi_b(t) and z_f(t)[1:] == z_b(t)[1:]\nt = gen(31, 3000, 3)\ns = t[:2000] + t[:437] + t[2437:]\nassert len(s) == 3000\ns = s[:2299] + chr(97 + (ord(s[2299]) - 97 + 1) % 3) + s[2300:]\nbest = max(z_b(s)[1:])\nassert best == max(z_f(s)[1:])\nresult = best",
+   "solution": "1. $z[i]$ is how far the string agrees with itself from position $i$.\n2. The longest prefix that appears again is $\\max_{i \\ge 1} z[i]$.\n3. The planted copy matches the start until the changed letter 2300, which is 299 letters into the copy.\n\n**299**",
+   "id": "sa-9",
+   "family": "ex-str-algos",
+   "num": 9,
+   "answer": 299
+  },
+  {
+   "stage": "uncued",
+   "level": 3,
+   "kind": "number",
+   "prompt": "Let $s$ be the first 1003 letters of `bbbaaba` written out again and again: `bbbaababbbaababbbaaba...`. How many borders does $s$ have? A border is a proper prefix (shorter than $s$, not empty) that is also a suffix.",
+   "verify": "import random\ndef gen(seed, n, k):\n    x = seed; o = []\n    for _ in range(n):\n        x = x * 48271 % 2147483647\n        o.append(chr(97 + (x >> 8) % k))\n    return ''.join(o)\ndef pi_f(s):\n    p = [0] * len(s)\n    for i in range(1, len(s)):\n        k = p[i-1]\n        while k and s[i] != s[k]: k = p[k-1]\n        if s[i] == s[k]: k += 1\n        p[i] = k\n    return p\ndef pi_b(s):\n    return [max([k for k in range(i + 1) if s[:k] == s[i+1-k:i+1]]) for i in range(len(s))]\ndef z_f(s):\n    n = len(s); z = [0] * n; z[0] = n; l = r = 0\n    for i in range(1, n):\n        if i < r: z[i] = min(r - i, z[i-l])\n        while i + z[i] < n and s[z[i]] == s[i + z[i]]: z[i] += 1\n        if i + z[i] > r: l, r = i, i + z[i]\n    return z\ndef z_b(s):\n    n = len(s); o = []\n    for i in range(n):\n        k = 0\n        while i + k < n and s[k] == s[i + k]: k += 1\n        o.append(k)\n    return o\ndef man(s):\n    n = len(s); d1 = [1] * n; d2 = [0] * n; l, r = 0, -1\n    for i in range(n):\n        k = 1 if i > r else min(d1[l + r - i], r - i + 1)\n        while i - k >= 0 and i + k < n and s[i-k] == s[i+k]: k += 1\n        d1[i] = k\n        if i + k - 1 > r: l, r = i - k + 1, i + k - 1\n    l, r = 0, -1\n    for i in range(n):\n        k = 0 if i > r else min(d2[l + r - i + 1], r - i + 1)\n        while i - k - 1 >= 0 and i + k < n and s[i-k-1] == s[i+k]: k += 1\n        d2[i] = k\n        if i + k - 1 > r: l, r = i - k, i + k - 1\n    return d1, d2\ndef fib(n):\n    a, b = 'a', 'ab'\n    while len(b) < n: a, b = b, b + a\n    return b[:n]\ndef rnd(rg, n, k): return ''.join(chr(97 + rg.randrange(k)) for _ in range(n))\ndef borders_b(s):\n    n = len(s); return [b for b in range(1, n) if s[:b] == s[n-b:]]\nrg = random.Random(1)\n# the fast functions agree with the plain definitions on many small strings\nfor _ in range(300):\n    t = rnd(rg, rg.randint(1, 14), rg.randint(1, 3))\n    assert pi_f(t) == pi_b(t) and z_f(t)[1:] == z_b(t)[1:]\ns = ('bbbaaba' * 200)[:1003]\nb = borders_b(s)\np = pi_f(s); chain = []; k = p[-1]\nwhile k: chain.append(k); k = p[k-1]\nassert sorted(chain) == b\nresult = len(b)",
+   "solution": "1. The smallest period is $p = n - \\pi[n-1]$.\n2. Walk the border chain from $\\pi[n-1]$ down to 0 and count the steps. Each step drops by one whole block of 7, except the last few.\n\n**144**",
+   "hint": "What is the smallest period of $s$, and what does each border do to the period?",
+   "id": "sa-10",
+   "family": "ex-str-algos",
+   "num": 10,
+   "answer": 144
+  },
+  {
+   "stage": "hidden",
+   "level": 3,
+   "kind": "number",
+   "prompt": "A lighthouse flashes the code word `xyxxyxyxxyxxyxyxxyxyx` (21 letters, each letter a long or short flash). The harbour log is a string of flashes that must contain this code word at least twice. The two copies may share flashes. What is the length of the shortest such log?",
+   "verify": "import random\ndef gen(seed, n, k):\n    x = seed; o = []\n    for _ in range(n):\n        x = x * 48271 % 2147483647\n        o.append(chr(97 + (x >> 8) % k))\n    return ''.join(o)\ndef pi_f(s):\n    p = [0] * len(s)\n    for i in range(1, len(s)):\n        k = p[i-1]\n        while k and s[i] != s[k]: k = p[k-1]\n        if s[i] == s[k]: k += 1\n        p[i] = k\n    return p\ndef pi_b(s):\n    return [max([k for k in range(i + 1) if s[:k] == s[i+1-k:i+1]]) for i in range(len(s))]\ndef z_f(s):\n    n = len(s); z = [0] * n; z[0] = n; l = r = 0\n    for i in range(1, n):\n        if i < r: z[i] = min(r - i, z[i-l])\n        while i + z[i] < n and s[z[i]] == s[i + z[i]]: z[i] += 1\n        if i + z[i] > r: l, r = i, i + z[i]\n    return z\ndef z_b(s):\n    n = len(s); o = []\n    for i in range(n):\n        k = 0\n        while i + k < n and s[k] == s[i + k]: k += 1\n        o.append(k)\n    return o\ndef man(s):\n    n = len(s); d1 = [1] * n; d2 = [0] * n; l, r = 0, -1\n    for i in range(n):\n        k = 1 if i > r else min(d1[l + r - i], r - i + 1)\n        while i - k >= 0 and i + k < n and s[i-k] == s[i+k]: k += 1\n        d1[i] = k\n        if i + k - 1 > r: l, r = i - k + 1, i + k - 1\n    l, r = 0, -1\n    for i in range(n):\n        k = 0 if i > r else min(d2[l + r - i + 1], r - i + 1)\n        while i - k - 1 >= 0 and i + k < n and s[i-k-1] == s[i+k]: k += 1\n        d2[i] = k\n        if i + k - 1 > r: l, r = i - k, i + k - 1\n    return d1, d2\ndef fib(n):\n    a, b = 'a', 'ab'\n    while len(b) < n: a, b = b, b + a\n    return b[:n]\ndef rnd(rg, n, k): return ''.join(chr(97 + rg.randrange(k)) for _ in range(n))\ndef borders_b(s):\n    n = len(s); return [b for b in range(1, n) if s[:b] == s[n-b:]]\nrg = random.Random(1)\n# the fast functions agree with the plain definitions on many small strings\nfor _ in range(300):\n    t = rnd(rg, rg.randint(1, 14), rg.randint(1, 3))\n    assert pi_f(t) == pi_b(t) and z_f(t)[1:] == z_b(t)[1:]\nimport itertools\nw = 'xyxxyxyxxyxxyxyxxyxyx'\ndef shortest_formula(w):\n    n = len(w)\n    return min(n + t for t in range(1, n + 1) if w[t:] == w[:n - t])\ndef occ(s, w): return sum(s[i:i+len(w)] == w for i in range(len(s) - len(w) + 1))\ndef shortest_brute(w):\n    n = len(w)\n    for L in range(n, 2 * n + 1):\n        for tup in itertools.product('ab', repeat=L):\n            if occ(''.join(tup), w) >= 2: return L\n    return 2 * n\nfor _ in range(60):\n    t = rnd(rg, rg.randint(1, 6), 2)\n    assert shortest_brute(t) == shortest_formula(t) == 2 * len(t) - pi_f(t)[-1]\nresult = shortest_formula(w)\nassert result == 2 * len(w) - pi_f(w)[-1]",
+   "solution": "1. Two copies placed $t$ letters apart overlap only if the end of the word matches its own start: a border of length $n - t$.\n2. The longer the border, the more the copies overlap. Total length is $2n - b$, with $b$ the longest border.\n3. Here $n = 21$ and the longest border is $\\pi[20]$.\n\n**34**",
+   "hint": "When two copies overlap, what must be true about the end of the word and its start?",
+   "id": "sa-11",
+   "family": "ex-str-algos",
+   "num": 11,
+   "answer": 34
+  },
+  {
+   "stage": "hidden",
+   "level": 3,
+   "kind": "number",
+   "prompt": "The letters come from the generator $G(\\text{seed}, n, k)$: start with $x = \\text{seed}$; for each of the $n$ letters do $x \\leftarrow 48271\\,x \\bmod 2147483647$ and write the letter number $\\lfloor x/256 \\rfloor \\bmod k$ (0 is `a`, 1 is `b`, 2 is `c`, and so on). Let $t = G(515, 1650, 4)$. A clay seal is engraved with the string $s = t_1 t_2 \\dots t_{1650}$ followed by $t_{1650}\\, t_{1649} \\dots t_{1301}$ (2000 letters). The seal is valid when it reads the same forwards and backwards. You may only add letters at the end of $s$. What is the smallest number of letters you must add to make it valid? Use the Code pad.",
+   "verify": "import random\ndef gen(seed, n, k):\n    x = seed; o = []\n    for _ in range(n):\n        x = x * 48271 % 2147483647\n        o.append(chr(97 + (x >> 8) % k))\n    return ''.join(o)\ndef pi_f(s):\n    p = [0] * len(s)\n    for i in range(1, len(s)):\n        k = p[i-1]\n        while k and s[i] != s[k]: k = p[k-1]\n        if s[i] == s[k]: k += 1\n        p[i] = k\n    return p\ndef pi_b(s):\n    return [max([k for k in range(i + 1) if s[:k] == s[i+1-k:i+1]]) for i in range(len(s))]\ndef z_f(s):\n    n = len(s); z = [0] * n; z[0] = n; l = r = 0\n    for i in range(1, n):\n        if i < r: z[i] = min(r - i, z[i-l])\n        while i + z[i] < n and s[z[i]] == s[i + z[i]]: z[i] += 1\n        if i + z[i] > r: l, r = i, i + z[i]\n    return z\ndef z_b(s):\n    n = len(s); o = []\n    for i in range(n):\n        k = 0\n        while i + k < n and s[k] == s[i + k]: k += 1\n        o.append(k)\n    return o\ndef man(s):\n    n = len(s); d1 = [1] * n; d2 = [0] * n; l, r = 0, -1\n    for i in range(n):\n        k = 1 if i > r else min(d1[l + r - i], r - i + 1)\n        while i - k >= 0 and i + k < n and s[i-k] == s[i+k]: k += 1\n        d1[i] = k\n        if i + k - 1 > r: l, r = i - k + 1, i + k - 1\n    l, r = 0, -1\n    for i in range(n):\n        k = 0 if i > r else min(d2[l + r - i + 1], r - i + 1)\n        while i - k - 1 >= 0 and i + k < n and s[i-k-1] == s[i+k]: k += 1\n        d2[i] = k\n        if i + k - 1 > r: l, r = i - k, i + k - 1\n    return d1, d2\ndef fib(n):\n    a, b = 'a', 'ab'\n    while len(b) < n: a, b = b, b + a\n    return b[:n]\ndef rnd(rg, n, k): return ''.join(chr(97 + rg.randrange(k)) for _ in range(n))\ndef borders_b(s):\n    n = len(s); return [b for b in range(1, n) if s[:b] == s[n-b:]]\nrg = random.Random(1)\n# the fast functions agree with the plain definitions on many small strings\nfor _ in range(300):\n    t = rnd(rg, rg.randint(1, 14), rg.randint(1, 3))\n    assert pi_f(t) == pi_b(t) and z_f(t)[1:] == z_b(t)[1:]\nt = gen(515, 1650, 4)\ns = t + t[1300:1650][::-1]\nassert len(s) == 2000\ndef brute(s):\n    k = 0\n    while True:\n        u = s + s[:k][::-1]\n        if u == u[::-1]: return k\n        k += 1\ndef fast(s):\n    d1, d2 = man(s); n = len(s); best = 1\n    for i in range(n):\n        if i + d1[i] == n: best = max(best, 2 * d1[i] - 1)\n        if i + d2[i] == n: best = max(best, 2 * d2[i])\n    return n - best\nfor _ in range(300):\n    u = rnd(rg, rg.randint(1, 14), rg.randint(1, 3))\n    assert brute(u) == fast(u)\nresult = brute(s)\nassert result == fast(s)",
+   "solution": "1. If the longest palindromic suffix of $s$ has length $m$, add the reverse of the other $n - m$ letters.\n2. Find $m$ with Manacher: a centre reaches the end of the string when its palindrome ends at the last letter.\n3. The answer is $n - m$.\n\n**1300**",
+   "hint": "Which part of $s$ is already a palindrome ending at the last letter, and what is left over?",
+   "reserve": true,
+   "id": "sa-12",
+   "family": "ex-str-algos",
+   "num": 12,
+   "answer": 1300
+  },
+  {
+   "stage": "hidden",
+   "level": 4,
+   "kind": "number",
+   "prompt": "Let $F_1 = $ `a`, $F_2 = $ `ab`, and $F_k = F_{k-1} F_{k-2}$ (so $F_3 = $ `aba`, $F_4 = $ `abaab`, and each word begins with the one before it). Let $s$ be the first 20000 letters of $F_{30}$. A tiler cuts $s$ into prefixes of length 2 or more. Count the prefixes that are a shorter block written out two or more whole times (like `abab` or `aaa`). Use the Code pad.",
+   "verify": "import random\ndef gen(seed, n, k):\n    x = seed; o = []\n    for _ in range(n):\n        x = x * 48271 % 2147483647\n        o.append(chr(97 + (x >> 8) % k))\n    return ''.join(o)\ndef pi_f(s):\n    p = [0] * len(s)\n    for i in range(1, len(s)):\n        k = p[i-1]\n        while k and s[i] != s[k]: k = p[k-1]\n        if s[i] == s[k]: k += 1\n        p[i] = k\n    return p\ndef pi_b(s):\n    return [max([k for k in range(i + 1) if s[:k] == s[i+1-k:i+1]]) for i in range(len(s))]\ndef z_f(s):\n    n = len(s); z = [0] * n; z[0] = n; l = r = 0\n    for i in range(1, n):\n        if i < r: z[i] = min(r - i, z[i-l])\n        while i + z[i] < n and s[z[i]] == s[i + z[i]]: z[i] += 1\n        if i + z[i] > r: l, r = i, i + z[i]\n    return z\ndef z_b(s):\n    n = len(s); o = []\n    for i in range(n):\n        k = 0\n        while i + k < n and s[k] == s[i + k]: k += 1\n        o.append(k)\n    return o\ndef man(s):\n    n = len(s); d1 = [1] * n; d2 = [0] * n; l, r = 0, -1\n    for i in range(n):\n        k = 1 if i > r else min(d1[l + r - i], r - i + 1)\n        while i - k >= 0 and i + k < n and s[i-k] == s[i+k]: k += 1\n        d1[i] = k\n        if i + k - 1 > r: l, r = i - k + 1, i + k - 1\n    l, r = 0, -1\n    for i in range(n):\n        k = 0 if i > r else min(d2[l + r - i + 1], r - i + 1)\n        while i - k - 1 >= 0 and i + k < n and s[i-k-1] == s[i+k]: k += 1\n        d2[i] = k\n        if i + k - 1 > r: l, r = i - k, i + k - 1\n    return d1, d2\ndef fib(n):\n    a, b = 'a', 'ab'\n    while len(b) < n: a, b = b, b + a\n    return b[:n]\ndef rnd(rg, n, k): return ''.join(chr(97 + rg.randrange(k)) for _ in range(n))\ndef borders_b(s):\n    n = len(s); return [b for b in range(1, n) if s[:b] == s[n-b:]]\nrg = random.Random(1)\n# the fast functions agree with the plain definitions on many small strings\nfor _ in range(300):\n    t = rnd(rg, rg.randint(1, 14), rg.randint(1, 3))\n    assert pi_f(t) == pi_b(t) and z_f(t)[1:] == z_b(t)[1:]\ndef rep_b(s):\n    n = len(s)\n    return any(n % d == 0 and s == s[:d] * (n // d) for d in range(1, n))\ndef count_f(s):\n    p = pi_f(s); c = 0\n    for i in range(2, len(s) + 1):\n        q = i - p[i-1]\n        if q < i and i % q == 0: c += 1\n    return c\nf = fib(400)\nassert count_f(f) == sum(rep_b(f[:i]) for i in range(2, 401))\nfor _ in range(100):\n    t = rnd(rg, rg.randint(2, 30), 2)\n    assert count_f(t) == sum(rep_b(t[:i]) for i in range(2, len(t) + 1))\nresult = count_f(fib(20000))",
+   "solution": "1. One run of the prefix function gives $\\pi[i-1]$ for every prefix length $i$.\n2. The prefix of length $i$ has smallest period $q = i - \\pi[i-1]$.\n3. It is a repetition when $q < i$ and $q$ divides $i$. Count those.\n\n**17**",
+   "hint": "Do you need to look at each prefix separately, or does one run give every prefix's period?",
+   "id": "sa-13",
+   "family": "ex-str-algos",
+   "num": 13,
+   "answer": 17
+  },
+  {
+   "stage": "hidden",
+   "level": 4,
+   "kind": "number",
+   "prompt": "Use the Fibonacci words again ($F_1 = $ `a`, $F_2 = $ `ab`, $F_k = F_{k-1}F_{k-2}$, each word begins with the one before it). Let $s$ be the first 6000 letters of $F_{30}$. For each of its 6000 prefixes (lengths 1 to 6000), count the places in $s$ where that prefix occurs (overlaps count, the prefix itself counts). Add the 6000 counts. Use the Code pad.",
+   "verify": "import random\ndef gen(seed, n, k):\n    x = seed; o = []\n    for _ in range(n):\n        x = x * 48271 % 2147483647\n        o.append(chr(97 + (x >> 8) % k))\n    return ''.join(o)\ndef pi_f(s):\n    p = [0] * len(s)\n    for i in range(1, len(s)):\n        k = p[i-1]\n        while k and s[i] != s[k]: k = p[k-1]\n        if s[i] == s[k]: k += 1\n        p[i] = k\n    return p\ndef pi_b(s):\n    return [max([k for k in range(i + 1) if s[:k] == s[i+1-k:i+1]]) for i in range(len(s))]\ndef z_f(s):\n    n = len(s); z = [0] * n; z[0] = n; l = r = 0\n    for i in range(1, n):\n        if i < r: z[i] = min(r - i, z[i-l])\n        while i + z[i] < n and s[z[i]] == s[i + z[i]]: z[i] += 1\n        if i + z[i] > r: l, r = i, i + z[i]\n    return z\ndef z_b(s):\n    n = len(s); o = []\n    for i in range(n):\n        k = 0\n        while i + k < n and s[k] == s[i + k]: k += 1\n        o.append(k)\n    return o\ndef man(s):\n    n = len(s); d1 = [1] * n; d2 = [0] * n; l, r = 0, -1\n    for i in range(n):\n        k = 1 if i > r else min(d1[l + r - i], r - i + 1)\n        while i - k >= 0 and i + k < n and s[i-k] == s[i+k]: k += 1\n        d1[i] = k\n        if i + k - 1 > r: l, r = i - k + 1, i + k - 1\n    l, r = 0, -1\n    for i in range(n):\n        k = 0 if i > r else min(d2[l + r - i + 1], r - i + 1)\n        while i - k - 1 >= 0 and i + k < n and s[i-k-1] == s[i+k]: k += 1\n        d2[i] = k\n        if i + k - 1 > r: l, r = i - k, i + k - 1\n    return d1, d2\ndef fib(n):\n    a, b = 'a', 'ab'\n    while len(b) < n: a, b = b, b + a\n    return b[:n]\ndef rnd(rg, n, k): return ''.join(chr(97 + rg.randrange(k)) for _ in range(n))\ndef borders_b(s):\n    n = len(s); return [b for b in range(1, n) if s[:b] == s[n-b:]]\nrg = random.Random(1)\n# the fast functions agree with the plain definitions on many small strings\nfor _ in range(300):\n    t = rnd(rg, rg.randint(1, 14), rg.randint(1, 3))\n    assert pi_f(t) == pi_b(t) and z_f(t)[1:] == z_b(t)[1:]\ndef total_b(s):\n    return sum(sum(s[i:i+L] == s[:L] for i in range(len(s) - L + 1)) for L in range(1, len(s) + 1))\ndef total_f(s):\n    return len(s) + sum(z_f(s)[1:])\nfor _ in range(100):\n    t = rnd(rg, rg.randint(1, 14), rg.randint(1, 3))\n    assert total_b(t) == total_f(t)\nf = fib(60)\nassert total_b(f) == total_f(f)\nresult = total_f(fib(6000))",
+   "solution": "1. A prefix of length $L$ occurs at position $i$ exactly when $z[i] \\ge L$.\n2. So position $i$ is counted for $z[i]$ different prefixes, and position 0 for all $n$.\n3. The total is $n + \\sum_{i \\ge 1} z[i]$.\n\n**66043**",
+   "hint": "For one starting position $i$, how many prefixes occur there?",
+   "id": "sa-14",
+   "family": "ex-str-algos",
+   "num": 14,
+   "answer": 66043
+  },
+  {
+   "stage": "hidden",
+   "level": 4,
+   "kind": "number",
+   "prompt": "The letters come from the generator $G(\\text{seed}, n, k)$: start with $x = \\text{seed}$; for each of the $n$ letters do $x \\leftarrow 48271\\,x \\bmod 2147483647$ and write the letter number $\\lfloor x/256 \\rfloor \\bmod k$ (0 is `a`, 1 is `b`, 2 is `c`, and so on). Two archives hold DNA-like strings $A = G(11, 300000, 2)$ and $B = G(12, 300000, 2)$. A 22-letter window is any 22 neighbouring letters. How many different 22-letter strings appear as a window in both $A$ and $B$? Use the Code pad.",
+   "verify": "import random\ndef gen(seed, n, k):\n    x = seed; o = []\n    for _ in range(n):\n        x = x * 48271 % 2147483647\n        o.append(chr(97 + (x >> 8) % k))\n    return ''.join(o)\ndef pi_f(s):\n    p = [0] * len(s)\n    for i in range(1, len(s)):\n        k = p[i-1]\n        while k and s[i] != s[k]: k = p[k-1]\n        if s[i] == s[k]: k += 1\n        p[i] = k\n    return p\ndef pi_b(s):\n    return [max([k for k in range(i + 1) if s[:k] == s[i+1-k:i+1]]) for i in range(len(s))]\ndef z_f(s):\n    n = len(s); z = [0] * n; z[0] = n; l = r = 0\n    for i in range(1, n):\n        if i < r: z[i] = min(r - i, z[i-l])\n        while i + z[i] < n and s[z[i]] == s[i + z[i]]: z[i] += 1\n        if i + z[i] > r: l, r = i, i + z[i]\n    return z\ndef z_b(s):\n    n = len(s); o = []\n    for i in range(n):\n        k = 0\n        while i + k < n and s[k] == s[i + k]: k += 1\n        o.append(k)\n    return o\ndef man(s):\n    n = len(s); d1 = [1] * n; d2 = [0] * n; l, r = 0, -1\n    for i in range(n):\n        k = 1 if i > r else min(d1[l + r - i], r - i + 1)\n        while i - k >= 0 and i + k < n and s[i-k] == s[i+k]: k += 1\n        d1[i] = k\n        if i + k - 1 > r: l, r = i - k + 1, i + k - 1\n    l, r = 0, -1\n    for i in range(n):\n        k = 0 if i > r else min(d2[l + r - i + 1], r - i + 1)\n        while i - k - 1 >= 0 and i + k < n and s[i-k-1] == s[i+k]: k += 1\n        d2[i] = k\n        if i + k - 1 > r: l, r = i - k, i + k - 1\n    return d1, d2\ndef fib(n):\n    a, b = 'a', 'ab'\n    while len(b) < n: a, b = b, b + a\n    return b[:n]\ndef rnd(rg, n, k): return ''.join(chr(97 + rg.randrange(k)) for _ in range(n))\ndef borders_b(s):\n    n = len(s); return [b for b in range(1, n) if s[:b] == s[n-b:]]\nrg = random.Random(1)\n# the fast functions agree with the plain definitions on many small strings\nfor _ in range(300):\n    t = rnd(rg, rg.randint(1, 14), rg.randint(1, 3))\n    assert pi_f(t) == pi_b(t) and z_f(t)[1:] == z_b(t)[1:]\nA = gen(11, 300000, 2); B = gen(12, 300000, 2); L = 22\nMOD = (1 << 61) - 1; Bs = 1000003\ndef hashes(s):\n    H = [0]\n    for ch in s: H.append((H[-1] * Bs + ord(ch)) % MOD)\n    pw = pow(Bs, L, MOD)\n    return set((H[i + L] - H[i] * pw) % MOD for i in range(len(s) - L + 1))\nwa = set(A[i:i+L] for i in range(len(A) - L + 1))\nwb = set(B[i:i+L] for i in range(len(B) - L + 1))\nexact = len(wa & wb)\nassert len(hashes(A) & hashes(B)) == exact\nresult = exact",
+   "solution": "1. Hash every window of $A$ and of $B$ with prefix hashes, in $O(1)$ per window.\n2. Keep the set of hashes of each string and intersect the two sets.\n3. The size of the intersection is the answer.\n\n**19598**",
+   "hint": "What can you store for each window so that two windows are compared in one step?",
+   "id": "sa-15",
+   "family": "ex-str-algos",
+   "num": 15,
+   "answer": 19598
+  },
+  {
+   "stage": "hidden",
+   "level": 4,
+   "kind": "number",
+   "prompt": "The letters come from the generator $G(\\text{seed}, n, k)$: start with $x = \\text{seed}$; for each of the $n$ letters do $x \\leftarrow 48271\\,x \\bmod 2147483647$ and write the letter number $\\lfloor x/256 \\rfloor \\bmod k$ (0 is `a`, 1 is `b`, 2 is `c`, and so on). Let $t = G(2024, 3000, 2)$. Make $s$ by overwriting letters 1501 to 1660 of $t$ with a copy of letters 101 to 260 (so $s$ has 3000 letters). What is the length of the longest string that occurs at least twice in $s$ (the two occurrences may overlap)? Use the Code pad.",
+   "verify": "import random\ndef gen(seed, n, k):\n    x = seed; o = []\n    for _ in range(n):\n        x = x * 48271 % 2147483647\n        o.append(chr(97 + (x >> 8) % k))\n    return ''.join(o)\ndef pi_f(s):\n    p = [0] * len(s)\n    for i in range(1, len(s)):\n        k = p[i-1]\n        while k and s[i] != s[k]: k = p[k-1]\n        if s[i] == s[k]: k += 1\n        p[i] = k\n    return p\ndef pi_b(s):\n    return [max([k for k in range(i + 1) if s[:k] == s[i+1-k:i+1]]) for i in range(len(s))]\ndef z_f(s):\n    n = len(s); z = [0] * n; z[0] = n; l = r = 0\n    for i in range(1, n):\n        if i < r: z[i] = min(r - i, z[i-l])\n        while i + z[i] < n and s[z[i]] == s[i + z[i]]: z[i] += 1\n        if i + z[i] > r: l, r = i, i + z[i]\n    return z\ndef z_b(s):\n    n = len(s); o = []\n    for i in range(n):\n        k = 0\n        while i + k < n and s[k] == s[i + k]: k += 1\n        o.append(k)\n    return o\ndef man(s):\n    n = len(s); d1 = [1] * n; d2 = [0] * n; l, r = 0, -1\n    for i in range(n):\n        k = 1 if i > r else min(d1[l + r - i], r - i + 1)\n        while i - k >= 0 and i + k < n and s[i-k] == s[i+k]: k += 1\n        d1[i] = k\n        if i + k - 1 > r: l, r = i - k + 1, i + k - 1\n    l, r = 0, -1\n    for i in range(n):\n        k = 0 if i > r else min(d2[l + r - i + 1], r - i + 1)\n        while i - k - 1 >= 0 and i + k < n and s[i-k-1] == s[i+k]: k += 1\n        d2[i] = k\n        if i + k - 1 > r: l, r = i - k, i + k - 1\n    return d1, d2\ndef fib(n):\n    a, b = 'a', 'ab'\n    while len(b) < n: a, b = b, b + a\n    return b[:n]\ndef rnd(rg, n, k): return ''.join(chr(97 + rg.randrange(k)) for _ in range(n))\ndef borders_b(s):\n    n = len(s); return [b for b in range(1, n) if s[:b] == s[n-b:]]\nrg = random.Random(1)\n# the fast functions agree with the plain definitions on many small strings\nfor _ in range(300):\n    t = rnd(rg, rg.randint(1, 14), rg.randint(1, 3))\n    assert pi_f(t) == pi_b(t) and z_f(t)[1:] == z_b(t)[1:]\ndef has_dup(s, L):\n    seen = set()\n    for i in range(len(s) - L + 1):\n        w = s[i:i+L]\n        if w in seen: return True\n        seen.add(w)\n    return False\ndef longest_bs(s):\n    lo, hi = 0, len(s) - 1\n    while lo < hi:\n        mid = (lo + hi + 1) // 2\n        if has_dup(s, mid): lo = mid\n        else: hi = mid - 1\n    return lo\ndef longest_b(s):\n    best = 0\n    for L in range(1, len(s)):\n        if has_dup(s, L): best = L\n    return best\nfor _ in range(200):\n    u = rnd(rg, rg.randint(1, 18), rg.randint(1, 3))\n    assert longest_bs(u) == longest_b(u)\nt = gen(2024, 3000, 2)\ns = t[:1500] + t[100:260] + t[1660:]\nassert len(s) == 3000\nresult = longest_bs(s)",
+   "solution": "1. If a length $L$ occurs twice, then so does every shorter length. So the answer can be found by halving on $L$.\n2. To test one $L$: hash all windows of length $L$ and look for two equal hashes.\n3. Total work $O(n \\log n)$.\n\n**161**",
+   "hint": "If a piece of length $L$ occurs twice, what do you know about pieces of length $L - 1$?",
+   "reserve": true,
+   "id": "sa-16",
+   "family": "ex-str-algos",
+   "num": 16,
+   "answer": 161
+  },
+  {
+   "stage": "hidden",
+   "level": 4,
+   "kind": "number",
+   "prompt": "The letters come from the generator $G(\\text{seed}, n, k)$: start with $x = \\text{seed}$; for each of the $n$ letters do $x \\leftarrow 48271\\,x \\bmod 2147483647$ and write the letter number $\\lfloor x/256 \\rfloor \\bmod k$ (0 is `a`, 1 is `b`, 2 is `c`, and so on). Let $v = G(21, 36, 3)$, $w = G(33, 50, 3)$. A necklace is a string whose letters sit on a circle, and a rotation moves the first letter to the end. Three necklaces: $N_1 = v$ written 80 times (2880 letters), $N_2$ = the first 2900 letters of $v$ written again and again, $N_3 = w$ written 60 times (3000 letters). For each necklace count the different strings you get from all its rotations (including the unrotated one). Add the three counts. Use the Code pad.",
+   "verify": "import random\ndef gen(seed, n, k):\n    x = seed; o = []\n    for _ in range(n):\n        x = x * 48271 % 2147483647\n        o.append(chr(97 + (x >> 8) % k))\n    return ''.join(o)\ndef pi_f(s):\n    p = [0] * len(s)\n    for i in range(1, len(s)):\n        k = p[i-1]\n        while k and s[i] != s[k]: k = p[k-1]\n        if s[i] == s[k]: k += 1\n        p[i] = k\n    return p\ndef pi_b(s):\n    return [max([k for k in range(i + 1) if s[:k] == s[i+1-k:i+1]]) for i in range(len(s))]\ndef z_f(s):\n    n = len(s); z = [0] * n; z[0] = n; l = r = 0\n    for i in range(1, n):\n        if i < r: z[i] = min(r - i, z[i-l])\n        while i + z[i] < n and s[z[i]] == s[i + z[i]]: z[i] += 1\n        if i + z[i] > r: l, r = i, i + z[i]\n    return z\ndef z_b(s):\n    n = len(s); o = []\n    for i in range(n):\n        k = 0\n        while i + k < n and s[k] == s[i + k]: k += 1\n        o.append(k)\n    return o\ndef man(s):\n    n = len(s); d1 = [1] * n; d2 = [0] * n; l, r = 0, -1\n    for i in range(n):\n        k = 1 if i > r else min(d1[l + r - i], r - i + 1)\n        while i - k >= 0 and i + k < n and s[i-k] == s[i+k]: k += 1\n        d1[i] = k\n        if i + k - 1 > r: l, r = i - k + 1, i + k - 1\n    l, r = 0, -1\n    for i in range(n):\n        k = 0 if i > r else min(d2[l + r - i + 1], r - i + 1)\n        while i - k - 1 >= 0 and i + k < n and s[i-k-1] == s[i+k]: k += 1\n        d2[i] = k\n        if i + k - 1 > r: l, r = i - k, i + k - 1\n    return d1, d2\ndef fib(n):\n    a, b = 'a', 'ab'\n    while len(b) < n: a, b = b, b + a\n    return b[:n]\ndef rnd(rg, n, k): return ''.join(chr(97 + rg.randrange(k)) for _ in range(n))\ndef borders_b(s):\n    n = len(s); return [b for b in range(1, n) if s[:b] == s[n-b:]]\nrg = random.Random(1)\n# the fast functions agree with the plain definitions on many small strings\nfor _ in range(300):\n    t = rnd(rg, rg.randint(1, 14), rg.randint(1, 3))\n    assert pi_f(t) == pi_b(t) and z_f(t)[1:] == z_b(t)[1:]\nv = gen(21, 36, 3); w = gen(33, 50, 3)\nN = [v * 80, (v * 100)[:2900], w * 60]\ndef rots_b(s):\n    return len(set(s[k:] + s[:k] for k in range(len(s))))\ndef rots_f(s):\n    n = len(s); p = n - pi_f(s)[-1]\n    return p if n % p == 0 else n\nfor _ in range(200):\n    t = rnd(rg, rg.randint(1, 14), rg.randint(1, 3))\n    assert rots_b(t) == rots_f(t)\nresult = sum(rots_b(s) for s in N)\nassert result == sum(rots_f(s) for s in N)",
+   "solution": "1. The rotations of a string $s$ are all different unless $s$ is a block written out whole times. Then there are as many as the block is long.\n2. Find the smallest period $p = n - \\pi[n-1]$. If $p$ divides $n$ the count is $p$, otherwise it is $n$.\n3. Add the three counts.\n\n**2986**",
+   "hint": "When does a rotation give back exactly the same string?",
+   "id": "sa-17",
+   "family": "ex-str-algos",
+   "num": 17,
+   "answer": 2986
+  },
+  {
+   "stage": "combined",
+   "level": 4,
+   "kind": "number",
+   "prompt": "The letters come from the generator $G(\\text{seed}, n, k)$: start with $x = \\text{seed}$; for each of the $n$ letters do $x \\leftarrow 48271\\,x \\bmod 2147483647$ and write the letter number $\\lfloor x/256 \\rfloor \\bmod k$ (0 is `a`, 1 is `b`, 2 is `c`, and so on). Build $s$ from four parts: $G(1, 300, 3)$; then $h = G(8, 500, 3)$; then $h$ written backwards; then $G(2, 300, 3)$ (1600 letters). In the 1000 letters made of $h$ and its reverse, replace letters 641 and 901 by `d`. One move changes a single letter of a chosen substring to any letter. What is the length of the longest substring that can be made a palindrome with at most one move? Use the Code pad.",
+   "verify": "import random\ndef gen(seed, n, k):\n    x = seed; o = []\n    for _ in range(n):\n        x = x * 48271 % 2147483647\n        o.append(chr(97 + (x >> 8) % k))\n    return ''.join(o)\ndef pi_f(s):\n    p = [0] * len(s)\n    for i in range(1, len(s)):\n        k = p[i-1]\n        while k and s[i] != s[k]: k = p[k-1]\n        if s[i] == s[k]: k += 1\n        p[i] = k\n    return p\ndef pi_b(s):\n    return [max([k for k in range(i + 1) if s[:k] == s[i+1-k:i+1]]) for i in range(len(s))]\ndef z_f(s):\n    n = len(s); z = [0] * n; z[0] = n; l = r = 0\n    for i in range(1, n):\n        if i < r: z[i] = min(r - i, z[i-l])\n        while i + z[i] < n and s[z[i]] == s[i + z[i]]: z[i] += 1\n        if i + z[i] > r: l, r = i, i + z[i]\n    return z\ndef z_b(s):\n    n = len(s); o = []\n    for i in range(n):\n        k = 0\n        while i + k < n and s[k] == s[i + k]: k += 1\n        o.append(k)\n    return o\ndef man(s):\n    n = len(s); d1 = [1] * n; d2 = [0] * n; l, r = 0, -1\n    for i in range(n):\n        k = 1 if i > r else min(d1[l + r - i], r - i + 1)\n        while i - k >= 0 and i + k < n and s[i-k] == s[i+k]: k += 1\n        d1[i] = k\n        if i + k - 1 > r: l, r = i - k + 1, i + k - 1\n    l, r = 0, -1\n    for i in range(n):\n        k = 0 if i > r else min(d2[l + r - i + 1], r - i + 1)\n        while i - k - 1 >= 0 and i + k < n and s[i-k-1] == s[i+k]: k += 1\n        d2[i] = k\n        if i + k - 1 > r: l, r = i - k, i + k - 1\n    return d1, d2\ndef fib(n):\n    a, b = 'a', 'ab'\n    while len(b) < n: a, b = b, b + a\n    return b[:n]\ndef rnd(rg, n, k): return ''.join(chr(97 + rg.randrange(k)) for _ in range(n))\ndef borders_b(s):\n    n = len(s); return [b for b in range(1, n) if s[:b] == s[n-b:]]\nrg = random.Random(1)\n# the fast functions agree with the plain definitions on many small strings\nfor _ in range(300):\n    t = rnd(rg, rg.randint(1, 14), rg.randint(1, 3))\n    assert pi_f(t) == pi_b(t) and z_f(t)[1:] == z_b(t)[1:]\ndef best_one_change(s):\n    n = len(s); best = 0\n    for c in range(2 * n - 1):\n        l = c // 2; r = l + c % 2; bad = 0\n        while l >= 0 and r < n:\n            if s[l] != s[r]:\n                if bad == 1: break\n                bad = 1\n            l -= 1; r += 1\n        best = max(best, r - l - 1)\n    return best\ndef brute(s):\n    n = len(s); best = 0\n    letters = sorted(set(s)) + ['z']\n    for i in range(n):\n        for j in range(i + 1, n + 1):\n            u = s[i:j]\n            if u == u[::-1]: best = max(best, j - i); continue\n            ok = False\n            for p in range(len(u)):\n                for ch in letters:\n                    x = u[:p] + ch + u[p+1:]\n                    if x == x[::-1]: ok = True\n            if ok: best = max(best, j - i)\n    return best\nfor _ in range(200):\n    u = rnd(rg, rg.randint(1, 9), rg.randint(1, 3))\n    assert best_one_change(u) == brute(u)\nh = gen(8, 500, 3)\nmid = h + h[::-1]\nmid = mid[:640] + 'd' + mid[641:900] + 'd' + mid[901:]\ns = gen(1, 300, 3) + mid + gen(2, 300, 3)\nassert len(s) == 1600\nresult = best_one_change(s)",
+   "solution": "1. A substring becomes a palindrome with one change when at most one pair of mirrored letters differs. (Changing one of the two fixes that pair; the middle letter of an odd piece never matters.)\n2. So grow from every centre and allow a single mismatch. With hashing and halving, each centre costs $O(\\log n)$: jump to the first mismatch, skip it, jump to the next.\n3. For $n = 1600$ plain growing is fast enough. Take the longest over all centres.\n\n**800**",
+   "hint": "When does one changed letter fix a palindrome, and which pair of mirrored letters may differ?",
+   "id": "sa-18",
+   "family": "ex-str-algos",
+   "num": 18,
+   "answer": 800
+  },
+  {
+   "stage": "combined",
+   "level": 5,
+   "kind": "number",
+   "prompt": "The letters come from the generator $G(\\text{seed}, n, k)$: start with $x = \\text{seed}$; for each of the $n$ letters do $x \\leftarrow 48271\\,x \\bmod 2147483647$ and write the letter number $\\lfloor x/256 \\rfloor \\bmod k$ (0 is `a`, 1 is `b`, 2 is `c`, and so on). Let $s = G(77, 1500, 2)$. A cut splits $s$ into consecutive non-empty pieces, and it is a good cut when every piece reads the same forwards and backwards (for example `a|bb|aba`). How many good cuts does $s$ have? Give the answer modulo $998244353$. Use the Code pad.",
+   "verify": "import random\ndef gen(seed, n, k):\n    x = seed; o = []\n    for _ in range(n):\n        x = x * 48271 % 2147483647\n        o.append(chr(97 + (x >> 8) % k))\n    return ''.join(o)\ndef pi_f(s):\n    p = [0] * len(s)\n    for i in range(1, len(s)):\n        k = p[i-1]\n        while k and s[i] != s[k]: k = p[k-1]\n        if s[i] == s[k]: k += 1\n        p[i] = k\n    return p\ndef pi_b(s):\n    return [max([k for k in range(i + 1) if s[:k] == s[i+1-k:i+1]]) for i in range(len(s))]\ndef z_f(s):\n    n = len(s); z = [0] * n; z[0] = n; l = r = 0\n    for i in range(1, n):\n        if i < r: z[i] = min(r - i, z[i-l])\n        while i + z[i] < n and s[z[i]] == s[i + z[i]]: z[i] += 1\n        if i + z[i] > r: l, r = i, i + z[i]\n    return z\ndef z_b(s):\n    n = len(s); o = []\n    for i in range(n):\n        k = 0\n        while i + k < n and s[k] == s[i + k]: k += 1\n        o.append(k)\n    return o\ndef man(s):\n    n = len(s); d1 = [1] * n; d2 = [0] * n; l, r = 0, -1\n    for i in range(n):\n        k = 1 if i > r else min(d1[l + r - i], r - i + 1)\n        while i - k >= 0 and i + k < n and s[i-k] == s[i+k]: k += 1\n        d1[i] = k\n        if i + k - 1 > r: l, r = i - k + 1, i + k - 1\n    l, r = 0, -1\n    for i in range(n):\n        k = 0 if i > r else min(d2[l + r - i + 1], r - i + 1)\n        while i - k - 1 >= 0 and i + k < n and s[i-k-1] == s[i+k]: k += 1\n        d2[i] = k\n        if i + k - 1 > r: l, r = i - k, i + k - 1\n    return d1, d2\ndef fib(n):\n    a, b = 'a', 'ab'\n    while len(b) < n: a, b = b, b + a\n    return b[:n]\ndef rnd(rg, n, k): return ''.join(chr(97 + rg.randrange(k)) for _ in range(n))\ndef borders_b(s):\n    n = len(s); return [b for b in range(1, n) if s[:b] == s[n-b:]]\nrg = random.Random(1)\n# the fast functions agree with the plain definitions on many small strings\nfor _ in range(300):\n    t = rnd(rg, rg.randint(1, 14), rg.randint(1, 3))\n    assert pi_f(t) == pi_b(t) and z_f(t)[1:] == z_b(t)[1:]\nMOD = 998244353\ndef cuts_f(s):\n    n = len(s); d1, d2 = man(s)\n    def pal(l, r):    # is s[l..r] (inclusive) a palindrome\n        ln = r - l + 1\n        if ln % 2: return d1[(l + r) // 2] >= (ln + 1) // 2\n        return d2[(l + r) // 2 + 1] >= ln // 2\n    f = [0] * (n + 1); f[0] = 1\n    for i in range(1, n + 1):\n        f[i] = sum(f[j] for j in range(i) if pal(j, i - 1)) % MOD\n    return f[n]\ndef cuts_b(s):\n    n = len(s); c = 0\n    for m in range(1 << (n - 1)):\n        parts = []; cur = s[0]\n        for i in range(1, n):\n            if m >> (i - 1) & 1: parts.append(cur); cur = s[i]\n            else: cur += s[i]\n        parts.append(cur)\n        if all(x == x[::-1] for x in parts): c += 1\n    return c % MOD\nfor _ in range(150):\n    u = rnd(rg, rg.randint(1, 11), rg.randint(1, 3))\n    assert cuts_f(u) == cuts_b(u)\nresult = cuts_f(gen(77, 1500, 2))",
+   "solution": "1. Let $f[i]$ be the number of good cuts of the first $i$ letters, $f[0] = 1$.\n2. The last piece is a palindrome ending at letter $i$: $f[i] = \\sum f[j]$ over all $j < i$ such that letters $j+1..i$ are a palindrome.\n3. Manacher's radii answer \"is this piece a palindrome\" in $O(1)$, so the whole table costs $O(n^2)$.\n4. Reduce modulo $998244353$ as you go.\n\n**38401064**",
+   "hint": "If you know how many good cuts each shorter prefix has, how do you count the cuts of a longer prefix?",
+   "id": "sa-19",
+   "family": "ex-str-algos",
+   "num": 19,
+   "answer": 38401064
+  },
+  {
+   "stage": "combined",
+   "level": 5,
+   "kind": "number",
+   "prompt": "The letters come from the generator $G(\\text{seed}, n, k)$: start with $x = \\text{seed}$; for each of the $n$ letters do $x \\leftarrow 48271\\,x \\bmod 2147483647$ and write the letter number $\\lfloor x/256 \\rfloor \\bmod k$ (0 is `a`, 1 is `b`, 2 is `c`, and so on). Let $s = G(9, 4000, 2)$. A square is a substring made of a block written twice in a row, like `abab` or `bb`. Count the pairs (start, half-length) $(i, h)$ with $h \\ge 1$ for which the $2h$ letters starting at $i$ are a square. Pairs that give equal strings at different places count separately. Use the Code pad.",
+   "verify": "import random\ndef gen(seed, n, k):\n    x = seed; o = []\n    for _ in range(n):\n        x = x * 48271 % 2147483647\n        o.append(chr(97 + (x >> 8) % k))\n    return ''.join(o)\ndef pi_f(s):\n    p = [0] * len(s)\n    for i in range(1, len(s)):\n        k = p[i-1]\n        while k and s[i] != s[k]: k = p[k-1]\n        if s[i] == s[k]: k += 1\n        p[i] = k\n    return p\ndef pi_b(s):\n    return [max([k for k in range(i + 1) if s[:k] == s[i+1-k:i+1]]) for i in range(len(s))]\ndef z_f(s):\n    n = len(s); z = [0] * n; z[0] = n; l = r = 0\n    for i in range(1, n):\n        if i < r: z[i] = min(r - i, z[i-l])\n        while i + z[i] < n and s[z[i]] == s[i + z[i]]: z[i] += 1\n        if i + z[i] > r: l, r = i, i + z[i]\n    return z\ndef z_b(s):\n    n = len(s); o = []\n    for i in range(n):\n        k = 0\n        while i + k < n and s[k] == s[i + k]: k += 1\n        o.append(k)\n    return o\ndef man(s):\n    n = len(s); d1 = [1] * n; d2 = [0] * n; l, r = 0, -1\n    for i in range(n):\n        k = 1 if i > r else min(d1[l + r - i], r - i + 1)\n        while i - k >= 0 and i + k < n and s[i-k] == s[i+k]: k += 1\n        d1[i] = k\n        if i + k - 1 > r: l, r = i - k + 1, i + k - 1\n    l, r = 0, -1\n    for i in range(n):\n        k = 0 if i > r else min(d2[l + r - i + 1], r - i + 1)\n        while i - k - 1 >= 0 and i + k < n and s[i-k-1] == s[i+k]: k += 1\n        d2[i] = k\n        if i + k - 1 > r: l, r = i - k, i + k - 1\n    return d1, d2\ndef fib(n):\n    a, b = 'a', 'ab'\n    while len(b) < n: a, b = b, b + a\n    return b[:n]\ndef rnd(rg, n, k): return ''.join(chr(97 + rg.randrange(k)) for _ in range(n))\ndef borders_b(s):\n    n = len(s); return [b for b in range(1, n) if s[:b] == s[n-b:]]\nrg = random.Random(1)\n# the fast functions agree with the plain definitions on many small strings\nfor _ in range(300):\n    t = rnd(rg, rg.randint(1, 14), rg.randint(1, 3))\n    assert pi_f(t) == pi_b(t) and z_f(t)[1:] == z_b(t)[1:]\ndef sq_b(s):\n    n = len(s)\n    return sum(s[i:i+h] == s[i+h:i+2*h] for i in range(n) for h in range(1, (n - i) // 2 + 1))\ndef sq_f(s):\n    n = len(s); c = 0\n    for i in range(n):\n        z = z_f(s[i:])\n        for h in range(1, (n - i) // 2 + 1):\n            if z[h] >= h: c += 1\n    return c\nfor _ in range(100):\n    u = rnd(rg, rg.randint(1, 16), rg.randint(1, 3))\n    assert sq_b(u) == sq_f(u)\nresult = sq_f(gen(9, 4000, 2))",
+   "solution": "1. The $2h$ letters from $i$ are a square exactly when the suffix $s[i..]$ agrees with itself shifted by $h$ for $h$ letters: $z_i[h] \\ge h$, where $z_i$ is the Z-function of the suffix starting at $i$.\n2. Run the Z-function on every suffix ($O(n^2)$ in total) and count the $h$ with $z_i[h] \\ge h$.\n\n**4025**",
+   "hint": "A square starting at $i$ with half-length $h$ means the suffix from $i$ matches itself shifted by $h$. How long must that match be?",
+   "reserve": true,
+   "id": "sa-20",
+   "family": "ex-str-algos",
+   "num": 20,
+   "answer": 4025
   }
  ],
  "roi_order": [
@@ -27696,6 +28069,8 @@
   "ex-nt-diffs",
   "ex-nt",
   "ex-nt-bigprime",
+  "ex-str-algos",
+  "ex-strings",
   "ex-identities",
   "ex-nt-sizes",
   "ex-ends-mex",

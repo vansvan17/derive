@@ -6606,5 +6606,81 @@
   "level": "medium",
   "mode": "read",
   "priority": 1
+ },
+ "prefix-function": {
+  "trigger": [
+   "a prefix of a string that is also its suffix (a border), for every prefix at once",
+   "find every occurrence of a pattern in a text, with $n$ up to $10^6$",
+   "the string is built from a pattern by a rule and the question asks what it repeats"
+  ],
+  "idea": "- A *border* of a string is a proper prefix that is also a suffix. In `abcab` the border is `ab`.\n- $\\pi[i]$ = length of the longest border of the first $i+1$ letters. It is always at most $i$.\n- Build it left to right. Let $k = \\pi[i-1]$.\n  - If $s[i] = s[k]$, then $\\pi[i] = k + 1$.\n  - Otherwise set $k = \\pi[k-1]$ (the next shorter border) and try again.\n  - If $k$ reaches 0 and the letters still differ, $\\pi[i] = 0$.\n- Why $k = \\pi[k-1]$: the next shorter border of a string is the longest border of its longest border.\n- Why it is fast: $k$ grows by at most 1 per letter and every fall back lowers it, so the total work is $O(n)$.\n- To find a pattern in a text, run it on `pattern + '#' + text`. Every place where $\\pi$ equals the pattern length is the end of an occurrence.",
+  "example": "**Question:** Compute the prefix function of `abaabaab`. What is its last value?\n\n- $\\pi[0] = 0$ always. `b` is not `a`, so $\\pi[1] = 0$. Then `a` matches `a`, so $\\pi[2] = 1$.\n- At $i = 3$ (letter `a`): $k = 1$ and $s[1] = $ `b` differs, so fall back to $k = \\pi[0] = 0$. Now $s[0] = $ `a` matches, so $\\pi[3] = 1$.\n- Then every letter matches: $\\pi[4] = 2$, $\\pi[5] = 3$, $\\pi[6] = 4$, $\\pi[7] = 5$.\n- So $\\pi = 0\\ 0\\ 1\\ 1\\ 2\\ 3\\ 4\\ 5$. The last value says the longest border is `abaab`.\n\n**Answer:** 5 (checked)",
+  "uses": [
+   "Count how many times a short word appears in a long text, overlaps included.",
+   "Longest prefix that is also a suffix, or the shortest string that has the given string as a prefix and repeats it.",
+   "Build one string `a + '#' + b` so a single pass answers a question about both."
+  ],
+  "trap": "$\\pi$ is indexed by position but holds a length, so the fall back from length $k$ goes to $\\pi[k-1]$, not $\\pi[k]$. Also the separator must be a letter that is in neither string.",
+  "code": "// pi[i] = length of the longest proper prefix of s[0..i] that is also a suffix of it\nvector<int> prefixFunction(const string& s) {\n    int n = s.size();\n    vector<int> pi(n, 0);\n    for (int i = 1; i < n; i++) {\n        int k = pi[i - 1];                              // the border we try to make one letter longer\n        while (k > 0 && s[i] != s[k]) k = pi[k - 1];    // no luck: fall back to the next shorter border\n        if (s[i] == s[k]) k++;                          // the letters agree: the border grows by one\n        pi[i] = k;\n    }\n    return pi;\n}\n\n// start positions (0-based) of every occurrence of pat in text, overlaps included\nvector<int> findAll(const string& pat, const string& text) {\n    string t = pat + '#' + text;                        // '#' must occur in neither string\n    vector<int> pi = prefixFunction(t), res;\n    int m = pat.size();\n    for (int i = m + 1; i < (int)t.size(); i++)\n        if (pi[i] == m) res.push_back(i - 2 * m);       // a match ends at i; it starts m - 1 letters earlier\n    return res;\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 1
+ },
+ "border-period": {
+  "trigger": [
+   "smallest block that, written out again and again, makes the string (or covers it)",
+   "is the string a block repeated two or more times",
+   "how many times does each prefix occur in the string"
+  ],
+  "idea": "- A border of length $b$ means $s[j] = s[j + n - b]$ for every valid $j$. So $n - b$ is a *period*.\n- The smallest period is $p = n - \\pi[n-1]$.\n- $s$ is a block written out 2 or more times exactly when $p < n$ and $p$ divides $n$. (A period that does not divide $n$ means the last block is cut short.)\n- All borders: $\\pi[n-1]$, then $\\pi[\\pi[n-1]-1]$, and so on down to 0.\n- Occurrences of every prefix: each position $i$ is the end of an occurrence of the prefix of length $\\pi[i]$. Add 1 to a counter at $\\pi[i]$, then pass counts from long prefixes to their borders, longest first. Add 1 for each prefix itself.",
+  "example": "**Question:** What is the smallest period of `abaabaab`, and is it a repeated block?\n\n- $\\pi = 0\\ 0\\ 1\\ 1\\ 2\\ 3\\ 4\\ 5$, so $\\pi[7] = 5$.\n- Smallest period: $p = 8 - 5 = 3$.\n- Check by hand: `aba aba ab`. Every letter equals the one 3 places later.\n- The borders are 5, then $\\pi[4] = 2$, then $\\pi[1] = 0$: so `abaab` and `ab`.\n- 3 does not divide 8, so the last block is cut short. It is not a repeated block.\n\n**Answer:** 3 (checked)",
+  "uses": [
+   "The shortest string that contains a word twice (overlaps allowed) has length $2n - (\\text{longest border})$.",
+   "Count the rotations of a necklace that give different strings: $p$ if $p \\mid n$, else $n$.",
+   "Count the prefixes of a string that are a block repeated at least twice."
+  ],
+  "trap": "Saying a string is a repetition when $p$ does not divide $n$. `abaabaab` has period 3, but it is not `aba` written out whole times.",
+  "code": "vector<int> prefixFunction(const string& s);   // from the previous card\n\n// smallest p with s[i] == s[i + p] for every valid i\nint smallestPeriod(const string& s) {\n    return (int)s.size() - prefixFunction(s).back();   // n minus the longest border\n}\n\n// true when s is one block written out two or more times\nbool isRepetition(const string& s) {\n    int n = s.size(), p = smallestPeriod(s);\n    return p < n && n % p == 0;                         // p == n would mean the block is s itself\n}\n\n// all borders of s, longest first\nvector<int> allBorders(const string& s) {\n    vector<int> pi = prefixFunction(s), res;\n    for (int b = pi.back(); b > 0; b = pi[b - 1]) res.push_back(b);   // jump to the border of the border\n    return res;\n}\n\n// cnt[len] = how many places the prefix of length len occurs in s (overlaps count)\nvector<long long> prefixOccurrences(const string& s) {\n    int n = s.size();\n    vector<int> pi = prefixFunction(s);\n    vector<long long> cnt(n + 1, 0);\n    for (int i = 0; i < n; i++) cnt[pi[i]]++;           // the longest border of each prefix ends here\n    for (int len = n - 1; len > 0; len--)\n        cnt[pi[len - 1]] += cnt[len];                   // a longer prefix also holds its own borders\n    for (int len = 1; len <= n; len++) cnt[len]++;      // each prefix also occurs once as itself\n    return cnt;\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 1
+ },
+ "z-function": {
+  "trigger": [
+   "for every position, how long does the string agree with its own beginning",
+   "find a pattern in a text, or compare every suffix with one fixed string",
+   "sum or count over all suffixes of the length they share with the whole string"
+  ],
+  "idea": "- $z[i]$ = length of the longest common prefix of $s$ and the suffix starting at $i$. Set $z[0] = n$.\n- Keep the window $[l, r)$ of the match that reaches furthest right. It is a copy of the start of $s$.\n- For a new $i$ inside the window, the letters from $i$ on copy the letters from $i - l$ on. So begin with $z[i] = \\min(r - i, z[i-l])$.\n- Then extend letter by letter. If you passed $r$, the window moves to $[i, i + z[i])$.\n- Fast because every successful comparison pushes $r$ right and $r$ never moves back: $O(n)$.\n- On `pattern + '#' + text`, an occurrence starts wherever $z \\ge |pattern|$.\n- For $i \\ge 1$: $z[i] + i = n$ exactly when the suffix from $i$ is a border.",
+  "example": "**Question:** Find the Z-function of `aabaabaa`. How many borders does the string have?\n\n- $i = 1$: `abaabaa` against `aabaabaa`: one letter agrees, then `b` against `a`. $z[1] = 1$.\n- $i = 2$: `b` against `a`. $z[2] = 0$.\n- $i = 3$: `aabaa` against `aabaa`: all 5 agree. $z[3] = 5$. The window is now $[3, 8)$.\n- $i = 4$: inside the window, mirror is $i - l = 1$, $z[1] = 1$, so start with 1. Next letters `b` (position 5) and `a` (position 1) differ. $z[4] = 1$. Same for $i = 5$ (mirror 2, value 0).\n- $i = 6$: mirror is 3, $z[3] = 5$, but cut at $r - i = 2$. So $z[6] = 2$. Then $i = 7$ gives 1.\n- $z = 8\\ 1\\ 0\\ 5\\ 1\\ 0\\ 2\\ 1$. Borders are where $z[i] + i = 8$: $i = 3, 6, 7$, the suffixes `aabaa`, `aa`, `a`.\n\n**Answer:** 3 (checked)",
+  "uses": [
+   "Count how many times a pattern occurs in a text, or list the starts.",
+   "Sum of $z[i]$ over all $i$ = number of pairs (prefix, place where that prefix occurs).",
+   "Every border length at once: the lengths $n - i$ for the $i$ with $z[i] + i = n$."
+  ],
+  "trap": "Forgetting to cut the copied value at $r - i$: beyond $r$ nothing is known yet, so the copy can be too long.",
+  "code": "// z[i] = length of the longest common prefix of s and s[i..]; z[0] is set to n\nvector<int> zFunction(const string& s) {\n    int n = s.size();\n    vector<int> z(n, 0);\n    z[0] = n;\n    int l = 0, r = 0;                                   // [l, r) is the match that reaches furthest right\n    for (int i = 1; i < n; i++) {\n        if (i < r) z[i] = min(r - i, z[i - l]);         // copy from the mirror position, cut at r\n        while (i + z[i] < n && s[z[i]] == s[i + z[i]]) z[i]++;   // extend by hand\n        if (i + z[i] > r) { l = i; r = i + z[i]; }      // this match reaches further right: remember it\n    }\n    return z;\n}\n\n// start positions (0-based) of every occurrence of pat in text, overlaps included\nvector<int> findAllZ(const string& pat, const string& text) {\n    string t = pat + '#' + text;                        // '#' must occur in neither string\n    vector<int> z = zFunction(t), res;\n    int m = pat.size();\n    for (int i = m + 1; i < (int)t.size(); i++)\n        if (z[i] >= m) res.push_back(i - m - 1);        // the text letters start at index m + 1\n    return res;\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 1
+ },
+ "manacher": {
+  "trigger": [
+   "palindromic substrings of a string with $n$ up to $10^6$, where growing from every centre is too slow",
+   "longest palindrome, or the number of palindromes, in a string like `aaaa...a`",
+   "is $s[l..r]$ a palindrome, asked many times"
+  ],
+  "idea": "- Growing from every centre costs $O(n^2)$ on `aaaa...a`. Manacher reuses what is known.\n- $d1[i]$ = number of odd palindromes centred at letter $i$ (also the radius, counting the middle letter).\n- $d2[i]$ = number of even palindromes whose right middle letter is $i$.\n- Keep the palindrome $[l, r]$ that reaches furthest right. Inside it, a palindrome is a mirror: position $i$ has mirror $l + r - i$, and the radius around $i$ starts at the mirror's radius, cut at $r$. Then grow by hand.\n- Fast because every successful comparison pushes $r$ right: $O(n)$.\n- The number of palindromic substrings is $\\sum d1 + \\sum d2$. The longest one has length $2\\max d1 - 1$ or $2\\max d2$.\n- $s[l..r]$ is a palindrome when its centre has a big enough radius.",
+  "example": "**Question:** How many palindromic substrings does `aabaa` have (counted by position)? What is the longest?\n\n- Odd centres: $d1 = 1\\ 1\\ 3\\ 1\\ 1$. At letter 2 (`b`) we get `b`, `aba`, `aabaa`: three.\n- Even centres: $d2 = 0\\ 1\\ 0\\ 0\\ 1$. The two `aa` are one each.\n- Mirror at work: after centre 2 the window is $[0, 4]$. For $i = 3$ the mirror is 1 with $d1 = 1$, so we start from 1. Letters `b` and `a` differ, so we stop at once.\n- Total: $(1+1+3+1+1) + (0+1+0+0+1) = 9$. The longest is `aabaa`, length $2 \\cdot 3 - 1 = 5$.\n\n**Answer:** 9 (checked)",
+  "uses": [
+   "Fewest letters to append to make a string a palindrome: find the longest palindromic suffix.",
+   "Longest palindrome after changing one letter: grow from every centre, allowing one mismatch.",
+   "Count the ways to cut a string into palindromic pieces: a table of which pieces are palindromes, filled by the radii."
+  ],
+  "trap": "Mixing the two arrays: $d2[i]$ counts palindromes whose right middle letter is $i$, so the even palindrome between $i-1$ and $i$ belongs to $d2[i]$, not $d2[i-1]$.",
+  "code": "// d1[i] = number of odd palindromes centred at i; the longest is s[i-d1[i]+1 .. i+d1[i]-1]\n// d2[i] = number of even palindromes whose right middle letter is i; the longest is s[i-d2[i] .. i+d2[i]-1]\nvoid manacher(const string& s, vector<int>& d1, vector<int>& d2) {\n    int n = s.size();\n    d1.assign(n, 1);\n    d2.assign(n, 0);\n    for (int i = 0, l = 0, r = -1; i < n; i++) {        // [l, r] is the odd palindrome reaching furthest right\n        int k = (i > r) ? 1 : min(d1[l + r - i], r - i + 1);   // copy from the mirror position, cut at r\n        while (i - k >= 0 && i + k < n && s[i - k] == s[i + k]) k++;\n        d1[i] = k;\n        if (i + k - 1 > r) { l = i - k + 1; r = i + k - 1; }\n    }\n    for (int i = 0, l = 0, r = -1; i < n; i++) {        // the same loop for even palindromes\n        int k = (i > r) ? 0 : min(d2[l + r - i + 1], r - i + 1);\n        while (i - k - 1 >= 0 && i + k < n && s[i - k - 1] == s[i + k]) k++;\n        d2[i] = k;\n        if (i + k - 1 > r) { l = i - k; r = i + k - 1; }\n    }\n}\n\n// number of palindromic substrings, counted by position\nlong long countPalindromes(const string& s) {\n    vector<int> d1, d2;\n    manacher(s, d1, d2);\n    long long c = 0;\n    for (int i = 0; i < (int)s.size(); i++) c += d1[i] + d2[i];   // each radius counts all the shorter ones too\n    return c;\n}",
+  "level": "subtle",
+  "mode": "read",
+  "priority": 1
  }
 }

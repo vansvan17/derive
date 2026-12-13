@@ -508,7 +508,8 @@
      }
     ],
     "verify": "\ndef losing(moves,N,mis=False):\n    w=[]\n    for n in range(N):\n        if mis and n==0: w.append(True)\n        else: w.append(any(not w[n-m] for m in moves if n>=m))\n    return [n for n in range(N) if not w[n]]\nassert losing((1,4),9)==[0,2,5,7]\nassert all(n%5 in (0,2) for n in losing((1,4),200)) and all(n%5 in (0,2) for n in range(200) if n in losing((1,4),200)) \nassert [n for n in range(200) if n%5 in (0,2)]==losing((1,4),200)\nassert losing((2,3),11)==[0,1,5,6,10]\nassert len([n for n in losing((1,4),101) if n>=1])==40\nassert losing((1,4),12,True)==[1,3,6,8,11]\n"
-   }
+   },
+   "puzzle": true
   },
   {
    "id": "ex-invariant",
@@ -580,7 +581,8 @@
      }
     ],
     "verify": "\nfrom collections import deque\nfrom itertools import combinations\ndef reach(start, moves):\n    seen={start}; q=deque([start])\n    while q:\n        s=q.popleft()\n        for m in moves:\n            t=list(s)\n            for j in m: t[j]^=1\n            t=tuple(t)\n            if t not in seen: seen.add(t); q.append(t)\n    return seen\nnb=lambda n:[(i,i+1) for i in range(n-1)]\nassert sum((1,0,1,1,0))==3\nassert (0,)*5 not in reach((1,0,1,1,0),nb(5))\nassert (0,)*4 in reach((1,0,1,0),nb(4))\nfrom functools import lru_cache\n@lru_cache(None)\ndef mx(h):\n    return 0 if h==1 else max(1+mx(a)+mx(h-a) for a in range(1,h))\n@lru_cache(None)\ndef mn(h):\n    return 0 if h==1 else min(1+mn(a)+mn(h-a) for a in range(1,h))\nassert mx(7)==6 and mn(7)==6\nassert (0,)*5 not in reach((1,0,1,1,0),list(combinations(range(5),2)))\n"
-   }
+   },
+   "puzzle": true
   },
   {
    "id": "ex-feasible",
@@ -920,7 +922,8 @@
      }
     ],
     "verify": "\nfrom itertools import combinations, combinations_with_replacement\ndef sums(k,distinct,odd=False,lim=40):\n    pool=range(1,lim)\n    if odd: pool=[x for x in pool if x%2]\n    it=combinations if distinct else combinations_with_replacement\n    return {sum(c) for c in it(pool,k)}\ns=sums(4,True)\nassert min(s)==10 and 13 in s and all(n in s for n in range(10,30))\nassert 1+2+3+7==13 and len({1,2,3,7})==4\nassert min(sums(5,True))==15\no=sums(4,True,True)\nassert 17 not in o and 18 in o and 1+3+5+9==18\nr=sums(4,False)\nassert min(r)==4 and all(n in r for n in range(4,30)) and 3 not in r\n"
-   }
+   },
+   "puzzle": true
   },
   {
    "id": "ex-greedy",
@@ -1240,7 +1243,8 @@
      }
     ],
     "verify": "\ndef best(coins,t):\n    INF=10**9\n    d=[0]+[INF]*t\n    for x in range(1,t+1):\n        d[x]=min((d[x-c]+1 for c in coins if x>=c),default=INF)\n    return d[t]\ndef greedy(coins,t):\n    n=0\n    for c in sorted(coins,reverse=True):\n        n+=t//c; t%=c\n    return n\nassert best((1,3,4),6)==2 and greedy((1,3,4),6)==3\nassert best((1,2,5),9)==3==greedy((1,2,5),9)\nfrom itertools import combinations\nonce=sum(1 for r in range(1,4) for c in combinations((3,4,5),r) if sum(c)==9)\nassert once==1\ndef ways(coins,t):\n    d=[1]+[0]*t\n    for c in coins:\n        for x in range(c,t+1): d[x]+=d[x-c]\n    return d[t]\nassert ways((3,4,5),9)==2\nassert all(best((1,2,4),t)==greedy((1,2,4),t) for t in range(1,51))\n"
-   }
+   },
+   "puzzle": true
   },
   {
    "id": "ex-dp-line",
@@ -3788,7 +3792,8 @@
      }
     ],
     "verify": "\ndef pairs(s):\n    p=[s[i:i+2] for i in range(len(s)-1)]\n    return p.count('01'),p.count('10')\nassert pairs('0110101')==(3,2)\nassert pairs('10100')==(1,2)\nfrom itertools import product\ndef mex(a):\n    s=set(a); m=0\n    while m in s: m+=1\n    return m\ndef best(piles):\n    return max(mex(c) for c in product(*[range(v+1) for v in piles]))\nassert best([0,0,2,2,2])==3\nassert best([1,1,3,4])==4\ndef lv(vals):\n    l=0\n    for v in sorted(vals):\n        if v>=l: l+=1\n    return l\nassert lv([0,0,2,2,2])==3 and lv([1,1,3,4])==4\nseq=[0,2,1,2]\nr=sum(1 for i in range(3) if seq[i]<seq[i+1]); f=sum(1 for i in range(3) if seq[i]>seq[i+1])\nassert (r,f)==(2,1) and seq[-1]-seq[0]==2 and r-f!=2\n"
-   }
+   },
+   "puzzle": true
   },
   {
    "id": "ex-nt-diffs",
@@ -4019,7 +4024,8 @@
     ],
     "verify": "import itertools\ndef push(a, i):\n    p = a[i]\n    return [x - 1 if x < p else x + 1 if x > p else x for x in a]\ndef best(a, k):\n    cur = {tuple(a)}\n    for _ in range(k):\n        cur = {tuple(push(list(t), i)) for t in cur for i in range(len(t))}\n    return max(max(t) - min(t) for t in cur)\nassert best([2, 5, 5, 9], 3) == 13\ndef best_d(a, k, d):\n    cur = {tuple(a)}\n    for _ in range(k):\n        nxt = set()\n        for t in cur:\n            for p in t: nxt.add(tuple(x - d if x < p else x + d if x > p else x for x in t))\n        cur = nxt\n    return max(max(t) - min(t) for t in cur)\nassert best_d([4, 4, 10], 5, 2) == 16\na = [3, 10, 12, 20]\nd = [abs(x - y) for x, y in itertools.combinations(a, 2)]\nassert max(d) - min(d) == 15 and max(d) == 17 and min(d) == 2\nassert best([7, 7, 7], 3) == 0\n"
    },
-   "compact": true
+   "compact": true,
+   "puzzle": true
   },
   {
    "id": "ex-obs-common",
@@ -4090,7 +4096,8 @@
     ],
     "verify": "import itertools\ndef bfs(a, c):\n    norm = lambda v: tuple(x - min(v) for x in v)\n    start = norm(a); seen = {start}; cur = [start]; d = 0\n    while cur and d < 12:\n        nxt = []\n        for v in cur:\n            if max(v) == 0: return d\n            for i in range(len(v)):\n                w = norm([x + (c if j != i else 0) for j, x in enumerate(v)])\n                if w not in seen and max(w) <= 12: seen.add(w); nxt.append(w)\n        cur = nxt; d += 1\n    return None\nassert bfs([2, 6, 3], 1) == 5\nassert bfs([3, 5, 8], 2) is None\nA, B = [1, 9, 5], [4, 2, 8]\nassert min(sum(abs(x - y) for x, y in zip(A, p)) for p in itertools.permutations(B)) == 3\nf = {0: 1, 1: 2, 2: 1}\nv = 0\nfor _ in range(1001): v = f[v]\nw = 0\nfor _ in range(1000): w = f[w]\nassert w == 2 and v == 1\n"
    },
-   "compact": true
+   "compact": true,
+   "puzzle": true
   },
   {
    "id": "ex-simple-form",
@@ -4146,7 +4153,8 @@
      }
     ],
     "verify": "\nimport itertools\ndef best(n, cap, ring):\n    b = -1; arg = None\n    for a in itertools.product(range(4), repeat=n):\n        ok = all(a[i]+a[i+1] <= cap for i in range(n-1)) and (not ring or a[-1]+a[0] <= cap)\n        if ok and sum(a) > b: b, arg = sum(a), a\n    return b\n# case: triangle = every pair are neighbours\ntri = max(sum(a) for a in itertools.product(range(4), repeat=3) if all(a[i]+a[j] <= 3 for i in range(3) for j in range(i+1, 3)))\nassert tri == 4 and (2*tri <= 9)\nassert sum((2,1,1)) == 4 and all(x+y <= 3 for x, y in [(2,1),(1,1),(2,1)])\n# turn 1\nassert best(4, 3, True) == 6 and 2*6 <= 12\n# turn 2\npts = [2, 3, 8, 20]\nassert min(sum(abs(x-v) for v in pts) for x in range(0, 30)) == 23\nassert sum(abs(3-v) for v in pts) == 23\n# turn 3\nassert best(3, 3, False) == 6\ntwo = max(sum(a) for a in itertools.product([0, 3], repeat=3) if a[0]+a[1] <= 3 and a[1]+a[2] <= 3)\nassert two == 6\n"
-   }
+   },
+   "puzzle": true
   },
   {
    "id": "ex-str-algos",

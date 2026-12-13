@@ -96,7 +96,7 @@ def overview(service, store):
         left = sum(1 for e in path if not _solved(store, e['id'], 'practice'))
         # due only while the review still has an exercise of this family to give
         waiting = st and any(not x.get('decoy') and not _solved(store, x['id'], 'mixed') and not store.one("SELECT 1 FROM exercise_tries WHERE ex=? AND mode='practice'", (x['id'],)) for x in reserve)
-        out.append({'id': f['id'], 'title': f['title'], 'move': f['move'], 'why': f.get('why', ''), 'why_regional': f.get('why_regional', ''), 'chapter': f.get('chapter'), 'handed': bool(f.get('handed')), 'later': bool(f.get('later')), 'hard_only': bool(f.get('hard_only')), 'cards': len(f.get('cards', [])), 'cards_unread': sum(1 for c in _cards(service, store, f) if c['state'] == 'new'),
+        out.append({'id': f['id'], 'title': f['title'], 'move': f['move'], 'why': f.get('why', ''), 'why_regional': f.get('why_regional', ''), 'chapter': f.get('chapter'), 'handed': bool(f.get('handed')), 'later': bool(f.get('later')), 'puzzle': bool(f.get('puzzle')), 'hard_only': bool(f.get('hard_only')), 'cards': len(f.get('cards', [])), 'cards_unread': sum(1 for c in _cards(service, store, f) if c['state'] == 'new'),
                     'rank': rank, 'regional': f.get('regional', 1000 + rank), 'measures': measures(service, store, f['id']),
                     'practice_left': left, 'practice_total': len(path), 'in_review': bool(st), 'real': _real(service, store, f['id']),
                     'due': bool(waiting and _due_today(st)), 'next_review': _local_day(st['due']) if waiting else None,
@@ -137,16 +137,21 @@ def set_aside(service, store, data, error):
     return {'next_family': next_family(service, store, fam) if not _left(service, store, fam) else None}
 
 
+def _aside(f):
+    """Families not in the book's run: handed to teammates, kept for later, or moved to Puzzles (thinking-only sets)."""
+    return bool(f.get('handed') or f.get('later') or f.get('puzzle'))
+
+
 def reading_order(content):
     """Every family she works on, in the order she does them: chapter by chapter (number theory and counting first),
     each chapter from basic to advanced. Families handed to teammates or kept for later are not in it."""
     fams = _fams(content)
     # her order is by payoff at the regional when the content gives one (families it does not list follow, by chapter)
-    out = [i for i in content.exercises.get('roi_order', []) if i in fams and not fams[i].get('handed') and not fams[i].get('later')]
+    out = [i for i in content.exercises.get('roi_order', []) if i in fams and not _aside(fams[i])]
     for ch in content.exercises.get('chapters', []):
         listed = [i for i in ch.get('families', []) if i in fams]
         rest = [f['id'] for f in content.exercises.get('families', []) if f.get('chapter') == ch['id'] and f['id'] not in listed]
-        out += [i for i in listed + rest if not fams[i].get('handed') and not fams[i].get('later') and i not in out]
+        out += [i for i in listed + rest if not _aside(fams[i]) and i not in out]
     return out
 
 
@@ -175,7 +180,7 @@ def _carry_on(service, store):
     """The family she is in the middle of (the latest one she answered in, if it still has practice left), else the next in order."""
     row = store.one("SELECT family FROM exercise_tries WHERE mode='practice' ORDER BY id DESC LIMIT 1")
     fams = _fams(service.content)
-    if row and row['family'] in fams and not fams[row['family']].get('handed') and not fams[row['family']].get('later'):
+    if row and row['family'] in fams and not _aside(fams[row['family']]):
         if _left(service, store, row['family']):
             return row['family']
     return next_family(service, store)
@@ -185,6 +190,10 @@ def next_family(service, store, after=None):
     """Where she carries on: the first family in reading order (after `after`, if given) with practice left."""
     content = service.content
     order = reading_order(content)
+    fams = _fams(content)
+    if after in fams and fams[after].get('puzzle'):
+        # finishing a puzzle set leads to the next puzzle set, not back into the book
+        order = [i for i in content.exercises.get('roi_order', []) if i in fams and fams[i].get('puzzle')]
     start = order.index(after) + 1 if after in order else 0
     for fid in order[start:] + order[:start]:
         if _left(service, store, fid):
@@ -297,7 +306,7 @@ def _batch(content, store, exclude):
         out = []
         fams = sorted(content.exercises.get('families', []), key=lambda f: (served.get(f['id'], 0), f.get('regional', 1000)))
         for f in fams:
-            if f.get('handed') or f.get('later'):   # graphs and trees are her teammates'; strings wait until later
+            if _aside(f):   # teammates' families, later ones and the puzzle sets are not in the mixed sitting
                 continue
             if f.get('regional', 1000) > limit and not f.get('chapter'):   # a family in a chapter of the book always counts
                 continue
@@ -378,7 +387,7 @@ def review_pool(service, store):
     pool = []
     for f in content.exercises.get('families', []):
         st = _state(store, f['id'])
-        if f.get('handed') or f.get('later') or not st or not _due_today(st):
+        if _aside(f) or not st or not _due_today(st):
             continue
         _, reserve = split(content, f['id'])
         # never one she has already met in labelled practice: answering it here would not be recognition

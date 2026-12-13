@@ -1285,6 +1285,19 @@ class App(unittest.TestCase):
         self.assertIn(fam['lesson']['facts'][0]['line'], lesson)
         self.assertEqual(self.post('/tutor/prompt', {'scope': 'exercise', 'id': 'nope'})[0], 404)
 
+    def test_thinking_only_families_live_in_puzzles_not_in_the_book(self):
+        from derive import exbook
+        content = self.service.content
+        puzzles = [i for i in content.exercises['roi_order'] if any(f['id'] == i and f.get('puzzle') for f in content.exercises['families'])]
+        self.assertTrue(puzzles)
+        self.assertFalse(set(puzzles) & set(exbook.reading_order(content)))
+        # finishing one puzzle set leads to the next puzzle set
+        if len(puzzles) > 1:
+            with self.service.store() as store:
+                self.assertEqual(exbook.next_family(self.service, store, after=puzzles[0]), puzzles[1])
+        listed = {f['id'] for f in self.get('/exbook')['families'] if f['puzzle']}
+        self.assertEqual(listed, set(puzzles))
+
     def test_two_right_in_a_row_moves_past_a_stage_and_harder_skips_one(self):
         from derive import exbook
         content = self.service.content
@@ -1346,9 +1359,9 @@ class App(unittest.TestCase):
         # family by family: the front page carries on in the family she last answered in, in the book's order
         book = self.get('/exbook')
         self.assertEqual(book['carry_on'], e['family'])
-        known = [i for i in content.exercises['roi_order'] if i in {f['id'] for f in content.exercises['families'] if not (f.get('handed') or f.get('later'))}]  # set-aside families are skipped
+        known = [i for i in content.exercises['roi_order'] if i in {f['id'] for f in content.exercises['families'] if not (f.get('handed') or f.get('later') or f.get('puzzle'))}]  # set-aside families are skipped
         self.assertEqual(book['order'][:len(known)], known)                     # the payoff order comes first
-        self.assertFalse({f['id'] for f in content.exercises['families'] if f.get('handed') or f.get('later')} & set(book['order']))
+        self.assertFalse({f['id'] for f in content.exercises['families'] if f.get('handed') or f.get('later') or f.get('puzzle')} & set(book['order']))
         # the sitting has no end point: when the day's list is used up, another stretch is added
         with self.service.store() as store:
             plan = store.get('exbook_today')

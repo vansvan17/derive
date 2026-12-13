@@ -1211,6 +1211,8 @@ class Service:
                 names = [self.content.ideas[i]['name'] for i in problem['ideas'] if i in derived]
                 return tutor.problem_full(problem, row['approach'], problem['observations'], names, bool(row['solved_at'])), False, 'problem', problem['id'], '-', []
             return tutor.problem_stuck(problem, row['approach'], row['cue'], problem.get('nudges', [])[:level], question), True, 'problem', problem['id'], '-', []
+        if data.get('scope') in ('exercise', 'lesson'):
+            return self.exbook_tutor(store, data, question)
         seen = session.seen_by_tutor(self, store)             # during a sitting the tutor is told what the app has watched
         if data.get('scope') == 'task':
             task = self.content.tasks.get(data.get('id')) if isinstance(data.get('id'), str) else None
@@ -1237,6 +1239,26 @@ class Service:
         level = self.nudges_open(store, 'chain', idea, step['id'])
         prompt = tutor.chain_step(chain['opening'], earlier, step, step.get('options'), step.get('nudges', [])[:level], question)
         return prompt + seen, True, 'chain', idea, step['id'], [self.content.ideas[idea]['name']]
+
+    def exbook_tutor(self, store, data, question):
+        """The exercise book: one question (Socratic until answered, then explained) or a whole lesson page (explained)."""
+        families = {f['id']: f for f in self.content.exercises.get('families', [])}
+        if data.get('scope') == 'lesson':
+            family = families.get(data.get('id')) if isinstance(data.get('id'), str) else None
+            if not family:
+                raise ApiError('No such lesson.', 404)
+            return tutor.lesson_full(family, question), False, 'lesson', family['id'], '-', []
+        exercise = next((x for x in self.content.exercises.get('exercises', []) if x['id'] == data.get('id')), None)
+        if not exercise:
+            raise ApiError('No such exercise.', 404)
+        mode = data.get('mode') if data.get('mode') in ('practice', 'mixed') else 'practice'
+        family = families[exercise['family']]
+        done = store.one('SELECT right FROM exercise_tries WHERE ex=? AND mode=? AND (right=1 OR shown=1) ORDER BY id LIMIT 1', (exercise['id'], mode))
+        if done:
+            return tutor.exercise_full(exercise, family, exercise['answer'] if exercise['kind'] != 'choice' else exercise['options'][0], exercise.get('solution', ''), bool(done['right'])), False, 'exercise', exercise['id'], mode, []
+        # in the mixed review the family is the thing being tested, so it is left out and its name kept out of a reply
+        return (tutor.exercise_stuck(exercise, family if mode == 'practice' else None, question), True, 'exercise', exercise['id'], mode,
+                [] if mode == 'practice' else [family['title']])
 
     def tutor_prompt(self, store, data):
         """The copy outlet: hand back the prompt to paste into ChatGPT."""

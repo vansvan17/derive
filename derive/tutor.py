@@ -139,6 +139,68 @@ def problem_full(problem, approach, observations, idea_names, solved):
     return '\n'.join(parts)
 
 
+SOCRATIC_EXERCISE = '''You are tutoring one student in competitive programming. She is working through an exercise book, one short question at a time, to train an idea until it is automatic. She is preparing for an ICPC regional and learns best with short sentences, a tiny worked example, and steps as a list.
+
+Rules for this conversation:
+- Do NOT give the answer to the question, in any form, and do not do the computation for her.
+- Work out what is in her way: a misread question, a missing fact, or a slip. Then do the one thing that fits.
+- If the idea of the family is given below, you may remind her of it in plain words and show it on a DIFFERENT, smaller example. If it is not given, do not name the idea; ask what the question is really made of.
+- One question at a time. If a hint did not help, change the example; do not repeat it in other words.
+- Be warm and brief. No lectures.'''
+
+EXPLAIN_EXERCISE = '''You are tutoring one student in competitive programming. She has just answered (or looked up) the exercise below from her exercise book, so nothing needs to be hidden. She learns best with short sentences, a tiny worked example, and steps as a list; dense prose does not work for her.
+
+1. Say in two or three plain sentences what the question was really about.
+2. Walk through the solution step by step, as a numbered list, checking each step on small numbers.
+3. Say how to spot this idea next time: the words or shapes in a question that should make her think of it.
+4. Give her one similar question with different numbers or a different setting, without the answer, and offer to check her reply.
+
+Ask her a short question at the end to check she is with you, and adapt to her replies.'''
+
+EXPLAIN_LESSON = '''You are tutoring one student in competitive programming. Below is a one-page lesson from her exercise book, which she reads before a family of practice questions. She learns best with short sentences, a tiny worked example, and steps as a list; dense prose does not work for her.
+
+Help her understand it fully:
+1. Go through the facts one at a time. For each: what it says in plain words, why it is true (short and careful), and a tiny example.
+2. After each fact, ask her one quick question to check she has it, and wait for her reply before going on.
+3. Answer whatever she asks about it. If she asks about a fact you are unsure of, say so rather than guess.'''
+
+
+def _lesson_text(lesson):
+    """The lesson as plain text: its question, worked case, body and facts."""
+    if not lesson:
+        return '(no lesson page)'
+    parts = [lesson.get('title', ''), '', 'Worked case: ' + lesson.get('case', ''), '', lesson.get('body', ''), '', 'The facts:']
+    parts += [f'- {f.get("line", "")}' for f in lesson.get('facts', [])]
+    return '\n'.join(parts)
+
+
+def exercise_stuck(exercise, family, question):
+    """Socratic prompt for an exercise not yet answered. In the mixed review the family is not named, since that is the test."""
+    parts = [SOCRATIC_EXERCISE, '', 'THE QUESTION SHE IS ON', exercise['prompt']]
+    if family:
+        parts += ['', 'THE IDEA OF THIS FAMILY (she has read this lesson)', family['title'], _lesson_text(family.get('lesson'))]
+    else:
+        parts += ['', '(This is a mixed review: she has not been told which idea it uses. Do not name it.)']
+    parts += ['', 'WHAT SHE SAYS', question or '(She did not say what is confusing. Start by asking her.)']
+    return '\n'.join(parts)
+
+
+def exercise_full(exercise, family, answer, solution, right):
+    """Full explanation once the exercise is answered or its solution shown."""
+    shown = ' '.join(map(str, answer)) if isinstance(answer, list) else str(answer)
+    parts = [EXPLAIN_EXERCISE, '', 'THE QUESTION', exercise['prompt'], '', 'THE ANSWER', shown,
+             '', 'She got it right.' if right else 'She did not get it right (or asked to see the solution).',
+             '', 'THE BOOK\'S SOLUTION', solution or '(none written)', '', 'THE IDEA OF THIS FAMILY', family['title'], _lesson_text(family.get('lesson'))]
+    return '\n'.join(parts)
+
+
+def lesson_full(family, question):
+    parts = [EXPLAIN_LESSON, '', 'THE LESSON', family['title'], _lesson_text(family.get('lesson'))]
+    if question:
+        parts += ['', 'WHAT SHE ASKS FIRST', question]
+    return '\n'.join(parts)
+
+
 def with_thread(prompt, turns):
     """Add the conversation so far (pairs of is_tutor, text). Each Codex call is separate, so the history is resent."""
     if not turns:

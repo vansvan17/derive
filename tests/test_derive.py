@@ -1261,6 +1261,30 @@ class App(unittest.TestCase):
         self.assertEqual(card['title'], fam['title'])
         self.assertTrue(card['back'])
 
+    def test_a_tutor_can_be_asked_about_an_exercise_or_a_lesson_without_leaking_the_answer(self):
+        content = self.service.content
+        fam = next(f for f in content.exercises['families'] if f.get('lesson'))
+        e = next(x for x in content.exercises['exercises'] if x['family'] == fam['id'] and x['stage'] == 'hidden' and x['kind'] == 'number')
+        # not answered: a Socratic prompt, with the lesson in practice but no answer and no solution
+        status, reply = self.post('/tutor/prompt', {'scope': 'exercise', 'id': e['id'], 'mode': 'practice', 'question': 'what is being counted?'})
+        self.assertEqual(status, 200)
+        self.assertTrue(reply['gated'])
+        self.assertIn(e['prompt'], reply['prompt'])
+        self.assertIn(fam['lesson']['title'], reply['prompt'])
+        self.assertNotIn(e['solution'], reply['prompt'])
+        # in the mixed review the family is the test, so it is left out
+        mixed = self.post('/tutor/prompt', {'scope': 'exercise', 'id': e['id'], 'mode': 'mixed'})[1]['prompt']
+        self.assertNotIn(fam['lesson']['title'], mixed)
+        # once answered, the tutor gets the answer and the solution to explain
+        self.post('/exbook/answer', {'id': e['id'], 'mode': 'practice', 'answer': str(e['answer'])})
+        after = self.post('/tutor/prompt', {'scope': 'exercise', 'id': e['id'], 'mode': 'practice'})[1]
+        self.assertFalse(after['gated'])
+        self.assertIn(e['solution'], after['prompt'])
+        # a lesson page is explained in full
+        lesson = self.post('/tutor/prompt', {'scope': 'lesson', 'id': fam['id']})[1]['prompt']
+        self.assertIn(fam['lesson']['facts'][0]['line'], lesson)
+        self.assertEqual(self.post('/tutor/prompt', {'scope': 'exercise', 'id': 'nope'})[0], 404)
+
     def test_two_right_in_a_row_moves_past_a_stage_and_harder_skips_one(self):
         from derive import exbook
         content = self.service.content

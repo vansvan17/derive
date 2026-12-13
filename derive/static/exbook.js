@@ -1,5 +1,6 @@
 import {makeEditor} from './problem.js';
 import {blocks} from './atlas.js';
+import {askTutor} from './tutor.js';
 /* The exercise book: families of short checked exercises, practised in order (with a cue, no cue, find it yourself,
    with another move), and a mixed review on later days where no family is named. Solutions are always one click away. */
 const pct = m => m.of ? `${m.right} of ${m.of}` : '–';
@@ -112,12 +113,12 @@ function exercise(ctx, host, item, mode, onNext) {
     qHost.innerHTML = `<section class="surface">${ctx.star('exercise', item.id)}${item.stage ? `<p class="eyebrow">${e(item.stage)}</p>` : ''}<div class="prose">${markdown(item.prompt)}</div>
       ${item.kind === 'choice' ? `<ul class="plain-list">${order.map(k => `<li><label class="choice"><input type="radio" name="pick" value="${k}" ${after ? 'disabled' : ''}><span>${inline(item.options[k])}</span></label></li>`).join('')}</ul>`
         : `<label class="field">${item.kind === 'list' ? 'Your answer (numbers separated by spaces)' : item.kind === 'build' ? 'Your construction (numbers separated by spaces; any correct one is accepted)' : item.kind === 'formula' ? 'Your answer (a formula)' : 'Your answer'}<input type="text" data-answer autocomplete="off" spellcheck="false" ${after ? 'disabled' : ''}></label>`}
-      ${after ? '' : `<p class="step-actions"><button class="btn btn-primary" type="button" data-check>Check</button>${item.has_hint && !hintText ? '<button class="btn btn-ghost btn-sm" type="button" data-hint>A hint</button>' : ''}<button class="btn btn-ghost btn-sm" type="button" data-show>Show the solution</button></p>`}
+      ${after ? '' : `<p class="step-actions"><button class="btn btn-primary" type="button" data-check>Check</button>${item.has_hint && !hintText ? '<button class="btn btn-ghost btn-sm" type="button" data-hint>A hint</button>' : ''}<button class="btn btn-ghost btn-sm" type="button" data-show>Show the solution</button><button class="btn btn-ghost btn-sm" type="button" data-tutor>Ask a tutor</button></p>`}
       ${message ? `<p class="inline-error" role="status">${e(message)}</p>` : ''}
       ${hintText ? `<p class="muted">${inline(hintText)}</p>` : ''}
       ${after ? `<div class="exbook-after"><p class="badge ${after.right ? 'badge-success' : ''}">${after.right ? 'Right' : 'The answer'}: ${e(Array.isArray(after.answer) ? after.answer.join(' ') : String(after.answer))}</p>
         ${after.family || item.reveal ? `<p class="muted small">This one was: <strong>${e(after.family || item.reveal)}</strong>.</p>` : ''}<div class="prose">${markdown(after.solution)}</div>
-        <p><button class="btn btn-primary" type="button" data-next>Next</button></p></div>` : ''}</section>`;
+        <p class="step-actions"><button class="btn btn-primary" type="button" data-next>Next</button><button class="btn btn-ghost btn-sm" type="button" data-tutor>Have a tutor explain it</button></p></div>` : ''}</section>`;
     const $ = s => qHost.querySelector(s);
     if ($('[data-answer]') && !after) { $('[data-answer]').value = typed; if (typed) $('[data-answer]').focus(); }
     $('[data-check]')?.addEventListener('click', async () => {
@@ -131,6 +132,8 @@ function exercise(ctx, host, item, mode, onNext) {
     $('[data-hint]')?.addEventListener('click', async () => { try { hintText = (await post('/exbook/hint', {id: item.id, mode})).hint; paint(); } catch (error) { toast(error.message, 'error'); } });
     $('[data-show]')?.addEventListener('click', async () => { try { after = await post('/exbook/show', {id: item.id, mode}); message = ''; paint(); } catch (error) { toast(error.message, 'error'); } });
     $('[data-next]')?.addEventListener('click', onNext);
+    // before it is answered the tutor only asks questions; afterwards it explains the solution in full
+    $('[data-tutor]')?.addEventListener('click', () => askTutor(ctx, {scope: 'exercise', id: item.id, mode}, {unfinished: !after}));
     $('[data-answer]')?.addEventListener('keydown', ev => { if (ev.key === 'Enter') $('[data-check]')?.click(); });
   }
   paint();
@@ -247,8 +250,9 @@ export async function renderExRead(ctx, only = null) {
     const lesson = lessonHtml(f);
     root.innerHTML = `<header class="page-head no-print"><div><p class="eyebrow"><a href="#/exbook">Exercise book</a> · read before you start · <a href="/assets/book/${e(f.id)}.pdf" target="_blank" rel="noopener">as a PDF</a></p></div></header>
       ${lesson}
-      <p class="no-print"><a class="btn btn-primary" href="#/exbook/${e(f.id)}">Start the family</a></p>
+      <p class="no-print step-actions"><a class="btn btn-primary" href="#/exbook/${e(f.id)}">Start the family</a><button class="btn btn-ghost" type="button" data-lesson-tutor="${e(f.id)}">Ask a tutor about this lesson</button></p>
       ${L ? `<details class="surface no-print"><summary><strong>The full cards and the easy questions, solved</strong> <span class="muted small">· if you want more than the page</span></summary><div class="book-chapter">${family(f)}</div></details>` : `<div class="book-chapter">${family(f)}</div>`}`;
+    root.querySelector('[data-lesson-tutor]')?.addEventListener('click', () => askTutor(ctx, {scope: 'lesson', id: f.id}));
     ctx.typeset?.(root);
     return;
   }

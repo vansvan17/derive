@@ -139,6 +139,10 @@ def faults_of(data, tasks, ideas=None):
             for pid in f.get('real', []):
                 if pid not in probs:
                     faults.append(f'family {f["id"]}: real problem {pid} is not in content/problems.json')
+            # a family's CSES list: real CSES task links, each once
+            for t in f.get('cses', []):
+                if not str(t.get('url', '')).startswith('https://cses.fi/problemset/task/') or not t.get('title'):
+                    faults.append(f'family {f["id"]}: a CSES entry needs a title and a cses.fi task link')
             # the one-page lesson: three questions to try, one fact line per card, and its numbers checked by its verify code
             L = f.get('lesson')
             if L:

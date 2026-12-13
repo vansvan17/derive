@@ -1298,6 +1298,16 @@ class App(unittest.TestCase):
         listed = {f['id'] for f in self.get('/exbook')['families'] if f['puzzle']}
         self.assertEqual(listed, set(puzzles))
 
+    def test_a_family_lists_cses_problems_to_code_and_tick(self):
+        fam = next(f for f in self.service.content.exercises['families'] if f.get('cses'))
+        page = self.get('/exbook/f/' + fam['id'])
+        self.assertEqual([t['url'] for t in page['cses']], [t['url'] for t in fam['cses']])
+        self.assertFalse(any(t['done'] for t in page['cses']))
+        url = fam['cses'][0]['url']
+        self.assertTrue(self.post('/practice', {'url': url, 'done': True})[1]['done'])
+        self.assertTrue(self.get('/exbook/f/' + fam['id'])['cses'][0]['done'])
+        self.assertEqual(self.post('/practice', {'url': 'https://cses.fi/problemset/task/9999999', 'done': True})[0], 404)
+
     def test_two_right_in_a_row_moves_past_a_stage_and_harder_skips_one(self):
         from derive import exbook
         content = self.service.content

@@ -187,6 +187,18 @@ export async function renderExFamily(ctx, family, at = null) {
     // the family's real problems: code each one start to finish and get it accepted, or set it aside for later
     const real = page.real || [];
     const openReal = real.filter(r => r.state === 'open');
+    const cses = page.cses || [];
+    if (!page.exercise && !openReal.length && cses.some(t => !t.done)) {
+      // CSES problems that use the family: code each one on CSES, then tick it here
+      host.innerHTML = `<section class="surface"><h2>Code it start to finish</h2>
+        <p class="muted">CSES problems that use what you just drilled. Read the statement there, write the whole program, submit it on CSES, and tick it here once it is accepted. They stay here if you move on.</p>
+        <ul class="plain-list practice">${cses.map(t => `<li><label class="choice"><input type="checkbox" data-cses="${e(t.url)}" ${t.done ? 'checked' : ''}><span><a href="${e(t.url)}" target="_blank" rel="noopener noreferrer">${e(t.title)}</a> <span class="muted small">· CSES</span></span></label></li>`).join('')}</ul>
+        <p><a class="btn btn-secondary btn-sm" href="${page.next_family ? '#/exbook/read/' + e(page.next_family) : '#/exbook'}">On to the next family</a></p></section>`;
+      host.querySelectorAll('[data-cses]').forEach(box => box.addEventListener('change', async () => {
+        try { await ctx.post('/practice', {url: box.dataset.cses, done: box.checked}); } catch (error) { box.checked = !box.checked; ctx.toast(error.message, 'error'); }
+      }));
+      return;
+    }
     if (!page.exercise && openReal.length) {
       host.innerHTML = `<section class="surface"><h2>Code it start to finish</h2>
         <p class="muted">Real problems built on what you just drilled. Read the statement on the site, write the whole program, and submit it there; derive checks your accepted submission. If one is too much today, set it aside: it stays here.</p>

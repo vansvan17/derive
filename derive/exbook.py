@@ -274,6 +274,9 @@ def practice_next(service, store, family, error, at=None):
            'can_skip': k == frontier and k < len(ids) and practice[k]['stage'] in ('cued', 'uncued'),
            'extras': [{'id': e['id'], 'stage': STAGE_NAMES[e['stage']], 'number': e.get('num')} for e in extras]}
     out['real'] = _real(service, store, family)
+    # CSES problems to code at the end of the family: ticked off by hand, like the CSES lists elsewhere (CSES has no public API)
+    ticked = set(store.get('practice_done', []) or [])
+    out['cses'] = [{'title': t['title'], 'url': t['url'], 'done': t['url'] in ticked} for t in _fams(service.content).get(family, {}).get('cses', [])]
     if k >= len(ids):                                              # practice done: the real problems, then the next family
         out['next_family'] = next_family(service, store, family)
     if k < len(ids):

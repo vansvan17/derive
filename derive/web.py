@@ -1710,6 +1710,7 @@ class Service:
                     raise ApiError('Give the date as year-month-day, like 2026-12-28.', 400)
             if path == '/practice':
                 known = {t['url'] for tasks in self.content.practice.values() for t in tasks} | {p['url'] for p in self.content.parked.values()}
+                known |= {t['url'] for f in self.content.exercises.get('families', []) for t in f.get('cses', [])}   # a family's CSES list
                 if data.get('url') not in known:
                     raise ApiError('No such practice task.', 404)
                 ticked = set(store.get('practice_done', []))

@@ -359,9 +359,30 @@ async function boot() {
 }
 boot();
 
-// Copying from the app gives normal hyphens: rendered maths shows a minus sign (U+2212) that code and answer boxes do not take.
+// Copying from the app gives text you can paste into code or an answer box: each piece of typeset maths becomes the
+// numbers and symbols as you would type them (from its source), never the hidden one-symbol-per-line copy, and every
+// minus sign or long dash becomes a normal hyphen.
+const TEX_WORDS = [[/\\bmod/g, ' mod '], [/\\pmod\{([^}]*)\}/g, ' (mod $1)'], [/\\cdot|\\times/g, '*'], [/\\le(q)?/g, '<='], [/\\ge(q)?/g, '>='],
+  [/\\ne(q)?/g, '!='], [/\\[lc]?dots/g, '...'], [/\\[,;:! ]/g, ' '], [/\\(left|right)/g, ''], [/\\text\{([^}]*)\}/g, '$1'], [/\\[a-zA-Z]+/g, m => m.slice(1)], [/[{}]/g, '']];
+export function plainCopy(fragment) {
+  const box = document.createElement('div');
+  box.appendChild(fragment);
+  box.querySelectorAll('.katex').forEach(k => {
+    const source = k.querySelector('annotation')?.textContent;
+    k.replaceWith(source != null ? TEX_WORDS.reduce((t, [a, b]) => t.replace(a, b), source).replace(/\s+/g, ' ').trim() : (k.querySelector('.katex-html')?.textContent || ''));
+  });
+  box.querySelectorAll('.katex-mathml').forEach(m => m.remove());          // half a formula selected: keep only what is drawn
+  box.querySelectorAll('br').forEach(b => b.replaceWith('\n'));
+  box.querySelectorAll('p, li, div, h1, h2, h3, h4, tr, pre, blockquote').forEach(b => b.append('\n'));
+  return box.textContent.replace(/[−–—‐‑‒]/g, '-').replace(/\n{3,}/g, '\n\n').trim();
+}
 document.addEventListener('copy', ev => {
-  const text = String(window.getSelection() || '');
-  const plain = text.replace(/[−–—‐‑‒]/g, '-');
-  if (plain !== text && ev.clipboardData) { ev.clipboardData.setData('text/plain', plain); ev.preventDefault(); }
+  const sel = window.getSelection();
+  if (!sel || !sel.rangeCount || !ev.clipboardData) return;
+  const target = ev.target instanceof Element ? ev.target : ev.target?.parentElement;
+  if (target?.closest('input, textarea, .cm-editor')) return;          // copying inside a box or the code editor stays as it is
+  const frag = document.createDocumentFragment();
+  for (let i = 0; i < sel.rangeCount; i++) frag.appendChild(sel.getRangeAt(i).cloneContents());
+  ev.clipboardData.setData('text/plain', plainCopy(frag));
+  ev.preventDefault();
 });

@@ -29474,6 +29474,101 @@
    "family": "ex-bits-greedy",
    "num": 19,
    "answer": 9344
+  },
+  {
+   "family": "ex-rewrite",
+   "stage": "combined",
+   "level": 2,
+   "kind": "list",
+   "prompt": "A walker starts at cell 0 at hour 0 and takes one cell per hour, so he stands on cell $a$ at hour $a$. He never stops. Five traps: trap $k$ fires on cell $a$ at hour $b$. The traps are 1: $(a,b) = (3,3)$, 2: $(1,4)$, 3: $(5,5)$, 4: $(2,1)$, 5: $(4,6)$. A trap hits him if he is on its cell at its hour. List the numbers of the traps that hit him, smallest first.",
+   "hint": "For trap 2, which hour is he on cell 1, and when does the trap fire?",
+   "solution": "He is on cell $a$ at hour $a$, so trap $(a,b)$ hits him exactly when $b - a = 0$.\nWrite $d = b - a$ for each trap: 0, 3, 0, -1, 2.\nThe traps with $d = 0$ are 1 and 3.\nSo the list is 1, 3.",
+   "verify": "\nimport random\ndef safe(n, evs, x, w, mult=1):\n    # direct simulation: walker stands on cell x for w hours, cell a is reached at hour mult*a (+w after x)\n    for a, b in evs:\n        if a < x: t = mult * a\n        elif a > x: t = mult * a + w\n        else:\n            if mult * x <= b <= mult * x + w: return False\n            continue\n        if t == b: return False\n    return True\ndef brute_feasible(n, evs, W, mult=1):\n    return [w for w in range(W + 1) if any(safe(n, evs, x, w, mult) for x in range(n + 1))]\ndef fast_feasible(n, evs, W, mult=1):\n    ds = [(a, b - mult * a) for a, b in evs]\n    zeros = [a for a, d in ds if d == 0]\n    P = min(zeros) - 1 if zeros else n\n    m = [10**9] * (n + 2)\n    last = {}\n    for a, d in ds:\n        if d >= 0: m[a] = min(m[a], d)\n        if d >= 1: last[d] = max(last.get(d, 0), a)\n    suf = [-1] * (P + 2)\n    for x in range(P, -1, -1): suf[x] = max(m[x], suf[x + 1])\n    out = []\n    if not zeros: out.append(0)\n    for w in range(1, W + 1):\n        L = last.get(w, 0)\n        if L <= P and suf[L] > w: out.append(w)\n    return out\nevs=[(3,3),(1,4),(5,5),(2,1),(4,6)]\nfor _ in range(1):\n    random.seed(1)\n    for _ in range(500):\n        n=random.randint(1,6); e=[(random.randint(1,n),random.randint(-1,9)) for _ in range(6)]\n        assert [k for k,(a,b) in enumerate(e) if b==a]==[k for k,(a,b) in enumerate(e) if not safe(n,[(a,b)],n+1,0)]\nresult=[k+1 for k,(a,b) in enumerate(evs) if not safe(5,[(a,b)],6,0)]\n",
+   "answer": [
+    1,
+    3
+   ],
+   "ordered": true,
+   "multiset": true,
+   "num": 37,
+   "id": "rw-37",
+   "set": "shift by position"
+  },
+  {
+   "family": "ex-rewrite",
+   "stage": "combined",
+   "level": 3,
+   "kind": "list",
+   "prompt": "Same road. Now he waits $w$ whole hours on cell 0 before he starts, then walks without stopping. So he stands on cell $a$ at hour $a + w$. Five traps $(a, b)$: $(2,2)$, $(3,6)$, $(1,4)$, $(4,5)$, $(5,9)$. For which $w$ in 0 to 6 is he safe from every trap? List them, smallest first.",
+   "hint": "Trap $(a,b)$ hits him at which waits $w$? Write the condition with $b - a$.",
+   "solution": "He is on cell $a$ at hour $a + w$, so trap $(a,b)$ hits him exactly when $b - a = w$.\n$d = b - a$ for the traps: 0, 3, 3, 1, 4.\nThe waits 0, 1, 3, 4 are hit.\nSafe waits in 0 to 6: 2, 5, 6.",
+   "verify": "\nimport random\ndef safe(n, evs, x, w, mult=1):\n    # direct simulation: walker stands on cell x for w hours, cell a is reached at hour mult*a (+w after x)\n    for a, b in evs:\n        if a < x: t = mult * a\n        elif a > x: t = mult * a + w\n        else:\n            if mult * x <= b <= mult * x + w: return False\n            continue\n        if t == b: return False\n    return True\ndef brute_feasible(n, evs, W, mult=1):\n    return [w for w in range(W + 1) if any(safe(n, evs, x, w, mult) for x in range(n + 1))]\ndef fast_feasible(n, evs, W, mult=1):\n    ds = [(a, b - mult * a) for a, b in evs]\n    zeros = [a for a, d in ds if d == 0]\n    P = min(zeros) - 1 if zeros else n\n    m = [10**9] * (n + 2)\n    last = {}\n    for a, d in ds:\n        if d >= 0: m[a] = min(m[a], d)\n        if d >= 1: last[d] = max(last.get(d, 0), a)\n    suf = [-1] * (P + 2)\n    for x in range(P, -1, -1): suf[x] = max(m[x], suf[x + 1])\n    out = []\n    if not zeros: out.append(0)\n    for w in range(1, W + 1):\n        L = last.get(w, 0)\n        if L <= P and suf[L] > w: out.append(w)\n    return out\nevs=[(2,2),(3,6),(1,4),(4,5),(5,9)]\nrandom.seed(2)\nfor _ in range(500):\n    n=random.randint(1,6); e=[(random.randint(1,n),random.randint(-1,12)) for _ in range(random.randint(1,6))]\n    ds={b-a for a,b in e}\n    assert [w for w in range(7) if safe(n,e,0,w)]==[w for w in range(7) if w not in ds]\nresult=[w for w in range(7) if safe(5,evs,0,w)]\n",
+   "answer": [
+    2,
+    5,
+    6
+   ],
+   "ordered": true,
+   "multiset": true,
+   "num": 38,
+   "id": "rw-38",
+   "set": "shift by position"
+  },
+  {
+   "family": "ex-rewrite",
+   "stage": "combined",
+   "level": 3,
+   "kind": "number",
+   "prompt": "Same road, cells 0 to 4. He may stop once: he stands on cell $x$ for $w$ hours, then walks on. Choose $x$ in 0 to 4 and $w$ in 1 to 3. Before cell $x$ he is on cell $a$ at hour $a$. After cell $x$ he is on cell $a$ at hour $a + w$. On cell $x$ itself he is there from hour $x$ to hour $x + w$. Five traps $(a, b)$: $(3,6)$, $(1,3)$, $(4,4)$, $(4,3)$, $(2,4)$. Count the pairs $(x, w)$ that are safe from every trap.",
+   "hint": "Write $d = b - a$ for each trap. Which traps can hit him when $x = 2$, $w = 1$?",
+   "solution": "$d = b - a$: 3, 2, 0, -1, 2.\nTrap on a cell before $x$ hits if $d = 0$. Trap after $x$ hits if $d = w$. Trap on $x$ hits if $d$ is in $[0, w]$.\nThe $d = 0$ trap is on cell 4, so $x = 4$ fails, and $x \\le 3$ is fine for it.\n$x = 0, 1, 2$: only $w = 1$ is safe (the $d = 2$ traps hit for $w = 2$, the $d = 3$ trap for $w = 3$).\n$x = 3$: $w = 1$ and $w = 2$ are safe, $w = 3$ hits the $d = 3$ trap on cell 3.\n$x = 4$ fails. Total 5.",
+   "verify": "\nimport random\ndef safe(n, evs, x, w, mult=1):\n    # direct simulation: walker stands on cell x for w hours, cell a is reached at hour mult*a (+w after x)\n    for a, b in evs:\n        if a < x: t = mult * a\n        elif a > x: t = mult * a + w\n        else:\n            if mult * x <= b <= mult * x + w: return False\n            continue\n        if t == b: return False\n    return True\ndef brute_feasible(n, evs, W, mult=1):\n    return [w for w in range(W + 1) if any(safe(n, evs, x, w, mult) for x in range(n + 1))]\ndef fast_feasible(n, evs, W, mult=1):\n    ds = [(a, b - mult * a) for a, b in evs]\n    zeros = [a for a, d in ds if d == 0]\n    P = min(zeros) - 1 if zeros else n\n    m = [10**9] * (n + 2)\n    last = {}\n    for a, d in ds:\n        if d >= 0: m[a] = min(m[a], d)\n        if d >= 1: last[d] = max(last.get(d, 0), a)\n    suf = [-1] * (P + 2)\n    for x in range(P, -1, -1): suf[x] = max(m[x], suf[x + 1])\n    out = []\n    if not zeros: out.append(0)\n    for w in range(1, W + 1):\n        L = last.get(w, 0)\n        if L <= P and suf[L] > w: out.append(w)\n    return out\nevs=[(3,6),(1,3),(4,4),(4,3),(2,4)]\ndef rule(n,e,x,w):\n    for a,b in e:\n        d=b-a\n        if a<x and d==0: return False\n        if a>x and d==w: return False\n        if a==x and 0<=d<=w: return False\n    return True\nrandom.seed(4)\nfor _ in range(1000):\n    n=random.randint(1,5); e=[(random.randint(1,n),random.randint(-1,9)) for _ in range(random.randint(1,6))]\n    for x in range(n+1):\n        for w in range(1,4): assert rule(n,e,x,w)==safe(n,e,x,w)\nresult=sum(1 for x in range(5) for w in range(1,4) if safe(4,evs,x,w))\n",
+   "answer": 5,
+   "num": 39,
+   "id": "rw-39",
+   "set": "shift by position"
+  },
+  {
+   "family": "ex-rewrite",
+   "stage": "combined",
+   "level": 4,
+   "kind": "number",
+   "prompt": "A road has cells 1 to 20000 and starts at cell 0. A walker leaves cell 0 at hour 0 and takes one cell per hour, so he is on cell $a$ at hour $a$ if he never stops. He may stand still once: he stays on one cell $x$ (0 to 20000) for $w$ hours, then walks on. After that he is on cell $a$ at hour $a + w$ for $a > x$. On cell $x$ itself he is there from hour $x$ to hour $x + w$. There are 200000 traps. Trap $(a, b)$ fires on cell $a$ at hour $b$ and hits him if he is on that cell at that hour. The traps come from a generator: $s_0 = 2024$ and $s_{k+1} = (1103515245 \\cdot s_k + 12345) \\bmod 2^{31}$. For each trap, step twice. The first new value gives $a = \\lfloor s / 65536 \\rfloor \\bmod 20000 + 1$. The second gives $r = \\lfloor s / 65536 \\rfloor$. Then $d = r \\bmod 50 + 1$ if $a < 5000$, $d = r \\bmod 49 + 12$ if $5000 \\le a < 12000$, and $d = r \\bmod 15 - 5$ if $a \\ge 12000$. Set $b = a + d$. He wants to be safe from every trap. He steps onto cell 20001 at hour 20001 + $w$. What is the smallest such hour over all safe plans? (Use the Code pad.)",
+   "hint": "Trap $(a, b)$ has $d = b - a$. If he waits $w$ at cell $x$, which traps hit him on cells before $x$, and which after?",
+   "solution": "Let $d = b - a$ for each trap.\nBefore cell $x$ he must dodge $d = 0$. After $x$ he must dodge $d = w$. On $x$ he must dodge $d$ in $[0, w]$.\nLet $p$ be the first cell with a $d = 0$ trap. Then $x < p$.\nFor each $w$, let $L$ be the last cell with a trap of $d = w$. He needs a cell $x$ with $L \\le x < p$ where no trap has $d$ in $[0, w]$.\nTry $w$ = 0, 1, 2, ... with a suffix maximum of the smallest non-negative $d$ per cell. The first $w$ that works gives the answer $20001 + w$.",
+   "verify": "\nimport random\ndef safe(n, evs, x, w, mult=1):\n    # direct simulation: walker stands on cell x for w hours, cell a is reached at hour mult*a (+w after x)\n    for a, b in evs:\n        if a < x: t = mult * a\n        elif a > x: t = mult * a + w\n        else:\n            if mult * x <= b <= mult * x + w: return False\n            continue\n        if t == b: return False\n    return True\ndef brute_feasible(n, evs, W, mult=1):\n    return [w for w in range(W + 1) if any(safe(n, evs, x, w, mult) for x in range(n + 1))]\ndef fast_feasible(n, evs, W, mult=1):\n    ds = [(a, b - mult * a) for a, b in evs]\n    zeros = [a for a, d in ds if d == 0]\n    P = min(zeros) - 1 if zeros else n\n    m = [10**9] * (n + 2)\n    last = {}\n    for a, d in ds:\n        if d >= 0: m[a] = min(m[a], d)\n        if d >= 1: last[d] = max(last.get(d, 0), a)\n    suf = [-1] * (P + 2)\n    for x in range(P, -1, -1): suf[x] = max(m[x], suf[x + 1])\n    out = []\n    if not zeros: out.append(0)\n    for w in range(1, W + 1):\n        L = last.get(w, 0)\n        if L <= P and suf[L] > w: out.append(w)\n    return out\n\ndef gen3(n,m,seed,L1,L2,z1,z2,z3,mult=1):\n    s=seed; evs=[]\n    for _ in range(m):\n        s=(1103515245*s+12345)%2147483648; a=s//65536%n+1\n        s=(1103515245*s+12345)%2147483648; r=s//65536\n        if a<L1: d=r%z1[0]+z1[1]\n        elif a<L2: d=r%z2[0]+z2[1]\n        else: d=r%z3[0]+z3[1]\n        evs.append((a,mult*a+d))\n    return evs\nrandom.seed(3)\nfor _ in range(1500):\n    n=random.randint(1,7)\n    evs=[(random.randint(1,n),random.randint(-1,12)) for _ in range(random.randint(1,9))]\n    assert brute_feasible(n,evs,12,1)==fast_feasible(n,evs,12,1)\nevs=gen3(20000,200000,2024,5000,12000,(50, 1),(49, 12),(15, -5),1)\nf=fast_feasible(20000,evs,100,1)\nresult=20001+min(f)\n",
+   "answer": 20011,
+   "num": 40,
+   "id": "rw-40",
+   "set": "shift by position"
+  },
+  {
+   "family": "ex-rewrite",
+   "stage": "combined",
+   "level": 4,
+   "kind": "number",
+   "prompt": "A road has cells 1 to 20000 and starts at cell 0. A walker leaves cell 0 at hour 0 and takes one cell per hour. He may stand still once: he stays on one cell $x$ (0 to 20000) for $w$ hours, then walks on. Before $x$ he is on cell $a$ at hour $a$. After $x$ he is on cell $a$ at hour $a + w$. On cell $x$ itself he is there from hour $x$ to hour $x + w$. There are 200000 traps. Trap $(a, b)$ fires on cell $a$ at hour $b$ and hits him if he is on that cell at that hour. The traps come from a generator: $s_0 = 77$ and $s_{k+1} = (1103515245 \\cdot s_k + 12345) \\bmod 2^{31}$. For each trap, step twice. The first new value gives $a = \\lfloor s / 65536 \\rfloor \\bmod 20000 + 1$. The second gives $r = \\lfloor s / 65536 \\rfloor$. Then $d = r \\bmod 50 + 1$ if $a < 4000$, $d = r \\bmod 40 + 15$ if $4000 \\le a < 11000$, and $d = r \\bmod 20 - 6$ if $a \\ge 11000$. Set $b = a + d$. For how many waits $w$ in 0 to 100 is there some cell $x$ that makes him safe from every trap? (Use the Code pad.)",
+   "hint": "For one fixed $w$, which cells $x$ are allowed by the traps on cells before $x$ (the $d = 0$ ones)?",
+   "solution": "Let $d = b - a$ for each trap, and $p$ the first cell with a $d = 0$ trap. Then $x < p$. If no trap has $d = 0$, then $w = 0$ works.\nFor $w = 0$: it works only if no trap has $d = 0$.\nFor $w \\ge 1$: let $L$ be the last cell with a trap of $d = w$ (0 if none). Some cell $x$ in $[L, p - 1]$ must have no trap with $d$ in $[0, w]$.\nUse a suffix maximum of the smallest non-negative $d$ per cell to test each $w$ in $O(1)$. Count the $w$ that pass.",
+   "verify": "\nimport random\ndef safe(n, evs, x, w, mult=1):\n    # direct simulation: walker stands on cell x for w hours, cell a is reached at hour mult*a (+w after x)\n    for a, b in evs:\n        if a < x: t = mult * a\n        elif a > x: t = mult * a + w\n        else:\n            if mult * x <= b <= mult * x + w: return False\n            continue\n        if t == b: return False\n    return True\ndef brute_feasible(n, evs, W, mult=1):\n    return [w for w in range(W + 1) if any(safe(n, evs, x, w, mult) for x in range(n + 1))]\ndef fast_feasible(n, evs, W, mult=1):\n    ds = [(a, b - mult * a) for a, b in evs]\n    zeros = [a for a, d in ds if d == 0]\n    P = min(zeros) - 1 if zeros else n\n    m = [10**9] * (n + 2)\n    last = {}\n    for a, d in ds:\n        if d >= 0: m[a] = min(m[a], d)\n        if d >= 1: last[d] = max(last.get(d, 0), a)\n    suf = [-1] * (P + 2)\n    for x in range(P, -1, -1): suf[x] = max(m[x], suf[x + 1])\n    out = []\n    if not zeros: out.append(0)\n    for w in range(1, W + 1):\n        L = last.get(w, 0)\n        if L <= P and suf[L] > w: out.append(w)\n    return out\n\ndef gen3(n,m,seed,L1,L2,z1,z2,z3,mult=1):\n    s=seed; evs=[]\n    for _ in range(m):\n        s=(1103515245*s+12345)%2147483648; a=s//65536%n+1\n        s=(1103515245*s+12345)%2147483648; r=s//65536\n        if a<L1: d=r%z1[0]+z1[1]\n        elif a<L2: d=r%z2[0]+z2[1]\n        else: d=r%z3[0]+z3[1]\n        evs.append((a,mult*a+d))\n    return evs\nrandom.seed(3)\nfor _ in range(1500):\n    n=random.randint(1,7)\n    evs=[(random.randint(1,n),random.randint(-1,12)) for _ in range(random.randint(1,9))]\n    assert brute_feasible(n,evs,12,1)==fast_feasible(n,evs,12,1)\nevs=gen3(20000,200000,77,4000,11000,(50, 1),(40, 15),(20, -6),1)\nresult=len(fast_feasible(20000,evs,100,1))\n",
+   "answer": 48,
+   "num": 41,
+   "id": "rw-41",
+   "set": "shift by position"
+  },
+  {
+   "family": "ex-rewrite",
+   "stage": "combined",
+   "level": 5,
+   "kind": "number",
+   "prompt": "A snail crosses a garden path with cells 1 to 20000. It leaves cell 0 at hour 0 and needs 2 hours per cell, so it is on cell $a$ at hour $2a$ if it never stops. It may stop once: it stays on one cell $x$ (0 to 20000) for $w$ hours, then goes on. Before $x$ it is on cell $a$ at hour $2a$. After $x$ it is on cell $a$ at hour $2a + w$. On cell $x$ itself it is there from hour $2x$ to hour $2x + w$. There are 200000 drops. Drop $(a, b)$ lands on cell $a$ at hour $b$ and hits the snail if it is on that cell at that hour. The drops come from a generator: $s_0 = 31$ and $s_{k+1} = (1103515245 \\cdot s_k + 12345) \\bmod 2^{31}$. For each drop, step twice. The first new value gives $a = \\lfloor s / 65536 \\rfloor \\bmod 20000 + 1$. The second gives $r = \\lfloor s / 65536 \\rfloor$. Then $d = r \\bmod 40 + 1$ if $a < 6000$, $d = r \\bmod 45 + 10$ if $6000 \\le a < 13000$, and $d = r \\bmod 12 - 4$ if $a \\ge 13000$. Set $b = 2a + d$. What is the smallest hour at which the snail can step onto cell 20001, safe from every drop? Without stopping that hour would be 40002. (Use the Code pad.)",
+   "hint": "Which number plays the role of $b - a$ now, when the snail needs 2 hours per cell?",
+   "solution": "Now the snail is on cell $a$ at hour $2a$, so use $d = b - 2a$.\nBefore cell $x$ it must dodge $d = 0$. After $x$ it must dodge $d = w$. On $x$ it must dodge $d$ in $[0, w]$.\nSo the method is the same as for one cell per hour, with the new $d$. Let $p$ be the first cell with $d = 0$ and $L$ the last cell with $d = w$. Look for $x$ in $[L, p - 1]$ with no $d$ in $[0, w]$.\nThe smallest working $w$ gives the hour $40002 + w$.",
+   "verify": "\nimport random\ndef safe(n, evs, x, w, mult=1):\n    # direct simulation: walker stands on cell x for w hours, cell a is reached at hour mult*a (+w after x)\n    for a, b in evs:\n        if a < x: t = mult * a\n        elif a > x: t = mult * a + w\n        else:\n            if mult * x <= b <= mult * x + w: return False\n            continue\n        if t == b: return False\n    return True\ndef brute_feasible(n, evs, W, mult=1):\n    return [w for w in range(W + 1) if any(safe(n, evs, x, w, mult) for x in range(n + 1))]\ndef fast_feasible(n, evs, W, mult=1):\n    ds = [(a, b - mult * a) for a, b in evs]\n    zeros = [a for a, d in ds if d == 0]\n    P = min(zeros) - 1 if zeros else n\n    m = [10**9] * (n + 2)\n    last = {}\n    for a, d in ds:\n        if d >= 0: m[a] = min(m[a], d)\n        if d >= 1: last[d] = max(last.get(d, 0), a)\n    suf = [-1] * (P + 2)\n    for x in range(P, -1, -1): suf[x] = max(m[x], suf[x + 1])\n    out = []\n    if not zeros: out.append(0)\n    for w in range(1, W + 1):\n        L = last.get(w, 0)\n        if L <= P and suf[L] > w: out.append(w)\n    return out\n\ndef gen3(n,m,seed,L1,L2,z1,z2,z3,mult=1):\n    s=seed; evs=[]\n    for _ in range(m):\n        s=(1103515245*s+12345)%2147483648; a=s//65536%n+1\n        s=(1103515245*s+12345)%2147483648; r=s//65536\n        if a<L1: d=r%z1[0]+z1[1]\n        elif a<L2: d=r%z2[0]+z2[1]\n        else: d=r%z3[0]+z3[1]\n        evs.append((a,mult*a+d))\n    return evs\nrandom.seed(3)\nfor _ in range(1500):\n    n=random.randint(1,7)\n    evs=[(random.randint(1,n),random.randint(-1,12)) for _ in range(random.randint(1,9))]\n    assert brute_feasible(n,evs,12,2)==fast_feasible(n,evs,12,2)\nevs=gen3(20000,200000,31,6000,13000,(40, 1),(45, 10),(12, -4),2)\nf=fast_feasible(20000,evs,100,2)\nresult=40002+min(f)\n",
+   "answer": 40010,
+   "num": 42,
+   "id": "rw-42",
+   "set": "shift by position"
   }
  ],
  "roi_order": [

@@ -121,8 +121,11 @@ def faults_of(data, tasks, ideas=None):
         if any(not isinstance(n, int) for n in nums) or sorted(nums) != list(range(1, len(nums) + 1)):
             faults.append(f'family {f["id"]}: question numbers (num) must be 1, 2, ... with none missing or repeated')
         else:
-            path = sorted(mine, key=lambda e: e['num'])
-            back = [e['id'] for e in path if (STAGES.index(e['stage']), e.get('level', 3)) < max(((STAGES.index(x['stage']), x.get('level', 3)) for x in path[:path.index(e)]), default=(-1, 0)) and STAGES.index(e['stage']) == max((STAGES.index(x['stage']) for x in path[:path.index(e)]), default=-1)]
+            # an add-on "set" (e.g. a ramp written after a contest) starts its own level climb, so check each set alone
+            back = []
+            for tag_set in {e.get('set') for e in mine}:
+                path = sorted((e for e in mine if e.get('set') == tag_set), key=lambda e: e['num'])
+                back += [e['id'] for e in path if (STAGES.index(e['stage']), e.get('level', 3)) < max(((STAGES.index(x['stage']), x.get('level', 3)) for x in path[:path.index(e)]), default=(-1, 0)) and STAGES.index(e['stage']) == max((STAGES.index(x['stage']) for x in path[:path.index(e)]), default=-1)]
             if back:
                 faults.append(f'family {f["id"]}: in question order the level goes down inside a stage at {back[:3]}: new exercises go at the end of a family, in a new family, or in their own set')
         if not any(e.get('reserve') for e in mine):

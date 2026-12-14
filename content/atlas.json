@@ -6777,5 +6777,195 @@
   "level": "easy",
   "mode": "read",
   "priority": 1
+ },
+ "longest-match-covers": {
+  "trigger": [
+   "a cell counts if it lies inside a piece of the text that equals some prefix of a word, with a minimum length K",
+   "for every position of a long text, how much of a fixed word matches there, and then a question about covered cells or blocks",
+   "many overlapping matches that would be too many to mark one by one"
+  ],
+  "idea": "- Say the prefix of the word of length $L$ matches the text at start $i$. Then every shorter prefix matches at $i$ too.\n- So at each start the possible match lengths are exactly $1, 2, \\dots, m_i$, where $m_i$ is the longest one.\n- Cells covered by a match of length $\\ge K$ at start $i$: the cells $i .. i + L - 1$ for some $L$ with $K \\le L \\le m_i$. The biggest is $L = m_i$, and it contains all the others.\n- So: if $m_i \\ge K$, cover $i .. i + m_i - 1$. If $m_i < K$, start $i$ covers nothing.\n- Get every $m_i$ at once from the Z-function of `word + '#' + text`: $m_i = z[|word| + 1 + i]$.\n- Mark the covered runs with a difference array ($+1$ at $i$, $-1$ at $i + m_i$), then one running sum. Total $O(|word| + |text|)$.",
+  "example": "**Question:** The word is `abab`, the text is `ababbabaab`, and $K = 3$. A cell of the text is *covered* if it lies inside a piece of the text that equals the first $L$ letters of the word, for some $L \\ge 3$. How many cells are covered?\n\n- For each start, find the longest prefix of the word that matches there (the Z values on `abab#ababbabaab`): $4, 0, 2, 0, 0, 3, 0, 1, 2, 0$.\n- Keep the starts with value $\\ge 3$: start 0 (length 4) and start 5 (length 3). The others are too short.\n- Start 0 covers cells 0-3. Start 5 covers cells 5-7. Mark them with $+1$ at the start and $-1$ just after the end.\n- The shorter pieces at start 0 (`aba`, `ab`, ...) cover only cells that start 0 already covers. That is why one longest match per start is enough.\n- Covered cells: 0, 1, 2, 3, 5, 6, 7.\n\n**Answer:** 7 (checked)",
+  "uses": [
+   "Longest block of readable cells, number of blocks, or number of uncovered cells: the same covered array answers all of them.",
+   "Changing $K$: the longest match $m_i$ does not depend on $K$, so compute Z once and redo only the difference array (for example inside a binary search on $K$).",
+   "Any 'a cell is good if some match of a prefix, or a suffix after reversing, passes over it' question."
+  ],
+  "trap": "Marking every length $L$ from $K$ to $m_i$ separately is $O(n^2)$ and not needed: one range per start is enough. Also the separator must be a letter that is in neither string, or a match can run into the word.",
+  "code": "// cov[c] = 1 if text cell c lies inside a match of some prefix of w that has length >= K\n// uses zFunction from the Z-function card\nvector<char> coveredCells(const string& w, const string& t, int K) {\n    int m = w.size(), n = t.size();\n    vector<int> z = zFunction(w + '#' + t);             // '#' stops a match from running past w\n    vector<int> d(n + 1, 0);                            // difference array over the text cells\n    for (int i = 0; i < n; i++) {\n        int len = z[m + 1 + i];                         // longest prefix of w that matches t at i\n        if (len >= K) {                                 // only then does a match of length >= K start here\n            d[i]++;                                     // cover the cells i .. i + len - 1 ...\n            d[i + len]--;                               // ... with one +1 and one -1\n        }\n    }\n    vector<char> cov(n, 0);\n    int cur = 0;                                        // running sum = how many matches cover this cell\n    for (int c = 0; c < n; c++) {\n        cur += d[c];\n        cov[c] = cur > 0;\n    }\n    return cov;\n}\n",
+  "level": "medium",
+  "mode": "read",
+  "priority": 1
+ },
+ "mo-order": {
+  "trigger": [
+   "Many questions about a range $[l,r]$ of a fixed array, all known in advance",
+   "Adding or removing ONE element from the range fixes the answer in $O(1)$ (distinct values, equal pairs, most common value)",
+   "No prefix sums or tree trick works, and $n, q$ are about $10^5$ with 2-3 seconds"
+  ],
+  "idea": "- Keep ONE window $[L,R]$ and move its ends to each query. `add(i)` and `rem(i)` fix the answer in $O(1)$.\n- Cut positions into blocks of size $B \\approx n/\\sqrt{q}$. Sort queries by block of $l$, then by $r$.\n- Odd blocks: sort $r$ downwards. Then $r$ sweeps up and back down, with no jump back.\n- Move order: grow first (`L` down, `R` up), then shrink. The window is never negative.\n- Why it is fast: inside a block $R$ goes at most $n$ steps, so $n \\cdot n/B$ over all blocks. $L$ moves at most $B$ per query, so $q \\cdot B$.\n- Offline only: store answers by the ORIGINAL query index.",
+  "example": "**Question:** Positions $0..8$, $B=3$ (block of $l$ is $\\lfloor l/3 \\rfloor$). Queries A=$[3,7]$, B=$[1,4]$, C=$[0,8]$, D=$[4,5]$, E=$[2,3]$. Use Mo's order (even blocks: $r$ up, odd blocks: $r$ down). The window starts empty at $L=0, R=-1$. How many single pointer steps in total?\n\n- Blocks of $l$: A is 1, B is 0, C is 0, D is 1, E is 0.\n- Block 0 ($r$ up): E ($r=3$), B ($r=4$), C ($r=8$).\n- Block 1 ($r$ down): A ($r=7$), D ($r=5$).\n- Order: E, B, C, A, D.\n- Steps: E costs 6, B costs 2, C costs 5, A costs 4, D costs 3.\n- Total $6+2+5+4+3 = 20$. In the given order A, B, C, D, E it would be 32.\n\n**Answer:** 20 (checked)",
+  "uses": [
+   "Number of different values in $[l,r]$ for many $[l,r]$ (counter array, one extra when a count goes 0 to 1).",
+   "Number of equal pairs $a_i = a_j$ with $i<j$ inside $[l,r]$ (adding $v$ adds the current count of $v$).",
+   "Any statistic that you can fix in $O(1)$ when one element joins or leaves, such as the most common count."
+  ],
+  "trap": "Large values: compress them to $0..k-1$ first and use plain arrays. A map in `add` makes it several times too slow. Also, never rely on the queries being sorted already.",
+  "code": "// sort the queries into Mo's order; q[i] = {l, r}, 0-indexed, both ends included\nvector<int> moOrder(int n, const vector<array<int,2>>& q, int B = 0) {\n    int m = q.size();\n    if (B <= 0) B = max(1, (int)(n / sqrt((double)max(m, 1))));   // block size about n / sqrt(q)\n    vector<int> ord(m);\n    iota(ord.begin(), ord.end(), 0);                              // ord = 0, 1, ..., m-1\n    sort(ord.begin(), ord.end(), [&](int x, int y) {\n        int bx = q[x][0] / B, by = q[y][0] / B;                   // block of each left end\n        if (bx != by) return bx < by;                             // first: by block\n        if (q[x][1] != q[y][1])                                   // then by r: up in even blocks, down in odd ones\n            return (bx & 1) ? q[x][1] > q[y][1] : q[x][1] < q[y][1];\n        return x < y;                                             // equal queries: any fixed order\n    });\n    return ord;\n}\n\n// run Mo: add(i) / rem(i) put position i into / take it out of the window, get() reads the answer\ntemplate <class Add, class Rem, class Get>\nvector<long long> moRun(int n, const vector<array<int,2>>& q, Add add, Rem rem, Get get, int B = 0) {\n    vector<long long> ans(q.size());\n    int L = 0, R = -1;                                            // the window [L, R] starts empty\n    for (int id : moOrder(n, q, B)) {\n        int l = q[id][0], r = q[id][1];\n        while (L > l) add(--L);                                   // grow first ...\n        while (R < r) add(++R);\n        while (L < l) rem(L++);                                   // ... then shrink, so the window is never negative\n        while (R > r) rem(R--);\n        ans[id] = get();                                          // answers go to the ORIGINAL query index\n    }\n    return ans;\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 1
+ },
+ "count-of-counts": {
+  "trigger": [
+   "The most common value (or just its frequency) of a window that gains and loses elements one at a time",
+   "How many values appear exactly once, exactly twice, or as often as the most common one",
+   "A set or heap of counts looks needed, but each change moves a count by exactly 1"
+  ],
+  "idea": "- Two tables: `cnt[v]` = copies of $v$ now, and `cc[f]` = how many values have exactly $f$ copies. Also `mx`.\n- Add $v$: $v$ moves from group `cnt[v]` to group `cnt[v]+1`. Then `mx = max(mx, cnt[v])`.\n- Remove $v$: $v$ moves down one group. If `cc[mx]` is now 0, then `mx--`.\n- Why `mx--` is enough: the only value that changed went from `mx` to `mx-1`. So the group `mx-1` is not empty.\n- Bonus: `cc[mx]` is how many values tie for the top, and `cc[1]` is how many appear exactly once.",
+  "example": "**Question:** Add 4, 4, 9, 4, 9. Then remove 4, 4, 9. After every operation write down `mx`. What is the sum of those 8 numbers?\n\n- Add 4: cnt4=1, mx=1. Add 4: cnt4=2, mx=2. Add 9: cnt9=1, mx=2.\n- Add 4: cnt4=3, mx=3. Add 9: cnt9=2, mx=3.\n- Remove 4: cnt4=2. `cc[3]` is 0, so mx=2.\n- Remove 4: cnt4=1. `cc[2]` is 1 (the value 9), so mx stays 2.\n- Remove 9: cnt9=1. `cc[2]` is 0, so mx=1.\n- Sum: $1+2+2+3+3+2+2+1 = 16$.\n\n**Answer:** 16 (checked)",
+  "uses": [
+   "Mo's algorithm for \"most frequent value in $[l,r]$\": the add and remove steps are $O(1)$.",
+   "Sliding window of size $k$: the maximum frequency inside every window, in $O(n)$.",
+   "Count the values that appear exactly once in a window: keep `cc[1]` and read it."
+  ],
+  "trap": "After removal check `cc[mx] == 0` AFTER you updated the groups, and use `if (cnt[v])` guards: group 0 is not tracked. Do not try the same trick for the MINIMUM count: it can jump.",
+  "code": "// keeps the largest count while single elements are added and removed\nstruct ModeWindow {\n    vector<int> cnt, cc;   // cnt[v] = copies of v now; cc[f] = how many values have exactly f copies\n    int mx = 0;            // the largest count right now\n    ModeWindow(int values, int maxLen) : cnt(values, 0), cc(maxLen + 2, 0) {}\n    void add(int v) {\n        if (cnt[v]) cc[cnt[v]]--;       // v leaves its old group (count 0 has no group)\n        cnt[v]++;\n        cc[cnt[v]]++;                   // v joins the next group up\n        mx = max(mx, cnt[v]);           // the max can only grow to v's new count\n    }\n    void rem(int v) {\n        cc[cnt[v]]--;                   // v leaves its group\n        cnt[v]--;\n        if (cnt[v]) cc[cnt[v]]++;       // and joins the group one lower\n        if (cc[mx] == 0) mx--;          // the top group emptied: the max fell by exactly 1\n    }\n};",
+  "level": "medium",
+  "mode": "read",
+  "priority": 1
+ },
+ "reduce-to-statistic": {
+  "trigger": [
+   "\"Delete the one colour (or value) that helps you most\" inside a range query",
+   "\"Fewest changes / fewest groups\" for a window, where an exchange argument fixes the best choice",
+   "A query that says \"choose ... to make the result smallest\" with a cost that grows with the count"
+  ],
+  "idea": "- Ask: which choice is best, and does it depend on the window only through one number?\n- If the cost per colour $g(f)$ never decreases with its count $f$, then deleting the colour with the biggest count removes the most.\n- So the answer is (total over all colours) $-$ $g$(max count). Total is kept by $O(1)$ updates, the max count by count of counts.\n- Examples: $g(f)=\\binom{f}{2}$, $g(f)=\\lfloor f/2 \\rfloor$, $g(f)=f$ (then it is just: length minus max count).\n- Then it is a plain Mo problem. Check the rewrite against brute force on tiny cases.",
+  "example": "**Question:** The window is 3 1 3 3 2 1 3 2. You must delete ALL elements of exactly one colour. A pair is two positions $i<j$ with the same colour. What is the smallest number of pairs that can remain?\n\n- Counts: colour 3 has 4, colour 1 has 2, colour 2 has 2.\n- Pairs before: $\\binom42 + \\binom22 + \\binom22 = 6+1+1 = 8$.\n- Deleting colour 3 removes 6 pairs, colour 1 removes 1, colour 2 removes 1. The biggest count wins.\n- So the answer is $8 - \\binom{4}{2} = 2$.\n\n**Answer:** 2 (checked)",
+  "uses": [
+   "Fewest elements to change so that the whole window is one value: window length minus the most common count.",
+   "Fewest rooms so that no room holds two equal types: the most common count (pigeonhole), possibly also at least length / room size.",
+   "\"Remove one value to maximise / minimise something\" where the effect of removal is monotone in the count."
+  ],
+  "trap": "It only works when the cost per colour does not decrease with the count. If the cost is not monotone (for example you want to KEEP exactly the colours with an even count), try each colour on a small brute force before you trust the rewrite.",
+  "code": "// for each window: delete ONE colour entirely so that the number of equal pairs (i < j, same colour) is smallest.\n// Rewritten: answer = (all pairs) - (pairs of the most common colour) = sum C(f,2) - C(mx,2)\nvector<long long> pairsAfterBestDelete(const vector<int>& c, const vector<array<int,2>>& q) {\n    int n = c.size(), m = q.size();\n    vector<int> s(c);                                             // compress colours to 0..k-1 so counts live in arrays\n    sort(s.begin(), s.end()); s.erase(unique(s.begin(), s.end()), s.end());\n    vector<int> a(n);\n    for (int i = 0; i < n; i++) a[i] = lower_bound(s.begin(), s.end(), c[i]) - s.begin();\n    vector<int> cnt(s.size(), 0), cc(n + 2, 0);                   // cnt[v] copies of v, cc[f] colours with f copies\n    int mx = 0; long long pairs = 0;\n    auto add = [&](int i) {\n        int v = a[i], f = cnt[v];\n        if (f) cc[f]--;\n        cnt[v] = ++f; cc[f]++;\n        mx = max(mx, f);\n        pairs += f - 1;                                           // the new copy pairs with the f-1 copies already there\n    };\n    auto rem = [&](int i) {\n        int v = a[i], f = cnt[v];\n        pairs -= f - 1;\n        cc[f]--;\n        cnt[v] = --f; if (f) cc[f]++;\n        if (cc[mx] == 0) mx--;\n    };\n    int B = max(1, (int)(n / sqrt((double)max(m, 1))));           // Mo order, alternating r in odd blocks\n    vector<int> ord(m); iota(ord.begin(), ord.end(), 0);\n    sort(ord.begin(), ord.end(), [&](int x, int y) {\n        int bx = q[x][0] / B, by = q[y][0] / B;\n        if (bx != by) return bx < by;\n        return (bx & 1) ? q[x][1] > q[y][1] : q[x][1] < q[y][1];\n    });\n    vector<long long> ans(m);\n    int L = 0, R = -1;\n    for (int id : ord) {\n        while (L > q[id][0]) add(--L);\n        while (R < q[id][1]) add(++R);\n        while (L < q[id][0]) rem(L++);\n        while (R > q[id][1]) rem(R--);\n        ans[id] = pairs - (long long)mx * (mx - 1) / 2;          // the statistic: pairs left after deleting the biggest colour\n    }\n    return ans;\n}",
+  "level": "subtle",
+  "mode": "read",
+  "priority": 1
+ },
+ "gcd-with-target": {
+  "trigger": [
+   "\"Is the product (or lcm) of chosen numbers divisible by $x$?\" with big numbers and a smaller fixed $x$",
+   "Numbers up to $10^{18}$ but $x$ at most $10^9$",
+   "A product that would overflow, only asked about divisibility by $x$"
+  ],
+  "idea": "- For each prime $p$ of $x$ with exponent $e$, an exponent of $p$ above $e$ in a number never helps. Cut it at $e$.\n- Cutting all exponents of $a$ at those of $x$ gives exactly $g=\\gcd(a,x)$.\n- The product of the numbers is divisible by $x$ exactly when, for each prime of $x$, the (cut) exponents add up to at least $e$.\n- Fast way: $g=\\gcd(a\\bmod x,\\,x)$. Do the $\\bmod$ first so the numbers stay small. $\\gcd(0,x)=x$ is right when $x\\mid a$.",
+  "example": "**Question:** What is $\\gcd(10^{18},360)$?\n\n- $360=2^3\\cdot3^2\\cdot5$.\n- $10^{18}=2^{18}\\cdot5^{18}$. It has no factor 3.\n- Cut the exponents: 2 at 3, 5 at 1, 3 at 0. So $g=2^3\\cdot5=40$.\n- The code computes $10^{18}\\bmod360=280$ and $\\gcd(280,360)=40$.\n\n**Answer:** 40 (checked)",
+  "uses": [
+   "Fewest numbers with product divisible by $x$ (next cards): each number is first shrunk to $g$.",
+   "Count runs (subarrays) whose product is divisible by $x$: a two-pointer sweep over the capped exponents.",
+   "Count pairs $i<j$ with $x\\mid a_ia_j$: group numbers by $g$ and check $x\\mid g\\cdot h$ for pairs of groups."
+  ],
+  "trap": "Multiplying the numbers first (overflow) or taking $\\gcd$ of the whole product with $x$ without capping. Also: this works for products and lcm, not for sums.",
+  "code": "typedef long long ll;\ntypedef unsigned long long ull;\n// For \"is the product divisible by x?\", only g = gcd(a, x) of each number matters.\n// Reduce a modulo x first, so the gcd works on small numbers even when a is near 1e18.\nll gcdWithX(ull a, ll x) {\n    ll r = (ll)(a % (ull)x);          // gcd(a, x) = gcd(a mod x, x)\n    return std::gcd(r, x);            // gcd(0, x) = x, right when x divides a\n}\n\n// Is the product of all a[i] divisible by x? Add up each prime's exponent, capped at x's exponent.\nbool productDivisible(const vector<ull>& a, ll x) {\n    vector<ll> g;                     // the shrunk numbers\n    for (ull v : a) g.push_back(gcdWithX(v, x));\n    ll y = x;\n    for (ll p = 2; p * p <= y; p++) { // factor x by trial division\n        if (y % p) continue;\n        int need = 0;\n        while (y % p == 0) { y /= p; need++; }\n        int have = 0;                 // exponent of p in the product, counted up to need\n        for (ll v : g) {\n            while (v % p == 0 && have < need) { v /= p; have++; }\n        }\n        if (have < need) return false;\n    }\n    if (y > 1) {                      // one leftover prime with exponent 1\n        bool seen = false;\n        for (ll v : g) if (v % y == 0) seen = true;\n        if (!seen) return false;\n    }\n    return true;\n}",
+  "level": "easy",
+  "mode": "read",
+  "priority": 1
+ },
+ "divisor-state-dp": {
+  "trigger": [
+   "Choose numbers so that a product (or lcm) reaches exactly $x$, fewest or cheapest or how many ways",
+   "$x$ up to $10^9$ or $10^{12}$ and you need a table over it",
+   "A knapsack where the \"total\" is a divisor, not a sum"
+  ],
+  "idea": "- State $d$ = the part of $x$ covered so far (a divisor of $x$). Start at $d=1$, goal $d=x$.\n- Adding a number with shrunk value $g$: new state is $\\gcd(d\\cdot g,\\,x)$. This is the same as adding exponents and cutting at $x$'s.\n- It is a 0/1 knapsack: copy the table, then update the copy, so each number is used once.\n- Cost: $n\\cdot d(x)$ steps, at most $1344n$ for $x\\le10^9$ (see the divisor-count table).\n- Find the index of a divisor with a sorted list and `lower_bound`. (Or use exponent digits as a mixed-radix number.)",
+  "example": "**Question:** Fewest of $6,4,12,9,2$ whose product is divisible by $72=2^3\\cdot3^2$?\n\n- Divisors of 72 are the states. Start: state 1 costs 0.\n- After 6: states 1 (0 numbers), 6 (1).\n- After 4: also 4 (1), and $\\gcd(6\\cdot4,72)=24$ (2).\n- After 12: also 12 (1), and $\\gcd(6\\cdot12,72)=72$ (2). The goal is reached.\n- No single number is 72 (the largest $g$ is 12), so 2 is the least.\n\n**Answer:** 2 (checked)",
+  "uses": [
+   "Fewest or cheapest set of numbers (parts, tiles, books) whose product is divisible by $x$.",
+   "Count the subsets with product divisible by $x$: same table, add ways instead of taking a minimum.",
+   "Largest set of numbers whose product is NOT divisible by $x$: maximise over states $d\\ne x$."
+  ],
+  "trap": "Updating the table in place, which lets one number be used twice (copy it first). And $d\\cdot g$ can reach $x^2$: use 64-bit before taking the gcd.",
+  "code": "typedef long long ll;\ntypedef unsigned long long ull;\n// Fewest numbers whose product is divisible by x (-1 if impossible).\n// State = a divisor d of x: \"what part of x the chosen numbers cover so far\".\nint fewestItems(const vector<ull>& a, ll x) {\n    vector<ll> divs;                                  // every divisor of x, sorted\n    for (ll d = 1; d * d <= x; d++)\n        if (x % d == 0) {\n            divs.push_back(d);\n            if (d != x / d) divs.push_back(x / d);\n        }\n    sort(divs.begin(), divs.end());\n    int D = divs.size();\n    auto idx = [&](ll d) { return int(lower_bound(divs.begin(), divs.end(), d) - divs.begin()); };\n\n    const int INF = 1e9;\n    vector<int> dp(D, INF), nd;\n    dp[0] = 0;                                        // divs[0] = 1: nothing covered, 0 numbers used\n    for (ull v : a) {\n        ll g = std::gcd((ll)(v % (ull)x), x);         // only gcd(v, x) matters\n        if (g == 1) continue;                         // adds nothing\n        nd = dp;                                      // copy: each number is used at most once\n        for (int i = 0; i < D; i++) {\n            if (dp[i] >= INF) continue;\n            ll to = std::gcd(divs[i] * g, x);         // capped product; d*g <= x*x fits in ll\n            int j = idx(to);\n            nd[j] = min(nd[j], dp[i] + 1);\n        }\n        dp.swap(nd);\n    }\n    return dp[D - 1] >= INF ? -1 : dp[D - 1];         // last divisor is x itself\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 1
+ },
+ "cap-copies-by-exponents": {
+  "trigger": [
+   "$n$ is huge ($10^5$ to $10^6$ and more) and the DP over divisors would cost $n\\cdot d(x)$ too much",
+   "Many equal numbers, or tiles with copy counts up to $10^9$",
+   "A fewest or cheapest set where one value can be taken several times"
+  ],
+  "idea": "- $\\Omega(x)$ = number of prime factors of $x$ counted with repeats. $\\Omega(x)\\le29$ for $x\\le10^9$, since $2^{30}>10^9$.\n- In a fewest-numbers answer, every chosen number raises some prime's exponent. Otherwise remove it. So the answer has at most $\\Omega(x)$ numbers.\n- So at most $\\Omega(x)$ copies of one value $g$ are ever used. Keep that many, drop the rest.\n- The distinct $g>1$ are divisors of $x$: at most $d(x)-1$. After the cap at most $(d(x)-1)\\,\\Omega(x)$ items remain.\n- Cheapest version: for each $g$ keep the cheapest $\\Omega(x)$ copies.",
+  "example": "**Question:** $x=720=2^4\\cdot3^2\\cdot5$. The list has 1000 copies each of 6, 10 and 7. After shrinking and capping, how many numbers remain?\n\n- $\\Omega(720)=4+2+1=7$.\n- $\\gcd(7,720)=1$: all copies of 7 go.\n- 6 and 10 have $g=6$ and $g=10$. Keep $\\min(1000,7)=7$ copies of each.\n- Total $7+7=14$.\n\n**Answer:** 14 (checked)",
+  "uses": [
+   "Fewest numbers with product divisible by $x$ when $n$ is $2\\cdot10^6$: cap, then the divisor DP.",
+   "Tiles sold with copy counts up to $10^9$: replace each count by $\\min(c,\\Omega(x))$.",
+   "Counting subsets: only $j<\\Omega(x)$ copies of a value differ, the rest share one state (use $2^c-\\sum_{j<\\Omega}\\binom cj$)."
+  ],
+  "trap": "Capping at the wrong number: it is $\\Omega(x)$ (primes with repeats), not the number of different primes. The plain cap is only valid for FEWEST or CHEAPEST questions. To count subsets you cannot drop copies; use the bucket formula in the uses.",
+  "code": "typedef long long ll;\ntypedef unsigned long long ull;\n// Shrink a huge list: keep only g = gcd(a, x) > 1, and at most Omega(x) copies of each g.\n// Omega(x) = number of prime factors of x counted with repeats (at most 29 for x <= 1e9).\n// A fewest-numbers answer never needs more copies than that.\nvector<ll> capCopies(const vector<ull>& a, ll x) {\n    int omega = 0;\n    ll y = x;\n    for (ll p = 2; p * p <= y; p++)\n        while (y % p == 0) { y /= p; omega++; }       // count primes with repeats\n    if (y > 1) omega++;\n    map<ll, int> seen;                                // copies kept so far, per g\n    vector<ll> out;\n    for (ull v : a) {\n        ll g = std::gcd((ll)(v % (ull)x), x);\n        if (g == 1) continue;                         // adds nothing\n        if (seen[g] < omega) {                        // keep this copy only while under the cap\n            seen[g]++;\n            out.push_back(g);\n        }\n    }\n    return out;                                       // now a few thousand items at most\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 1
+ },
+ "answer-bit-greedy": {
+  "trigger": [
+   "\"largest AND / OR / XOR\" of a chosen pair, subset, block split or after some operations",
+   "values below $2^{30}$ and choices too many to list, but each bit can be tested on its own",
+   "you can answer \"can the result contain this mask?\" faster than \"what is the best result?\""
+  ],
+  "idea": "- Write the answer as bits. A bigger bit always wins: $2^j > 2^{j-1}+\\dots+1$. So fix the top bit first.\n- Try bit $j$: ask a yes/no check \"can the result contain all chosen bits and bit $j$?\". If yes, keep it. If no, leave it 0 and go on.\n- The check must be monotone: if mask $M$ is reachable, every smaller part of $M$ is reachable too. Then a bit that was kept never has to be undone.\n- Cost: $k$ checks for $k$ bits. Each check is usually one pass over the data.\n- Typical checks: \"at least $m$ numbers contain $M$\" (pair or subset), \"the cost of reaching $M$ is within budget\", \"the row can be cut into enough blocks that each contain $M$\".",
+  "example": "**Question:** The numbers are 11, 13, 9, 6, 7 (four bits). What is the largest AND of two numbers at different positions?\n\n- Check for a mask $M$: at least two numbers contain every bit of $M$.\n- Bit 3 ($M=8$): 11, 13, 9 have it. Three numbers. Keep.\n- Bit 2 ($M=12$): only 13 contains 12. Skip.\n- Bit 1 ($M=10$): only 11 contains 10. Skip.\n- Bit 0 ($M=9$): 11, 13, 9 contain 9. Keep.\n- $M=9$, and $11\\ \\&\\ 13=9$.\n\n**Answer:** 9 (checked)",
+  "uses": [
+   "Largest AND of $m$ chosen numbers: the check is \"at least $m$ numbers contain $M$\".",
+   "Cut a row into $m$ blocks and maximise the AND (or OR) of the block values: the check scans and counts the blocks.",
+   "Largest XOR of two numbers: keep bit $j$ if some pair still has a XOR that starts with the chosen prefix. Smallest OR: decide from the top which bits can be 0."
+  ],
+  "trap": "The check must be monotone. \"Exactly $m$ numbers contain $M$\" is not: a smaller mask has more supersets, so the greedy goes wrong. Ask \"at least\".",
+  "code": "// Biggest mask M below 2^k for which ok(M) is true.\n// ok must be monotone: if ok(M) holds, it also holds for every smaller part of M. ok(0) must hold.\ntemplate <class F>\nint bitGreedy(int k, F ok) {\n    int M = 0;\n    for (int j = k - 1; j >= 0; j--) {          // highest bit first: 2^j beats all lower bits together\n        if (ok(M | (1 << j))) M |= 1 << j;      // keep bit j if the target is still reachable\n    }\n    return M;\n}\n\n// Largest AND of two elements at different positions.\nint maxAndPair(const vector<int>& a, int k) {\n    return bitGreedy(k, [&](int M) {\n        int c = 0;                              // how many elements contain every bit of M\n        for (int x : a) if ((x & M) == M) c++;\n        return c >= 2;                          // two of them can be paired\n    });\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 1
+ },
+ "bit-feasibility-count": {
+  "trigger": [
+   "each element may \"fix\" a limited number of bits, or you have a total budget of bit changes",
+   "a target mask must be reached by every element (an AND over all of them)",
+   "$n\\cdot k$ is small but trying every mask is $2^k$"
+  ],
+  "idea": "- For a target $M$ and an element $a$: the bits it lacks are $M\\ \\&\\ \\sim a$. Their number is $\\text{popcount}(M\\ \\&\\ \\sim a)$.\n- Keep an array $\\text{miss}[i]$ for the current $M$. Adding bit $j$ to $M$ adds 1 to $\\text{miss}[i]$ for exactly those $i$ that lack bit $j$.\n- A try for bit $j$ is then one pass: would any $\\text{miss}[i]$ pass its limit? would the total pass the budget?\n- Whole greedy: $O(nk)$ instead of $O(n2^k)$.\n- If only the total matters, the bits are independent and the cost of bit $j$ is just \"how many elements lack it\". With a limit per element, you need the per-element counts.",
+  "example": "**Question:** The numbers are 10, 13, 3, 12 (four bits). Each number may lack at most one bit of the target $M$. What is the largest $M$?\n\n- Start: all counts 0, $M=0$.\n- Bit 3: only 3 lacks it. Counts $(0,0,1,0)$. Keep. $M=8$.\n- Bit 2 ($M=12$): 10 and 3 lack it. But 3 would have count 2. Skip.\n- Bit 1 ($M=10$): 13 and 12 lack it. Counts $(0,1,1,1)$. Keep. $M=10$.\n- Bit 0 ($M=11$): 10 and 12 lack it. 12 would have count 2. Skip.\n\n**Answer:** 10 (checked)",
+  "uses": [
+   "Budget of upgrades: each bit costs the number of elements lacking it, and you stop when the total passes the budget.",
+   "Pick $m$ elements and fix them with a budget: sort the per-element costs for the target and add the $m$ smallest.",
+   "\"Every element is at most one flip away from the target\": the counts are the test."
+  ],
+  "trap": "A count must be of lacks for the whole current $M$, not for the new bit alone. After a bit is kept, the counts of the elements that lack it must grow, or the next bit's test is too generous.",
+  "code": "// Largest M (below 2^k) such that every element lacks at most `cap` bits of M,\n// and all elements together lack at most `total` bits of M.\n// \"Lacks\" for element x means popcount(M & ~x). We keep it per element while M grows.\nint maxAndByMissing(const vector<int>& a, int k, int cap, long long total) {\n    int n = a.size();\n    vector<int> miss(n, 0);                     // miss[i] = popcount(M & ~a[i]) for the current M\n    long long sum = 0;                          // sum of all miss[i]\n    int M = 0;\n    for (int j = k - 1; j >= 0; j--) {          // try the bits from the top\n        bool ok = true;\n        long long add = 0;                      // how many elements would lack bit j\n        for (int i = 0; i < n; i++) {\n            if (a[i] >> j & 1) continue;        // element i has bit j, no cost\n            add++;\n            if (miss[i] + 1 > cap) { ok = false; break; }   // element i would lack too much\n        }\n        if (!ok || sum + add > total) continue; // bit j does not fit, skip it\n        M |= 1 << j;                            // keep bit j and update the counts\n        sum += add;\n        for (int i = 0; i < n; i++) if (!(a[i] >> j & 1)) miss[i]++;\n    }\n    return M;\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 1
+ },
+ "forced-single-flip": {
+  "trigger": [
+   "every element must be changed exactly once (not \"at most\") and then an AND is taken",
+   "one operation flips one bit: a 1 can be cleared or a 0 can be set",
+   "a value that is all ones, or all zeros, makes the usual check wrong"
+  ],
+  "idea": "- For a target $M$ (not all ones): an element lacking exactly one bit of $M$ flips it on. An element lacking none flips a bit outside $M$ (a spare). An element lacking two or more fails.\n- So the check is \"every element lacks at most one bit of $M$\", with the per-element counts. It is monotone, so the bit greedy works.\n- All ones ($M=2^k-1$) has no bit outside $M$. An element lacking none would have to break $M$. So all ones works only if every element lacks exactly one bit, i.e. has $k-1$ bits set.\n- Test all ones first, alone. Then run the greedy and never take the last bit that would make $M$ all ones.\n- If the moves are one-directional (only clear, or only set) the spare rule changes: with \"clear exactly one set bit\" an element needs a set bit outside $M$, so it must strictly contain $M$.",
+  "example": "**Question:** The numbers are 10, 12, 11, 8 (four bits). Each must get exactly one bit flipped. What is the largest AND afterwards?\n\n- All ones (15)? Needs every number to have 3 bits set. 10 has 2. No.\n- Bit 3 ($M=8$): everyone has it. Keep.\n- Bit 2 ($M=12$): 10, 11, 8 lack it, one each. Keep.\n- Bit 1 ($M=14$): 12 lacks it (count 1), 8 would have count 2. Skip.\n- Bit 0 ($M=13$): 10 would have count 2. Skip.\n- Check: 10 to 14, 12 to 13 (a spare bit), 11 to 15, 8 to 12. The AND is 12.\n\n**Answer:** 12 (checked)",
+  "uses": [
+   "Pick $m$ of the elements, each flipped once: count the usable elements for a target and ask for at least $m$.",
+   "\"Exactly $k$ operations in total\" or \"exactly one per element\" problems where a do-nothing move is not allowed.",
+   "Same spare-bit thought for OR or XOR targets: an element already fine needs a harmless move."
+  ],
+  "trap": "Forgetting the all-ones case: the plain check says $M=2^k-1$ is fine when everyone already has it, but nobody can then flip a bit without breaking it. The same slip happens when an element is all zeros and the moves can only clear.",
+  "code": "// Every element gets exactly one bit flipped (k bits each). Largest AND afterwards.\nint maxAndForcedFlip(const vector<int>& a, int k) {\n    int n = a.size(), full = (1 << k) - 1;\n    // Extreme target: all ones. Nobody has a spare bit, so every element\n    // must lack exactly one bit, which it flips on. Test this case alone.\n    bool fullOk = true;\n    for (int x : a) if (__builtin_popcount(x) != k - 1) fullOk = false;\n    if (fullOk) return full;\n    // Other targets: an element may lack at most one bit of M (it flips that on).\n    // An element lacking none spends its move on a spare bit outside M, which exists.\n    vector<int> miss(n, 0);                     // bits of M that element i lacks\n    int M = 0;\n    for (int j = k - 1; j >= 0; j--) {\n        if ((M | (1 << j)) == full) continue;   // all ones was ruled out above\n        bool ok = true;\n        for (int i = 0; i < n; i++)\n            if (miss[i] + (a[i] >> j & 1 ? 0 : 1) > 1) ok = false;\n        if (!ok) continue;\n        M |= 1 << j;                            // keep bit j and update the counts\n        for (int i = 0; i < n; i++) if (!(a[i] >> j & 1)) miss[i]++;\n    }\n    return M;\n}",
+  "level": "subtle",
+  "mode": "read",
+  "priority": 1
  }
 }

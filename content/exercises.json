@@ -4896,6 +4896,41 @@
      "A budget of bit changes, or every element must be changed exactly once before an AND: check the all-ones and all-zeros cases separately."
     ]
    }
+  },
+  {
+   "id": "ex-spot",
+   "title": "Which tool? Read the signs in a statement",
+   "puzzle": true,
+   "chapter": "obs",
+   "cards": [],
+   "tasks": [],
+   "real": [],
+   "move": "Do not solve. Read the limits first (they fix how fast it must be), then what is asked (count, best value, yes or no, every query), then the story words, and name the lesson whose tool fits. Say which words told you.",
+   "example": "A caterer has n <= 18 dishes, each with a cost c_i <= 1e9 and a taste score t_i. She may serve any set of dishes whose total cost is at most B (B <= 1e9). Find the largest total taste.\n\nWhich lesson's tool cracks this?\n\n1) The sign: n <= 18.\n2) The plan: Loop over all 2^18 masks, add up cost and taste of the dishes in the mask, keep the best that fits B.\n3) Why not the others: not DP over totals: B is up to 1e9, so a table over totals is far too big; not proved greedy: no rule picks the best set here; costs and tastes conflict; not binomial identities: nothing is being counted by a formula; you need the best set.",
+   "why": "Knowing a tool is not the same as seeing where it applies. This drill trains the seeing: many short statements, mixed from every lesson, and you name the tool and the sign.",
+   "why_regional": "In a regional most time is lost before coding: reading a problem and not seeing which known tool it is. Naming the tool from the signs in a minute is the skill.",
+   "regional": 90,
+   "lesson": {
+    "title": "How do you tell which tool a problem needs?",
+    "case": "A statement says: \"n <= 20 boxes, each with a weight up to 1e15. Choose some boxes with total weight at most W (W up to 1e18). Print the largest total weight you can reach.\" Read it sign by sign: what does n <= 20 allow, and how many groups of boxes are there?",
+    "body": "The first sign is the limit. With n <= 20 there are 2^20 = 1048576 groups of boxes. A loop over a million groups is fast, so you may try every group. The second sign is the question: \"largest total\" is a best value. The weights are too big for a table of reachable sums, and taking the lightest boxes first does not give the best total. So the tool is: write each group as a 20-bit number and loop over all of them.\n\nThat is the whole method. Read a statement in this order:\n\n1. **The constraints.** They tell you how much work is allowed:\n   - n <= 20: about 2^n, try every subset or order.\n   - n <= 500: about n^3.\n   - n <= 5000: about n^2, so every pair is fine.\n   - n <= 2e5: about n log n, so sort, a heap, a binary search, one pass with a table.\n   - n <= 1e6 to 1e7: about n, one pass.\n   - values >= 1e9 (or 1e18) and no list: log n or a formula.\n2. **What is asked.** A count, a best value, a yes or no, or an answer for every query. \"For every query\" points to preparing something once (totals, a sorted list). \"Count\" points to a table or a formula. \"Yes or no\" often points to a state table or a bound.\n3. **Story words that hide a tool.** A time and a place that must match is a difference. \"Minimum cost\" with items joining over time is a heap. \"Every pair\" is a sum of small pieces. A limit like a_i <= 2500 points to small primes.\n\nThe trap: a constraint rules tools out as well as in. Two nested loops over n = 2e5 is 4e10, so any plan that checks every pair is wrong there.",
+    "facts": [],
+    "turn": [
+     {
+      "q": "\"n <= 2e5, a_i <= 1e9. For every query l, r print the sum of a_l..a_r.\" What does the limit allow, and what is asked?",
+      "a": "n log n or n is allowed. The question is for every query, so build the running totals once and answer each query as a difference."
+     },
+     {
+      "q": "\"n <= 5000. Count pairs i < j with a_i < a_j.\" How many pairs are there, and is checking each pair allowed?",
+      "a": "About 12.5 million pairs. That is under the n^2 limit, so yes, check every pair."
+     },
+     {
+      "q": "Change the limit in the previous statement to n <= 2e5. Is checking every pair still allowed?",
+      "a": "No. There are about 2e10 pairs, far too many, so you need a counting shortcut."
+     }
+    ],
+    "verify": "n = 20\nassert 2 ** n == 1048576\nassert sum(1 for m in range(1 << n)) == 1048576\nn2 = 5000\npairs = n2 * (n2 - 1) // 2\nassert pairs == 12497500\nassert 5000 ** 2 == 25000000 and 25000000 < 1e8\nbig = 200000\nassert big * (big - 1) // 2 == 19999900000\nassert big * (big - 1) // 2 > 1e10\n# turn 1: a range sum from totals matches the direct sum\na = [3, 1, 4, 1, 5, 9, 2, 6]\nP = [0]\nfor x in a:\n    P.append(P[-1] + x)\nassert all(P[r] - P[l - 1] == sum(a[l - 1:r]) for l in range(1, 9) for r in range(l, 9))\n"
+   }
   }
  ],
  "exercises": [
@@ -29931,6 +29966,1157 @@
    "num": 42,
    "id": "rw-42",
    "set": "shift by position"
+  },
+  {
+   "stage": "cued",
+   "kind": "choice",
+   "prompt": "A caterer has n <= 18 dishes, each with a cost c_i <= 1e9 and a taste score t_i. She may serve any set of dishes whose total cost is at most B (B <= 1e9). Find the largest total taste.\n\nWhich lesson's tool cracks this?",
+   "verify": "result = 0",
+   "solution": "1) The sign: n <= 18.\n2) The plan: Loop over all 2^18 masks, add up cost and taste of the dishes in the mask, keep the best that fits B.\n3) Why not the others: not DP over totals: B is up to 1e9, so a table over totals is far too big; not proved greedy: no rule picks the best set here; costs and tastes conflict; not binomial identities: nothing is being counted by a formula; you need the best set.",
+   "options": [
+    "Subsets as bitmasks: loops, submasks, k-subsets, meet in the middle",
+    "Reachable totals: the state is the sum so far",
+    "Greedy that you can prove: exchange, regret, pairing",
+    "Binomial identities: Pascal, hockey stick, Vandermonde and friends"
+   ],
+   "hint": "How many dishes are there, and what does 2^n look like for that n?",
+   "answer": 0,
+   "id": "sp-1",
+   "family": "ex-spot",
+   "level": 1,
+   "num": 1
+  },
+  {
+   "stage": "cued",
+   "kind": "choice",
+   "prompt": "A gallery hangs n <= 1e5 paintings in a row, painting i has style id s_i <= 1e5. You get q <= 1e5 questions, all known before you start. Each gives l and r and asks which style appears most often among paintings l..r.\n\nWhich lesson's tool cracks this?",
+   "verify": "result = 0",
+   "solution": "1) The sign: 'most frequent value in ranges', all questions known up front.\n2) The plan: Sort the questions in Mo order, move l and r one step at a time, and keep the counts of each style and the counts of those counts.\n3) Why not the others: not running totals: the question is \"most frequent value\", which is not a difference of two totals; not counts: one table for the whole array does not answer a question about a range; not sort and sweep: there are no intervals or events, just queries on an array.",
+   "options": [
+    "Offline range queries: Mo's order and counts of counts",
+    "A stretch is two running totals",
+    "Only the counts matter",
+    "Sort, then sweep: events, compression, multiset greedy"
+   ],
+   "hint": "Can the answer for a range be built from the answers of two shorter totals, or only by keeping counts?",
+   "answer": 0,
+   "id": "sp-2",
+   "family": "ex-spot",
+   "level": 1,
+   "num": 2
+  },
+  {
+   "stage": "cued",
+   "kind": "choice",
+   "prompt": "A lock company has n <= 2e5 key codes a_i < 2^30. Two different keys opened together give the code a_i AND a_j. Find the largest code you can get from one pair.\n\nWhich lesson's tool cracks this?",
+   "verify": "result = 0",
+   "solution": "1) The sign: 'largest' AND over a pair, values < 2^30.\n2) The plan: Try each bit from 29 down: keep it if at least two keys contain all bits chosen so far plus this one.\n3) Why not the others: not counts: a table of how often each value occurs does not tell which pair has the biggest AND; not proved greedy: there is no ordering to prove; you decide bits, not items; not identities: nothing is summed over all pairs; you want one best pair.",
+   "options": [
+    "Build the answer bit by bit from the top",
+    "Only the counts matter",
+    "Greedy that you can prove: exchange, regret, pairing",
+    "Small identities that crack big sums: bits, MEX, expectation"
+   ],
+   "hint": "Which bit matters most for 'largest', and can you decide it first?",
+   "answer": 0,
+   "id": "sp-3",
+   "family": "ex-spot",
+   "level": 2,
+   "num": 3
+  },
+  {
+   "stage": "cued",
+   "kind": "choice",
+   "prompt": "A courier must visit n <= 9 towns exactly once each and return to the start. The distance between any two towns is given. Find the shortest possible tour.\n\nWhich lesson's tool cracks this?",
+   "verify": "result = 0",
+   "solution": "1) The sign: n <= 9 and 'visit each once': every order is a candidate.\n2) The plan: Fix town 1 as the start, try every order of the other 8 with next_permutation (8! = 40320), keep the shortest.\n3) Why not the others: not a heap: no step takes 'the best available', and greedy nearest-town tours are not shortest (a bitmask DP over visited towns also works, but at n <= 9 plain orders are simpler); not grid DP: the cities are not laid out on a grid; not counting: you must find the shortest tour, not count tours.",
+   "options": [
+    "Permutations in code: next_permutation, combinations, odometers, cycles",
+    "Keep a heap: the best of what is available now",
+    "DP on a grid or two sequences: a cell is two indices",
+    "Counting without listing"
+   ],
+   "hint": "What exactly are you choosing: a set of towns or an order of towns?",
+   "answer": 0,
+   "id": "sp-4",
+   "family": "ex-spot",
+   "level": 2,
+   "num": 4
+  },
+  {
+   "stage": "uncued",
+   "kind": "choice",
+   "prompt": "n <= 2e5 towers stand in a row, tower i has height h_i <= 1e9. For every tower, report the position of the nearest tower to its left that is strictly taller (or 0 if none).\n\nWhich lesson's tool cracks this?",
+   "verify": "result = 0",
+   "solution": "1) The sign: 'nearest to its left that is taller'.\n2) The plan: Keep a stack of towers with falling heights; pop the ones not taller than the new tower; the top is the answer; push the new tower.\n3) Why not the others: not heap: you need the nearest earlier tower, not the largest of all earlier ones; not two pointers: the left end is not a window that only moves forward; not binary search: the heights are not sorted, so there is nothing to halve.",
+   "options": [
+    "Keep a stack: only the newest unfinished thing reacts",
+    "Keep a heap: the best of what is available now",
+    "Two and three pointers",
+    "Search a sorted list: lower_bound and upper_bound"
+   ],
+   "hint": "Does the new tower only have to look at the most recent unfinished ones?",
+   "answer": 0,
+   "id": "sp-5",
+   "family": "ex-spot",
+   "level": 2,
+   "num": 5
+  },
+  {
+   "stage": "uncued",
+   "kind": "choice",
+   "prompt": "A hospital gets up to 2e5 events: 'patient arrives with urgency u' (u <= 1e9) or 'a doctor is free: treat the most urgent waiting patient and print his urgency'.\n\nWhich lesson's tool cracks this?",
+   "verify": "result = 0",
+   "solution": "1) The sign: 'most urgent waiting patient' while patients keep arriving.\n2) The plan: Keep a max-heap of urgencies: push on arrival, pop and print the top when a doctor is free.\n3) Why not the others: not stack: a stack only gives you the newest item, but you need the highest priority; not sort and sweep: there are no time intervals to overlap; not binary search: the set changes all the time, so a fixed sorted list does not exist.",
+   "options": [
+    "Keep a heap: the best of what is available now",
+    "Keep a stack: only the newest unfinished thing reacts",
+    "Sort, then sweep: events, compression, multiset greedy",
+    "Search a sorted list: lower_bound and upper_bound"
+   ],
+   "hint": "What do you need again and again from a set that keeps changing?",
+   "answer": 0,
+   "id": "sp-6",
+   "family": "ex-spot",
+   "level": 2,
+   "num": 6
+  },
+  {
+   "stage": "uncued",
+   "kind": "choice",
+   "prompt": "Given L <= R <= 1e18 and k <= 1e9, find the sum of all multiples of k that lie between L and R inclusive, modulo 1e9+7.\n\nWhich lesson's tool cracks this?",
+   "verify": "result = 0",
+   "solution": "1) The sign: 'multiples of k' in a range up to 1e18.\n2) The plan: The first multiple is ceil(L/k)*k and the last is floor(R/k)*k; they form an arithmetic list; use count times (first + last) / 2.\n3) Why not the others: not counts: there is no array to count; the range is up to 1e18 and given by two numbers; not binary search: there is no list to search; the answer is a formula in L, R and k; not sort and sweep: there are no events; just one range and one divisor.",
+   "options": [
+    "Everyday number theory: counting multiples, gcd and lcm, square roots",
+    "Only the counts matter",
+    "Search a sorted list: lower_bound and upper_bound",
+    "Sort, then sweep: events, compression, multiset greedy"
+   ],
+   "hint": "Can you count and add the multiples without listing any of them?",
+   "answer": 0,
+   "id": "sp-7",
+   "family": "ex-spot",
+   "level": 2,
+   "num": 7
+  },
+  {
+   "stage": "uncued",
+   "kind": "choice",
+   "prompt": "A farm is a grid of n x m fields (n, m <= 1000). Field (r, c) holds g[r][c] <= 1e9 pumpkins. A farmer walks from the top-left to the bottom-right, moving only right or down. Find the most pumpkins he can collect.\n\nWhich lesson's tool cracks this?",
+   "verify": "result = 0",
+   "solution": "1) The sign: 'only right or down' on an n x m grid.\n2) The plan: Let best[r][c] = g[r][c] + max(best[r-1][c], best[r][c-1]); fill row by row; answer is best[n][m].\n3) Why not the others: not proved greedy: taking the best next cell can walk you into a poor corner; not DP along a line: the state is a row AND a column, not one position; not counting classics: you want the best score, not the number of paths.",
+   "options": [
+    "DP on a grid or two sequences: a cell is two indices",
+    "Greedy that you can prove: exchange, regret, pairing",
+    "DP along a line: what does the last step need to know?",
+    "Counting classics: Catalan, derangements, matchings, colourings"
+   ],
+   "hint": "What two numbers say where the farmer stands?",
+   "answer": 0,
+   "id": "sp-8",
+   "family": "ex-spot",
+   "level": 2,
+   "num": 8
+  },
+  {
+   "stage": "uncued",
+   "kind": "choice",
+   "prompt": "An array of n <= 2e5 numbers is given. Then q <= 2e5 updates arrive: 'set a_i = x'. After each update print how many adjacent pairs (a_j, a_{j+1}) are equal.\n\nWhich lesson's tool cracks this?",
+   "verify": "result = 0",
+   "solution": "1) The sign: 'after each update print' a count over neighbours.\n2) The plan: Keep the count; before the update subtract the equal pairs touching position i, after it add them back (at most two pairs).\n3) Why not the others: not running totals: you are not asked for sums of stretches, only for a count after each change; not counts: a table would be rebuilt each time; only two neighbours of the changed cell matter; not stack: the order of events is not a nested structure.",
+   "options": [
+    "Compute the change, not the whole answer",
+    "A stretch is two running totals",
+    "Only the counts matter",
+    "Keep a stack: only the newest unfinished thing reacts"
+   ],
+   "hint": "When one cell changes, how many of the terms in the total can change?",
+   "answer": 0,
+   "id": "sp-9",
+   "family": "ex-spot",
+   "level": 2,
+   "num": 9
+  },
+  {
+   "stage": "uncued",
+   "kind": "choice",
+   "prompt": "A bakery logs n <= 2e5 daily profits p_i with |p_i| <= 1e9 (losses are negative). Count the stretches of consecutive days whose profits add up to exactly K.\n\nWhich lesson's tool cracks this?",
+   "verify": "result = 0",
+   "solution": "1) The sign: 'consecutive days', 'exactly K', negatives allowed.\n2) The plan: Walk once with a running total P; the number of earlier totals equal to P - K (kept in a map) are the good stretches ending here.\n3) Why not the others: not two pointers: the numbers may be negative, so the window cannot slide forward; not counts: the order of days matters, because stretches are consecutive; not best ending here: you are not asked for the best stretch, but for how many have an exact sum.",
+   "options": [
+    "A stretch is two running totals",
+    "Two and three pointers",
+    "Only the counts matter",
+    "The best subarray: what is the best one ending here?"
+   ],
+   "hint": "Can the numbers be negative?",
+   "answer": 0,
+   "id": "sp-10",
+   "family": "ex-spot",
+   "level": 2,
+   "num": 10
+  },
+  {
+   "stage": "uncued",
+   "kind": "choice",
+   "prompt": "A path is built from n <= 2e5 tiles in a row, tile i has length l_i, 1 <= l_i <= 1e9. Count the stretches of consecutive tiles whose total length is at most D.\n\nWhich lesson's tool cracks this?",
+   "verify": "result = 0",
+   "solution": "1) The sign: positive lengths, total 'at most D'.\n2) The plan: For each right end move the left end forward while the total is above D; add (right - left + 1) stretches.\n3) Why not the others: not counts: consecutive tiles matter, so you cannot just count lengths; not heap: no priorities are involved; both ends of the window move steadily; not best ending here: you count stretches under a limit, not the best one.",
+   "options": [
+    "Two and three pointers",
+    "Only the counts matter",
+    "Keep a heap: the best of what is available now",
+    "The best subarray: what is the best one ending here?"
+   ],
+   "hint": "If you make the stretch longer, which way does the total move?",
+   "answer": 0,
+   "id": "sp-11",
+   "family": "ex-spot",
+   "level": 2,
+   "num": 11
+  },
+  {
+   "stage": "uncued",
+   "kind": "choice",
+   "prompt": "n <= 2e5 meetings each have a start s_i and an end e_i, with 0 <= s_i < e_i <= 1e9. What is the smallest number of rooms so that no two meetings in the same room overlap?\n\nWhich lesson's tool cracks this?",
+   "verify": "result = 0",
+   "solution": "1) The sign: start and end times up to 1e9, 'at the same time'.\n2) The plan: Make +1 events at starts and -1 at ends, sort them (ends first on ties), sweep, and take the maximum running count.\n3) Why not the others: not counts: you cannot just count; times of overlap matter; not binary search: there is nothing sorted to search, the busy moments must be found; not stack: the meetings are not nested.",
+   "options": [
+    "Sort, then sweep: events, compression, multiset greedy",
+    "Only the counts matter",
+    "Search a sorted list: lower_bound and upper_bound",
+    "Keep a stack: only the newest unfinished thing reacts"
+   ],
+   "hint": "How many meetings can be running at the busiest moment?",
+   "answer": 0,
+   "id": "sp-12",
+   "family": "ex-spot",
+   "level": 3,
+   "num": 12
+  },
+  {
+   "stage": "uncued",
+   "kind": "choice",
+   "prompt": "A laundry basket holds n <= 2e5 socks with colours c_i <= 1e9, in no particular order. Two socks of the same colour make a pair, and each sock is in at most one pair. What is the largest number of pairs?\n\nWhich lesson's tool cracks this?",
+   "verify": "result = 0",
+   "solution": "1) The sign: 'order does not matter', pairs of equal colours.\n2) The plan: Count how many socks each colour has (a map); the answer is the sum of cnt // 2.\n3) Why not the others: not sort and sweep: nothing happens over time; not two pointers: you are not looking at stretches; not running totals: the order of the socks does not matter at all.",
+   "options": [
+    "Only the counts matter",
+    "Sort, then sweep: events, compression, multiset greedy",
+    "Two and three pointers",
+    "A stretch is two running totals"
+   ],
+   "hint": "Would shuffling the socks change the answer?",
+   "answer": 0,
+   "id": "sp-13",
+   "family": "ex-spot",
+   "level": 3,
+   "num": 13
+  },
+  {
+   "stage": "uncued",
+   "kind": "choice",
+   "prompt": "A highway has n <= 2e5 signs at distinct positions x_i <= 1e9 (given in any order). Then q <= 2e5 questions ask: how many signs are between position a and position b inclusive?\n\nWhich lesson's tool cracks this?",
+   "verify": "result = 0",
+   "solution": "1) The sign: 'how many between a and b' over positions up to 1e9.\n2) The plan: Sort the positions once; each question is upper_bound(b) - lower_bound(a).\n3) Why not the others: not running totals: sums of stretches are not asked, only how many signs lie between two values; not Mo order: the questions are not about ranges of an array positions; not counts: you need counts in a value range, not for one value.",
+   "options": [
+    "Search a sorted list: lower_bound and upper_bound",
+    "A stretch is two running totals",
+    "Offline range queries: Mo's order and counts of counts",
+    "Only the counts matter"
+   ],
+   "hint": "After sorting, how long does it take to find where a value would sit?",
+   "answer": 0,
+   "id": "sp-14",
+   "family": "ex-spot",
+   "level": 3,
+   "num": 14
+  },
+  {
+   "stage": "uncued",
+   "kind": "choice",
+   "prompt": "n <= 2e5 jobs must be done one after another. Job i takes t_i hours and every hour it waits before starting costs w_i rupees (t_i, w_i <= 1e9). Choose the order that makes the total waiting cost smallest.\n\nWhich lesson's tool cracks this?",
+   "verify": "result = 0",
+   "solution": "1) The sign: 'choose the order' with a cost for waiting.\n2) The plan: Swap two neighbours: job i before j is better when t_i * w_j < t_j * w_i; so sort by that comparison and add up the costs.\n3) Why not the others: not DP along a line: n is 2e5, so a table over many states is too slow, and a simple order exists; not heap: no stream of arrivals; the whole order is decided up front; not sort and sweep: no intervals or times are involved.",
+   "options": [
+    "Greedy that you can prove: exchange, regret, pairing",
+    "DP along a line: what does the last step need to know?",
+    "Keep a heap: the best of what is available now",
+    "Sort, then sweep: events, compression, multiset greedy"
+   ],
+   "hint": "If two neighbours are in the wrong order, what happens to the cost when you swap them?",
+   "answer": 0,
+   "id": "sp-15",
+   "family": "ex-spot",
+   "level": 3,
+   "num": 15
+  },
+  {
+   "stage": "uncued",
+   "kind": "choice",
+   "prompt": "Two players take turns removing 1, 3 or 4 stones from a pile of n <= 1e7 stones. The player who cannot move loses. For a given n, who wins with perfect play?\n\nWhich lesson's tool cracks this?",
+   "verify": "result = 0",
+   "solution": "1) The sign: 'who wins', 'take turns', 'cannot move loses'.\n2) The plan: Position 0 is a loss; a position is a win if some move reaches a loss; fill 0..n and read position n.\n3) Why not the others: not DP over totals: nothing is being added up; you decide who wins; not expectation: there is no chance involved; not proved greedy: no one is maximising a score; the question is which player wins.",
+   "options": [
+    "Who wins? Find the losing positions",
+    "Reachable totals: the state is the sum so far",
+    "Expected values: linearity, waiting times, coupon collector",
+    "Greedy that you can prove: exchange, regret, pairing"
+   ],
+   "hint": "Which positions lose for the player who is about to move?",
+   "answer": 0,
+   "id": "sp-16",
+   "family": "ex-spot",
+   "level": 3,
+   "num": 16
+  },
+  {
+   "stage": "uncued",
+   "kind": "choice",
+   "prompt": "A website allows passwords of exactly n <= 1e6 lowercase letters (26 letters, 5 of them vowels). A password must contain at least one vowel. How many are allowed? Give the answer modulo 1e9+7.\n\nWhich lesson's tool cracks this?",
+   "verify": "result = 0",
+   "solution": "1) The sign: 'at least one' of something, n up to 1e6.\n2) The plan: All passwords minus those with no vowel: 26^n - 21^n, using fast power.\n3) Why not the others: not recurrences: the length n is 1e6, but the rule is a count by choices, not by how the last piece looks; not DP along a line: the answer is a short formula, no state to carry; not binomial identities: no group of letters is chosen; each place is filled in turn.",
+   "options": [
+    "Counting without listing",
+    "Recurrences you can count with: Fibonacci, tilings and matrix power",
+    "DP along a line: what does the last step need to know?",
+    "Binomial identities: Pascal, hockey stick, Vandermonde and friends"
+   ],
+   "hint": "Is it easier to count the ones you want or the ones you do not want?",
+   "answer": 0,
+   "id": "sp-17",
+   "family": "ex-spot",
+   "level": 3,
+   "num": 17
+  },
+  {
+   "stage": "uncued",
+   "kind": "choice",
+   "prompt": "A shop has n <= 2e5 visitors in a day. Visitor i buys something with probability p_i, independently of the others. What is the expected number of visitors who buy?\n\nWhich lesson's tool cracks this?",
+   "verify": "result = 0",
+   "solution": "1) The sign: 'expected number', many independent events.\n2) The plan: Each visitor is 1 with chance p_i and 0 otherwise; by linearity the answer is the sum of all p_i.\n3) Why not the others: not probability: you need the average count, not the chance of one outcome; not counting: the visitors are random, so you average rather than count cases; not DP over totals: n is large and the totals are real numbers, not whole totals.",
+   "options": [
+    "Expected values: linearity, waiting times, coupon collector",
+    "Probability you compute: conditional, independent, without replacement",
+    "Counting without listing",
+    "Reachable totals: the state is the sum so far"
+   ],
+   "hint": "Can you split the count into one small 0-or-1 event per visitor?",
+   "answer": 0,
+   "id": "sp-18",
+   "family": "ex-spot",
+   "level": 3,
+   "num": 18
+  },
+  {
+   "stage": "uncued",
+   "kind": "choice",
+   "prompt": "A string of n <= 2e5 characters uses only '(' and ')'. What is the smallest number of characters you must insert (anywhere) to make it a correct bracket sequence?\n\nWhich lesson's tool cracks this?",
+   "verify": "result = 0",
+   "solution": "1) The sign: brackets, 'insert' to balance.\n2) The plan: Walk with height +1 for '(' and -1 for ')'; every time it drops below zero add one '(' and reset to 0; at the end add the leftover height as ')'.\n3) Why not the others: not string algorithms: no prefix, period or repeat is asked; not range DP: n is 2e5; a table over all ranges is far too large; not subsets as bitmasks: the string is huge, you do not choose a subset.",
+   "options": [
+    "Binary strings and brackets: runs, boundaries and walks",
+    "String algorithms: prefix function, Z, hashing, Manacher",
+    "DP on a stretch l..r: the answer for a range from smaller ranges",
+    "Subsets as bitmasks: loops, submasks, k-subsets, meet in the middle"
+   ],
+   "hint": "What does the height of the walk look like, and where does it go wrong?",
+   "answer": 0,
+   "id": "sp-19",
+   "family": "ex-spot",
+   "level": 3,
+   "num": 19
+  },
+  {
+   "stage": "uncued",
+   "kind": "choice",
+   "prompt": "An array has n <= 2e5 integers a_i <= 1e9. Count the stretches of consecutive elements that contain at least one element equal to 7.\n\nWhich lesson's tool cracks this?",
+   "verify": "result = 0",
+   "solution": "1) The sign: 'count stretches', 'contain at least one 7'.\n2) The plan: Fix the right end r; if p is the position of the last 7 at or before r, then every left end 1..p works; add p.\n3) Why not the others: not running totals: you are not matching two totals; you want \"contains a 7\"; not counts: a table of counts loses where each 7 is; not best ending here: you count stretches, you are not looking for the best one.",
+   "options": [
+    "Subarrays: fix the right end, count the left ends",
+    "A stretch is two running totals",
+    "Only the counts matter",
+    "The best subarray: what is the best one ending here?"
+   ],
+   "hint": "For a fixed right end, which left ends are good?",
+   "answer": 0,
+   "id": "sp-20",
+   "family": "ex-spot",
+   "level": 3,
+   "num": 20
+  },
+  {
+   "stage": "hidden",
+   "kind": "choice",
+   "prompt": "n <= 2e5 sensors lie along a pipe. Sensor i sits at distance x_i (x_i <= 1e9) and logged a pulse at time t_i (t_i <= 1e9). A pulse travels along the pipe at speed 1. Count pairs (i, j) with t_i < t_j with t_j - t_i = |x_j - x_i| exactly: the pulse seen at i could have travelled to j.\n\nWhich lesson's tool cracks this?",
+   "verify": "result = 0",
+   "solution": "1) The sign: time difference equals distance exactly: t_j - t_i = |x_j - x_i|.\n2) The plan: Split by direction. If x_j >= x_i: t_j - x_j = t_i - x_i. If x_j <= x_i: t_j + x_j = t_i + x_i. Count equal labels t - x and t + x with a map (a pair with x_i = x_j and t_i = t_j is excluded by t_i < t_j).\n3) Why not the others: not two pointers: the pairs are not close to each other; any i < j may match; not running totals: you are not adding up stretches; not sort and sweep: there are no intervals; each sensor is a single point in time and place.",
+   "options": [
+    "Rewrite the condition",
+    "Two and three pointers",
+    "A stretch is two running totals",
+    "Sort, then sweep: events, compression, multiset greedy"
+   ],
+   "hint": "Can you put everything about j on one side and everything about i on the other?",
+   "answer": 0,
+   "id": "sp-21",
+   "family": "ex-spot",
+   "level": 3,
+   "num": 21
+  },
+  {
+   "stage": "hidden",
+   "kind": "choice",
+   "prompt": "n <= 2e5 people stand in a corridor, person i has height h_i <= 1e9 (all different). Person i can see person j (i < j) if everyone standing between them is shorter than both. Count the pairs who can see each other.\n\nWhich lesson's tool cracks this?",
+   "verify": "result = 0",
+   "solution": "1) The sign: 'everyone between is shorter': what matters is the nearest taller person on each side.\n2) The plan: Walk left to right with a stack of falling heights; each person pops the shorter ones (each popped pair sees each other) and, if a taller person remains, sees that one too.\n3) Why not the others: not two pointers: the stretch between two people is not a window with a monotone end; not running totals: no sum is involved, only who is taller; not heap: you need the nearest taller, not the tallest overall.",
+   "options": [
+    "Keep a stack: only the newest unfinished thing reacts",
+    "Two and three pointers",
+    "A stretch is two running totals",
+    "Keep a heap: the best of what is available now"
+   ],
+   "hint": "Who blocks the view, and does the new person only meet the most recent unblocked ones?",
+   "answer": 0,
+   "id": "sp-22",
+   "family": "ex-spot",
+   "level": 3,
+   "num": 22
+  },
+  {
+   "stage": "hidden",
+   "kind": "choice",
+   "prompt": "A trader sees n <= 2e5 daily prices p_i <= 1e9. He can hold at most one share. On each day he may buy (if he holds none), sell (if he holds one), or do nothing; but after a sale he must rest the next day. Find the largest profit.\n\nWhich lesson's tool cracks this?",
+   "verify": "result = 0",
+   "solution": "1) The sign: 'must rest the next day' adds a hidden fact to remember.\n2) The plan: Keep three values per day: best profit holding a share, best profit with none and free to buy, best profit just sold (resting). Update them from the previous day.\n3) Why not the others: not proved greedy: a cheap day may be needed to enable a later bigger sale; not best ending here: best ending here is not enough; you also need to know if you must rest; not heap: you are not repeatedly taking a minimum from a set.",
+   "options": [
+    "Find the state: what else must you remember?",
+    "Greedy that you can prove: exchange, regret, pairing",
+    "The best subarray: what is the best one ending here?",
+    "Keep a heap: the best of what is available now"
+   ],
+   "hint": "What else does the rule 'rest after selling' need to know about yesterday?",
+   "answer": 0,
+   "id": "sp-23",
+   "family": "ex-spot",
+   "level": 3,
+   "num": 23
+  },
+  {
+   "stage": "hidden",
+   "kind": "choice",
+   "prompt": "n <= 2e5 houses stand on a straight road at coordinates x_i <= 1e9. Every pair of houses is joined by a cable whose cost is the distance between them. Find the total cost of all n(n-1)/2 cables, modulo 1e9+7.\n\nWhich lesson's tool cracks this?",
+   "verify": "result = 0",
+   "solution": "1) The sign: 'every pair' summed.\n2) The plan: Sort the coordinates; the gap between sorted house k and k+1 is used by every pair with one house on each side: k * (n - k) cables. Add gap * k * (n - k).\n3) Why not the others: not running totals: you want a sum over all pairs, not stretches with a given total; not two pointers: every pair counts, so no window will do; not binary search: you are not looking for positions of one value.",
+   "options": [
+    "Contribution: count each piece once, by what it takes part in",
+    "A stretch is two running totals",
+    "Two and three pointers",
+    "Search a sorted list: lower_bound and upper_bound"
+   ],
+   "hint": "How many pairs use each piece of road?",
+   "answer": 0,
+   "id": "sp-24",
+   "family": "ex-spot",
+   "level": 3,
+   "num": 24
+  },
+  {
+   "stage": "hidden",
+   "kind": "choice",
+   "prompt": "n <= 2e5 lamps each blink with the same unknown period k hours (k >= 2). Lamp i was seen switching on at hour a_i (a_i <= 1e9), and it is known that all the sightings were at the same point in the blinking cycle. Not all sightings were at the same hour. What is the largest period k that fits all sightings?\n\nWhich lesson's tool cracks this?",
+   "verify": "result = 0",
+   "solution": "1) The sign: 'same point in the cycle': all a_i leave the same remainder mod k.\n2) The plan: Equal remainders mean k divides every difference a_i - a_1; the best k is the gcd of those differences.\n3) Why not the others: not everyday number theory: you are not counting multiples in a range; not counts: a table of remainders does not exist because the period is unknown; not binary search: trying every period with a search does not fit, and the answer is not monotone.",
+   "options": [
+    "Equal remainders: the gcd of the differences",
+    "Everyday number theory: counting multiples, gcd and lcm, square roots",
+    "Only the counts matter",
+    "Search a sorted list: lower_bound and upper_bound"
+   ],
+   "hint": "If two numbers have the same remainder, what do you know about their difference?",
+   "answer": 0,
+   "id": "sp-25",
+   "family": "ex-spot",
+   "level": 3,
+   "num": 25
+  },
+  {
+   "stage": "hidden",
+   "kind": "choice",
+   "prompt": "A banner of n <= 2e5 letters was made by repeating a short pattern again and again; the last copy may be cut short. Find the shortest pattern length that could have produced the banner.\n\nWhich lesson's tool cracks this?",
+   "verify": "result = 0",
+   "solution": "1) The sign: repeated pattern with the last copy cut: the string matches itself shifted.\n2) The plan: Compute the prefix function; the shortest pattern length is n minus the longest prefix that is also a suffix.\n3) Why not the others: not runs and walks: you are not asked about runs or brackets; not binary search: the string is not sorted, nothing to search; not counts: which letters occur is not enough; the order is the point.",
+   "options": [
+    "String algorithms: prefix function, Z, hashing, Manacher",
+    "Binary strings and brackets: runs, boundaries and walks",
+    "Search a sorted list: lower_bound and upper_bound",
+    "Only the counts matter"
+   ],
+   "hint": "What does it mean that the banner equals itself shifted by one pattern length?",
+   "answer": 0,
+   "id": "sp-26",
+   "family": "ex-spot",
+   "level": 3,
+   "num": 26
+  },
+  {
+   "stage": "hidden",
+   "kind": "choice",
+   "prompt": "A pizza shop has n <= 2e5 toppings; topping i has a tastiness a_i <= 1e9. A pizza is any non-empty set of toppings, and its score is the product of the tastiness of its toppings. Find the sum of the scores of all pizzas, modulo 1e9+7.\n\nWhich lesson's tool cracks this?",
+   "verify": "result = 0",
+   "solution": "1) The sign: sum over all subsets of a product.\n2) The plan: Each topping is either out (factor 1) or in (factor a_i), so the sum is (1 + a_1)(1 + a_2)...(1 + a_n) - 1.\n3) Why not the others: not subsets as bitmasks: n is 2e5, you cannot list all sets of toppings; not DP over totals: the numbers are huge, so a table over totals is impossible; not counting: you add products, not just count sets.",
+   "options": [
+    "Small identities that crack big sums: bits, MEX, expectation",
+    "Subsets as bitmasks: loops, submasks, k-subsets, meet in the middle",
+    "Reachable totals: the state is the sum so far",
+    "Counting without listing"
+   ],
+   "hint": "Can the sum over all subsets be written as one product with a factor for each element?",
+   "answer": 0,
+   "id": "sp-27",
+   "family": "ex-spot",
+   "level": 3,
+   "num": 27
+  },
+  {
+   "stage": "hidden",
+   "kind": "choice",
+   "prompt": "n <= 2e5 runners finish a race with distinct scores s_i <= 1e9, listed in order of age. Count triples of runners i < j < k that are in strictly rising order of score: s_i < s_j < s_k.\n\nWhich lesson's tool cracks this?",
+   "verify": "result = 0",
+   "solution": "1) The sign: a triple with three moving indices.\n2) The plan: Fix the middle j: the number of smaller scores to its left times the number of larger ones to its right; get both with a sorted structure or a counting tree and add up.\n3) Why not the others: not two pointers: the three positions are not close; any triple counts; not counting: you are counting a pattern in an array, not choices; not sort and sweep: there are no intervals or time.",
+   "options": [
+    "Fix one index, ask a question about the rest",
+    "Two and three pointers",
+    "Counting without listing",
+    "Sort, then sweep: events, compression, multiset greedy"
+   ],
+   "hint": "If you fix the middle one, what must the other two satisfy?",
+   "answer": 0,
+   "id": "sp-28",
+   "family": "ex-spot",
+   "level": 3,
+   "num": 28
+  },
+  {
+   "stage": "hidden",
+   "kind": "choice",
+   "prompt": "A corridor wall has n <= 2e5 poster slots in a row, slot i can show a poster of beauty b_i (|b_i| <= 1e9, maybe negative). You may leave slots empty, but never fill three slots in a row. Maximise the total beauty.\n\nWhich lesson's tool cracks this?",
+   "verify": "result = 0",
+   "solution": "1) The sign: 'never three in a row' while walking along.\n2) The plan: Let f[i][k] = best total up to slot i if the last k slots (0, 1 or 2) were filled; each step extends or resets k.\n3) Why not the others: not proved greedy: taking the best poster first can block two better neighbours; not best ending here: the chosen posters need not be consecutive; not heap: you do not take items from a changing set.",
+   "options": [
+    "DP along a line: what does the last step need to know?",
+    "Greedy that you can prove: exchange, regret, pairing",
+    "The best subarray: what is the best one ending here?",
+    "Keep a heap: the best of what is available now"
+   ],
+   "hint": "What must a partial answer remember about its end?",
+   "answer": 0,
+   "id": "sp-29",
+   "family": "ex-spot",
+   "level": 3,
+   "num": 29
+  },
+  {
+   "stage": "hidden",
+   "kind": "choice",
+   "prompt": "n <= 400 balloons in a row carry numbers v_i <= 100. Popping balloon i gives v_{left} * v_i * v_{right} coins, where left and right are its current neighbours (a missing neighbour counts as 1). Pop them all in the best order to maximise the coins.\n\nWhich lesson's tool cracks this?",
+   "verify": "result = 0",
+   "solution": "1) The sign: n <= 400 and the answer for the whole row comes from one last pop.\n2) The plan: Let best[l][r] be the most for the stretch l..r; choose the balloon k popped last inside it, whose neighbours are then fixed at l-1 and r+1.\n3) Why not the others: not proved greedy: popping the biggest balloon first can waste its neighbours; not DP along a line: the score depends on which neighbours remain, not on a position in a line; not grid DP: there is one array, but the state is a stretch with two ends.",
+   "options": [
+    "DP on a stretch l..r: the answer for a range from smaller ranges",
+    "Greedy that you can prove: exchange, regret, pairing",
+    "DP along a line: what does the last step need to know?",
+    "DP on a grid or two sequences: a cell is two indices"
+   ],
+   "hint": "Which balloon in a stretch is easiest to describe: the first one popped, or the last?",
+   "answer": 0,
+   "id": "sp-30",
+   "family": "ex-spot",
+   "level": 3,
+   "num": 30
+  },
+  {
+   "stage": "hidden",
+   "kind": "choice",
+   "prompt": "2n <= 2e6 people queue at a ticket desk; the ticket costs 5. Exactly n people pay with a 5-note and n with a 10-note, and the desk starts with no change. Count the queue orders in which nobody is ever left without change, modulo 1e9+7.\n\nWhich lesson's tool cracks this?",
+   "verify": "result = 0",
+   "solution": "1) The sign: balance never goes below zero, n up to 1e6.\n2) The plan: This is a Catalan number: C(2n, n) / (n + 1), computed with factorials and a modular inverse.\n3) Why not the others: not counting: you cannot count by simple choices; the never-below-zero rule couples the steps; not binomial identities: a plain binomial counts too many orders; the rule must be removed first; not recurrences: the number of states is not a few kinds of last piece, it is the whole path.",
+   "options": [
+    "Counting classics: Catalan, derangements, matchings, colourings",
+    "Counting without listing",
+    "Binomial identities: Pascal, hockey stick, Vandermonde and friends",
+    "Recurrences you can count with: Fibonacci, tilings and matrix power"
+   ],
+   "hint": "Does the count of 5-notes always stay at least the count of 10-notes?",
+   "answer": 0,
+   "id": "sp-31",
+   "family": "ex-spot",
+   "level": 3,
+   "num": 31
+  },
+  {
+   "stage": "hidden",
+   "kind": "choice",
+   "prompt": "n <= 2e5 numbers a_i with |a_i| <= 1e9 are given. Choose any subsequence (possibly empty) whose sum is divisible by 3 and make that sum as large as possible.\n\nWhich lesson's tool cracks this?",
+   "verify": "result = 0",
+   "solution": "1) The sign: 'divisible by 3' adds a hidden remainder to carry.\n2) The plan: Let best[r] be the largest sum so far with remainder r (r = 0, 1, 2); for each number update the three values from the old ones.\n3) Why not the others: not best ending here: you pick a subsequence, not a stretch, and you must track a remainder; not running totals: chosen elements need not be consecutive; not heap: there is no set that you keep taking the smallest from.",
+   "options": [
+    "Find the state: what else must you remember?",
+    "The best subarray: what is the best one ending here?",
+    "A stretch is two running totals",
+    "Keep a heap: the best of what is available now"
+   ],
+   "hint": "What else must you remember about the sum chosen so far?",
+   "answer": 0,
+   "id": "sp-32",
+   "family": "ex-spot",
+   "level": 3,
+   "num": 32
+  },
+  {
+   "stage": "hidden",
+   "kind": "choice",
+   "prompt": "A cannon must be set to an integer power x >= 0. The shell lands at distance a*x + b, with a <= 1e9 and b <= 1e9. The target zone is the range [L, R] (L, R <= 1e18), and x must also leave remainder r when divided by m (m <= 1e9). How many integer powers x hit the target zone?\n\nWhich lesson's tool cracks this?",
+   "verify": "result = 0",
+   "solution": "1) The sign: one whole-number unknown with bounds and a remainder.\n2) The plan: Turn the zone into x >= ceil((L - b) / a) and x <= floor((R - b) / a), clip x to 0 or more, then count the values with remainder r in that range (that last count is a one-line floor formula).\n3) Why not the others: not binary search: there is no list; one unknown with a formula; not counting: the answer is a range of integers, not a count of choices; not counts: there is no array of values to tally.",
+   "options": [
+    "Whole-number conditions",
+    "Search a sorted list: lower_bound and upper_bound",
+    "Counting without listing",
+    "Only the counts matter"
+   ],
+   "hint": "Can you turn the conditions into one range of x and one remainder?",
+   "answer": 0,
+   "id": "sp-33",
+   "family": "ex-spot",
+   "level": 3,
+   "num": 33
+  },
+  {
+   "stage": "hidden",
+   "kind": "choice",
+   "prompt": "q <= 2e5 queries each give a number m <= 1e9. For each query the plan is: list every divisor of m and run a 20-step check on each divisor. Will this run in time, and what number do you need to know?\n\nWhich lesson's tool cracks this?",
+   "verify": "result = 0",
+   "solution": "1) The sign: m <= 1e9 and 'every divisor'.\n2) The plan: Look up how many divisors a number up to 1e9 can have (at most 1344), so total work is about 2e5 * 1344 * 20, about 5e9: too slow as is, so cut the check or the divisors.\n3) Why not the others: not everyday number theory: the question is about how big a loop is, not about counting multiples; not small primes + one big: no choice of primes is made here; not counting: no counting; the issue is whether the work fits.",
+   "options": [
+    "Size facts and bit facts: how big things get",
+    "Everyday number theory: counting multiples, gcd and lcm, square roots",
+    "Small primes and one big prime: enumerate the few, force the rest",
+    "Counting without listing"
+   ],
+   "hint": "How many divisors can a number below 1e9 have at most?",
+   "answer": 0,
+   "id": "sp-34",
+   "family": "ex-spot",
+   "level": 3,
+   "num": 34
+  },
+  {
+   "stage": "hidden",
+   "kind": "choice",
+   "prompt": "A binary string of length n <= 2e5 is given. One move deletes two neighbouring characters that are different (one 0 and one 1). You may repeat moves in any order. What is the smallest length the string can reach?\n\nWhich lesson's tool cracks this?",
+   "verify": "result = 0",
+   "solution": "1) The sign: each move removes one 0 and one 1.\n2) The plan: Every move keeps the difference between the number of zeros and ones; the shortest length is |zeros - ones|, and it can always be reached.\n3) Why not the others: not two pointers: no window or pair search; the move changes counts only; not range DP: n is 2e5, a table over ranges cannot fit; not proved greedy: whatever order you delete in, the final length is the same.",
+   "options": [
+    "Find the mathematics, then code it (set 2)",
+    "Two and three pointers",
+    "DP on a stretch l..r: the answer for a range from smaller ranges",
+    "Greedy that you can prove: exchange, regret, pairing"
+   ],
+   "hint": "What does a move leave unchanged?",
+   "answer": 0,
+   "id": "sp-35",
+   "family": "ex-spot",
+   "level": 3,
+   "num": 35
+  },
+  {
+   "stage": "hidden",
+   "kind": "choice",
+   "prompt": "n <= 100 tokens each carry a label a_i <= 2500 and a score w_i <= 1e9. Choose a set of tokens such that every two chosen labels are coprime, to maximise the total score.\n\nWhich lesson's tool cracks this?",
+   "verify": "result = 0",
+   "solution": "1) The sign: labels a_i <= 2500.\n2) The plan: A label <= 2500 has at most one prime factor above 50. Use a 15-bit mask for the 15 primes below 50, and group tokens by their big prime (at most one token per group).\n3) Why not the others: not subsets as bitmasks: n is 100; all subsets are too many, but labels are small; not divisor DP: the question is about pairs sharing no factor, not about a fixed x; not gcd sums: there is no sum over gcd(i, n).",
+   "options": [
+    "Small primes and one big prime: enumerate the few, force the rest",
+    "Subsets as bitmasks: loops, submasks, k-subsets, meet in the middle",
+    "Only gcd with x matters: DP over the divisors of x",
+    "Sums over gcd(i, n): group the i by what they share with n"
+   ],
+   "hint": "How many different prime factors can a number up to 2500 have above 50?",
+   "answer": 0,
+   "id": "sp-36",
+   "family": "ex-spot",
+   "level": 4,
+   "num": 36,
+   "reserve": true
+  },
+  {
+   "stage": "hidden",
+   "kind": "choice",
+   "prompt": "A fixed number x <= 1e6 is given, with n <= 2000 cards that carry labels a_i <= 1e9 and values v_i <= 1e9. Choose cards so that the product of their labels is divisible by x, maximising the total value.\n\nWhich lesson's tool cracks this?",
+   "verify": "result = 0",
+   "solution": "1) The sign: 'product divisible by x' for one fixed x.\n2) The plan: Replace each label by g = gcd(a_i, x); only g matters. Run a DP whose state is the divisor of x gathered so far (x has few divisors).\n3) Why not the others: not small primes + one big: here the question is divisibility by one fixed x, not coprimality between chosen items; not DP over totals: the totals are products, not sums, and they can be huge; not subsets as bitmasks: n is 2000; you cannot try all groups.",
+   "options": [
+    "Only gcd with x matters: DP over the divisors of x",
+    "Small primes and one big prime: enumerate the few, force the rest",
+    "Reachable totals: the state is the sum so far",
+    "Subsets as bitmasks: loops, submasks, k-subsets, meet in the middle"
+   ],
+   "hint": "Which part of each label can ever matter for divisibility by x?",
+   "answer": 0,
+   "id": "sp-37",
+   "family": "ex-spot",
+   "level": 4,
+   "num": 37,
+   "reserve": true
+  },
+  {
+   "stage": "hidden",
+   "kind": "choice",
+   "prompt": "n <= 2e5 piles hold a_i <= 1e9 stones. One move takes one stone from each of two different piles. Can all piles be emptied?\n\nWhich lesson's tool cracks this?",
+   "verify": "result = 0",
+   "solution": "1) The sign: each move removes two stones: sum parity and a pile that is too big.\n2) The plan: The total must be even, and the biggest pile must not exceed the sum of all the others; both hold exactly when it is possible.\n3) Why not the others: not heap: simulating takes n * sum steps, and the answer is a condition, not a process; not losing positions: nobody competes; you decide if it is possible; not DP over totals: the totals can be 1e9 each, no table fits.",
+   "options": [
+    "Find the mathematics, then code it (set 1)",
+    "Keep a heap: the best of what is available now",
+    "Who wins? Find the losing positions",
+    "Reachable totals: the state is the sum so far"
+   ],
+   "hint": "What must hold for the total, and what can block the biggest pile?",
+   "answer": 0,
+   "id": "sp-38",
+   "family": "ex-spot",
+   "level": 4,
+   "num": 38,
+   "reserve": true
+  },
+  {
+   "stage": "hidden",
+   "kind": "choice",
+   "prompt": "A network of n <= 2e5 towns starts with m <= 2e5 roads. Then q <= 2e5 events happen in order: 'a road is closed forever' or 'are towns u and v still connected?'. All events are known up front.\n\nWhich lesson's tool cracks this?",
+   "verify": "result = 0",
+   "solution": "1) The sign: roads are removed, but we know all events up front.\n2) The plan: Play time backward: after all closures, start with the remaining roads, then re-add closed roads in reverse order and answer questions with a union-find.\n3) Why not the others: not sort and sweep: events are cuts, which are not sorted by time in a way a sweep can use directly; not stack: nothing nests; not Mo order: Mo needs ranges of an array, and these are not ranges.",
+   "options": [
+    "Find the mathematics, then code it (set 3: mixing moves)",
+    "Sort, then sweep: events, compression, multiset greedy",
+    "Keep a stack: only the newest unfinished thing reacts",
+    "Offline range queries: Mo's order and counts of counts"
+   ],
+   "hint": "What happens if you replay the events in reverse order?",
+   "answer": 0,
+   "id": "sp-39",
+   "family": "ex-spot",
+   "level": 4,
+   "num": 39,
+   "reserve": true
+  },
+  {
+   "stage": "hidden",
+   "kind": "choice",
+   "prompt": "A board has n x m cells (n, m <= 1e9). Place as many 2 x 1 dominoes as possible without overlap, each inside the board. Print that number.\n\nWhich lesson's tool cracks this?",
+   "verify": "result = 0",
+   "solution": "1) The sign: board size up to 1e9 x 1e9, the answer must be a formula.\n2) The plan: No more than floor(n * m / 2) dominoes fit because each covers two cells; and that many can always be placed (fill rows, one column left over if odd).\n3) Why not the others: not grid DP: a table over cells of a 1e9 x 1e9 board is impossible; not losing positions: there is no second player; not counting: you want the largest number, not a number of ways.",
+   "options": [
+    "Find the mathematics, then code it (set 4: contest-shaped)",
+    "DP on a grid or two sequences: a cell is two indices",
+    "Who wins? Find the losing positions",
+    "Counting without listing"
+   ],
+   "hint": "What is the most dominoes the cell count allows, and can you always reach it?",
+   "answer": 0,
+   "id": "sp-40",
+   "family": "ex-spot",
+   "level": 4,
+   "num": 40,
+   "reserve": true
+  },
+  {
+   "stage": "hidden",
+   "kind": "choice",
+   "prompt": "A robot walks from (0, 0) taking one step right or one step up. For each i from 0 to m (m <= 1e6), let P_i be the number of different walks that reach the point (n, i), where n <= 1e6. Find P_0 + P_1 + ... + P_m modulo 1e9+7.\n\nWhich lesson's tool cracks this?",
+   "verify": "result = 0",
+   "solution": "1) The sign: a sum of binomials with a running lower index: P_i = C(n+i, i).\n2) The plan: The sum of C(n+i, i) for i = 0..m is C(n+m+1, m) (hockey stick); compute that one binomial with factorials.\n3) Why not the others: not grid DP: n and m are 1e6, so n * m cells are far too many; not counting classics: there is no rule about never going below a line; not recurrences: the sum has no fixed-size last piece, but a running index.",
+   "options": [
+    "Binomial identities: Pascal, hockey stick, Vandermonde and friends",
+    "DP on a grid or two sequences: a cell is two indices",
+    "Counting classics: Catalan, derangements, matchings, colourings",
+    "Recurrences you can count with: Fibonacci, tilings and matrix power"
+   ],
+   "hint": "Does a sum of binomials with one index running remind you of a single binomial?",
+   "answer": 0,
+   "id": "sp-41",
+   "family": "ex-spot",
+   "level": 4,
+   "num": 41
+  },
+  {
+   "stage": "hidden",
+   "kind": "choice",
+   "prompt": "A bag holds balls of k <= 100 colours; colour i has c_i balls (c_i <= 1e4, at least two balls in total). Two balls are drawn at random, one after the other, without putting the first back. Find the chance that both have the same colour, as a fraction mod 1e9+7.\n\nWhich lesson's tool cracks this?",
+   "verify": "result = 0",
+   "solution": "1) The sign: 'chance', 'without putting back'.\n2) The plan: With N balls in total, the chance is the sum over colours of c_i / N * (c_i - 1) / (N - 1); the second draw is from a bag with one fewer ball.\n3) Why not the others: not expectation: you want a chance, not an average count; not counting: the colours have different sizes, so cases are not equally likely; not counts: counts give the case counts, but the question needs the chance.",
+   "options": [
+    "Probability you compute: conditional, independent, without replacement",
+    "Expected values: linearity, waiting times, coupon collector",
+    "Counting without listing",
+    "Only the counts matter"
+   ],
+   "hint": "After the first ball is drawn, how many balls of its colour and how many in total remain?",
+   "answer": 0,
+   "id": "sp-42",
+   "family": "ex-spot",
+   "level": 4,
+   "num": 42
+  },
+  {
+   "stage": "hidden",
+   "kind": "choice",
+   "prompt": "n <= 1e6 lamps each switch on at an independent uniformly random moment in [0, 1] and then stay on until time 1. Let T be the length of time in [0, 1] when at least k lamps are on (1 <= k <= n). Find the expected value of T as a fraction mod 1e9+7.\n\nWhich lesson's tool cracks this?",
+   "verify": "result = 0",
+   "solution": "1) The sign: each lamp has its own uniform random moment in [0, 1]; expected time with a condition on the lit set.\n2) The plan: At time t, a lamp is on with chance t, so the number of lit lamps is Binomial(n, t); integrate P(at least k) over t from 0 to 1 using the beta integral, which gives (n - k + 1) / (n + 1).\n3) Why not the others: not expectation: you want a time, and a random moment has no simple waiting step; not probability: you need to sum a chance over all moments of time, not at one moment; not DP over totals: there is nothing discrete to add up; the moments are real numbers.",
+   "options": [
+    "Random times on $[0,1]$: integrate the probability, the beta integral",
+    "Expected values: linearity, waiting times, coupon collector",
+    "Probability you compute: conditional, independent, without replacement",
+    "Reachable totals: the state is the sum so far"
+   ],
+   "hint": "What is the chance that a given lamp is on at time t, and how do you add that up over time?",
+   "answer": 0,
+   "id": "sp-43",
+   "family": "ex-spot",
+   "level": 4,
+   "num": 43,
+   "reserve": true
+  },
+  {
+   "stage": "hidden",
+   "kind": "choice",
+   "prompt": "A clock face has n <= 1e12 positions. For each step size i from 1 to n, a pointer moves i positions at a time around the face until it returns to its start. Let c_i be the number of different positions it touches. Find c_1 + ... + c_n modulo 1e9+7.\n\nWhich lesson's tool cracks this?",
+   "verify": "result = 0",
+   "solution": "1) The sign: a sum over i = 1..n where each term is n / gcd(i, n).\n2) The plan: Group the i by d = gcd(i, n): there are phi(n / d) of them and each has c_i = n / d; sum over divisors of n (use the factors of n).\n3) Why not the others: not number theory shortcuts: that lesson uses multiples and floors; here the terms depend only on gcd(i, n); not everyday number theory: the sum runs over i with a gcd, not a range of multiples; not counting: you cannot list the cases for n up to 1e12.",
+   "options": [
+    "Sums over gcd(i, n): group the i by what they share with n",
+    "Number theory at 1600-2000: gcd, multiples and floors",
+    "Everyday number theory: counting multiples, gcd and lcm, square roots",
+    "Counting without listing"
+   ],
+   "hint": "Does each term depend only on gcd(i, n)?",
+   "answer": 0,
+   "id": "sp-44",
+   "family": "ex-spot",
+   "level": 4,
+   "num": 44,
+   "reserve": true
+  },
+  {
+   "stage": "hidden",
+   "kind": "choice",
+   "prompt": "n <= 2e5 stones have integer weights w_i >= 1, and the total of all weights is at most 2e5. Can some of the stones weigh exactly S together?\n\nWhich lesson's tool cracks this?",
+   "verify": "result = 0",
+   "solution": "1) The sign: n is 2e5 but the sum of weights is at most 2e5.\n2) The plan: At most about 630 different weights exist (they add up to 2e5); group stones by weight and run the DP over totals with counts per weight.\n3) Why not the others: not DP over totals: that works, but the table would be 2e5 x 2e5; the small total is the key; not subsets as bitmasks: n is 2e5; not proved greedy: no order of weights proves a yes or no.",
+   "options": [
+    "When the total is small: limits that stop binding, sums that cap the state",
+    "Reachable totals: the state is the sum so far",
+    "Subsets as bitmasks: loops, submasks, k-subsets, meet in the middle",
+    "Greedy that you can prove: exchange, regret, pairing"
+   ],
+   "hint": "How many different weights can there be if the total is at most 2e5?",
+   "answer": 0,
+   "id": "sp-45",
+   "family": "ex-spot",
+   "level": 4,
+   "num": 45,
+   "reserve": true
+  },
+  {
+   "stage": "hidden",
+   "kind": "choice",
+   "prompt": "A strip is 2 cells tall and n <= 1e18 cells long. Count the ways to cover it exactly with 2 x 1 dominoes (laid either way), modulo 1e9+7.\n\nWhich lesson's tool cracks this?",
+   "verify": "result = 0",
+   "solution": "1) The sign: the last piece is one of a few kinds, and n up to 1e18.\n2) The plan: The count f(n) = f(n-1) + f(n-2): the last piece is one vertical domino, or two horizontal ones. Raise the 2 x 2 matrix to the n-th power.\n3) Why not the others: not DP along a line: n is up to 1e18, so one step per cell is far too slow; not counting classics: no Catalan shape; the last piece is one of two kinds; not counting: pieces are placed in a row, not chosen independently.",
+   "options": [
+    "Recurrences you can count with: Fibonacci, tilings and matrix power",
+    "DP along a line: what does the last step need to know?",
+    "Counting classics: Catalan, derangements, matchings, colourings",
+    "Counting without listing"
+   ],
+   "hint": "What can the last piece placed look like, and how do you handle such a huge n?",
+   "answer": 0,
+   "id": "sp-46",
+   "family": "ex-spot",
+   "level": 4,
+   "num": 46
+  },
+  {
+   "stage": "hidden",
+   "kind": "choice",
+   "prompt": "n <= 1e5 piles hold a_i <= 1e9 stones. A move takes 1, 3 or 4 stones from one pile. Players alternate and the one who cannot move loses. Who wins with perfect play?\n\nWhich lesson's tool cracks this?",
+   "verify": "result = 0",
+   "solution": "1) The sign: many piles, a restricted move set, a pile up to 1e9.\n2) The plan: Give each pile size a Grundy number (it repeats with period 7 for moves 1, 3, 4); the first player wins exactly when the XOR of all numbers is not 0.\n3) Why not the others: not losing positions: a single pile would be the lesson; here the piles are independent and many; not bits from the top: the XOR appears only after each pile gets a number; not DP over totals: no total is built; the game state is a collection of piles.",
+   "options": [
+    "Grundy numbers in practice: subtraction games, games on a DAG, bounded Nim",
+    "Who wins? Find the losing positions",
+    "Build the answer bit by bit from the top",
+    "Reachable totals: the state is the sum so far"
+   ],
+   "hint": "Can each pile be treated as a separate small game?",
+   "answer": 0,
+   "id": "sp-47",
+   "family": "ex-spot",
+   "level": 4,
+   "num": 47
+  },
+  {
+   "stage": "hidden",
+   "kind": "choice",
+   "prompt": "n <= 2e5 numbers a_i < 2^60 are given. Choose two (different) positions so that a_i XOR a_j is as large as possible.\n\nWhich lesson's tool cracks this?",
+   "verify": "result = 0",
+   "solution": "1) The sign: 'as large as possible' XOR of two numbers.\n2) The plan: Decide the answer bit by bit from the top: at each bit check whether two numbers have the prefix differing in this bit in a way that matches the answer so far (a set of prefixes or a binary trie).\n3) Why not the others: not counts: counting how often values occur does not reveal the best pair; not two pointers: the pair is not found by moving two ends; not identities: you want one best pair, not a sum over all pairs.",
+   "options": [
+    "Build the answer bit by bit from the top",
+    "Only the counts matter",
+    "Two and three pointers",
+    "Small identities that crack big sums: bits, MEX, expectation"
+   ],
+   "hint": "Which bit decides the most, and can you fix it first?",
+   "answer": 0,
+   "id": "sp-48",
+   "family": "ex-spot",
+   "level": 4,
+   "num": 48
+  },
+  {
+   "stage": "combined",
+   "kind": "choice",
+   "prompt": "n <= 2e5 sensor readings arrive in any order, reading i has a time t_i <= 1e9. A burst is a set of readings whose times all fit inside a window of length T. Find the largest number of readings in one burst.\n\nWhich lesson's tool cracks this?",
+   "verify": "result = 0",
+   "solution": "1) The sign: unsorted times up to 1e9 and 'fit inside a window'.\n2) The plan: Sort the times (the sorting lesson), then slide a window: for each right end move the left end forward while the gap exceeds T; keep the largest count.\n3) Why not the others: not sort and sweep + stack: nothing nests, so no stack; a window over the sorted times is what you need; not counts + two pointers: times differ, counting equal values does not help; not stack + counts: nothing nests and the times are not repeated values.",
+   "options": [
+    "Sort, then sweep: events, compression, multiset greedy + Two and three pointers",
+    "Sort, then sweep: events, compression, multiset greedy + Keep a stack: only the newest unfinished thing reacts",
+    "Only the counts matter + Two and three pointers",
+    "Keep a stack: only the newest unfinished thing reacts + Only the counts matter"
+   ],
+   "hint": "What must you do to the readings first, and then how do the two ends of the window move?",
+   "answer": 0,
+   "id": "sp-49",
+   "family": "ex-spot",
+   "level": 4,
+   "num": 49
+  },
+  {
+   "stage": "combined",
+   "kind": "choice",
+   "prompt": "n <= 2e5 shops stand along a street at integer positions x_i <= 1e9, and shop i sells an item at price p_i <= 1e9. A trader buys at shop i and sells at shop j with i < j (in the order of the list). Walking costs 1 per unit of distance. Count the pairs (i, j) where his profit p_j - p_i - (x_j - x_i) is exactly 0.\n\nWhich lesson's tool cracks this?",
+   "verify": "result = 0",
+   "solution": "1) The sign: profit exactly 0 after rewriting: p_j - x_j = p_i - x_i.\n2) The plan: Label each shop with p - x, so a break-even pair is two equal labels; keep a map of how often each label has been seen.\n3) Why not the others: not rewrite + two pointers: the matching shops are far apart, not in a window; not contribution over subarrays + counts: no subarray totals are involved; not running totals + counts: there is no stretch; each pair is checked as two points.",
+   "options": [
+    "Rewrite the condition + Only the counts matter",
+    "Rewrite the condition + Two and three pointers",
+    "Contribution: what does each element add over all subarrays? + Only the counts matter",
+    "A stretch is two running totals + Only the counts matter"
+   ],
+   "hint": "After you put everything about j on one side, what does a good pair look like and what do you keep as you walk?",
+   "answer": 0,
+   "id": "sp-50",
+   "family": "ex-spot",
+   "level": 4,
+   "num": 50
+  },
+  {
+   "stage": "combined",
+   "kind": "choice",
+   "prompt": "A row has n <= 2e5 water tanks with levels h_i <= 1e9. For every stretch of consecutive tanks an alarm shows the lowest level in that stretch. Find the sum of the alarm values over all stretches, modulo 1e9+7.\n\nWhich lesson's tool cracks this?",
+   "verify": "result = 0",
+   "solution": "1) The sign: 'for every stretch' the minimum, summed.\n2) The plan: For each tank find how far it stays the lowest to the left and right (nearest smaller with a stack); it is the minimum of left * right stretches, so add h * left * right.\n3) Why not the others: not stack + running totals: no equal totals; the lowest level over a stretch is what counts; not heap + contribution over subarrays: you do not need the minimum of a changing set, only the nearest smaller on each side; not contribution + two pointers: every stretch counts, not a window.",
+   "options": [
+    "Keep a stack: only the newest unfinished thing reacts + Contribution: what does each element add over all subarrays?",
+    "Keep a stack: only the newest unfinished thing reacts + A stretch is two running totals",
+    "Keep a heap: the best of what is available now + Contribution: what does each element add over all subarrays?",
+    "Contribution: count each piece once, by what it takes part in + Two and three pointers"
+   ],
+   "hint": "For each tank, in how many stretches is it the lowest, and how do you find that fast?",
+   "answer": 0,
+   "id": "sp-51",
+   "family": "ex-spot",
+   "level": 4,
+   "num": 51
+  },
+  {
+   "stage": "combined",
+   "kind": "choice",
+   "prompt": "A shop made s_i sales on day i (1 <= s_i <= 1e9) for n <= 2e5 days. You get q <= 2e5 questions: starting from day l, on which day does the running total of sales first reach X?\n\nWhich lesson's tool cracks this?",
+   "verify": "result = 0",
+   "solution": "1) The sign: all sales positive, 'first day the total reaches X' from any start day.\n2) The plan: Build prefix sums P; the answer is the first position r with P[r] >= P[l-1] + X, which is one binary search because P only rises.\n3) Why not the others: not running totals + heap: queries are independent, nothing arrives over time; not two pointers + binary search: the starts of the questions are arbitrary, so no window moves forward in order; not sort and sweep + binary search: there are no intervals or events.",
+   "options": [
+    "A stretch is two running totals + Search a sorted list: lower_bound and upper_bound",
+    "A stretch is two running totals + Keep a heap: the best of what is available now",
+    "Two and three pointers + Search a sorted list: lower_bound and upper_bound",
+    "Sort, then sweep: events, compression, multiset greedy + Search a sorted list: lower_bound and upper_bound"
+   ],
+   "hint": "What gives the total between two days, and how do you find the first place it reaches a value?",
+   "answer": 0,
+   "id": "sp-52",
+   "family": "ex-spot",
+   "level": 4,
+   "num": 52
+  },
+  {
+   "stage": "combined",
+   "kind": "choice",
+   "prompt": "n <= 2e5 jobs each have a deadline d_i (day number, up to 2e5) and a profit p_i <= 1e9. One job can be done per day, and a job must be done on or before its deadline. Choose jobs for the highest total profit.\n\nWhich lesson's tool cracks this?",
+   "verify": "result = 0",
+   "solution": "1) The sign: one job per day, deadlines, profits.\n2) The plan: Go through the days from the last to the first (or sort by deadline); keep a min-heap of chosen profits; add a job and, if too many, drop the smallest profit.\n3) Why not the others: not heap + DP along a line: the best choice here is provable by a rule, not found by a table; not sort and sweep + proved greedy: you do not need a sorted time sweep; you need the cheapest chosen job; not stack + proved greedy: items leave by value, not in last-in first-out order.",
+   "options": [
+    "Keep a heap: the best of what is available now + Greedy that you can prove: exchange, regret, pairing",
+    "Keep a heap: the best of what is available now + DP along a line: what does the last step need to know?",
+    "Sort, then sweep: events, compression, multiset greedy + Greedy that you can prove: exchange, regret, pairing",
+    "Keep a stack: only the newest unfinished thing reacts + Greedy that you can prove: exchange, regret, pairing"
+   ],
+   "hint": "When the schedule is too full, which chosen job should you drop?",
+   "answer": 0,
+   "id": "sp-53",
+   "family": "ex-spot",
+   "level": 4,
+   "num": 53
+  },
+  {
+   "stage": "combined",
+   "kind": "choice",
+   "prompt": "n <= 2e5 numbers a_i < 2^30 are given. Find the largest m such that at least two of the numbers contain every set bit of m (that is, a_i AND m = m for at least two values of i).\n\nWhich lesson's tool cracks this?",
+   "verify": "result = 0",
+   "solution": "1) The sign: 'largest m' by bits, 'at least two numbers' contain it.\n2) The plan: Build m from bit 29 down; try setting a bit, and count how many numbers contain the mask (loop or a table over submasks); keep the bit if at least two do.\n3) Why not the others: not bits from the top + two pointers: the pair is not found by moving two ends; not identities + counts: there is no sum over all pairs to rewrite; not proved greedy + running totals: nothing to do with order or totals.",
+   "options": [
+    "Build the answer bit by bit from the top + Only the counts matter",
+    "Build the answer bit by bit from the top + Two and three pointers",
+    "Small identities that crack big sums: bits, MEX, expectation + Only the counts matter",
+    "Greedy that you can prove: exchange, regret, pairing + A stretch is two running totals"
+   ],
+   "hint": "Which bit do you decide first, and what must you count to test a candidate?",
+   "answer": 0,
+   "id": "sp-54",
+   "family": "ex-spot",
+   "level": 4,
+   "num": 54
+  },
+  {
+   "stage": "combined",
+   "kind": "choice",
+   "prompt": "A club has n <= 2e5 players; player i wants to play c_i <= 1e9 games. Every game has exactly two different players. What is the largest number of games that can be played so that nobody plays more than c_i games?\n\nWhich lesson's tool cracks this?",
+   "verify": "result = 0",
+   "solution": "1) The sign: two different players per game, caps c_i up to 1e9.\n2) The plan: The bound is min(sum / 2, sum - max). It is reached by always pairing the two players with the most games left (the greedy is provable by an exchange).\n3) Why not the others: not bound then reach + heap: a heap is not needed once the bound is clear; not proved greedy + DP over totals: totals up to 1e9 each make a table impossible; not model 2 + binary search: there is no move on a string, and no yes/no flip to halve.",
+   "options": [
+    "A bound, then can it be reached? + Greedy that you can prove: exchange, regret, pairing",
+    "A bound, then can it be reached? + Keep a heap: the best of what is available now",
+    "Greedy that you can prove: exchange, regret, pairing + Reachable totals: the state is the sum so far",
+    "Find the mathematics, then code it (set 2) + Search a sorted list: lower_bound and upper_bound"
+   ],
+   "hint": "What is the obvious upper bound, and what pairing reaches it?",
+   "answer": 0,
+   "id": "sp-55",
+   "family": "ex-spot",
+   "level": 5,
+   "num": 55,
+   "reserve": true
+  },
+  {
+   "stage": "combined",
+   "kind": "choice",
+   "prompt": "n <= 1e5 numbers a_i <= 1e5 are given. Find the sum of gcd(a_i, a_j) over all pairs i < j, modulo 1e9+7 (or exactly if it fits in 64 bits).\n\nWhich lesson's tool cracks this?",
+   "verify": "result = 0",
+   "solution": "1) The sign: sum over every pair of a gcd, values <= 1e5.\n2) The plan: Add up by value g: count pairs whose gcd is exactly g (count pairs divisible by g by walking multiples, then subtract those with gcd 2g, 3g, ... from the top down); add g times that count.\n3) Why not the others: not contribution over subarrays + number theory shortcuts: the pairs are not stretches of an array; not gcd sums + counts: the terms are gcd of two array values, not gcd(i, n); not everyday number theory + running totals: you need gcd of every pair, not one range of multiples.",
+   "options": [
+    "Contribution: count each piece once, by what it takes part in + Number theory at 1600-2000: gcd, multiples and floors",
+    "Contribution: what does each element add over all subarrays? + Number theory at 1600-2000: gcd, multiples and floors",
+    "Sums over gcd(i, n): group the i by what they share with n + Only the counts matter",
+    "Everyday number theory: counting multiples, gcd and lcm, square roots + A stretch is two running totals"
+   ],
+   "hint": "How can each value of the gcd be counted once, and how do you count pairs with a common divisor?",
+   "answer": 0,
+   "id": "sp-56",
+   "family": "ex-spot",
+   "level": 5,
+   "num": 56,
+   "reserve": true
+  },
+  {
+   "stage": "combined",
+   "kind": "choice",
+   "prompt": "n <= 200 numbers a_i with |a_i| <= 100 are given. Choose a non-empty set whose average is exactly K (|K| <= 100) and make the set as large as possible.\n\nWhich lesson's tool cracks this?",
+   "verify": "result = 0",
+   "solution": "1) The sign: 'average exactly K' means sum of (a_i - K) equals 0.\n2) The plan: Subtract K from every number; now you need a set with total 0 and the most elements: a DP over reachable totals, remembering the largest size for each total.\n3) Why not the others: not proved greedy + DP over totals: a proved order does not exist: dropping the smallest gives a different average; not rewrite + subsets as bitmasks: n is 200, far above 20; not counts + DP over totals: the numbers differ and the order of picking does not matter, but counts alone do not give the average.",
+   "options": [
+    "Rewrite the condition + Reachable totals: the state is the sum so far",
+    "Greedy that you can prove: exchange, regret, pairing + Reachable totals: the state is the sum so far",
+    "Rewrite the condition + Subsets as bitmasks: loops, submasks, k-subsets, meet in the middle",
+    "Only the counts matter + Reachable totals: the state is the sum so far"
+   ],
+   "hint": "How can you change the numbers so the average condition becomes a sum condition?",
+   "answer": 0,
+   "id": "sp-57",
+   "family": "ex-spot",
+   "level": 5,
+   "num": 57
+  },
+  {
+   "stage": "combined",
+   "kind": "choice",
+   "prompt": "An array has n <= 2e5 positive integers a_i <= 1e9. Count the stretches of consecutive elements whose sum is at least L and at most R.\n\nWhich lesson's tool cracks this?",
+   "verify": "result = 0",
+   "solution": "1) The sign: positive values, sum in a range [L, R].\n2) The plan: Count stretches with sum <= R minus stretches with sum <= L - 1; each is counted by a window whose left end moves forward as the right end moves (prefix totals give the sums).\n3) Why not the others: not running totals + stack: no nesting; the sums only grow as the window grows; not counts + two pointers: the order of the values matters; stretches are consecutive; not sort and sweep + running totals: no events or intervals.",
+   "options": [
+    "A stretch is two running totals + Two and three pointers",
+    "A stretch is two running totals + Keep a stack: only the newest unfinished thing reacts",
+    "Only the counts matter + Two and three pointers",
+    "Sort, then sweep: events, compression, multiset greedy + A stretch is two running totals"
+   ],
+   "hint": "Because the values are positive, what happens to the sum when a window grows, and how do you count a range?",
+   "answer": 0,
+   "id": "sp-58",
+   "family": "ex-spot",
+   "level": 5,
+   "num": 58
+  },
+  {
+   "stage": "combined",
+   "kind": "choice",
+   "prompt": "One machine does n <= 2e5 jobs. Job i becomes available at time r_i <= 1e9 and takes p_i <= 1e9. Whenever the machine is free, it starts the shortest job that is already available (if none, it waits). Print the finish time of the last job.\n\nWhich lesson's tool cracks this?",
+   "verify": "result = 0",
+   "solution": "1) The sign: release times up to 1e9 and 'the shortest available'.\n2) The plan: Sort jobs by release time; walk through time, pushing every released job into a min-heap by length; pop the shortest when the machine is free; jump time ahead when the heap is empty.\n3) Why not the others: not sort and sweep + proved greedy: the next job is the shortest that is available, which needs a priority queue; not stack + heap: jobs do not come out in last-in first-out order; not two pointers + heap: the set of waiting jobs is not a window.",
+   "options": [
+    "Sort, then sweep: events, compression, multiset greedy + Keep a heap: the best of what is available now",
+    "Sort, then sweep: events, compression, multiset greedy + Greedy that you can prove: exchange, regret, pairing",
+    "Keep a stack: only the newest unfinished thing reacts + Keep a heap: the best of what is available now",
+    "Two and three pointers + Keep a heap: the best of what is available now"
+   ],
+   "hint": "In what order do jobs arrive, and what do you need from those that are waiting?",
+   "answer": 0,
+   "id": "sp-59",
+   "family": "ex-spot",
+   "level": 5,
+   "num": 59,
+   "reserve": true
+  },
+  {
+   "stage": "combined",
+   "kind": "choice",
+   "prompt": "An array has n <= 2e5 integers a_i with |a_i| <= 1e9. You may flip the sign of at most one element. Find the largest possible sum of a stretch of consecutive elements (non-empty) after your choice.\n\nWhich lesson's tool cracks this?",
+   "verify": "result = 0",
+   "solution": "1) The sign: best stretch with 'at most one' flip.\n2) The plan: Walk with two values: best stretch ending here with no flip, and best ending here with a flip used; extend or restart each from the previous ones; the answer is the best of all.\n3) Why not the others: not best ending here + running totals: a flip of one element needs a remembered fact, which totals alone do not give; not fix the right end + DP state: you want the best sum, not a count; not change only + best ending here: you do not update one change; you walk once with two numbers.",
+   "options": [
+    "The best subarray: what is the best one ending here? + Find the state: what else must you remember?",
+    "The best subarray: what is the best one ending here? + A stretch is two running totals",
+    "Subarrays: fix the right end, count the left ends + Find the state: what else must you remember?",
+    "Compute the change, not the whole answer + The best subarray: what is the best one ending here?"
+   ],
+   "hint": "What is the best stretch ending here, and what else must it remember?",
+   "answer": 0,
+   "id": "sp-60",
+   "family": "ex-spot",
+   "level": 5,
+   "num": 60
   }
  ],
  "roi_order": [
@@ -29965,6 +31151,7 @@
   "ex-greedy",
   "ex-rewrite",
   "ex-lookalike",
+  "ex-spot",
   "ex-integer",
   "ex-games",
   "ex-model-1",

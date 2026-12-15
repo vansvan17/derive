@@ -22,14 +22,14 @@ export async function renderExbook(ctx) {
   const handed = page.families.filter(f => f.handed), later = page.families.filter(f => f.later);
   const draw = () => `<header class="page-head"><div><p class="eyebrow">Train it until it stays</p><h1>Exercise book</h1>
       <p class="muted">One family at a time, in order. Read its cards first (<a href="#/exbook/read">the book</a>, also <a href="/assets/regional-book.pdf" target="_blank" rel="noopener">as a PDF</a>). A finished family comes back in the review on later days, so it stays.</p></div></header>
-    <section class="surface notice">${here ? `<p><strong>Carry on:</strong> ${e(here.title)} <span class="muted small">· ${here.practice_total - here.practice_left} of ${here.practice_total} done${here.real.filter(r => r.state === 'open').length ? ` · then ${here.real.filter(r => r.state === 'open').length} real problem${here.real.filter(r => r.state === 'open').length === 1 ? '' : 's'} to code` : ''} · ${left} questions left in the book</span></p><p><a class="btn btn-primary" href="#/exbook/${here.practice_left === here.practice_total ? 'read/' : ''}${e(here.id)}">${here.practice_left === here.practice_total ? 'Read it, then start' : 'Carry on'}</a></p>` : '<p>Every family is done.</p>'}
+    <section class="surface notice">${here ? `<p><strong>Carry on:</strong> ${e(here.title)} <span class="muted small">· ${here.practice_total - here.practice_left} of ${here.practice_total} done${here.real.filter(r => r.state === 'open').length ? ` · then ${here.real.filter(r => r.state === 'open').length} real problem${here.real.filter(r => r.state === 'open').length === 1 ? '' : 's'} to code` : ''} · ${left} questions left in the book</span></p><p><a class="btn btn-primary" href="#/exbook/${e(here.id)}">${here.practice_left === here.practice_total ? 'Start' : 'Carry on'}</a></p>` : '<p>Every family is done.</p>'}
       ${(() => { const n = Object.keys(ctx.stars).filter(k => k.startsWith('exercise:') || k.startsWith('family:')).length; return n ? `<p class="muted small">${n} starred from the book · <a href="#/revise">see them in Revise</a></p>` : ''; })()}
       ${page.review_due ? `<p>${page.review_due} exercise${page.review_due === 1 ? '' : 's'} due in the review. <a class="btn btn-secondary btn-sm" href="#/exbook/review">Do the review</a></p>` : ''}</section>
     <details class="surface" open><summary><strong>Your order: best payoff at the regional first</strong> <span class="muted small">· ${ordered.length} families</span></summary>
-      <ol class="exbook-order">${ordered.map(f => `<li class="${f.practice_left === 0 && !f.real.some(r => r.state === 'open') ? 'is-done' : ''} ${here && f.id === here.id ? 'is-current' : ''}"><a href="#/exbook/${f.practice_left === f.practice_total ? 'read/' : ''}${e(f.id)}">${e(f.title)}</a> <span class="muted small">· ${f.practice_left} left</span></li>`).join('')}</ol></details>
+      <ol class="exbook-order">${ordered.map(f => `<li class="${f.practice_left === 0 && !f.real.some(r => r.state === 'open') ? 'is-done' : ''} ${here && f.id === here.id ? 'is-current' : ''}"><a href="#/exbook/${e(f.id)}">${e(f.title)}</a> <span class="muted small">· ${f.practice_left} left</span></li>`).join('')}</ol></details>
     <h2 class="small muted">By chapter</h2>
     ${page.chapters.map(c => { const rows = ordered.filter(f => f.chapter === c.id); return rows.length ? `<details class="surface" ><summary><strong>${e(c.title)}</strong> <span class="muted small">· ${rows.length} famil${rows.length === 1 ? 'y' : 'ies'} · ${rows.reduce((n, f) => n + f.practice_left, 0)} left</span></summary>${c.about ? `<p class="muted small">${inline(c.about)}</p>` : ''}${table(rows)}</details>` : ''; }).join('')}
-    ${page.families.some(f => f.puzzle) ? `<p class="muted small">The thinking-only families (observations, invariants, small cases, building) are in <a href="#/puzzles">Puzzles</a>, so this book stays on code.</p>` : ''}
+    ${page.families.some(f => f.puzzle) ? `<p class="muted small">The "Which tool?" recognition drill is in <a href="#/puzzles">Puzzles</a>.</p>` : ''}
     <p class="muted small"><a href="#/exbook/today">Mixed sitting</a>: a couple from each family in turn, if you ever want it.</p>
     ${later.length ? `<details class="surface"><summary><strong>For later</strong> <span class="muted small">· ${later.map(f => e(f.title)).join(' · ')}</span></summary>${table(later)}</details>` : ''}
     ${handed.length ? `<details class="surface"><summary><strong>Handed to your teammates</strong> <span class="muted small">· ${handed.map(f => e(f.title)).join(' · ')}</span></summary>${table(handed)}</details>` : ''}`;
@@ -148,11 +148,11 @@ export async function renderExFamily(ctx, family, at = null) {
     if (!alive()) return;
     const f = page.family;
     root.innerHTML = `<header class="page-head"><div><p class="eyebrow"><a href="#/exbook">Exercise book</a> · ${page.done} of ${page.total} done</p><h1>${e(f.title)}</h1><p class="muted">${inline(f.move)}</p></div></header>
-      <details class="surface exbook-reading" ${page.done ? '' : 'open'}><summary><strong>The lesson and the cards</strong> <span class="muted small">· ${page.done ? 'folded while you practise' : 'read first'}</span></summary>
-      <section class="surface notice"><p><strong>Read first:</strong> <a href="#/exbook/read/${e(family)}">this family's pages</a> (also <a href="/assets/book/${e(family)}.pdf" target="_blank" rel="noopener">as a PDF</a>): the facts, a worked example and the easy questions solved.</p></section>
+      <details class="surface exbook-reading"><summary><strong>Notes and cards</strong> <span class="muted small">· optional, folded away</span></summary>
+      <p class="muted small"><a href="#/exbook/read/${e(family)}">This family's pages</a>: the facts, a worked example and the easy questions solved.</p>
       ${(f.cards || []).length ? `<section class="surface"><h2>The cards: ${f.cards.length} card${f.cards.length === 1 ? '' : 's'}</h2><p class="muted small">The facts this family drills. Open each one; it then comes back for recall after a few days, like every atlas card.</p>
         ${f.cards.map(c => `<details class="after-set" data-card="${e(c.id)}"><summary><strong>${e(c.name)}</strong> ${c.state === 'new' ? '<span class="badge badge-primary">not read yet</span>' : '<span class="muted small">· read</span>'}<br><span class="muted small">${inline(c.statement)}</span></summary><div class="atlas-card" data-card-body></div></details>`).join('')}</section>` : ''}
-      <details class="surface exbook-example" ${page.done ? '' : 'open'}><summary><strong>A worked example</strong> <span class="muted small">· read it first, or skip if you know it</span></summary><div class="prose">${markdown(f.example)}</div></details>
+      <details class="surface exbook-example"><summary><strong>A worked example</strong> <span class="muted small">· read it first, or skip if you know it</span></summary><div class="prose">${markdown(f.example)}</div></details>
       </details>
       ${page.stages ? `<ol class="exbook-stages">${page.stages.map(s => `<li class="${s.current ? 'is-current' : ''} ${s.skipped ? 'is-skipped' : ''} ${s.done === s.total ? 'is-done' : ''}"><strong>${e(s.name)}</strong><span>${s.current ? 'you are here · ' : ''}${s.done} of ${s.total} done${s.skipped ? ' · rest skipped' : ''}</span>${s.skipped && s.done < s.total ? `<button class="link-btn small" type="button" data-unskip="${e(s.key)}">put them back</button>` : ''}</li>`).join('')}</ol>` : ''}
       <p class="step-actions exbook-nav">${page.prev ? `<a class="btn btn-ghost btn-sm" href="#/exbook/${e(family)}/${e(page.prev)}">← Previous</a>` : ''}
@@ -193,7 +193,7 @@ export async function renderExFamily(ctx, family, at = null) {
       host.innerHTML = `<section class="surface"><h2>Code it start to finish</h2>
         <p class="muted">CSES problems that use what you just drilled. Read the statement there, write the whole program, submit it on CSES, and tick it here once it is accepted. They stay here if you move on.</p>
         <ul class="plain-list practice">${cses.map(t => `<li><label class="choice"><input type="checkbox" data-cses="${e(t.url)}" ${t.done ? 'checked' : ''}><span><a href="${e(t.url)}" target="_blank" rel="noopener noreferrer">${e(t.title)}</a> <span class="muted small">· CSES</span></span></label></li>`).join('')}</ul>
-        <p><a class="btn btn-secondary btn-sm" href="${page.next_family ? '#/exbook/read/' + e(page.next_family) : '#/exbook'}">On to the next family</a></p></section>`;
+        <p><a class="btn btn-secondary btn-sm" href="${page.next_family ? '#/exbook/' + e(page.next_family) : '#/exbook'}">On to the next family</a></p></section>`;
       host.querySelectorAll('[data-cses]').forEach(box => box.addEventListener('change', async () => {
         try { await ctx.post('/practice', {url: box.dataset.cses, done: box.checked}); } catch (error) { box.checked = !box.checked; ctx.toast(error.message, 'error'); }
       }));
@@ -209,14 +209,14 @@ export async function renderExFamily(ctx, family, at = null) {
         try { const opened = await ctx.post('/problem/open', {id: b.dataset.real, family}); ctx.navigate('#/problem/' + opened.id); } catch (error) { ctx.toast(error.message, 'error'); }
       }));
       host.querySelectorAll('[data-aside]').forEach(b => b.addEventListener('click', async () => {
-        try { const got = await ctx.post('/exbook/aside', {id: b.dataset.aside, family}); if (got.next_family) { ctx.toast('Set aside. On to the next family.'); ctx.navigate('#/exbook/read/' + got.next_family); } else load(); } catch (error) { ctx.toast(error.message, 'error'); }
+        try { const got = await ctx.post('/exbook/aside', {id: b.dataset.aside, family}); if (got.next_family) { ctx.toast('Set aside. On to the next family.'); ctx.navigate('#/exbook/' + got.next_family); } else load(); } catch (error) { ctx.toast(error.message, 'error'); }
       }));
       return;
     }
     if (!page.exercise) {
       // no finish screen: the family's practice is done, so the next family in the book follows at once
       ctx.toast('This family is done; it comes back in the review on later days. On to the next one.');
-      ctx.navigate(page.next_family ? '#/exbook/read/' + page.next_family : '#/exbook');
+      ctx.navigate(page.next_family ? '#/exbook/' + page.next_family : '#/exbook');
       return;
     }
     exercise(ctx, host, page.exercise, 'practice', () => { if (at) ctx.navigate('#/exbook/' + family + (page.next ? '/' + page.next : '')); else load(); });

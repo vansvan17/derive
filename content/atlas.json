@@ -6967,5 +6967,385 @@
   "level": "subtle",
   "mode": "read",
   "priority": 1
+ },
+ "exactly-k-ones": {
+  "trigger": [
+   "count substrings of a 0/1 string with exactly k ones (digit sum equal to k)",
+   "a long string where only the positions of the special items matter",
+   "count segments of a line that contain exactly k marked points"
+  ],
+  "idea": "- Write the positions of the ones: $p_1 < p_2 < \\dots < p_m$ (counted from 1). Add fake ones $p_0 = 0$ and $p_{m+1} = n+1$.\n- A substring with exactly $k \\ge 1$ ones contains the ones $p_i, \\dots, p_{i+k-1}$ and no others.\n- Its start can be any place in $(p_{i-1}, p_i]$: that is $p_i - p_{i-1}$ places.\n- Its end can be any place in $[p_{i+k-1}, p_{i+k})$: that is $p_{i+k} - p_{i+k-1}$ places.\n- Start and end are chosen independently, so the count is $\\sum_i (p_i - p_{i-1})(p_{i+k} - p_{i+k-1})$ over $i = 1..m-k+1$.\n- For $k = 0$: a stretch of $g$ zeros holds $g(g+1)/2$ substrings; add over the stretches.\n- Why it works: every substring with exactly $k$ ones is counted once, by its first one. Time $O(n)$.",
+  "example": "**Question:** How many substrings of $0100101$ have exactly 2 ones?\n\n- Ones at positions 2, 5, 7. With the fake ones: $p = 0, 2, 5, 7, 8$.\n- Ones 2 and 5: start choices $2-0=2$, end choices $7-5=2$. That gives $4$.\n- Ones 5 and 7: start choices $5-2=3$, end choices $8-7=1$. That gives $3$.\n- Total $4+3=7$.\n\n**Answer:** 7 (checked)",
+  "uses": [
+   "at most $k$ ones: add the counts for $0, 1, \\dots, k$",
+   "the smallest window length that always holds at least $k$ ones: the largest gap between ones $p_{i-1}$ and $p_{i+k-1}$, plus 1",
+   "a ring of lamps: double the string and cap the length at $n$"
+  ],
+  "trap": "Forgetting the fake ones at $0$ and $n+1$. Then the zeros before the first one and after the last one are lost. Also $k = 0$ is not the same formula: no ones are chosen, so use the stretches of zeros.",
+  "code": "// Count the non-empty substrings of s that contain exactly k ones (k >= 0).\nlong long countExactlyK(const string& s, int k) {\n    int n = s.size();\n    // Positions of the ones, 1-indexed. A fake 0 goes in front and a fake n+1 at the back,\n    // so the gap before the first one and after the last one is handled like any other gap.\n    vector<int> p = {0};\n    for (int i = 0; i < n; i++)\n        if (s[i] == '1') p.push_back(i + 1);\n    int m = (int)p.size() - 1;              // number of ones\n    p.push_back(n + 1);\n    long long ans = 0;\n    if (k == 0) {\n        // No ones at all: the substring lies inside one stretch of zeros.\n        // A stretch of g zeros holds g*(g+1)/2 substrings.\n        for (int i = 0; i <= m; i++) {\n            long long g = p[i + 1] - p[i] - 1;\n            ans += g * (g + 1) / 2;\n        }\n        return ans;\n    }\n    // Take the k ones with numbers i .. i+k-1 (in order of position).\n    for (int i = 1; i + k - 1 <= m; i++) {\n        long long left  = p[i] - p[i - 1];          // start choices: just after the previous one, up to this one\n        long long right = p[i + k] - p[i + k - 1];  // end choices: from the last chosen one, up to just before the next\n        ans += left * right;                        // any start with any end works\n    }\n    return ans;\n}\n",
+  "level": "easy",
+  "mode": "read",
+  "priority": 2
+ },
+ "more-ones-than-zeros": {
+  "trigger": [
+   "count substrings where ones are more than zeros (a majority, a winning stretch)",
+   "count substrings whose (ones minus zeros) is exactly $d$, for $d \\ne 0$",
+   "the answer asks for \"at least as many zeros as ones\" or \"strictly more\""
+  ],
+  "idea": "- Heights: $h_0 = 0$ and $h_j = h_{j-1} + 1$ for a 1, $h_{j-1} - 1$ for a 0. The substring from $i+1$ to $j$ has (ones - zeros) $= h_j - h_i$.\n- Keep a table $cnt[h]$ of how many earlier prefixes have height $h$. Shift the index by $n$ so it is never negative.\n- Exactly $d$: at each $j$ add $cnt[h_j - d]$, then add $h_j$ to the table.\n- Strictly more ones: keep $less$ = the number of earlier prefixes with height below the current one.\n- A step up: $less \\mathrel{+}= cnt[\\text{old height}]$. A step down: $less \\mathrel{-}= cnt[\\text{new height}]$. Then add $less$ to the answer and record the new height.\n- At least as many zeros as ones: all substrings $n(n+1)/2$ minus the answer above.",
+  "example": "**Question:** How many substrings of $1101001$ have strictly more ones than zeros?\n\n- Sweep the letters. After each letter the line shows (height, $less$, answer so far).\n- 1: $(1, 1, 1)$\n- 1: $(2, 2, 3)$\n- 0: $(1, 1, 4)$\n- 1: $(2, 3, 7)$\n- 0: $(1, 1, 8)$\n- 0: $(0, 0, 8)$\n- 1: $(1, 2, 10)$\n\n**Answer:** 10 (checked)",
+  "uses": [
+   "a vote count where a committee passes with a strict majority",
+   "ones minus zeros exactly $d$: the same table, one lookup",
+   "condition on the start too (odd start): keep one table for each kind of start"
+  ],
+  "trap": "Updating the table before using it, so the empty substring is counted. Also forgetting the first height 0 at the start: it must be in the table before the first letter.",
+  "code": "// Count the non-empty substrings with strictly more ones than zeros.\n// Score a 1 as +1 and a 0 as -1. A substring is a later height minus an earlier height,\n// so we count pairs (earlier prefix, later prefix) with later height > earlier height.\nlong long countMoreOnes(const string& s) {\n    int n = s.size();\n    vector<long long> cnt(2 * n + 2, 0);  // cnt[h + n] = how many prefixes so far have height h\n    int h = n;                            // current height, shifted by n so it is never negative\n    cnt[h] = 1;                           // the empty prefix has height 0\n    long long less = 0;                   // prefixes so far that are strictly lower than the current height\n    long long ans = 0;\n    for (char c : s) {\n        if (c == '1') {\n            less += cnt[h];               // going up: everyone at the old height is now lower\n            h++;\n        } else {\n            h--;\n            less -= cnt[h];               // going down: those at the new height are no longer lower\n        }\n        ans += less;                      // every lower earlier prefix gives one good substring\n        cnt[h]++;                         // now record the current prefix\n    }\n    return ans;\n}\n\n// Count the non-empty substrings with (ones - zeros) exactly equal to d.\nlong long countDiff(const string& s, int d) {\n    int n = s.size();\n    vector<long long> cnt(2 * n + 2, 0);  // same table of heights, shifted by n\n    int h = n;\n    cnt[h] = 1;\n    long long ans = 0;\n    for (char c : s) {\n        h += (c == '1') ? 1 : -1;\n        int want = h - d;                 // the earlier height that makes the difference exactly d\n        if (want >= 0 && want < (int)cnt.size()) ans += cnt[want];\n        cnt[h]++;\n    }\n    return ans;\n}\n",
+  "level": "medium",
+  "mode": "read",
+  "priority": 2
+ },
+ "substring-sum-contribution": {
+  "trigger": [
+   "sum over all substrings (or all segments) of a count of something inside",
+   "the quantity splits into pieces: a position, a neighbouring pair, or a pair of positions",
+   "asking for a total over $n(n+1)/2$ substrings with $n$ up to $10^5$ or more"
+  ],
+  "idea": "- Do not go substring by substring. Go piece by piece and ask: how many substrings contain this piece?\n- A position $i$ (counted from 1): the start is one of $1..i$ and the end one of $i..n$, so $i(n-i+1)$ substrings.\n- A pair of positions $a < b$: start one of $1..a$, end one of $b..n$, so $a(n-b+1)$ substrings.\n- A neighbouring pair $(i, i+1)$: $i(n-i)$ substrings.\n- Sum over ones: $\\sum i(n-i+1)$ over the positions of ones.\n- Sum over pairs \"0 then 1\": sweep $b$, keep the sum of the positions $a$ of the zeros seen so far, and add that sum times $(n-b+1)$ at every 1. $O(n)$.",
+  "example": "**Question:** Over all 15 non-empty substrings of $10110$, add up the number of ones in each. What is the total?\n\n- $n = 5$. The ones are at positions 1, 3, 4.\n- Position 1: $1 \\cdot 5 = 5$.\n- Position 3: $3 \\cdot 3 = 9$.\n- Position 4: $4 \\cdot 2 = 8$.\n- Total $5+9+8=22$.\n\n**Answer:** 22 (checked)",
+  "uses": [
+   "sum over all substrings of the number of places where neighbours differ (blocks): each boundary $(i, i+1)$ counts $i(n-i)$",
+   "sum over all substrings of the fewest neighbour swaps to sort a 0/1 string: the pairs \"1 before 0\", each counted $a(n-b+1)$ times",
+   "triples $a < b < c$ inside substrings: $a(n-c+1)$ each, split at the middle"
+  ],
+  "trap": "Using $i(n-i)$ for a position (that is for a neighbouring pair). A single position has $n-i+1$ possible ends, because the substring may end at $i$ itself.",
+  "code": "// Sum over ALL non-empty substrings of the number of ones inside them.\n// A one at position i (1-indexed) is inside i choices of start times (n-i+1) choices of end.\nlong long sumOnes(const string& s) {\n    long long n = s.size(), ans = 0;\n    for (long long i = 1; i <= n; i++)\n        if (s[i - 1] == '1') ans += i * (n - i + 1);\n    return ans;\n}\n\n// Sum over ALL substrings of the number of pairs of positions a < b with s[a]='0' and s[b]='1'.\n// A pair (a, b) lies inside a * (n - b + 1) substrings.\nlong long sumZeroOnePairs(const string& s) {\n    long long n = s.size(), ans = 0;\n    long long zeroPositions = 0;                    // sum of the positions a of the zeros seen so far\n    for (long long b = 1; b <= n; b++) {\n        if (s[b - 1] == '0') zeroPositions += b;    // a zero can become the left end of a later pair\n        else ans += zeroPositions * (n - b + 1);    // a one closes a pair with every earlier zero\n    }\n    return ans;\n}\n\n// Sum over ALL substrings of the number of neighbouring pairs (i, i+1) with different letters.\n// The pair (i, i+1) lies inside i * (n - i) substrings.\nlong long sumBoundaries(const string& s) {\n    long long n = s.size(), ans = 0;\n    for (long long i = 1; i < n; i++)\n        if (s[i - 1] != s[i]) ans += i * (n - i);\n    return ans;\n}\n",
+  "level": "medium",
+  "mode": "read",
+  "priority": 3
+ },
+ "subseq-010-flip": {
+  "trigger": [
+   "count subsequences like \"010\" in a 0/1 string",
+   "change at most one letter to make a count as big as possible",
+   "a pattern of 2 or 3 letters and $n$ up to $10^5$"
+  ],
+  "idea": "- Counters: $z$ = number of 0s so far, $zo$ = number of \"01\" so far, $zoz$ = number of \"010\" so far.\n- On a 0: first $zoz \\mathrel{+}= zo$, then $z \\mathrel{+}= 1$. On a 1: $zo \\mathrel{+}= z$.\n- Update the longest pattern first, so a letter is not used twice in the same subsequence.\n- One change at position $p$: other letters stay, so only triples through $p$ change.\n- If $p$ is 1 it is the middle: (zeros left) $\\times$ (zeros right). If $p$ is 0 it is an end: (\"01\" pairs to the left) + (\"10\" pairs to the right).\n- New count $=$ old $-$ (triples through $p$ now) $+$ (triples through $p$ after the change). Try every $p$ with prefix and suffix tables. $O(n)$.",
+  "example": "**Question:** Change at most one letter of $0110100$. What is the largest number of subsequences 0, 1, 0?\n\n- The counters over $0110100$ end with $zoz = 10$.\n- Position 2 is a 1 with one 0 on its left and three 0s on its right: it is the middle of $1 \\cdot 3 = 3$ triples.\n- Changed to 0, it is an end: no \"01\" before it, and \"10\" pairs after it: the 1 at position 3 with the two zeros after it, and the 1 at... in total 5.\n- New count $10 - 3 + 5 = 12$.\n- Trying all seven positions gives at most 12.\n\n**Answer:** 12 (checked)",
+  "uses": [
+   "best single flip for the number of \"01\" pairs: a 0 at $p$ now has (ones to its right), a 1 at $p$ has (zeros to its left)",
+   "count \"0 then 1 then 2\" subsequences in a string of digits: three counters, same order of updates",
+   "sum of this count over all substrings: combine with the contribution rule"
+  ],
+  "trap": "Updating the counters in the wrong order, so one letter counts as two parts of the same subsequence. Also forgetting that doing nothing is allowed: the best flip may not improve anything.",
+  "code": "// Count the subsequences \"010\" (positions a < b < c with letters 0, 1, 0) in one pass.\nlong long count010(const string& s) {\n    long long z = 0, zo = 0, zoz = 0;   // how many \"0\", \"01\", \"010\" have been completed so far\n    for (char c : s) {\n        if (c == '0') { zoz += zo; z++; }   // a 0 ends every \"01\" so far; it is also a new \"0\"\n        else          { zo += z; }          // a 1 ends every \"0\" so far, making a \"01\"\n    }\n    return zoz;\n}\n\n// The largest number of \"010\" subsequences after changing at most one letter (0 to 1 or 1 to 0).\nlong long bestFlip010(const string& s) {\n    int n = s.size();\n    // pre0[p], pre01[p]: number of \"0\" and of \"01\" inside the letters before position p.\n    // suf0[p], suf10[p]: number of \"0\" and of \"10\" inside the letters after position p.\n    vector<long long> pre0(n + 1), pre01(n + 1), suf0(n + 1), suf10(n + 1);\n    long long z = 0, zo = 0;\n    for (int p = 0; p < n; p++) {\n        pre0[p] = z; pre01[p] = zo;                 // record before using letter p\n        if (s[p] == '0') z++; else zo += z;\n    }\n    long long zerosRight = 0, oz = 0;\n    for (int p = n - 1; p >= 0; p--) {\n        suf0[p] = zerosRight; suf10[p] = oz;        // record before using letter p\n        if (s[p] == '0') zerosRight++; else oz += zerosRight;\n    }\n    // How many \"010\" use position p if its letter were c.\n    auto role = [&](int p, char c) -> long long {\n        if (c == '1') return pre0[p] * suf0[p];     // p is the middle: a 0 on each side\n        return pre01[p] + suf10[p];                 // p is the last 0 (after a \"01\"), or the first 0 (before a \"10\")\n    };\n    long long base = count010(s), best = base;      // doing nothing is allowed\n    for (int p = 0; p < n; p++) {\n        char other = (s[p] == '0') ? '1' : '0';\n        // Other letters do not change, so only the triples through p change.\n        best = max(best, base - role(p, s[p]) + role(p, other));\n    }\n    return best;\n}\n",
+  "level": "medium",
+  "mode": "read",
+  "priority": 2
+ },
+ "pair-delete-length": {
+  "trigger": [
+   "a 0/1 string where you may delete two neighbouring characters, and you want the shortest string left",
+   "an operation that always removes one 0 and one 1 (or two of the same kind): ask what it keeps",
+   "count the substrings that can be cancelled to nothing"
+  ],
+  "idea": "Ask first: what does one move leave unchanged?\n\n- Delete `01` or `10`: one 0 and one 1 go. So $\\text{zeros} - \\text{ones}$ never changes.\n- So the length can never get below $|\\text{zeros} - \\text{ones}|$.\n- And it can get there: while both characters exist, some neighbouring pair differs, so another deletion is possible.\n- Delete `00` or `11`: the final string does not depend on the order. Scan left to right with a stack: if the new character equals the top, pop it; else push it.\n\nShortest length is read from a count (different pairs) or from one stack scan (equal pairs). No search.",
+  "example": "**Question:** You may delete two neighbouring different characters (`01` or `10`) from `0110100111`. What is the shortest length you can reach?\n\n- Count: 4 zeros and 6 ones.\n- Every deletion removes one of each, so the difference stays $6 - 4 = 2$.\n- The length cannot go below 2.\n- It does reach 2: `0110100111` to `10100111` (delete `01`), to `100111` (delete `10`), to `0111` (delete `10`), to `11` (delete `01`).\n\n**Answer:** 2 (checked)",
+  "uses": [
+   "count the substrings that cancel to nothing: equal zeros and ones, so walk heights and pair equal heights",
+   "the equal-pair version on letters a and b: a substring cancels to nothing when the stack before and after it is the same",
+   "decide whether a string can be emptied: the difference must be 0 (different pairs) or the stack must end empty (equal pairs)"
+  ],
+  "trap": "Using the zeros-minus-ones rule when the deleted pair is `00` or `11`. The string `0101` has difference 0 but nothing can be deleted at all.",
+  "code": "// Case A: you may delete two neighbouring DIFFERENT characters (01 or 10).\n// Every deletion removes one 0 and one 1, so (zeros - ones) never changes.\n// So the shortest reachable length is |zeros - ones|, and it can always be reached.\nint shortestAfterDifferentPairs(const string& s) {\n    int zeros = 0, ones = 0;\n    // count both characters once\n    for (char c : s) {\n        if (c == '0') zeros++;\n        else ones++;\n    }\n    return abs(zeros - ones);\n}\n\n// Case B: you may delete two neighbouring EQUAL characters (00 or 11).\n// The order of deletions does not matter, so one left-to-right stack finds the result.\nint shortestAfterEqualPairs(const string& s) {\n    string st;  // the characters that survive so far\n    for (char c : s) {\n        // if the new character equals the top, the two cancel\n        if (!st.empty() && st.back() == c) st.pop_back();\n        // otherwise it stays\n        else st.push_back(c);\n    }\n    return st.size();\n}\n",
+  "level": "easy",
+  "mode": "read",
+  "priority": 2
+ },
+ "adjacent-pair-flip": {
+  "trigger": [
+   "one move flips two neighbouring bits (or toggles two neighbouring lamps)",
+   "is the target string reachable, and in how few moves",
+   "a set of allowed neighbour pairs, some buttons broken"
+  ],
+  "idea": "Mark the positions where the current string $s$ and the target $t$ differ: $d_1 < d_2 < \\dots < d_m$.\n\n- One move changes two characters, so $m$ changes by -2, 0 or +2. Its parity never changes.\n- If $m$ is odd, the target is unreachable. If $m$ is even (and $n \\ge 2$), it is reachable.\n- A move on neighbouring positions moves a difference one step, or makes two neighbouring differences vanish.\n- Fewest moves: pair $d_1$ with $d_2$, $d_3$ with $d_4$, and so on. The cost is $(d_2 - d_1) + (d_4 - d_3) + \\dots$.\n\nWhy left to right: on a line, the cheapest way to match points up is to match neighbours.",
+  "example": "**Question:** A move flips two neighbouring characters. Fewest moves to turn `011010` into `110001`?\n\n- Compare position by position (from 1): the strings differ at 1, 3, 5, 6.\n- That is 4 differences, an even number, so it is possible.\n- Pair them from the left: (1, 3) and (5, 6).\n- Cost: $(3 - 1) + (6 - 5) = 3$.\n- Check: flip (1,2) gives `101010`, flip (2,3) gives `110010`, flip (5,6) gives `110001`.\n\n**Answer:** 3 (checked)",
+  "uses": [
+   "count the strings reachable from a start: those with the same parity of ones, $2^{n-1}$ of them",
+   "some buttons broken: the working buttons cut the row into stretches, and each stretch has its own parity and pairing",
+   "the largest fewest-moves over all pairs of strings of length $n$ is $n - 1$"
+  ],
+  "trap": "Pairing the differences in another way, for example the 1st with the 3rd. The gaps then overlap and the cost is higher. Also do not ask for equal numbers of ones: only the parity of the number of differences matters.",
+  "code": "// One move flips s[i] and s[i+1] (two neighbours, both turn over).\n// Fewest moves to turn s into t, or -1 if it cannot be done.\nlong long fewestPairFlips(const string& s, const string& t) {\n    // d = the places where s and t differ, left to right\n    vector<int> d;\n    for (int i = 0; i < (int)s.size(); i++)\n        if (s[i] != t[i]) d.push_back(i);\n    // a move flips two characters, so the number of differences stays even or odd\n    // (its parity never changes); an odd number can never reach 0\n    if (d.size() % 2 == 1) return -1;\n    // pair the differences left to right: 1st with 2nd, 3rd with 4th, ...\n    // a pair at distance g is cancelled by g moves (walk one difference onto the other)\n    long long cost = 0;\n    for (size_t j = 0; j < d.size(); j += 2) cost += d[j + 1] - d[j];\n    return cost;\n}\n",
+  "level": "medium",
+  "mode": "read",
+  "priority": 2
+ },
+ "gather-ones-median": {
+  "trigger": [
+   "neighbour swaps on a 0/1 string, and the target is a block, or a given string",
+   "all the people or ones must end up together",
+   "the block may start anywhere: choose the best start"
+  ],
+  "idea": "Ones never need to cross each other. So the $k$-th one of $s$ (at $p_k$) goes to the $k$-th one of $t$ (at $q_k$).\n\n- Fewest swaps to a given target: $\\sum_k |p_k - q_k|$.\n- To gather the ones into one block starting at $x$, the $k$-th one goes to $x + k$ (counting $k$ from 0).\n- Cost: $\\sum_k |(p_k - k) - x|$.\n- Put $r_k = p_k - k$. The sum of distances to $x$ is smallest at the median of the $r_k$.\n- If $x$ is forced to be at least some bound, take the nearest allowed value to the median (the cost is smallest closest to the median).\n\nA problem about moving many ones at once becomes the median of one list.",
+  "example": "**Question:** A move swaps two neighbouring characters. Fewest moves to put all the ones of `1001010` in one block (anywhere)?\n\n- Ones at positions 0, 3, 5 (from 0).\n- Subtract $k = 0, 1, 2$: $r = 0, 2, 3$.\n- The median is 2.\n- Cost: $|0-2| + |2-2| + |3-2| = 3$.\n- Check: the block `0011100` has its ones at 2, 3, 4, and the moves are $2 + 0 + 1 = 3$.\n\n**Answer:** 3 (checked)",
+  "uses": [
+   "neighbour swaps to a given target string with the same number of ones",
+   "people sitting on a ring: try every start of the block and every shift of the pairing",
+   "the block must lie inside a range of seats: clamp the median into the allowed starts"
+  ],
+  "trap": "Taking the median of the positions $p_k$ instead of $p_k - k$. The ones in the block need different places, so each one is shifted by its number.",
+  "code": "// One move swaps two neighbouring characters.\n// Fewest swaps to turn s into t (same number of ones): the k-th one of s goes to\n// the k-th one of t, and ones never need to cross each other.\nlong long swapsToTarget(const string& s, const string& t) {\n    vector<int> p, q;  // positions of the ones in s and in t\n    for (int i = 0; i < (int)s.size(); i++) {\n        if (s[i] == '1') p.push_back(i);\n        if (t[i] == '1') q.push_back(i);\n    }\n    if (p.size() != q.size()) return -1;\n    long long cost = 0;\n    // the k-th one walks |p[k] - q[k]| steps\n    for (size_t k = 0; k < p.size(); k++) cost += abs(p[k] - q[k]);\n    return cost;\n}\n\n// Fewest swaps to put all the ones into one block (the block may start anywhere).\nlong long swapsToGather(const string& s) {\n    // r[k] = position of the k-th one minus k; the block starting at x\n    // needs the k-th one at x + k, so it costs sum of |r[k] - x|\n    vector<long long> r;\n    for (int i = 0; i < (int)s.size(); i++)\n        if (s[i] == '1') r.push_back(i - (long long)r.size());\n    if (r.empty()) return 0;\n    // the sum of |r[k] - x| is smallest at the median (r is already sorted)\n    long long x = r[r.size() / 2];\n    long long cost = 0;\n    for (long long v : r) cost += llabs(v - x);\n    return cost;\n}\n",
+  "level": "medium",
+  "mode": "read",
+  "priority": 2
+ },
+ "one-way-hops": {
+  "trigger": [
+   "a move that only pushes ones to the right (or only lets a character move one way)",
+   "is this string reachable",
+   "how many turns can the game last, or how many strings can appear"
+  ],
+  "idea": "Let the ones of $s$ be at $p_1 < \\dots < p_m$ and the ones of $t$ at $q_1 < \\dots < q_m$.\n\n- A move `10` to `01` moves one 1 one place right. Ones never pass each other.\n- So $t$ is reachable exactly when $q_k \\ge p_k$ for every $k$ (and the counts of ones are equal).\n- Every move raises $\\sum p_k$ by exactly 1. So the number of moves is exactly $\\sum (q_k - p_k)$, a fixed number, whatever the order.\n- Counting reachable strings: count increasing sequences $q_1 < \\dots < q_m$ with $q_k \\ge p_k$.\n\nThis also gives the length of a game that lasts until no move is left: the end state is all ones packed to the right.",
+  "example": "**Question:** A move replaces `10` by `01`. Fewest moves to turn `110100` into `010011`?\n\n- Ones of `110100` (from 1): 1, 2, 4. Ones of `010011`: 2, 5, 6.\n- Check each: 2 >= 1, 5 >= 2, 6 >= 4. Reachable.\n- Every move adds 1 to the sum of positions. The sums are 7 and 13.\n- Moves: $13 - 7 = 6$.\n\n**Answer:** 6 (checked)",
+  "uses": [
+   "frogs or beads that only slide right: the game always lasts the same number of turns",
+   "count the strings reachable from a start: a count of increasing sequences with lower bounds",
+   "decide whether a target string is reachable in a yes/no question"
+  ],
+  "trap": "Checking only that the counts of ones agree. The ones of $t$ must also be at or right of the ones of $s$, one by one; `01` cannot become `10` with these moves.",
+  "code": "// One move replaces \"10\" by \"01\": a 1 hops one place to the right over a 0.\n// Fewest moves to turn s into t, or -1 if t cannot be reached.\nlong long fewestHops(const string& s, const string& t) {\n    vector<int> p, q;  // positions of the ones in s and in t\n    for (int i = 0; i < (int)s.size(); i++) {\n        if (s[i] == '1') p.push_back(i);\n        if (t[i] == '1') q.push_back(i);\n    }\n    // a move never changes how many ones there are\n    if (p.size() != q.size()) return -1;\n    long long cost = 0;\n    for (size_t k = 0; k < p.size(); k++) {\n        // the k-th one can only go right, never left\n        if (q[k] < p[k]) return -1;\n        // every move raises the sum of the positions by exactly 1\n        cost += q[k] - p[k];\n    }\n    return cost;\n}\n",
+  "level": "medium",
+  "mode": "read",
+  "priority": 2
+ },
+ "pair-counts-build": {
+  "trigger": [
+   "the numbers of neighbouring pairs 00, 01, 10, 11 (or only the number of places where neighbours differ) are given and you must say if a string exists or find the smallest one",
+   "a 0/1 string described by \"how many times 0 is followed by 1\" and \"how many times 1 is followed by 0\"",
+   "count or list the quadruples of pair counts that some string of length n can have"
+  ],
+  "idea": "Think in blocks of equal characters.\n\n- Each change 01 or 10 is a border between blocks. Blocks = n01 + n10 + 1.\n- Borders alternate (after a 01 comes a 10), so $|n01 - n10| \\le 1$. More 01 means the string starts with 0 and ends with 1. More 10 means the opposite. Equal and positive: both starts are possible.\n- A block of length $L$ holds $L-1$ pairs 00 (or 11). So n00 is the number of spare zeros, and n11 the number of spare ones. They can go into any block of that kind.\n- No border at all (n01 = n10 = 0): the string is one block, so n00 and n11 cannot both be positive.\n- Zeros in total = (number of 0-blocks) + n00. Ones in total = (number of 1-blocks) + n11.\n- Lexicographically smallest: start with 0 if allowed, put all spare 0s in the first 0-block (zeros early) and all spare 1s in the last 1-block (ones late).\n\nWhy: once the blocks are in order, the only freedom is how long each is, and the pair counts only fix the total spare length of each kind.",
+  "example": "**Question:** A string has 2 pairs 00, 2 pairs 01, 1 pair 10 and 1 pair 11. How many 1s does it have?\n\n- Blocks: $2 + 1 + 1 = 4$.\n- More 01 than 10, so it starts with 0 and ends with 1: blocks 0, 1, 0, 1.\n- There are 2 blocks of 1s, and 1 spare 1 (from the pair 11): 3 ones.\n- Smallest such string: spare 0s in the first block, spare 1 in the last: 000 1 0 11 = 0001011.\n- Check its pairs: 00, 00, 01, 10, 01, 11 gives (2, 2, 1, 1).\n\n**Answer:** 3 (checked)",
+  "uses": [
+   "\"exactly k places where neighbours differ\" is a block count: the string has k + 1 blocks, and it can be built for every k from 0 to n - 1",
+   "decide whether a quadruple (n00, n01, n10, n11) is possible: only the two conditions above, never a search",
+   "the lexicographically smallest string with given pair counts, or the position of its last 0: read it off the block chain"
+  ],
+  "trap": "Forgetting the all-one-block case: (n00, n01, n10, n11) = (2, 0, 0, 2) has |n01 - n10| = 0 but no string exists. Also: with n01 = n10 the number of ones is not fixed, because both starts are allowed.",
+  "code": "// Build the lexicographically smallest 0/1 string whose adjacent pairs number\n// n00 of \"00\", n01 of \"01\", n10 of \"10\", n11 of \"11\".  Returns \"\" if none exists.\n// Pairs are counted at every place, so \"000\" holds two pairs \"00\".\nstring buildFromPairs(long long n00, long long n01, long long n10, long long n11) {\n    // Case 1: no change of character at all. The string is one block.\n    if (n01 + n10 == 0) {\n        if (n00 > 0 && n11 > 0) return \"\";          // a block cannot hold both 00 and 11\n        if (n11 > 0) return string(n11 + 1, '1');   // block of ones\n        return string(n00 + 1, '0');                // block of zeros (also covers all counts 0: \"0\")\n    }\n    // Case 2: the changes 01 and 10 must alternate, so their counts differ by at most 1.\n    if (llabs(n01 - n10) > 1) return \"\";\n    // The string has (n01 + n10 + 1) blocks. More 01 than 10 means it starts with 0.\n    // Equal counts: both starts work, and starting with 0 is lexicographically smaller.\n    char c = (n01 >= n10) ? '0' : '1';\n    int blocks = n01 + n10 + 1;\n    string s;\n    bool firstZero = true;                          // the first 0-block takes all extra 0s (zeros early)\n    for (int i = 0; i < blocks; i++, c ^= 1) {      // '0' ^ 1 = '1' and '1' ^ 1 = '0'\n        long long len = 1;                          // every block has at least one character\n        if (c == '0' && firstZero) { len += n00; firstZero = false; }\n        // the last 1-block takes all extra 1s (ones late): it is the last block, or the one before it\n        bool lastOne = (c == '1') && (i == blocks - 1 || i == blocks - 2);\n        if (lastOne) len += n11;\n        s += string(len, c);\n    }\n    return s;\n}\n",
+  "level": "medium",
+  "mode": "read",
+  "priority": 1
+ },
+ "exact-count-pour": {
+  "trigger": [
+   "exactly k inversions or exactly k pairs of positions i < j with s_i = 0 and s_j = 1, given the numbers of zeros and ones",
+   "which values of k are possible, and print the smallest string that gives k",
+   "a count that moves in steps of 1 when one character moves one place"
+  ],
+  "idea": "Count the pairs one 1 at a time.\n\n- The $j$-th 1 (from the left) has $z_j$ zeros to its left. Then $k = z_1 + z_2 + \\dots + z_b$.\n- The numbers satisfy $0 \\le z_1 \\le z_2 \\le \\dots \\le z_b \\le a$, and every such list is one string.\n- So $k$ can be anything from 0 to $a \\cdot b$. Nothing else is possible, nothing in between is missing.\n- Smallest string: the first 1 should come as late as possible. Pour $k$ as evenly as possible: $k = q b + r$, then $b - r$ ones see $q$ zeros and $r$ ones see $q+1$.\n- String: $0^q\\,1^{b-r}\\,0\\,1^{r}\\,0^{a-q-1}$ (if $r = 0$: $0^q\\,1^b\\,0^{a-q}$).\n- The other kind of pair (1 on the left, 0 on the right) is $ab - k$. Turn a question about it into this one first.\n\nWhy: moving one 1 past one 0 changes $k$ by exactly 1, so every value between the two extremes is reached.",
+  "example": "**Question:** A string has 4 zeros and 3 ones and exactly 7 pairs $i<j$ with $s_i = 0$, $s_j = 1$. Take the smallest such string (0 < 1). At which position (from 1) is its last 1?\n\n- Largest possible is $4 \\cdot 3 = 12$, and $7 \\le 12$, so it exists.\n- $7 = 2 \\cdot 3 + 1$, so $q = 2$, $r = 1$.\n- Two ones see 2 zeros, one one sees 3 zeros: $z = (2, 2, 3)$.\n- String: 00 11 0 1 then the last zero: 0011010.\n- Check: $2 + 2 + 3 = 7$. The ones are at positions 3, 4, 6.\n\n**Answer:** 6 (checked)",
+  "uses": [
+   "exactly k inversions of a 0/1 string; the same with 1 before 0 by taking ab - k",
+   "smallest length of a string that has b ones and exactly k pairs: the largest reachable pair count a*b must reach k, so a >= k / b (and with the first character forced to be 1: a*(b-1) >= k)",
+   "minimum number of blocks for a pair count: ones with equal z_j sit in one block, so use as few different values of z as possible"
+  ],
+  "trap": "Mixing up the two directions. \"1 before 0\" and \"0 before 1\" are different counts that add to a*b. Also: pairs here are any two places i < j, not neighbours.",
+  "code": "// Lexicographically smallest string (0 < 1) with a zeros and b ones that has exactly k\n// pairs of places i < j with s[i] = '0' and s[j] = '1'.  Returns \"\" if impossible.\nstring buildPairCount(long long a, long long b, long long k) {\n    // The most pairs possible is all zeros first: every 1 sees all a zeros, so a*b.\n    if (k < 0 || k > a * b) return \"\";\n    if (b == 0) return string(a, '0');              // no ones: k must be 0 (checked above)\n    // The j-th 1 sees z_j zeros to its left, and z_1 <= z_2 <= ... <= z_b <= a, with sum k.\n    // Pour k as evenly as possible, and keep the small values first (that keeps zeros early).\n    long long q = k / b, r = k % b;                 // b-r ones see q zeros, r ones see q+1 zeros\n    string s(q, '0');                               // q zeros, then the ones that see q zeros\n    s += string(b - r, '1');\n    if (r > 0) {\n        s += '0';                                   // one more zero, then the r ones that see q+1 zeros\n        s += string(r, '1');\n        s += string(a - q - 1, '0');                // the remaining zeros go to the end, unseen\n    } else {\n        s += string(a - q, '0');\n    }\n    return s;\n}\n",
+  "level": "subtle",
+  "mode": "read",
+  "priority": 1
+ },
+ "min-longest-run": {
+  "trigger": [
+   "no more than m equal characters in a row, with the numbers of 0s and 1s given",
+   "minimise the longest block of equal characters when you may arrange the characters freely",
+   "a local ban (no three equal in a row, no palindrome of length 3) and a question about how many strings or how long"
+  ],
+  "idea": "Bound first, then build a string that meets the bound.\n\n- Say $a \\ge b$. The $b$ ones cut the zeros into at most $b + 1$ groups. Some group holds at least $\\lceil a/(b+1) \\rceil$ zeros. So the answer is at least this.\n- Build: use every 1 as a single separator, and split the zeros into $b + 1$ groups whose sizes differ by at most 1. Then no run is longer than $\\lceil a/(b+1) \\rceil$ (the runs of ones have length 1).\n- Longest run at most $m$ is possible exactly when $a \\le m(b+1)$ and $b \\le m(a+1)$. Each character needs enough separators of the other kind.\n- On a ring there is no outside, so $b$ separators give only $b$ groups: the answer is $\\lceil a / b \\rceil$.\n- A ban on a pattern in every window can fix everything: a ban on palindromes of length 3 means $s_i \\ne s_{i+2}$, so two characters decide the whole string.",
+  "example": "**Question:** 11 zeros and 3 ones stand in a row in any order. What is the smallest possible length of the longest run?\n\n- The 3 ones cut the zeros into at most 4 groups.\n- $11 / 4 = 2.75$, so some group has at least 3 zeros. The answer is at least 3.\n- Build: groups of 3, 3, 3, 2: 000 1 000 1 000 1 00.\n- The ones are alone, so the longest run is 3.\n\n**Answer:** 3 (checked)",
+  "uses": [
+   "largest length of a string with b ones and no run of zeros longer than m: $b + m(b+1)$",
+   "for how many counts b of ones does a string of length n with no run longer than m exist: both inequalities, then count",
+   "count strings that meet the bound exactly: spread the zeros over b + 1 groups, each of size at most m, and count the ways"
+  ],
+  "trap": "Using b + 1 groups on a ring (it is b), or using only one of the two inequalities: with a = 1 and b = 9 the zeros are fine for m = 2 but the ones are not.",
+  "code": "// Smallest possible longest run over all strings with a zeros and b ones.\n// The more common character is split into (fewer + 1) groups by the fewer one as single separators.\nlong long minLongestRun(long long a, long long b) {\n    if (a < b) swap(a, b);                          // a is now the larger count\n    if (a == 0) return 0;                           // empty string: no run\n    return (a + b) / (b + 1);                       // ceil(a / (b + 1))\n}\n// Can a string with a zeros and b ones have every run at most m long?  (m >= 1)\nbool runLimitOk(long long a, long long b, long long m) {\n    return a <= m * (b + 1) && b <= m * (a + 1);    // each character needs enough separators of the other one\n}\n// A string that reaches the minimum: groups of the common character, split as evenly as possible.\nstring spreadString(long long a, long long b) {\n    char big = '0', small = '1';\n    if (a < b) { swap(a, b); swap(big, small); }    // big/small are the characters of the larger/smaller count\n    long long groups = b + 1;                       // b separators make b+1 groups\n    string s;\n    for (long long g = 0; g < groups; g++) {\n        long long len = a / groups + (g < a % groups ? 1 : 0);   // sizes differ by at most 1\n        s += string(len, big);\n        if (g < b) s += small;                      // one separator between groups\n    }\n    return s;\n}\n",
+  "level": "medium",
+  "mode": "read",
+  "priority": 1
+ },
+ "largest-first": {
+  "trigger": [
+   "Arrange items so that the worst neighbour difference (or worst cost) is as small as possible",
+   "Each move takes an item to one end, and you want the fewest moves to sort",
+   "The largest element has very few choices of where it can go"
+  ],
+  "idea": "- Look at the largest element. List the places it can go, and which one is forced or clearly best.\n- Fix it there. Remove it. The rest is a smaller problem of the same kind.\n- **Circle, smallest worst neighbour gap:** the largest has two neighbours, so two values are forced to sit beside it. Sorted, the answer is $\\max(a_{i+2}-a_i)$ over all $i$, together with $a_1-a_0$ and $a_{n-1}-a_{n-2}$. Seat order: go up on every other value, then come down on the rest.\n- **Move any item to the front, fewest moves to sort:** an item that is never moved cannot pass another unmoved item. So the unmoved items are the largest $k$ values, already in increasing order. Take the biggest such $k$. Answer $n-k$.\n- Why it works: the extreme element is the one with the fewest options, so deciding it first costs nothing.",
+  "example": "**Question:** Six people with ages 6, 1, 9, 4, 12 and 7 sit in a circle. The discomfort is the largest age difference between two neighbours. What is the smallest discomfort?\n\n- Sorted: 1, 4, 6, 7, 9, 12.\n- Values two places apart: $6-1=5$, $7-4=3$, $9-6=3$, $12-7=5$.\n- Ends: $4-1=3$ and $12-9=3$.\n- The largest is 5. A seating that reaches it: 1, 6, 9, 12, 7, 4 (back to 1), with differences 5, 3, 3, 5, 3, 3.\n\n**Answer:** 5 (checked)",
+  "uses": [
+   "Move an item to the front: fewest moves to sort a permutation. Move to the back: the unmoved items are the smallest $1..k$.",
+   "Move to the front or the back: the unmoved items are the longest run of consecutive values already in order. Answer $n-$ that run.",
+   "Count the orders needing exactly $m$ moves-to-front: the $n-m$ largest are in order, but not the $n-m+1$ largest: $n!/(n-m)! - n!/(n-m+1)!$."
+  ],
+  "trap": "Using the sorted order itself as the circle (gaps of 1 place) instead of skipping one value. In a circle the largest needs two neighbours, so the sorted list must be seated going up on every other value.",
+  "code": "// Part 1: people sit in a circle, one number each (age, height...). The \"discomfort\" of a seat\n// is the difference between neighbours. Returns the smallest possible biggest neighbour difference.\nint circleGap(vector<int> a) {\n    int n = a.size();\n    sort(a.begin(), a.end());                       // the largest values are at the end now\n    if (n <= 2) return a[n - 1] - a[0];             // one or two people: just the one difference\n    int best = max(a[1] - a[0], a[n - 1] - a[n - 2]);   // the two ends of the sorted list each have a neighbour step\n    for (int i = 0; i + 2 < n; i++)                 // seat order: 1st, 3rd, 5th... going up, then the rest coming down\n        best = max(best, a[i + 2] - a[i]);          // a value skips over the one between: that gap is forced\n    return best;\n}\n\n// Part 2: p is a permutation of 1..n. One move takes any element and puts it at the front.\n// Returns the fewest moves that sort p in increasing order.\nint movesToFront(const vector<int>& p) {\n    int n = p.size();\n    vector<int> pos(n + 2);                         // pos[v] = where value v sits now\n    for (int i = 0; i < n; i++) pos[p[i]] = i;\n    int keep = 1;                                   // the largest value n is never moved: it is already fine\n    while (keep < n && pos[n - keep] < pos[n - keep + 1])   // the next largest sits before it: it can stay too\n        keep++;\n    return n - keep;                                // everything else must be moved once, largest of them first\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 2
+ },
+ "sweep-from-right": {
+  "trigger": [
+   "Make an array non-decreasing (or non-increasing) using an operation that only lowers or splits elements",
+   "Fewest moves, where each element must fit under the one on its right",
+   "Left to right the choice looks unclear, but the last element looks safe"
+  ],
+  "idea": "- Keep a limit, starting as the last element. It must not change, because any change on it only lowers the limit.\n- Go from the right. If $a_i \\le$ limit, leave it: it is the new limit (a higher limit helps everything on its left).\n- If $a_i >$ limit, you are forced to act. Do the cheapest fix that leaves the element as large as possible, because a larger element is a looser limit for the left side.\n- **Lower by 1 per move:** cost $a_i - \\text{limit}$, new limit stays the same.\n- **Cut into two positive parts:** make $k=\\lceil a_i/\\text{limit}\\rceil$ equal-as-possible parts, cost $k-1$, new limit $\\lfloor a_i/k\\rfloor$.\n- **Halve (round down) per move:** halve until it is at most the limit, new limit is the result.\n- Each element is looked at once: $O(n)$ (plus a short loop for halving).",
+  "example": "**Question:** Five sticks have lengths 12, 5, 9, 4 and 7. One cut breaks a stick into two positive whole lengths that add up to it; they stay in its place, in either order. What is the fewest cuts so that no stick is shorter than the one on its left?\n\n- Limit = 7 (the last stick).\n- 4 is at most 7: keep. Limit 4.\n- 9 is above 4: $\\lceil 9/4\\rceil=3$ parts, 2 cuts (parts 3, 3, 3). Limit 3.\n- 5 is above 3: 2 parts (2 and 3), 1 cut. Limit 2.\n- 12 is above 2: 6 parts of 2, 5 cuts. Limit 2.\n- Total: $2+1+5=8$.\n\n**Answer:** 8 (checked)",
+  "uses": [
+   "Lower elements by 1 each move to reach a non-decreasing array: add up $a_i-\\text{limit}$ whenever $a_i$ is above the limit.",
+   "Halve elements (round down) until a non-decreasing order: halve each only as many times as needed.",
+   "Count the cost for every suffix: run the sweep once from the right and read off the running total after each element."
+  ],
+  "trap": "Going from the left. Then it is unclear how far to push each element, and the last element is free to be anything. From the right the limit is exact. Also: round the number of parts up, but the new limit down.",
+  "code": "// Part 1: one move cuts an element into two positive whole parts that add up to it\n// (the parts may go in either order). Returns the fewest cuts so that the array does not decrease.\nlong long fewestCuts(const vector<long long>& a) {\n    int n = a.size();\n    long long bound = a[n - 1];                     // the last element is never cut: it is the limit for the one before\n    long long cuts = 0;\n    for (int i = n - 2; i >= 0; i--) {              // walk from the right: the limit is already known\n        if (a[i] <= bound) { bound = a[i]; continue; }   // fits as it is, and keeping it large leaves most room on the left\n        long long k = (a[i] + bound - 1) / bound;   // fewest parts so that every part is at most the limit\n        cuts += k - 1;                              // k parts need k-1 cuts\n        bound = a[i] / k;                           // best split is as even as possible: its smallest part is the new limit\n    }\n    return cuts;\n}\n\n// Part 2: one move lowers one element by 1. Returns the fewest moves so that the array does not decrease.\nlong long lowerCost(const vector<long long>& a) {\n    int n = a.size();\n    long long bound = a[n - 1], cost = 0;           // nothing to the right of the last element: it stays as it is\n    for (int i = n - 2; i >= 0; i--) {\n        if (a[i] > bound) cost += a[i] - bound;     // forced: it must come down to the limit, and not lower\n        else bound = a[i];                          // it fits, so it becomes the new limit\n    }\n    return cost;\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 2
+ },
+ "forced-window-flips": {
+  "trigger": [
+   "A 0/1 string, and one move flips exactly $k$ neighbours",
+   "Fewest flips to make all bits equal, or to match a target string",
+   "Moves commute and a move used twice cancels, so only which windows you use matters"
+  ],
+  "idea": "- Flipping a window twice does nothing, and the order of flips never matters. So you choose a set of windows.\n- Scan from the left. If bit $i$ (after the flips so far) is wrong, a window must start at $i$. Windows starting further left are already decided, and windows starting further right do not cover $i$. Take it.\n- If $i+k>n$ the window sticks out: answer $-1$.\n- Track the flips with a counter: a window started at $j$ covers $j..j+k-1$. Keep `active` = number of started windows covering $i$. Bit is flipped if `active` is odd. $O(n)$.\n- For \"all equal, either value\" run the scan twice (target 1, target 0) and take the smaller.\n- Consequence: different sets of windows always give different results. So exactly $2^{n-k+1}$ strings can be turned into all ones.",
+  "example": "**Question:** Seven lamps show 0011101 (1 is on). One move switches 3 lamps in a row. What is the fewest moves to make all lamps on?\n\n- Lamp 1 is off: window 1-3, giving 1101101.\n- Lamp 3 is off: window 3-5, giving 1110001.\n- Lamp 4 is off: window 4-6, giving 1111111.\n- All on, and no window stuck out.\n\n**Answer:** 3 (checked)",
+  "uses": [
+   "Fewest flips to make a string all equal (try both targets), or to turn one string into another (XOR them first, then make it all 1).",
+   "Count the strings that can be fixed: $2^{n-k+1}$, since windows give distinct patterns.",
+   "Find the largest window size $k$ for which a given string can be fixed: run the scan for every $k$."
+  ],
+  "trap": "Fixing the leftmost bad bit with a window that ends there instead of starts there. The window must start on it, otherwise it would disturb a bit to the left that is already correct.",
+  "code": "// s is a 0/1 string. One move picks k consecutive positions and flips all of them.\n// Returns the fewest moves to make every position 1, or -1 if it cannot be done.\nint fewestWindowFlips(const string& s, int k) {\n    int n = s.size();\n    vector<int> start(n + 1, 0);                    // start[i] = 1 if we flip a window beginning at i\n    int active = 0;                                 // how many chosen windows cover the current position\n    int moves = 0;\n    for (int i = 0; i < n; i++) {\n        if (i >= k) active -= start[i - k];         // the window that began at i-k has ended before i\n        int now = (s[i] - '0') ^ (active & 1);      // the bit at i after every flip chosen so far\n        if (now == 0) {                             // position i is still 0: only a window starting here can fix it\n            if (i + k > n) return -1;               // such a window would stick out of the string: impossible\n            start[i] = 1;                           // forced choice\n            active++;\n            moves++;\n        }\n    }\n    return moves;\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 2
+ },
+ "stress-greedy": {
+  "trigger": [
+   "You have a greedy rule that looks right and you cannot prove it",
+   "A statement allows tiny inputs to be tried one by one (coin values up to 9, 3 intervals, 6 numbers)",
+   "Your solution passes the samples but you have no proof"
+  ],
+  "idea": "- Write the greedy as a short function.\n- Write a slow exact answer (a table, a recursion over all choices, or all subsets).\n- Loop over EVERY input of a small size, in order from the smallest. Compare the two. Print the first input where they differ.\n- No difference on all small inputs: trust the rule (not a proof, but small inputs hold most of the traps).\n- A difference: you hold the smallest counterexample. Read it: it says what the rule does wrong.\n- Small is enough because a bad rule usually fails on a tiny shape, such as one big item blocking two small ones.",
+  "example": "**Question:** Coins are 1, 3 and 4. Greedy takes the biggest coin that fits. Going through the amounts 1, 2, 3, ... in order, what is the first amount where greedy uses more coins than the fewest possible?\n\n- Amounts 1 to 5 agree (for 5, greedy 4+1 is 2 coins, and nothing is shorter).\n- Amount 6: greedy takes 4, then 1, then 1. That is 3 coins.\n- The brute table gives 2 coins for 6: 3+3.\n- They differ, so the first break is at 6.\n\n**Answer:** 6 (checked)",
+  "uses": [
+   "Coin systems: loop over all sets {1, a, b} and print the first set where greedy breaks (the code below does it).",
+   "Interval rules, sort keys, matching rules: loop over every list of 3 or 4 small items and compare with all subsets or all orders.",
+   "Before submitting a contest greedy: run the stress test against a 5-line brute in the last 3 minutes."
+  ],
+  "trap": "Testing only random big inputs. A counterexample is usually tiny, so loop over ALL small inputs, not a few random large ones. Also keep the range stated: a clean run up to 60 says nothing about 61.",
+  "code": "// Fewest coins by the greedy rule: always take the biggest coin that still fits.\n// coins must be listed from small to large. Returns -1 if the amount cannot be paid.\nint greedyCoins(const vector<int>& coins, int amount) {\n    int used = 0;                                          // number of coins taken so far\n    for (int k = (int)coins.size() - 1; k >= 0; k--) {     // biggest coin first\n        used += amount / coins[k];                         // take as many of this coin as fit\n        amount %= coins[k];                                // what is still left to pay\n    }\n    return amount == 0 ? used : -1;                        // leftover means the greedy got stuck\n}\n\n// The slow trusted answer: fewest coins for every amount from 0 up, trying every last coin.\nint bruteCoins(const vector<int>& coins, int amount) {\n    const int INF = 1e9;\n    vector<int> best(amount + 1, INF);                     // best[x] = fewest coins that pay exactly x\n    best[0] = 0;                                           // paying nothing takes no coins\n    for (int x = 1; x <= amount; x++)\n        for (int c : coins)                                // try each coin as the last one\n            if (c <= x && best[x - c] < INF) best[x] = min(best[x], best[x - c] + 1);\n    return best[amount] >= INF ? -1 : best[amount];\n}\n\n// The stress loop, part 1: the smallest amount (1..limit) where greedy and brute differ, or -1.\nint firstBreak(const vector<int>& coins, int limit) {\n    for (int x = 1; x <= limit; x++)                       // try the inputs from smallest to largest\n        if (greedyCoins(coins, x) != bruteCoins(coins, x)) return x;\n    return -1;                                             // no difference found in this range\n}\n\n// The stress loop, part 2: try every coin set {1, a, b} with 1 < a < b <= maxCoin,\n// in order of b then a, and return {a, b, first bad amount} for the first set that breaks.\narray<int, 3> firstBadSystem(int maxCoin, int limit) {\n    for (int b = 3; b <= maxCoin; b++)\n        for (int a = 2; a < b; a++) {\n            int x = firstBreak({1, a, b}, limit);          // does this coin set ever break?\n            if (x != -1) return {a, b, x};                 // report the first one that does\n        }\n    return {-1, -1, -1};\n}",
+  "level": "easy",
+  "mode": "read",
+  "priority": 3
+ },
+ "greedy-killers": {
+  "trigger": [
+   "You are choosing a rule for 'pick as many as possible' and several rules look natural",
+   "A rule is best for one step but the next steps depend on it",
+   "You must pick a sort key and more than one key sounds right"
+  ],
+  "idea": "- **Big blocks medium.** One long item clashes with two short ones. A rule that likes long, or early, takes the long one.\n- **Middle blocks both sides.** A short item in the middle clashes with its two neighbours. 'Shortest first' takes it and loses two.\n- **Best now ruins the end.** Coins 1, 3, 4 for 6: the big coin leaves 2, which needs two more coins.\n- **Wrong tie.** Equal keys, but one order loses. Decide ties with a second key from a swap test, never by luck.\n- **Wrong key.** Sorting numbers as numbers when you need the joined text smallest.\n- Quick test: try each rule on 3 items in all small shapes. A rule that survives is the one to prove.",
+  "example": "**Question:** Requests (half-open, [l, r) means l up to but not including r): [0,10), [1,5), [4,7), [6,10). Three rules choose as many requests as possible with no overlap: earliest end first, earliest start first, shortest first. How many of the three rules reach the true best?\n\n- The true best is 2: for example [1,5) and [6,10).\n- Earliest start takes [0,10) first. It clashes with everything, so it keeps 1.\n- Shortest first takes [4,7) (length 3). It clashes with [1,5) and [6,10), and with [0,10). It keeps 1.\n- Earliest end takes [1,5), then [4,7) clashes, then [6,10) fits. It keeps 2.\n- Only earliest end reaches 2.\n\n**Answer:** 1 (checked)",
+  "uses": [
+   "Placing the most jobs: one long job at the start blocks the rest, so the key is the end time.",
+   "Joining numbers into the smallest text: numeric order is the wrong key, and the right key compares 'ab' with 'ba'.",
+   "Hand out days to workers with windows: sort by last day, and break ties with care."
+  ],
+  "trap": "Finding a rule that works on the three samples and stopping. Each wrong rule above also gets the simple cases right; it breaks only on its own shape, so test each shape.",
+  "code": "// An interval is [l, r): two intervals clash when each starts before the other ends.\nstruct Iv { int l, r; };\n\nbool clash(const Iv& x, const Iv& y) { return x.l < y.r && y.l < x.r; }\n\n// Greedy for \"choose as many pairwise non-clashing intervals as possible\".\n// rule 0 = earliest end first, rule 1 = earliest start first, rule 2 = shortest first.\n// Ties are broken by smaller l, then smaller r, so the rule is fully fixed.\nint pickByRule(vector<Iv> v, int rule) {\n    sort(v.begin(), v.end(), [&](const Iv& x, const Iv& y) {\n        int kx = rule == 0 ? x.r : rule == 1 ? x.l : x.r - x.l;   // the key of this rule\n        int ky = rule == 0 ? y.r : rule == 1 ? y.l : y.r - y.l;\n        return make_tuple(kx, x.l, x.r) < make_tuple(ky, y.l, y.r);\n    });\n    vector<Iv> chosen;                                         // intervals the rule has kept\n    for (const Iv& x : v) {\n        bool ok = true;\n        for (const Iv& c : chosen) if (clash(x, c)) ok = false; // a kept interval is in the way\n        if (ok) chosen.push_back(x);                           // otherwise take it\n    }\n    return (int)chosen.size();\n}\n\n// The slow trusted answer: try every subset (n up to about 15).\nint bruteIntervals(const vector<Iv>& v) {\n    int n = v.size(), best = 0;\n    for (int mask = 0; mask < (1 << n); mask++) {              // each mask is one choice of intervals\n        bool ok = true;\n        for (int i = 0; i < n && ok; i++) if (mask >> i & 1)\n            for (int j = i + 1; j < n && ok; j++) if (mask >> j & 1)\n                if (clash(v[i], v[j])) ok = false;             // two chosen ones clash: not allowed\n        if (ok) best = max(best, __builtin_popcount(mask));\n    }\n    return best;\n}\n\n// The stress loop: over every list of n intervals with ends in 0..maxT, how many inputs\n// make the rule pick fewer than the true best?\nlong long countBreaks(int rule, int n, int maxT) {\n    vector<Iv> all;                                            // every possible interval\n    for (int l = 0; l <= maxT; l++) for (int r = l + 1; r <= maxT; r++) all.push_back({l, r});\n    int m = all.size();\n    long long bad = 0;\n    vector<int> idx(n, 0);                                     // which interval is in each slot\n    while (true) {\n        vector<Iv> v;\n        for (int i : idx) v.push_back(all[i]);\n        if (pickByRule(v, rule) < bruteIntervals(v)) bad++;    // greedy lost to the brute force\n        int p = n - 1;                                         // move to the next list, like an odometer\n        while (p >= 0 && ++idx[p] == m) idx[p--] = 0;\n        if (p < 0) break;\n    }\n    return bad;\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 3
+ },
+ "break-then-repair": {
+  "trigger": [
+   "A stress test found a counterexample to your greedy",
+   "The answer depends on an order, and 'shortest first' or 'biggest first' failed",
+   "A choice made early can be in the way later"
+  ],
+  "idea": "- Ask what the counterexample shows.\n- **Only the order is wrong.** Compare two neighbours both ways. If the difference is one clean inequality, sort by it. Weights and times: $t_i w_j < t_j w_i$.\n- **No key exists, but the state is small.** Fill a table over the state (coins: the amount still to pay).\n- **An early pick may need undoing.** Keep the picks in a max-heap. When a limit breaks, remove the worst pick, which may be the newest.\n- After the repair, run the SAME stress test again against the brute force.",
+  "example": "**Question:** Three jobs as (minutes t, weight w): (4,2), (1,1), (3,6). They run one after another from minute 0. A job's cost is w times the minute it finishes. Shortest-first is broken. What is the smallest total cost?\n\n- Swap test for neighbours i, j: i first is better when $t_i w_j < t_j w_i$. That means smaller $t/w$ first.\n- Ratios: (4,2) is 2, (1,1) is 1, (3,6) is 1/2.\n- Order: (3,6), (1,1), (4,2). Finish minutes: 3, 4, 8.\n- Cost: $3\\cdot6 + 4\\cdot1 + 8\\cdot2 = 18 + 4 + 16 = 38$.\n- Shortest first would give $1 + 4\\cdot6 + 8\\cdot2 = 41$.\n\n**Answer:** 38 (checked)",
+  "uses": [
+   "Coins with no nice key: a table of the fewest coins for every amount.",
+   "Many jobs with deadlines, keep as many as possible: a max-heap and take back the longest kept job.",
+   "Any sort-key greedy that failed the stress test: derive the key from the neighbour swap, then stress test the new key."
+  ],
+  "trap": "Using a heap when the only problem was the key, or a DP when a key exists and the limits are big. Read the counterexample first: it tells you which repair fits.",
+  "code": "// Repair 1: a new KEY, found by the swap test.\n// Jobs are (time t, weight w). Doing them one after another, a job costs w * (its finish time).\n// Swap test for two neighbours i, j: i first is better when t_i * w_j < t_j * w_i.\n// So sorting by the ratio t / w (smallest first) is the key; \"shortest first\" was the wrong key.\nlong long costOfOrder(const vector<pair<int,int>>& jobs) {\n    long long clock = 0, cost = 0;                          // clock = time passed so far\n    for (auto& [t, w] : jobs) { clock += t; cost += clock * w; }\n    return cost;\n}\nlong long bestOrderCost(vector<pair<int,int>> jobs) {\n    sort(jobs.begin(), jobs.end(), [](const pair<int,int>& a, const pair<int,int>& b) {\n        return (long long)a.first * b.second < (long long)b.first * a.second;  // the swap-test rule\n    });\n    return costOfOrder(jobs);\n}\n\n// Repair 2: a DP over a small state, when no key exists.\n// Fewest coins to pay each amount 0..amount; the state is just \"amount still to pay\".\nint fewestCoinsTable(const vector<int>& coins, int amount) {\n    const int INF = 1e9;\n    vector<int> best(amount + 1, INF);                      // best[x] = fewest coins that pay exactly x\n    best[0] = 0;\n    for (int x = 1; x <= amount; x++)\n        for (int c : coins)                                 // choose the last coin\n            if (c <= x && best[x - c] < INF) best[x] = min(best[x], best[x - c] + 1);\n    return best[amount] >= INF ? -1 : best[amount];\n}\n\n// Repair 3: a heap that can take a choice back.\n// Jobs are (time t, deadline d). Do as many jobs as possible, each finishing by its deadline.\nint mostJobsOnTime(vector<pair<int,int>> jobs) {\n    sort(jobs.begin(), jobs.end(), [](const pair<int,int>& a, const pair<int,int>& b) {\n        return a.second < b.second;                         // look at jobs in deadline order\n    });\n    priority_queue<int> taken;                              // times of the jobs we kept, longest on top\n    long long clock = 0;                                    // total time of the kept jobs\n    for (auto& [t, d] : jobs) {\n        taken.push(t); clock += t;                          // keep it for now\n        if (clock > d) { clock -= taken.top(); taken.pop(); } // too late: take back the longest kept job\n    }\n    return taken.size();\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 3
+ },
+ "zigzag-ends": {
+  "trigger": [
+   "A row of $1, \\dots, n$ where the neighbour differences must all be different, or where the neighbour sums may take only a few values",
+   "The largest total of neighbour gaps (a drive, a cable, a walk) over all orders of $1, \\dots, n$",
+   "A rule about neighbours that wants them far apart, with $n$ up to $10^5$"
+  ],
+  "idea": "- Build: take the smallest unused number, then the largest unused, and repeat.\n- Gaps: $n-1, n-2, \\dots, 1$. Every gap size appears once.\n- Sums: $n+1, n+2, n+1, n+2, \\dots$. Only two values.\n- Why: each step moves the low end up by 1 and the high end down by 1.\n- Counting trap-door: the $n-1$ gaps live in $1..n-1$, so a row with all gaps different uses each size exactly once, and its total gap is always $n(n-1)/2$.\n- Largest total of gaps over all rows: $\\lfloor n^2/2 \\rfloor - 1$. Put the small half and the big half in alternate places, so every number is a valley or a peak.",
+  "example": "**Question:** Write the zigzag row of $1, \\dots, 8$. What is the largest neighbour sum?\n\n- Row: 1, 8, 2, 7, 3, 6, 4, 5.\n- Gaps: 7, 6, 5, 4, 3, 2, 1. All different.\n- Sums: 9, 10, 9, 10, 9, 10, 9.\n- The two values are $n+1 = 9$ and $n+2 = 10$.\n\n**Answer:** 10 (checked)",
+  "uses": [
+   "Neighbour sums may take at most two values: the zigzag does it with the values $n+1$ and $n+2$.",
+   "A rule \"no two neighbours add to a prime\" holds for the zigzag exactly when $n+1$ and $n+2$ are both not prime.",
+   "The longest drive that visits every marker $1..n$ once: alternate halves, total $\\lfloor n^2/2 \\rfloor - 1$."
+  ],
+  "trap": "The zigzag is only one of many rows with all gaps different ($n = 6$ has 24 of them), and it is not the row with the largest total of gaps ($n = 6$: the zigzag total is 15, the best is 17).",
+  "code": "// The zigzag row of 1..n: smallest unused, largest unused, smallest, largest, ...\nvector<int> zigzag(int n) {\n    vector<int> p;\n    int lo = 1, hi = n;                          // the numbers not used yet are lo..hi\n    while (lo <= hi) {\n        p.push_back(lo++);                       // take the smallest unused\n        if (lo <= hi) p.push_back(hi--);         // then the largest unused\n    }\n    return p;                                    // gaps are n-1, n-2, ..., 1; sums are n+1, n+2, n+1, ...\n}\n// Checker: are all the neighbour gaps |p[i]-p[i+1]| different from each other?\nbool allGapsDistinct(const vector<int>& p) {\n    set<int> seen;\n    for (size_t i = 0; i + 1 < p.size(); i++) {\n        int gap = abs(p[i] - p[i + 1]);          // the gap between two neighbours\n        if (!seen.insert(gap).second) return false;   // this gap was already seen\n    }\n    return true;\n}\n// The largest possible total of neighbour gaps over all rows of 1..n (n at least 2).\n// Small numbers must sit between big ones, so each number counts as a valley or a peak.\nlong long maxGapTotal(long long n) { return n * n / 2 - 1; }",
+  "level": "easy",
+  "mode": "read",
+  "priority": 2
+ },
+ "parity-seam": {
+  "trigger": [
+   "No two neighbours may add to a prime (or another rule that parity settles for two numbers of the same kind)",
+   "Print any row of $1, \\dots, n$ with a neighbour rule, or say it is impossible",
+   "A rule that is true inside a class of numbers (all even, all multiples of 3) and fails only between classes"
+  ],
+  "idea": "- Two odds add to an even number, two evens too. That sum is at least 4, so it is never prime.\n- So write the odd block, then the even block. Every neighbour pair is fine except the seam.\n- Try each pair $(a, b)$: $a$ odd goes last in the odd block, $b$ even goes first in the even block, and the rest is in any order.\n- Take the first pair whose sum $a + b$ is not prime.\n- If no pair works, run a brute force for that $n$ before you say \"impossible\". Block form is only one way to build a row.",
+  "example": "**Question:** A row of $1, \\dots, 7$ lists all odd numbers in some order, then all even numbers in some order. For how many seam pairs (last odd $a$, first even $b$) is $a + b$ not prime?\n\n- Odd numbers: 1, 3, 5, 7. Even numbers: 2, 4, 6.\n- Sums $a + b$ are odd, from 3 to 13. The odd non-primes up to 13 are only 9.\n- Sum 9: $3 + 6$, $5 + 4$, $7 + 2$.\n- So 3 seam pairs work, for example the row 1, 3, 5, 7, 2, 4, 6 with seam $7 + 2 = 9$.\n\n**Answer:** 3 (checked)",
+  "uses": [
+   "\"No two neighbours differ by exactly 1\": odds then evens, with a seam whose two numbers differ by more than 1.",
+   "\"No two neighbours share a factor\" or \"every two neighbours share a factor\": group by the shared factor (all evens share 2).",
+   "Count the rows of this shape: (number of good seams) times the orders of the other numbers in each block."
+  ],
+  "trap": "The rule must hold inside each block. Two odd numbers add to an even number, which is fine for \"not prime\" but not for \"not divisible by 2\". A brute force for $n$ up to 9 shows rows exist exactly for $n \\ge 5$, and the block form finds a row every time one exists.",
+  "code": "// Is x a prime number? (trial division is enough for small x)\nbool isPrimeNum(int x) {\n    if (x < 2) return false;\n    for (int d = 2; d * d <= x; d++)\n        if (x % d == 0) return false;            // found a divisor\n    return true;\n}\n// Checker: does the row have a neighbour pair whose sum is prime?\nbool noPrimeSum(const vector<int>& p) {\n    for (size_t i = 0; i + 1 < p.size(); i++)\n        if (isPrimeNum(p[i] + p[i + 1])) return false;\n    return true;\n}\n// Build a row of 1..n with no prime neighbour sum: all odd numbers, then all even numbers.\n// Two odds or two evens add to an even number of at least 4, never prime.\n// Only the seam pair (last odd, first even) can fail, so search for a seam whose sum is not prime.\n// Returns an empty row if no seam works.\nvector<int> oddsThenEvens(int n) {\n    for (int a = 1; a <= n; a += 2)              // a will be the last odd number\n        for (int b = 2; b <= n; b += 2) {        // b will be the first even number\n            if (isPrimeNum(a + b)) continue;     // this seam would be prime, try the next\n            vector<int> p;\n            for (int x = 1; x <= n; x += 2) if (x != a) p.push_back(x);   // the other odds, any order\n            p.push_back(a);                      // the chosen odd goes last in the odd block\n            p.push_back(b);                      // the chosen even goes first in the even block\n            for (int x = 2; x <= n; x += 2) if (x != b) p.push_back(x);   // the other evens\n            return p;\n        }\n    return {};\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 2
+ },
+ "append-block": {
+  "trigger": [
+   "Print a row or array for $n$ up to $10^5$, or say there is none",
+   "Small $n$ behave differently: some are impossible, a few are special",
+   "The rule looks only at a few places around each number (position, running total mod $m$, neighbours)"
+  ],
+  "idea": "- Brute-force $n = 1, 2, 3, \\dots$. Note which $n$ have no answer and one answer for each other $n$.\n- Look for a block that is good by itself and fits at the end of any good row (no new rule broken at the join).\n- The bases are the small $n$ the block cannot reach. Here: 1, 2, 3 are impossible and 4, 5, 6, 7 come from the brute force.\n- For $n \\ge 8$: build $n - 4$ first, then append the block.\n- Run the checker on every $n$ up to 60, not just a few.\n- A running-total rule uses the same trick: for \"no running total is a multiple of 3\", $n$ must be 1 mod 3, and from $n$ to $n+3$ you add the multiple of 3 first, then $n+3$, then $n+1$.",
+  "example": "**Question:** Rows of $1, \\dots, n$ with $|p_i - i| \\ge 2$ for every place $i$. Build the row for $n = 8$ from the first row (in dictionary order) for $n = 4$ and one block. What is the sum of the numbers at places 5 to 8?\n\n- Brute force for $n = 4$ gives $3, 4, 1, 2$.\n- The block for going from $m$ to $m + 4$ is $m+3, m+4, m+1, m+2$. Each number is exactly 2 places from home.\n- With $m = 4$ the block is $7, 8, 5, 6$.\n- The row is $3, 4, 1, 2, 7, 8, 5, 6$. Places 5 to 8 hold $7 + 8 + 5 + 6$.\n\n**Answer:** 26 (checked)",
+  "uses": [
+   "Running totals never a multiple of 3: possible only for $n \\equiv 1 \\pmod 3$, grown by three numbers at a time.",
+   "Rows with the total walk of every number as small as possible: blocks of 4 reach exactly 2 each, so only some $n$ reach the lower bound.",
+   "Any \"for which $n$\" question: the answer is the set of impossible small $n$ plus a block that reaches everything else."
+  ],
+  "trap": "A block that is fine alone can still break the rule at the join, and a missing base case makes the induction false. Test the builder with a checker on every $n$ you can.",
+  "code": "// Checker: does every number stand at least 2 places away from its own place? (places counted from 1)\nbool farFromHome(const vector<int>& p) {\n    for (size_t i = 0; i < p.size(); i++)\n        if (abs(p[i] - (int)(i + 1)) < 2) return false;\n    return true;\n}\n// Brute force for small n: the first row (in dictionary order) that passes the checker, or empty.\nvector<int> bruteRow(int n) {\n    vector<int> p(n);\n    iota(p.begin(), p.end(), 1);                 // start from 1, 2, ..., n\n    do {\n        if (farFromHome(p)) return p;            // the first one that works\n    } while (next_permutation(p.begin(), p.end()));\n    return {};\n}\n// Build a row for any n by growing from n-4.\n// Base cases 1..7 come from the brute force; n = 1, 2, 3 have no row at all.\nvector<int> buildFar(int n) {\n    if (n <= 7) return bruteRow(n);              // the base cases, found by brute force\n    vector<int> p = buildFar(n - 4);             // a good row for the first n-4 places\n    int m = n - 4;\n    p.push_back(m + 3); p.push_back(m + 4);      // the new block swaps the pairs (m+1, m+2) and (m+3, m+4)\n    p.push_back(m + 1); p.push_back(m + 2);      // each new number is exactly 2 places from home\n    return p;\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 2
  }
 }

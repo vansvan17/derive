@@ -149,6 +149,9 @@ def faults_of(data, tasks, ideas=None):
             # the one-page lesson: three questions to try, one fact line per card, and its numbers checked by its verify code
             L = f.get('lesson')
             if L:
+                # "You'll see this in the statement": optional short lines, plain hyphens only (she copy-pastes)
+                if not isinstance(L.get('spot', []), list) or any(not isinstance(x, str) or not x.strip() or any(ch in x for ch in '\u2212\u2013\u2014') for x in L.get('spot', [])):
+                    faults.append(f'family {f["id"]}: lesson spot lines must be non-empty strings with plain hyphens')
                 if len(L.get('turn', [])) != 3 or [x.get('card') for x in L.get('facts', [])] != f.get('cards', []):
                     faults.append(f'family {f["id"]}: the lesson needs 3 questions and one fact line per card, in card order')
                 import subprocess

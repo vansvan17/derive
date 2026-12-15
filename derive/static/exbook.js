@@ -240,6 +240,7 @@ export async function renderExRead(ctx, only = null) {
   // a family's one-page lesson: a question as the title, one tiny case in a box, the move, the facts, three to try
   const lessonHtml = f => { const L = f.lesson; return L ? `<article class="lesson"><span class="no-print">${ctx.star('family', f.id)}</span><p class="eyebrow">${e(f.title)}</p><h1>${inline(L.title)}</h1>
         <div class="lesson-case">${inline(L.case)}</div>${markdown(L.body)}
+        ${(L.spot || []).length ? `<p class="atlas-label">You'll see this in the statement</p><ul class="lesson-spot">${L.spot.map(x => `<li>${inline(x)}</li>`).join('')}</ul>` : ''}
         <p class="atlas-label">The facts</p><ul class="lesson-facts">${L.facts.map(x => `<li>${inline(x.line)}</li>`).join('')}</ul>
         <p class="atlas-label">Your turn</p><ol>${L.turn.map(t => `<li>${inline(t.q)}</li>`).join('')}</ol>
         <p class="lesson-answers small muted">Answers: ${L.turn.map((t, i) => `${i + 1}) ${inline(t.a)}`).join(' &nbsp; ')}</p></article>` : ''; };

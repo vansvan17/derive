@@ -20,6 +20,7 @@ from derive.checks import check, CheckError  # noqa: E402
 STAGES = ('cued', 'uncued', 'hidden', 'combined')
 NEED = {'cued': 4, 'uncued': 5, 'hidden': 6, 'combined': 3}
 NEED_COMPACT = {'cued': 3, 'uncued': 4, 'hidden': 5, 'combined': 3}   # a family she asked to keep short
+NEED_DOSE = {'cued': 2, 'uncued': 3, 'hidden': 3, 'combined': 1}
 
 
 # her table of mathematical techniques: the connecting layer. A modelling exercise names one of these and the tool it ends in.
@@ -161,7 +162,8 @@ def faults_of(data, tasks, ideas=None):
             if items and items[0]['level'] > (2 if f.get('advanced') else 1):   # an advanced family may open at level 2
                 faults.append(f'family {f["id"]}: the first exercise should be level 1')
         have = {st: sum(1 for e in data['exercises'] if e.get('family') == f['id'] and e.get('stage') == st) for st in STAGES}
-        need = NEED_COMPACT if f.get('compact') else NEED
+        # a daily dose is one short sitting by design (she asked for a small dose a day): 2 / 3 / 3 / 1
+        need = NEED_DOSE if f.get('dose') else NEED_COMPACT if f.get('compact') else NEED
         short = [f'{st} {have[st]} of {need[st]}' for st in STAGES if have[st] < need[st]]
         if short:
             faults.append(f'family {f["id"]}: too few exercises at some stages: ' + ', '.join(short))

@@ -25,6 +25,12 @@ export async function renderExbook(ctx) {
     <section class="surface notice">${here ? `<p><strong>Carry on:</strong> ${e(here.title)} <span class="muted small">· ${here.practice_total - here.practice_left} of ${here.practice_total} done${here.real.filter(r => r.state === 'open').length ? ` · then ${here.real.filter(r => r.state === 'open').length} real problem${here.real.filter(r => r.state === 'open').length === 1 ? '' : 's'} to code` : ''} · ${left} questions left in the book</span></p><p><a class="btn btn-primary" href="#/exbook/${e(here.id)}">${here.practice_left === here.practice_total ? 'Start' : 'Carry on'}</a></p>` : '<p>Every family is done.</p>'}
       ${(() => { const n = Object.keys(ctx.stars).filter(k => k.startsWith('exercise:') || k.startsWith('family:')).length; return n ? `<p class="muted small">${n} starred from the book · <a href="#/revise">see them in Revise</a></p>` : ''; })()}
       ${page.review_due ? `<p>${page.review_due} exercise${page.review_due === 1 ? '' : 's'} due in the review. <a class="btn btn-secondary btn-sm" href="#/exbook/review">Do the review</a></p>` : ''}</section>
+    ${(() => { const d = page.doses; if (!d || !d.count) return '';
+      const cur = d.current, done = d.done.length;
+      return `<section class="surface"><p class="eyebrow">Graphs, trees and segment trees · one a day</p>
+        ${cur ? `<p><strong>Today:</strong> ${e(cur.title)} <span class="muted small">· ${cur.total - cur.left} of ${cur.total} done</span></p><p><a class="btn btn-primary" href="#/exbook/${e(cur.id)}">${cur.left === cur.total ? 'Start today\'s dose' : 'Carry on'}</a></p>`
+          : d.tomorrow ? `<p>Today's dose is done. Tomorrow: ${e(d.tomorrow.title)}.</p>` : '<p>All doses are done.</p>'}
+        ${done ? `<details><summary class="small muted">Earlier doses · ${done}</summary><ul class="plain-list">${d.done.map(r => `<li><a href="#/exbook/${e(r.id)}">${e(r.title)}</a></li>`).join('')}</ul></details>` : ''}</section>`; })()}
     <details class="surface" open><summary><strong>Your order: best payoff at the regional first</strong> <span class="muted small">· ${ordered.length} families</span></summary>
       <ol class="exbook-order">${ordered.map(f => `<li class="${f.practice_left === 0 && !f.real.some(r => r.state === 'open') ? 'is-done' : ''} ${here && f.id === here.id ? 'is-current' : ''}"><a href="#/exbook/${e(f.id)}">${e(f.title)}</a> <span class="muted small">· ${f.practice_left} left</span></li>`).join('')}</ol></details>
     <h2 class="small muted">By chapter</h2>

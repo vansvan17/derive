@@ -4,7 +4,8 @@
 //           4b counting (Pascal, big n, Lucas, Catalan, Stirling, IE, ...)
 //           5 big primes  6 bits  7 prefix sums  8 binary search
 //           9 sparse table  10 Fenwick  11 Mo's order  12 strings
-//           13 matrix power  14 hashing and random  15 main
+//           13 matrix power  14 hashing and random
+//           14b graphs  14c trees and LCA  14d segment trees  15 main
 // =====================================================================
 #include <bits/stdc++.h>
 using namespace std;
@@ -413,6 +414,152 @@ mt19937_64 rng(chrono::steady_clock::now().time_since_epoch().count());
 struct SafeHash {
     static ull splitmix(ull x) { x += 0x9e3779b97f4a7c15ULL; x = (x ^ (x >> 30)) * 0xbf58476d1ce4e5b9ULL; x = (x ^ (x >> 27)) * 0x94d049bb133111ebULL; return x ^ (x >> 31); }
     size_t operator()(ull x) const { static const ull R = chrono::steady_clock::now().time_since_epoch().count(); return splitmix(x + R); }
+};
+
+// ---------------- 14b. graphs --------------------------------------
+// nodes 1..n; undirected: g[u].push_back(v); g[v].push_back(u);
+// weighted: vector<vector<pair<int, ll>>> w(n + 1); w[u].push_back({v, c});
+
+// BFS: fewest edges from s to every node; -1 = unreachable. Many starts: push them all with dist 0.
+vector<int> bfs(const vector<vector<int>>& g, int s) {
+    vector<int> d(g.size(), -1); queue<int> q; d[s] = 0; q.push(s);
+    while (!q.empty()) { int u = q.front(); q.pop(); for (int v : g[u]) if (d[v] < 0) { d[v] = d[u] + 1; q.push(v); } }
+    return d;
+}
+// grid BFS: '#' is a wall; returns dist[r][c], -1 = unreachable
+vector<vector<int>> gridBfs(const vector<string>& a, int sr, int sc) {
+    int R = a.size(), Cc = a[0].size(); vector<vector<int>> d(R, vector<int>(Cc, -1));
+    int dr[] = {1, -1, 0, 0}, dc[] = {0, 0, 1, -1};
+    queue<pair<int, int>> q; d[sr][sc] = 0; q.push({sr, sc});
+    while (!q.empty()) {
+        auto [r, c] = q.front(); q.pop();
+        for (int k = 0; k < 4; k++) { int nr = r + dr[k], nc = c + dc[k];
+            if (nr >= 0 && nr < R && nc >= 0 && nc < Cc && a[nr][nc] != '#' && d[nr][nc] < 0) { d[nr][nc] = d[r][c] + 1; q.push({nr, nc}); } }
+    }
+    return d;
+}
+// connected components with an explicit stack (no recursion): comp[v] = 0, 1, 2, ...; returns how many
+int components(const vector<vector<int>>& g, vector<int>& comp) {
+    int n = g.size() - 1, k = 0; comp.assign(n + 1, -1);
+    for (int s = 1; s <= n; s++) if (comp[s] < 0) {
+        vector<int> st = {s}; comp[s] = k;
+        while (!st.empty()) { int u = st.back(); st.pop_back(); for (int v : g[u]) if (comp[v] < 0) { comp[v] = k; st.push_back(v); } }
+        k++;
+    }
+    return k;
+}
+// DSU: unite(a, b) returns false if already together (that edge would close a cycle)
+struct DSU {
+    vector<int> p, sz;
+    DSU(int n) : p(n + 1), sz(n + 1, 1) { iota(p.begin(), p.end(), 0); }
+    int find(int x) { while (p[x] != x) x = p[x] = p[p[x]]; return x; }
+    bool unite(int a, int b) { a = find(a); b = find(b); if (a == b) return false; if (sz[a] < sz[b]) swap(a, b); p[b] = a; sz[a] += sz[b]; return true; }
+    int size(int x) { return sz[find(x)]; }
+};
+// Dijkstra: weights >= 0; INF = unreachable
+vector<ll> dijkstra(const vector<vector<pair<int, ll>>>& w, int s) {
+    vector<ll> d(w.size(), INF); priority_queue<pair<ll, int>, vector<pair<ll, int>>, greater<>> pq;
+    d[s] = 0; pq.push({0, s});
+    while (!pq.empty()) {
+        auto [du, u] = pq.top(); pq.pop();
+        if (du != d[u]) continue;                       // a stale entry: u was already settled cheaper
+        for (auto [v, c] : w[u]) if (du + c < d[v]) { d[v] = du + c; pq.push({d[v], v}); }
+    }
+    return d;
+}
+// 0-1 BFS: weights only 0 or 1; a deque instead of a heap
+vector<int> bfs01(const vector<vector<pair<int, int>>>& w, int s) {
+    vector<int> d(w.size(), INT_MAX); deque<int> q; d[s] = 0; q.push_back(s);
+    while (!q.empty()) {
+        int u = q.front(); q.pop_front();
+        for (auto [v, c] : w[u]) if (d[u] + c < d[v]) { d[v] = d[u] + c; if (c == 0) q.push_front(v); else q.push_back(v); }
+    }
+    return d;
+}
+// topological order of a directed graph (Kahn); fewer than n nodes returned = there is a cycle
+vector<int> topo(const vector<vector<int>>& g) {
+    int n = g.size() - 1; vector<int> in(n + 1, 0), out; queue<int> q;
+    for (int u = 1; u <= n; u++) for (int v : g[u]) in[v]++;
+    for (int u = 1; u <= n; u++) if (!in[u]) q.push(u);
+    while (!q.empty()) { int u = q.front(); q.pop(); out.push_back(u); for (int v : g[u]) if (--in[v] == 0) q.push(v); }
+    return out;
+}
+
+// ---------------- 14c. trees ---------------------------------------
+// root the tree at r: par, depth, and an order where every parent comes before its children.
+// children before parents (subtree sums, tree dp): loop the order BACKWARDS.
+// parents before children (rerooting, pushing values down): loop it forwards.
+struct Rooted {
+    vector<int> par, dep, order;
+    Rooted(const vector<vector<int>>& g, int r) : par(g.size(), 0), dep(g.size(), 0) {
+        vector<int> st = {r}; par[r] = 0;
+        while (!st.empty()) { int u = st.back(); st.pop_back(); order.push_back(u);
+            for (int v : g[u]) if (v != par[u]) { par[v] = u; dep[v] = dep[u] + 1; st.push_back(v); } }
+    }
+};
+// example: subtree sizes        for (int i = n - 1; i > 0; i--) sz[T.par[T.order[i]]] += sz[T.order[i]];
+// rerooting (sum-combine): down[v] from children (backwards), then for each v != root (forwards):
+//   full[v] = down[v] + f(full[p] - f(down[v]))   where f is what one edge lets through
+// sum of distances from every node: ans[v] = ans[p] + n - 2 * sz[v]
+
+// LCA by binary lifting: O(n log n) build, O(log n) per query
+struct LCA {
+    int LOG; vector<vector<int>> up; vector<int> dep;
+    LCA(const vector<vector<int>>& g, int r) {
+        int n = g.size() - 1; LOG = 1; while ((1 << LOG) <= n) LOG++;
+        Rooted T(g, r); dep = T.dep; up.assign(LOG, vector<int>(n + 1, r));
+        for (int v = 1; v <= n; v++) up[0][v] = v == r ? r : T.par[v];
+        for (int k = 1; k < LOG; k++) for (int v = 1; v <= n; v++) up[k][v] = up[k - 1][up[k - 1][v]];
+    }
+    int jump(int v, int k) { for (int b = 0; b < LOG; b++) if (k >> b & 1) v = up[b][v]; return v; }   // k-th ancestor (stops at root)
+    int lca(int a, int b) {
+        if (dep[a] < dep[b]) swap(a, b);
+        a = jump(a, dep[a] - dep[b]); if (a == b) return a;
+        for (int k = LOG - 1; k >= 0; k--) if (up[k][a] != up[k][b]) { a = up[k][a]; b = up[k][b]; }
+        return up[0][a];
+    }
+    int dist(int a, int b) { return dep[a] + dep[b] - 2 * dep[lca(a, b)]; }
+};
+
+// ---------------- 14d. segment trees -------------------------------
+// point set, range query [l, r) 0-indexed. Change op and ID for min / max / gcd.
+struct Seg {
+    int n; vector<ll> t;
+    static ll op(ll a, ll b) { return a + b; }          // min: return min(a, b);
+    static constexpr ll ID = 0;                         // min: INF
+    Seg(int n) : n(n), t(2 * n, ID) {}
+    void set(int i, ll v) { for (t[i += n] = v; i > 1; i >>= 1) t[i >> 1] = op(t[i & ~1], t[i | 1]); }
+    ll query(int l, int r) {                            // op of a[l..r-1]
+        ll L = ID, R = ID;
+        for (l += n, r += n; l < r; l >>= 1, r >>= 1) { if (l & 1) L = op(L, t[l++]); if (r & 1) R = op(t[--r], R); }
+        return op(L, R);
+    }
+};
+// lazy: range add, range sum and range min, on [l, r] 0-indexed inclusive
+struct Lazy {
+    int n; vector<ll> sum, mn, add;
+    Lazy(int n) : n(n), sum(4 * n, 0), mn(4 * n, 0), add(4 * n, 0) {}
+    void apply(int x, int len, ll v) { sum[x] += v * len; mn[x] += v; add[x] += v; }
+    void push(int x, int l, int r) {
+        if (!add[x]) return; int m = (l + r) / 2;
+        apply(2 * x, m - l + 1, add[x]); apply(2 * x + 1, r - m, add[x]); add[x] = 0;
+    }
+    void update(int ql, int qr, ll v, int x = 1, int l = 0, int r = -1) {
+        if (r < 0) r = n - 1;
+        if (qr < l || r < ql) return;
+        if (ql <= l && r <= qr) { apply(x, r - l + 1, v); return; }
+        push(x, l, r); int m = (l + r) / 2;
+        update(ql, qr, v, 2 * x, l, m); update(ql, qr, v, 2 * x + 1, m + 1, r);
+        sum[x] = sum[2 * x] + sum[2 * x + 1]; mn[x] = min(mn[2 * x], mn[2 * x + 1]);
+    }
+    pair<ll, ll> query(int ql, int qr, int x = 1, int l = 0, int r = -1) {   // {sum, min}
+        if (r < 0) r = n - 1;
+        if (qr < l || r < ql) return {0, INF};
+        if (ql <= l && r <= qr) return {sum[x], mn[x]};
+        push(x, l, r); int m = (l + r) / 2;
+        auto a = query(ql, qr, 2 * x, l, m), b = query(ql, qr, 2 * x + 1, m + 1, r);
+        return {a.first + b.first, min(a.second, b.second)};
+    }
 };
 
 // ---------------- 15. main -----------------------------------------

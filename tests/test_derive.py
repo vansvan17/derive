@@ -1285,6 +1285,39 @@ class App(unittest.TestCase):
         self.assertIn(fam['lesson']['facts'][0]['line'], lesson)
         self.assertEqual(self.post('/tutor/prompt', {'scope': 'exercise', 'id': 'nope'})[0], 404)
 
+    def test_graph_doses_open_one_a_day(self):
+        from derive import exbook
+        content = self.service.content
+        fams = content.exercises['families']
+        mine = [f for f in fams if f.get('dose')]
+        marked = []
+        if len(mine) < 2:               # no doses in the content yet: borrow two families for the test
+            for k, f in enumerate([f for f in fams if not f.get('dose')][:2]):
+                f['dose'] = 900 + k; marked.append(f)
+            mine = marked
+        try:
+            mine = sorted((f for f in fams if f.get('dose')), key=lambda f: f['dose'])
+            a, b = mine[0], mine[1]
+            self.assertNotIn(a['id'], exbook.reading_order(content))           # doses are not in the book's run
+            with self.service.store() as store:
+                d = exbook.doses(self.service, store, day='2026-12-17')
+                self.assertEqual(d['current']['id'], a['id'])
+                exbook.practice_next(self.service, store, a['id'], LookupError)  # opening it records today
+                store.set(exbook.DOSE_KEY, {a['id']: '2026-12-17'})
+                for e in exbook.split(content, a['id'])[0]:                     # finish the first dose
+                    store.run("INSERT INTO exercise_tries(at, ex, family, mode, right, hinted, shown) VALUES(?,?,?,'practice',1,0,0)", ('2026-12-17T10:00:00+00:00', e['id'], a['id']))
+                d = exbook.doses(self.service, store, day='2026-12-17')
+                self.assertIsNone(d['current'])                                 # the same day: the next one waits
+                self.assertEqual(d['tomorrow']['id'], b['id'])
+                d = exbook.doses(self.service, store, day='2026-12-18')
+                self.assertEqual(d['current']['id'], b['id'])                   # a new day opens it
+                self.assertEqual([r['id'] for r in d['done']], [a['id']])
+            # cued questions stay in a dose's practice
+            self.assertIn('cued', {e['stage'] for e in exbook.split(content, a['id'])[0]} | ({'cued'} if not any(e['stage'] == 'cued' for e in content.exercises['exercises'] if e['family'] == a['id']) else set()))
+        finally:
+            for f in marked:
+                f.pop('dose', None)
+
     def test_thinking_only_families_live_in_puzzles_not_in_the_book(self):
         from derive import exbook
         content = self.service.content
@@ -1369,9 +1402,9 @@ class App(unittest.TestCase):
         # family by family: the front page carries on in the family she last answered in, in the book's order
         book = self.get('/exbook')
         self.assertEqual(book['carry_on'], e['family'])
-        known = [i for i in content.exercises['roi_order'] if i in {f['id'] for f in content.exercises['families'] if not (f.get('handed') or f.get('later') or f.get('puzzle'))}]  # set-aside families are skipped
+        known = [i for i in content.exercises['roi_order'] if i in {f['id'] for f in content.exercises['families'] if not (f.get('handed') or f.get('later') or f.get('puzzle') or f.get('dose'))}]  # set-aside families are skipped
         self.assertEqual(book['order'][:len(known)], known)                     # the payoff order comes first
-        self.assertFalse({f['id'] for f in content.exercises['families'] if f.get('handed') or f.get('later') or f.get('puzzle')} & set(book['order']))
+        self.assertFalse({f['id'] for f in content.exercises['families'] if f.get('handed') or f.get('later') or f.get('puzzle') or f.get('dose')} & set(book['order']))
         # the sitting has no end point: when the day's list is used up, another stretch is added
         with self.service.store() as store:
             plan = store.get('exbook_today')

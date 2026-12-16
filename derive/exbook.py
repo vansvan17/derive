@@ -44,7 +44,9 @@ def split(content, family):
     items = sorted((e for e in content.exercises.get('exercises', []) if e['family'] == family), key=lambda e: (e.get('num', 10 ** 6), e['id']))
     # the cued stage is read, not practised: its exercises are worked examples in the family's reading (she asked to
     # start at the medium ones); binary search keeps only the hard stages
-    drop = ('cued', 'uncued') if _fams(content).get(family, {}).get('hard_only') else ('cued',)
+    fam = _fams(content).get(family, {})
+    # the daily graph doses keep their cued questions: graphs are new to her, so she wants the hand-holding there
+    drop = ('cued', 'uncued') if fam.get('hard_only') else () if fam.get('dose') else ('cued',)
     items = [e for e in items if e['stage'] not in drop]
     return [e for e in items if not e.get('reserve')], [e for e in items if e.get('reserve')]
 
@@ -103,7 +105,7 @@ def overview(service, store):
                     'tasks': [{'id': t, 'title': content.tasks[t]['title']} for t in f.get('tasks', []) if t in content.tasks]})
     # the content lists families most important first (common at 1600-2000 and weak for her); finished ones move to the end
     out.sort(key=lambda f: f['practice_left'] == 0)
-    return {'families': out, 'review_due': len(review_pool(service, store)), 'cut': BEFORE_REGIONAL, 'order': reading_order(service.content), 'carry_on': _carry_on(service, store),
+    return {'families': out, 'review_due': len(review_pool(service, store)), 'cut': BEFORE_REGIONAL, 'order': reading_order(service.content), 'carry_on': _carry_on(service, store), 'doses': doses(service, store),
             'chapters': service.content.exercises.get('chapters', [])}
 
 
@@ -138,8 +140,48 @@ def set_aside(service, store, data, error):
 
 
 def _aside(f):
-    """Families not in the book's run: handed to teammates, kept for later, or moved to Puzzles (thinking-only sets)."""
-    return bool(f.get('handed') or f.get('later') or f.get('puzzle'))
+    """Families not in the book's run: handed to teammates, kept for later, moved to Puzzles (thinking-only sets),
+    or one of the daily graph doses (they come one a day through `doses`, not in the book's order)."""
+    return bool(f.get('handed') or f.get('later') or f.get('puzzle') or f.get('dose'))
+
+
+DOSE_KEY = 'dose_opened'      # {family id: the date she first opened that dose}
+
+
+def doses(service, store, day=None):
+    """The graph, tree and segment tree track, one dose a day (she asked for "only a daily dose").
+    Today's dose is the first one not finished. A new dose opens only on a later day than the one before it was
+    first opened, so finishing today's dose never pulls the next one into the same day."""
+    from . import training
+    day = day or training.today()
+    opened = store.get(DOSE_KEY) or {}
+    fams = sorted((f for f in service.content.exercises.get('families', []) if f.get('dose')), key=lambda f: f['dose'])
+    rows, current, tomorrow = [], None, None
+    for f in fams:
+        practice, _ = split(service.content, f['id'])
+        path = _path(store, f['id'], practice)
+        left = sum(1 for e in path if not _solved(store, e['id'], 'practice'))
+        rows.append({'id': f['id'], 'title': f['title'], 'dose': f['dose'], 'left': left, 'total': len(path), 'opened': opened.get(f['id'])})
+    for k, r in enumerate(rows):
+        if not r['left']:
+            continue
+        prev = rows[k - 1] if k else None
+        if r['opened'] or not prev or (prev['opened'] or day) < day:
+            current = r
+        else:
+            tomorrow = r
+        break
+    return {'current': current, 'tomorrow': tomorrow, 'done': [r for r in rows if r['opened'] and not r['left']], 'count': len(rows)}
+
+
+def _open_dose(store, fam):
+    """Remember the day she first opened a dose (that day decides when the next one opens)."""
+    if fam.get('dose'):
+        from . import training
+        opened = store.get(DOSE_KEY) or {}
+        if fam['id'] not in opened:
+            opened[fam['id']] = training.today()
+            store.set(DOSE_KEY, opened)
 
 
 def reading_order(content):
@@ -236,6 +278,7 @@ def practice_next(service, store, family, error, at=None):
     fam = _fams(content).get(family)
     if not fam:
         raise error('No such family.', 404)
+    _open_dose(store, fam)
     full, _ = split(content, family)
     # the last question number in her practice (the held-back ones also have numbers, so this is not the count)
     last = max((e.get('num') or 0 for e in full), default=0)
@@ -390,7 +433,7 @@ def review_pool(service, store):
     pool = []
     for f in content.exercises.get('families', []):
         st = _state(store, f['id'])
-        if _aside(f) or not st or not _due_today(st):
+        if (_aside(f) and not f.get('dose')) or not st or not _due_today(st):
             continue
         _, reserve = split(content, f['id'])
         # never one she has already met in labelled practice: answering it here would not be recognition

@@ -1181,7 +1181,7 @@ class App(unittest.TestCase):
     def test_the_exercise_book_keeps_practice_and_unlabelled_review_apart(self):
         from derive import exbook
         content = self.service.content
-        fam = content.exercises['families'][0]['id']
+        fam = next(f['id'] for f in content.exercises['families'] if not exbook._aside(f))   # one in the book's run (set-aside ones are not reviewed)
         practice, reserve = exbook.split(content, fam)
         self.assertTrue(reserve and not set(e['id'] for e in practice) & set(e['id'] for e in reserve))
         self.assertTrue(all(e['stage'] in ('hidden', 'combined') for e in reserve))     # the review keeps harder ones back
@@ -1221,7 +1221,7 @@ class App(unittest.TestCase):
         from derive import exbook
         content = self.service.content
         # the test course has three stand-in problems: point the first family's real list at two of them
-        fam = dict(next(f for f in content.exercises['families'] if f.get('real')), real=sorted(content.problems)[:2])
+        fam = dict(next(f for f in content.exercises['families'] if f.get('real') and not exbook._aside(f)), real=sorted(content.problems)[:2])
         families = content.exercises['families']
         families[[f['id'] for f in families].index(fam['id'])] = fam
         self.addCleanup(families.__setitem__, [f['id'] for f in families].index(fam['id']), next(f for f in json.loads((REPO / 'content/exercises.json').read_text())['families'] if f['id'] == fam['id']))

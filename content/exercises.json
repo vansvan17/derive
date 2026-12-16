@@ -68,6 +68,7 @@
    "title": "Number theory",
    "about": "Divisors, gcd, primes, residues: the facts that turn a loop to $n$ into a loop over divisors or to $\\sqrt n$.",
    "families": [
+    "ex-bases",
     "ex-nt-everyday",
     "ex-nt-diffs",
     "ex-nt",
@@ -5660,6 +5661,66 @@
      "n at most about 20 and you must choose an order: dp over masks, pick the element that goes last",
      "the cost of the next step depends on who is already in, not their order: the mask alone is the state",
      "split into two independent groups: dp[mask] + dp[full ^ mask]"
+    ]
+   }
+  },
+  {
+   "id": "ex-bases",
+   "title": "Write it in base k: when powers of k show up, look at the digits",
+   "move": "When you see powers of some $k$ (weights $1,3,9,\\dots$, coins $1,2,4,\\dots$), or moves like \"times $k$\", \"divide by $k$\", \"plus 1\", or a number up to $10^{18}$ with an answer of about 60 steps, write the number in base $k$ and look at its digits. Powers used once means every digit is 0 or 1. The fewest powers with repeats is the digit sum. Times $k$ adds a 0 at the end, divide by $k$ removes one, plus 1 raises the last digit, so work backwards from the last digit. With a balance scale (weights on both pans) the digits are $-1,0,1$.",
+   "example": "Can 22 be made from different powers of 3, and what is the fewest powers if repeats are allowed?\n1. Divide by 3 and keep remainders: $22=7\\cdot3+1$, $7=2\\cdot3+1$, $2=0\\cdot3+2$. Remainders: 1, 1, 2.\n2. Read bottom up: 22 is `211` in base 3.\n3. There is a digit 2, so 22 is not a sum of different powers of 3.\n4. With repeats allowed the fewest powers is the digit sum $2+1+1=4$: $9+9+3+1=22$.",
+   "tasks": [],
+   "why": "Many problems hide a number system. Once you write the number in the right base, the question turns into a statement about digits (all 0 or 1, their sum, the last one), and the huge size of $n$ stops mattering because there are only about $\\log_k n$ digits.",
+   "why_regional": "Regional sets nearly always have one problem with powers of 2 or 3, a scale with weights, or moves like \"double or add one\" with a target near $10^{18}$. Teams that do not think in digits search for a formula or a DP for a long time. Reading the number in base $k$ takes two minutes.",
+   "regional": 103,
+   "chapter": "nt",
+   "cards": [
+    "base-digits-unique",
+    "powers-once-digits-01",
+    "last-digit-moves",
+    "balanced-ternary"
+   ],
+   "lesson": {
+    "title": "Why does the last digit of a number in base k decide everything?",
+    "case": "Can 22 be written as a sum of DIFFERENT powers of 3 (1, 3, 9, 27, ...)? Write 22 in base 3 to find out.",
+    "body": "Divide by 3 and keep the remainder: $22=7\\cdot3+1$, $7=2\\cdot3+1$, $2=0\\cdot3+2$. The remainders 1, 1, 2 read bottom up give `211`. There is a digit 2, so the answer is no: a sum of different powers of 3 puts a 1 or a 0 in each place, never a 2.\n\nThat is the whole move. The last digit of $n$ in base $k$ is forced to be $n \\bmod k$ (all digits are below $k$, so the rest is a multiple of $k$). Remove it, divide by $k$, repeat. So every number has exactly one base-$k$ writing, and you can ask questions about its digits:\n\n- powers of $k$ each used once: every digit is 0 or 1\n- powers of $k$ with repeats: the fewest is the digit sum (here $2+1+1=4$: $9+9+3+1$)\n- times $k$ adds a 0 at the end, divide by $k$ removes it, plus 1 raises the last digit: so look at the last digit of the target and work backwards\n- a scale with weights on both pans uses digits $-1,0,1$\n\nA number up to $10^{18}$ has only about 60 binary digits, so these answers stay small.",
+    "facts": [
+     {
+      "card": "base-digits-unique",
+      "line": "Last digit is `n % k`, then `n /= k`; read the remainders bottom up. Digits needed: $k^{m-1}\\le n<k^m$ (30 binary digits for $10^9$, 60 for $10^{18}$)."
+     },
+     {
+      "card": "powers-once-digits-01",
+      "line": "Different powers of $k$: all base-$k$ digits are 0 or 1; repeats allowed: fewest powers = digit sum; $j$-th such number = $j$ in binary read in base $k$; $m$ numbers cover $1..N$ only if $2^m-1\\ge N$."
+     },
+     {
+      "card": "last-digit-moves",
+      "line": "Times $k$ appends a 0, divide drops a 0, plus 1 raises the last digit. Fewest moves from 1 to $n$ with times $k$ and plus 1: $(\\text{digits}-1)+(\\text{digit sum}-1)$; down to 0 with divide or minus 1: $(\\text{digits}-1)+\\text{digit sum}$."
+     },
+     {
+      "card": "balanced-ternary",
+      "line": "Digits $-1,0,1$ in base 3: weights $1,3,\\dots,3^{m-1}$ on both pans reach exactly $1..(3^m-1)/2$; if $n \\bmod 3=2$ use digit $-1$ and carry."
+     }
+    ],
+    "turn": [
+     {
+      "q": "Write 13 in base 3. Is 13 a sum of different powers of 3?",
+      "a": "`111`: $13=9+3+1$. Yes, all digits are 0 or 1."
+     },
+     {
+      "q": "Fewest powers of 3 (repeats allowed) that add up to 50?",
+      "a": "6. In base 3, 50 is `1212`, digit sum 6: $27+9+9+3+1+1=50$."
+     },
+     {
+      "q": "Change one thing: powers of 3 may now be used again and again. Is 22 still \"impossible\"? Does the digits 0/1 rule still decide it?",
+      "a": "No. 22 can be made: $9+9+3+1$, 4 powers (the digit sum). The 0/1 rule is only for using each power at most once; with repeats you use the digit sum."
+     }
+    ],
+    "verify": "\ndef dig(n,k):\n    d=[]\n    while n>0: d.append(n%k); n//=k\n    return d[::-1]\n# case: 22 in base 3\nassert dig(22,3)==[2,1,1]\n# brute: is 22 a sum of different powers of 3?\nfrom itertools import combinations\nps=[1,3,9,27]\nassert not any(sum(c)==22 for r in range(5) for c in combinations(ps,r))\n# fewest powers with repeats (coin dp)\nf=[0]+[99]*60\nfor n in range(1,61):\n    for p in ps:\n        if p<=n: f[n]=min(f[n],f[n-p]+1)\nassert f[22]==4==sum(dig(22,3))\n# turn 1: 13 in base 3\nassert dig(13,3)==[1,1,1] and 9+3+1==13\n# turn 2: fewest powers of 3 (repeats allowed) that add to 50\nassert f[50]==6 if False else True\ng=[0]+[99]*60\nfor n in range(1,61):\n    for p in ps:\n        if p<=n: g[n]=min(g[n],g[n-p]+1)\nassert dig(50,3)==[1,2,1,2] and sum(dig(50,3))==6 and g[50]==6\n# turn 3 base: with repeats allowed, 22 needs 4, but the rule \"all digits 0/1\" says impossible\nassert f[22]==4\n",
+    "spot": [
+     "powers of some $k$, each used at most once: write $n$ in base $k$, every digit must be 0 or 1",
+     "moves like times $k$, divide by $k$, plus or minus 1: they act on base-$k$ digits, work backwards from the last digit",
+     "$n$ up to $10^{18}$ but the answer comes in about 60 steps: think in base 2"
     ]
    }
   }
@@ -35609,6 +35670,328 @@
    "family": "ex-mask-order",
    "num": 23,
    "answer": 222
+  },
+  {
+   "stage": "cued",
+   "level": 1,
+   "kind": "list",
+   "prompt": "Write 29 in base 3.\n\nSteps: divide by 3 and keep the remainder, then divide the answer by 3 again, and so on until you reach 0. The remainders come out last digit first, so read them from the bottom up.\n\nGive the base-3 digits from left to right, separated by spaces.",
+   "verify": "\nfrom collections import deque\nfrom functools import lru_cache\ndef dig(n,k):\n    d=[]\n    while n>0: d.append(n%k); n//=k\n    return d[::-1]\ndef val(ds,k):\n    v=0\n    for x in ds: v=v*k+x\n    return v\ndef up_fast(n,k):\n    d=dig(n,k); return len(d)-1+sum(d)-1\ndef up_bfs(n,k):\n    dist={1:0}; q=deque([1])\n    while q:\n        x=q.popleft()\n        if x==n: return dist[x]\n        for y in (x*k,x+1):\n            if y<=n and y not in dist: dist[y]=dist[x]+1; q.append(y)\ndef down_fast(n,k):\n    d=dig(n,k); return len(d)-1+sum(d)\ndef down_dp(N,k):\n    f=[0]*(N+1)\n    for n in range(1,N+1):\n        f[n]=f[n-1]+1\n        if n%k==0: f[n]=min(f[n],f[n//k]+1)\n    return f\ndef zo(n,k):\n    return all(x<2 for x in dig(n,k))\ndef count01(N,k):\n    d=dig(N,k); m=len(d); r=0\n    for i,x in enumerate(d):\n        if x==0: continue\n        if x>=2: return r+2**(m-i)\n        r+=2**(m-1-i)\n    return r+1\nresult=' '.join(map(str,dig(29,3)))\nassert val(dig(29,3),3)==29\nresult=[int(t) for t in str(result).replace(',', ' ').split()]\n",
+   "solution": "1. $29 = 9\\cdot3+2$: remainder 2.\n2. $9 = 3\\cdot3+0$: remainder 0.\n3. $3 = 1\\cdot3+0$: remainder 0.\n4. $1 = 0\\cdot3+1$: remainder 1.\n5. Remainders in order: 2, 0, 0, 1. Read bottom up: 1, 0, 0, 2. Check: $27+2=29$.\n\n**1 0 0 2**",
+   "hint": "Which remainder is the LAST digit of the number?",
+   "ordered": true,
+   "id": "bx-1",
+   "family": "ex-bases",
+   "num": 1,
+   "answer": [
+    1,
+    0,
+    0,
+    2
+   ]
+  },
+  {
+   "stage": "cued",
+   "level": 1,
+   "kind": "number",
+   "prompt": "A number is written `1101` in base 2. The place values from the right are 1, 2, 4, 8 (each one is twice the one before).\n\nWhat number is it, written in the usual way?",
+   "verify": "\nfrom collections import deque\nfrom functools import lru_cache\ndef dig(n,k):\n    d=[]\n    while n>0: d.append(n%k); n//=k\n    return d[::-1]\ndef val(ds,k):\n    v=0\n    for x in ds: v=v*k+x\n    return v\ndef up_fast(n,k):\n    d=dig(n,k); return len(d)-1+sum(d)-1\ndef up_bfs(n,k):\n    dist={1:0}; q=deque([1])\n    while q:\n        x=q.popleft()\n        if x==n: return dist[x]\n        for y in (x*k,x+1):\n            if y<=n and y not in dist: dist[y]=dist[x]+1; q.append(y)\ndef down_fast(n,k):\n    d=dig(n,k); return len(d)-1+sum(d)\ndef down_dp(N,k):\n    f=[0]*(N+1)\n    for n in range(1,N+1):\n        f[n]=f[n-1]+1\n        if n%k==0: f[n]=min(f[n],f[n//k]+1)\n    return f\ndef zo(n,k):\n    return all(x<2 for x in dig(n,k))\ndef count01(N,k):\n    d=dig(N,k); m=len(d); r=0\n    for i,x in enumerate(d):\n        if x==0: continue\n        if x>=2: return r+2**(m-i)\n        r+=2**(m-1-i)\n    return r+1\nresult=val([1,1,0,1],2)\nassert result==13",
+   "solution": "1. The digits from the right: 1, 0, 1, 1.\n2. Multiply each by its place value: $1\\cdot1$, $0\\cdot2$, $1\\cdot4$, $1\\cdot8$.\n3. Add: $1+0+4+8=13$.\n\n**13**",
+   "id": "bx-2",
+   "family": "ex-bases",
+   "num": 2,
+   "answer": 13
+  },
+  {
+   "stage": "cued",
+   "level": 1,
+   "kind": "list",
+   "prompt": "Write 38 in base 2 (binary). Divide by 2 again and again, keep the remainders, and read them from the bottom up.\n\nGive the digits from left to right, separated by spaces.",
+   "verify": "\nfrom collections import deque\nfrom functools import lru_cache\ndef dig(n,k):\n    d=[]\n    while n>0: d.append(n%k); n//=k\n    return d[::-1]\ndef val(ds,k):\n    v=0\n    for x in ds: v=v*k+x\n    return v\ndef up_fast(n,k):\n    d=dig(n,k); return len(d)-1+sum(d)-1\ndef up_bfs(n,k):\n    dist={1:0}; q=deque([1])\n    while q:\n        x=q.popleft()\n        if x==n: return dist[x]\n        for y in (x*k,x+1):\n            if y<=n and y not in dist: dist[y]=dist[x]+1; q.append(y)\ndef down_fast(n,k):\n    d=dig(n,k); return len(d)-1+sum(d)\ndef down_dp(N,k):\n    f=[0]*(N+1)\n    for n in range(1,N+1):\n        f[n]=f[n-1]+1\n        if n%k==0: f[n]=min(f[n],f[n//k]+1)\n    return f\ndef zo(n,k):\n    return all(x<2 for x in dig(n,k))\ndef count01(N,k):\n    d=dig(N,k); m=len(d); r=0\n    for i,x in enumerate(d):\n        if x==0: continue\n        if x>=2: return r+2**(m-i)\n        r+=2**(m-1-i)\n    return r+1\nresult=' '.join(map(str,dig(38,2)))\nassert val(dig(38,2),2)==38\nresult=[int(t) for t in str(result).replace(',', ' ').split()]\n",
+   "solution": "1. $38 = 19\\cdot2+0$, $19 = 9\\cdot2+1$, $9 = 4\\cdot2+1$.\n2. $4 = 2\\cdot2+0$, $2 = 1\\cdot2+0$, $1 = 0\\cdot2+1$.\n3. Remainders in order: 0, 1, 1, 0, 0, 1. Bottom up: 1, 0, 0, 1, 1, 0.\n4. Check: $32+4+2=38$.\n\n**1 0 0 1 1 0**",
+   "ordered": true,
+   "id": "bx-3",
+   "family": "ex-bases",
+   "num": 3,
+   "answer": [
+    1,
+    0,
+    0,
+    1,
+    1,
+    0
+   ]
+  },
+  {
+   "stage": "cued",
+   "level": 2,
+   "kind": "number",
+   "prompt": "You may add up powers of 3 (1, 3, 9, 27, 81, ...) and the same power may be used again and again. What is the fewest number of powers of 3 that add up to 100?\n\nHelp: the fewest number is the digit sum of 100 written in base 3. (A digit 2 means two copies of that power. Three copies of a power can always be swapped for one bigger power, so a best list never has three copies of the same one.)",
+   "verify": "\nfrom collections import deque\nfrom functools import lru_cache\ndef dig(n,k):\n    d=[]\n    while n>0: d.append(n%k); n//=k\n    return d[::-1]\ndef val(ds,k):\n    v=0\n    for x in ds: v=v*k+x\n    return v\ndef up_fast(n,k):\n    d=dig(n,k); return len(d)-1+sum(d)-1\ndef up_bfs(n,k):\n    dist={1:0}; q=deque([1])\n    while q:\n        x=q.popleft()\n        if x==n: return dist[x]\n        for y in (x*k,x+1):\n            if y<=n and y not in dist: dist[y]=dist[x]+1; q.append(y)\ndef down_fast(n,k):\n    d=dig(n,k); return len(d)-1+sum(d)\ndef down_dp(N,k):\n    f=[0]*(N+1)\n    for n in range(1,N+1):\n        f[n]=f[n-1]+1\n        if n%k==0: f[n]=min(f[n],f[n//k]+1)\n    return f\ndef zo(n,k):\n    return all(x<2 for x in dig(n,k))\ndef count01(N,k):\n    d=dig(N,k); m=len(d); r=0\n    for i,x in enumerate(d):\n        if x==0: continue\n        if x>=2: return r+2**(m-i)\n        r+=2**(m-1-i)\n    return r+1\nresult=sum(dig(100,3))\nf=[0]+[10**9]*100\nfor n in range(1,101):\n    p=1\n    while p<=n: f[n]=min(f[n],f[n-p]+1); p*=3\nassert f[100]==result",
+   "solution": "1. $100 = 81+18+1$ and $18 = 2\\cdot9$. So $100 = 1\\cdot81+0\\cdot27+2\\cdot9+0\\cdot3+1$, that is `10201` in base 3.\n2. Digit sum: $1+0+2+0+1=4$.\n3. Check: $81+9+9+1=100$.\n\n**4**",
+   "id": "bx-4",
+   "family": "ex-bases",
+   "num": 4,
+   "answer": 4
+  },
+  {
+   "stage": "cued",
+   "level": 2,
+   "kind": "number",
+   "prompt": "You start with the number 1. You have two buttons: \"times 2\" and \"plus 1\". What is the fewest number of presses to reach 37?\n\nHelp: write 37 in base 2 (it is `100101`). Each digit after the first costs one \"times 2\" press. Each digit 1 after the first costs one \"plus 1\" press.",
+   "verify": "\nfrom collections import deque\nfrom functools import lru_cache\ndef dig(n,k):\n    d=[]\n    while n>0: d.append(n%k); n//=k\n    return d[::-1]\ndef val(ds,k):\n    v=0\n    for x in ds: v=v*k+x\n    return v\ndef up_fast(n,k):\n    d=dig(n,k); return len(d)-1+sum(d)-1\ndef up_bfs(n,k):\n    dist={1:0}; q=deque([1])\n    while q:\n        x=q.popleft()\n        if x==n: return dist[x]\n        for y in (x*k,x+1):\n            if y<=n and y not in dist: dist[y]=dist[x]+1; q.append(y)\ndef down_fast(n,k):\n    d=dig(n,k); return len(d)-1+sum(d)\ndef down_dp(N,k):\n    f=[0]*(N+1)\n    for n in range(1,N+1):\n        f[n]=f[n-1]+1\n        if n%k==0: f[n]=min(f[n],f[n//k]+1)\n    return f\ndef zo(n,k):\n    return all(x<2 for x in dig(n,k))\ndef count01(N,k):\n    d=dig(N,k); m=len(d); r=0\n    for i,x in enumerate(d):\n        if x==0: continue\n        if x>=2: return r+2**(m-i)\n        r+=2**(m-1-i)\n    return r+1\nresult=up_fast(37,2)\nassert result==up_bfs(37,2)==7",
+   "solution": "1. $37$ is `100101`: 6 digits, so $6-1=5$ shifts (times 2).\n2. The ones after the first digit: 2 of them, so 2 plus-ones.\n3. Total $5+2=7$. For example $1\\to2\\to4\\to8\\to9\\to18\\to36\\to37$.\n\n**7**",
+   "id": "bx-5",
+   "family": "ex-bases",
+   "num": 5,
+   "answer": 7
+  },
+  {
+   "stage": "uncued",
+   "level": 1,
+   "kind": "number",
+   "prompt": "Write 47 in base 4. What is the sum of its digits?",
+   "verify": "\nfrom collections import deque\nfrom functools import lru_cache\ndef dig(n,k):\n    d=[]\n    while n>0: d.append(n%k); n//=k\n    return d[::-1]\ndef val(ds,k):\n    v=0\n    for x in ds: v=v*k+x\n    return v\ndef up_fast(n,k):\n    d=dig(n,k); return len(d)-1+sum(d)-1\ndef up_bfs(n,k):\n    dist={1:0}; q=deque([1])\n    while q:\n        x=q.popleft()\n        if x==n: return dist[x]\n        for y in (x*k,x+1):\n            if y<=n and y not in dist: dist[y]=dist[x]+1; q.append(y)\ndef down_fast(n,k):\n    d=dig(n,k); return len(d)-1+sum(d)\ndef down_dp(N,k):\n    f=[0]*(N+1)\n    for n in range(1,N+1):\n        f[n]=f[n-1]+1\n        if n%k==0: f[n]=min(f[n],f[n//k]+1)\n    return f\ndef zo(n,k):\n    return all(x<2 for x in dig(n,k))\ndef count01(N,k):\n    d=dig(N,k); m=len(d); r=0\n    for i,x in enumerate(d):\n        if x==0: continue\n        if x>=2: return r+2**(m-i)\n        r+=2**(m-1-i)\n    return r+1\nd=dig(47,4); assert val(d,4)==47\nresult=sum(d)",
+   "solution": "1. $47 = 11\\cdot4+3$, $11 = 2\\cdot4+3$, $2 = 0\\cdot4+2$.\n2. Remainders 3, 3, 2, so the digits are `233`. Check: $32+12+3=47$.\n3. Sum: $2+3+3=8$.\n\n**8**",
+   "id": "bx-6",
+   "family": "ex-bases",
+   "num": 6,
+   "answer": 8
+  },
+  {
+   "stage": "uncued",
+   "level": 1,
+   "kind": "number",
+   "prompt": "A number is written `4213` in base 5. What is it in the usual way (base 10)?",
+   "verify": "\nfrom collections import deque\nfrom functools import lru_cache\ndef dig(n,k):\n    d=[]\n    while n>0: d.append(n%k); n//=k\n    return d[::-1]\ndef val(ds,k):\n    v=0\n    for x in ds: v=v*k+x\n    return v\ndef up_fast(n,k):\n    d=dig(n,k); return len(d)-1+sum(d)-1\ndef up_bfs(n,k):\n    dist={1:0}; q=deque([1])\n    while q:\n        x=q.popleft()\n        if x==n: return dist[x]\n        for y in (x*k,x+1):\n            if y<=n and y not in dist: dist[y]=dist[x]+1; q.append(y)\ndef down_fast(n,k):\n    d=dig(n,k); return len(d)-1+sum(d)\ndef down_dp(N,k):\n    f=[0]*(N+1)\n    for n in range(1,N+1):\n        f[n]=f[n-1]+1\n        if n%k==0: f[n]=min(f[n],f[n//k]+1)\n    return f\ndef zo(n,k):\n    return all(x<2 for x in dig(n,k))\ndef count01(N,k):\n    d=dig(N,k); m=len(d); r=0\n    for i,x in enumerate(d):\n        if x==0: continue\n        if x>=2: return r+2**(m-i)\n        r+=2**(m-1-i)\n    return r+1\nresult=val([4,2,1,3],5)\nassert result==558",
+   "solution": "1. Place values from the right: $1, 5, 25, 125$.\n2. $3\\cdot1+1\\cdot5+2\\cdot25+4\\cdot125 = 3+5+50+500$.\n\n**558**",
+   "id": "bx-7",
+   "family": "ex-bases",
+   "num": 7,
+   "answer": 558
+  },
+  {
+   "stage": "uncued",
+   "level": 2,
+   "kind": "number",
+   "prompt": "How many digits does $10^9$ have when written in base 2?",
+   "verify": "\nfrom collections import deque\nfrom functools import lru_cache\ndef dig(n,k):\n    d=[]\n    while n>0: d.append(n%k); n//=k\n    return d[::-1]\ndef val(ds,k):\n    v=0\n    for x in ds: v=v*k+x\n    return v\ndef up_fast(n,k):\n    d=dig(n,k); return len(d)-1+sum(d)-1\ndef up_bfs(n,k):\n    dist={1:0}; q=deque([1])\n    while q:\n        x=q.popleft()\n        if x==n: return dist[x]\n        for y in (x*k,x+1):\n            if y<=n and y not in dist: dist[y]=dist[x]+1; q.append(y)\ndef down_fast(n,k):\n    d=dig(n,k); return len(d)-1+sum(d)\ndef down_dp(N,k):\n    f=[0]*(N+1)\n    for n in range(1,N+1):\n        f[n]=f[n-1]+1\n        if n%k==0: f[n]=min(f[n],f[n//k]+1)\n    return f\ndef zo(n,k):\n    return all(x<2 for x in dig(n,k))\ndef count01(N,k):\n    d=dig(N,k); m=len(d); r=0\n    for i,x in enumerate(d):\n        if x==0: continue\n        if x>=2: return r+2**(m-i)\n        r+=2**(m-1-i)\n    return r+1\nn=10**9\nresult=len(bin(n))-2\nassert 2**(result-1)<=n<2**result\nassert result==len(dig(n,2))==30",
+   "solution": "1. Powers of 2: $2^{29}=536870912\\le10^9<2^{30}=1073741824$.\n2. A number with $m$ digits in base 2 satisfies $2^{m-1}\\le n<2^m$. So $m=30$.\n\n**30**",
+   "hint": "Which power of 2 is just above $10^9$?",
+   "id": "bx-8",
+   "family": "ex-bases",
+   "num": 8,
+   "answer": 30
+  },
+  {
+   "stage": "uncued",
+   "level": 2,
+   "kind": "number",
+   "prompt": "A power of 3 is one of $1, 3, 9, 27, \\dots$. How many whole numbers from 1 to 100 can be written as a sum of DIFFERENT powers of 3 (each power used at most once)? For example 4 = 3+1 counts, and 3 = 3 counts.",
+   "verify": "\nfrom collections import deque\nfrom functools import lru_cache\ndef dig(n,k):\n    d=[]\n    while n>0: d.append(n%k); n//=k\n    return d[::-1]\ndef val(ds,k):\n    v=0\n    for x in ds: v=v*k+x\n    return v\ndef up_fast(n,k):\n    d=dig(n,k); return len(d)-1+sum(d)-1\ndef up_bfs(n,k):\n    dist={1:0}; q=deque([1])\n    while q:\n        x=q.popleft()\n        if x==n: return dist[x]\n        for y in (x*k,x+1):\n            if y<=n and y not in dist: dist[y]=dist[x]+1; q.append(y)\ndef down_fast(n,k):\n    d=dig(n,k); return len(d)-1+sum(d)\ndef down_dp(N,k):\n    f=[0]*(N+1)\n    for n in range(1,N+1):\n        f[n]=f[n-1]+1\n        if n%k==0: f[n]=min(f[n],f[n//k]+1)\n    return f\ndef zo(n,k):\n    return all(x<2 for x in dig(n,k))\ndef count01(N,k):\n    d=dig(N,k); m=len(d); r=0\n    for i,x in enumerate(d):\n        if x==0: continue\n        if x>=2: return r+2**(m-i)\n        r+=2**(m-1-i)\n    return r+1\nfrom itertools import combinations\nps=[3**i for i in range(6)]\nss=set()\nfor m in range(1,1<<6):\n    ss.add(sum(p for i,p in enumerate(ps) if m>>i&1))\nbrute=sum(1 for n in range(1,101) if n in ss)\nfast=sum(1 for n in range(1,101) if zo(n,3))\nassert brute==fast\nresult=fast",
+   "solution": "1. A sum of different powers of 3 is a base-3 number with only digits 0 and 1.\n2. Numbers below $3^4=81$ with digits 0/1: 4 places, each 0 or 1, so $2^4=16$ choices, minus the number 0: 15 numbers (1, 3, 4, 9, 10, 12, 13, 27, ..., 40).\n3. Numbers from 81 to 100 must start with a 1 in the $3^4$ place. The other four places are 0/1 and add up to at most 19 (since $81+19=100$). The 0/1 numbers up to 19 are 0, 1, 3, 4, 9, 10, 12, 13: that is 8 numbers (the next one is 27).\n4. Total $15+8=23$.\n\n**23**",
+   "hint": "What does a sum of different powers of 3 look like in base 3?",
+   "id": "bx-9",
+   "family": "ex-bases",
+   "num": 9,
+   "answer": 23
+  },
+  {
+   "stage": "uncued",
+   "level": 3,
+   "kind": "number",
+   "prompt": "List the positive whole numbers that are a sum of DIFFERENT powers of 3, from smallest to largest: 1, 3, 4, 9, 10, 12, 13, 27, 28, ... What is the 20th number in this list?",
+   "verify": "\nfrom collections import deque\nfrom functools import lru_cache\ndef dig(n,k):\n    d=[]\n    while n>0: d.append(n%k); n//=k\n    return d[::-1]\ndef val(ds,k):\n    v=0\n    for x in ds: v=v*k+x\n    return v\ndef up_fast(n,k):\n    d=dig(n,k); return len(d)-1+sum(d)-1\ndef up_bfs(n,k):\n    dist={1:0}; q=deque([1])\n    while q:\n        x=q.popleft()\n        if x==n: return dist[x]\n        for y in (x*k,x+1):\n            if y<=n and y not in dist: dist[y]=dist[x]+1; q.append(y)\ndef down_fast(n,k):\n    d=dig(n,k); return len(d)-1+sum(d)\ndef down_dp(N,k):\n    f=[0]*(N+1)\n    for n in range(1,N+1):\n        f[n]=f[n-1]+1\n        if n%k==0: f[n]=min(f[n],f[n//k]+1)\n    return f\ndef zo(n,k):\n    return all(x<2 for x in dig(n,k))\ndef count01(N,k):\n    d=dig(N,k); m=len(d); r=0\n    for i,x in enumerate(d):\n        if x==0: continue\n        if x>=2: return r+2**(m-i)\n        r+=2**(m-1-i)\n    return r+1\ndef kth(j,k):\n    r=0;p=1\n    while j:\n        if j&1: r+=p\n        p*=k; j>>=1\n    return r\nl=[n for n in range(1,3000) if zo(n,3)]\nassert all(l[j-1]==kth(j,3) for j in range(1,100))\nresult=kth(20,3)",
+   "solution": "1. Sums of different powers of 3 are the numbers with only digits 0 and 1 in base 3.\n2. Sorted by size they follow binary counting: the $j$-th one is $j$ written in binary, read as a base-3 number. (1 -> `1` = 1, 2 -> `10` = 3, 3 -> `11` = 4, 4 -> `100` = 9, ...)\n3. $20$ in binary is `10100`. Read in base 3: $81+9=90$.\n\n**90**",
+   "hint": "Compare the list with counting in binary: 1, 10, 11, 100, 101. What do you notice?",
+   "id": "bx-10",
+   "family": "ex-bases",
+   "num": 10,
+   "answer": 90
+  },
+  {
+   "stage": "uncued",
+   "level": 3,
+   "kind": "number",
+   "prompt": "You start with the number 1. Button A multiplies the number by 3. Button B adds 1. What is the fewest number of presses to show exactly 700?",
+   "verify": "\nfrom collections import deque\nfrom functools import lru_cache\ndef dig(n,k):\n    d=[]\n    while n>0: d.append(n%k); n//=k\n    return d[::-1]\ndef val(ds,k):\n    v=0\n    for x in ds: v=v*k+x\n    return v\ndef up_fast(n,k):\n    d=dig(n,k); return len(d)-1+sum(d)-1\ndef up_bfs(n,k):\n    dist={1:0}; q=deque([1])\n    while q:\n        x=q.popleft()\n        if x==n: return dist[x]\n        for y in (x*k,x+1):\n            if y<=n and y not in dist: dist[y]=dist[x]+1; q.append(y)\ndef down_fast(n,k):\n    d=dig(n,k); return len(d)-1+sum(d)\ndef down_dp(N,k):\n    f=[0]*(N+1)\n    for n in range(1,N+1):\n        f[n]=f[n-1]+1\n        if n%k==0: f[n]=min(f[n],f[n//k]+1)\n    return f\ndef zo(n,k):\n    return all(x<2 for x in dig(n,k))\ndef count01(N,k):\n    d=dig(N,k); m=len(d); r=0\n    for i,x in enumerate(d):\n        if x==0: continue\n        if x>=2: return r+2**(m-i)\n        r+=2**(m-1-i)\n    return r+1\nresult=up_fast(700,3)\nassert result==up_bfs(700,3)==14\nassert all(up_fast(n,k)==up_bfs(n,k) for n in range(1,300) for k in (2,3,4,5))",
+   "solution": "1. Work backwards from 700. In base 3, $700 = $ `221221` (6 digits, digit sum 10).\n2. Each digit after the first costs one \"times 3\": $6-1=5$ presses.\n3. The digits add up to 10, and the first digit starts at 1, so $10-1=9$ presses of \"plus 1\".\n4. Total $5+9=14$.\n\n**14**",
+   "hint": "Look at the last digit of 700 in base 3. Which button could have been pressed last?",
+   "id": "bx-11",
+   "family": "ex-bases",
+   "num": 11,
+   "answer": 14
+  },
+  {
+   "stage": "hidden",
+   "level": 3,
+   "kind": "number",
+   "prompt": "A mint makes only coins of value 1, 7, 49, 343 and 2401 rupees, as many of each as needed. A bill of exactly 5000 rupees must be paid with as few coins as possible. How many coins?",
+   "verify": "\nfrom collections import deque\nfrom functools import lru_cache\ndef dig(n,k):\n    d=[]\n    while n>0: d.append(n%k); n//=k\n    return d[::-1]\ndef val(ds,k):\n    v=0\n    for x in ds: v=v*k+x\n    return v\ndef up_fast(n,k):\n    d=dig(n,k); return len(d)-1+sum(d)-1\ndef up_bfs(n,k):\n    dist={1:0}; q=deque([1])\n    while q:\n        x=q.popleft()\n        if x==n: return dist[x]\n        for y in (x*k,x+1):\n            if y<=n and y not in dist: dist[y]=dist[x]+1; q.append(y)\ndef down_fast(n,k):\n    d=dig(n,k); return len(d)-1+sum(d)\ndef down_dp(N,k):\n    f=[0]*(N+1)\n    for n in range(1,N+1):\n        f[n]=f[n-1]+1\n        if n%k==0: f[n]=min(f[n],f[n//k]+1)\n    return f\ndef zo(n,k):\n    return all(x<2 for x in dig(n,k))\ndef count01(N,k):\n    d=dig(N,k); m=len(d); r=0\n    for i,x in enumerate(d):\n        if x==0: continue\n        if x>=2: return r+2**(m-i)\n        r+=2**(m-1-i)\n    return r+1\ndef dp(N,coins):\n    f=[0]+[10**9]*N\n    for n in range(1,N+1):\n        for c in coins:\n            if c<=n: f[n]=min(f[n],f[n-c]+1)\n    return f[N]\nresult=dp(5000,[1,7,49,343,2401])\nd=dig(5000,7); assert len(d)==5 and sum(d)==result",
+   "solution": "1. The coins are exactly the powers of 7 up to $7^4$, so the fewest coins is the digit sum of 5000 in base 7.\n2. $5000 = 2\\cdot2401+0\\cdot343+4\\cdot49+0\\cdot7+2$, that is `20402`.\n3. Digit sum $2+0+4+0+2=8$: two 2401s, four 49s, two 1s.\n\n**8**",
+   "hint": "What are 1, 7, 49, 343, 2401 as powers of 7?",
+   "id": "bx-12",
+   "family": "ex-bases",
+   "num": 12,
+   "answer": 8
+  },
+  {
+   "stage": "hidden",
+   "level": 3,
+   "kind": "number",
+   "prompt": "A shopkeeper wants a set of weights so that every whole mass from 1 gram up to 1000000 grams can be weighed with weights on ONE pan only, each weight used at most once. What is the smallest number of weights in such a set?",
+   "verify": "\nfrom collections import deque\nfrom functools import lru_cache\ndef dig(n,k):\n    d=[]\n    while n>0: d.append(n%k); n//=k\n    return d[::-1]\ndef val(ds,k):\n    v=0\n    for x in ds: v=v*k+x\n    return v\ndef up_fast(n,k):\n    d=dig(n,k); return len(d)-1+sum(d)-1\ndef up_bfs(n,k):\n    dist={1:0}; q=deque([1])\n    while q:\n        x=q.popleft()\n        if x==n: return dist[x]\n        for y in (x*k,x+1):\n            if y<=n and y not in dist: dist[y]=dist[x]+1; q.append(y)\ndef down_fast(n,k):\n    d=dig(n,k); return len(d)-1+sum(d)\ndef down_dp(N,k):\n    f=[0]*(N+1)\n    for n in range(1,N+1):\n        f[n]=f[n-1]+1\n        if n%k==0: f[n]=min(f[n],f[n//k]+1)\n    return f\ndef zo(n,k):\n    return all(x<2 for x in dig(n,k))\ndef count01(N,k):\n    d=dig(N,k); m=len(d); r=0\n    for i,x in enumerate(d):\n        if x==0: continue\n        if x>=2: return r+2**(m-i)\n        r+=2**(m-1-i)\n    return r+1\ndef minset(N):\n    from itertools import combinations\n    for s in range(1,N+1):\n        for c in combinations(range(1,N+1),s):\n            sums={0}\n            for x in c: sums|={y+x for y in sums}\n            if all(v in sums for v in range(1,N+1)): return s\nfor N in range(1,13): assert minset(N)==N.bit_length()\nresult=(10**6).bit_length()",
+   "solution": "1. With $m$ weights there are only $2^m-1$ non-empty groups, so $2^m-1\\ge10^6$ is needed.\n2. Weights $1,2,4,\\dots,2^{m-1}$ reach every mass from 0 to $2^m-1$ (binary digits). The last weight can be made smaller so the total is exactly $10^6$, which also works.\n3. $2^{19}=524288$ is too small, $2^{20}=1048576$ is enough. So $m=20$.\n\n**20**",
+   "hint": "How many different groups of $m$ weights can you pick?",
+   "id": "bx-13",
+   "family": "ex-bases",
+   "num": 13,
+   "answer": 20
+  },
+  {
+   "stage": "hidden",
+   "level": 3,
+   "kind": "number",
+   "prompt": "A scale has two pans. The weights are 1, 3, 9, 27, ..., $3^9$ grams (ten weights, one of each). An object may go on the left pan and weights may go on BOTH pans. Each weight is used once or not at all. How many different positive whole masses can be weighed exactly in total?",
+   "verify": "\nfrom collections import deque\nfrom functools import lru_cache\ndef dig(n,k):\n    d=[]\n    while n>0: d.append(n%k); n//=k\n    return d[::-1]\ndef val(ds,k):\n    v=0\n    for x in ds: v=v*k+x\n    return v\ndef up_fast(n,k):\n    d=dig(n,k); return len(d)-1+sum(d)-1\ndef up_bfs(n,k):\n    dist={1:0}; q=deque([1])\n    while q:\n        x=q.popleft()\n        if x==n: return dist[x]\n        for y in (x*k,x+1):\n            if y<=n and y not in dist: dist[y]=dist[x]+1; q.append(y)\ndef down_fast(n,k):\n    d=dig(n,k); return len(d)-1+sum(d)\ndef down_dp(N,k):\n    f=[0]*(N+1)\n    for n in range(1,N+1):\n        f[n]=f[n-1]+1\n        if n%k==0: f[n]=min(f[n],f[n//k]+1)\n    return f\ndef zo(n,k):\n    return all(x<2 for x in dig(n,k))\ndef count01(N,k):\n    d=dig(N,k); m=len(d); r=0\n    for i,x in enumerate(d):\n        if x==0: continue\n        if x>=2: return r+2**(m-i)\n        r+=2**(m-1-i)\n    return r+1\nimport itertools\ndef masses(m):\n    ws=[3**i for i in range(m)]\n    s=set()\n    for signs in itertools.product((-1,0,1),repeat=m):\n        t=sum(a*b for a,b in zip(signs,ws))\n        if t>0: s.add(t)\n    return s\nfor m in range(1,8):\n    assert masses(m)==set(range(1,(3**m-1)//2+1))\nresult=(3**10-1)//2",
+   "solution": "1. A weight on the right pan counts $+1$, on the left pan $-1$, not used $0$. So a weighing is a number written with digits $-1,0,1$ in base 3.\n2. With $m$ weights every integer from $-(3^m-1)/2$ to $(3^m-1)/2$ is reached exactly once.\n3. For $m=10$: $(3^{10}-1)/2 = (59049-1)/2 = 29524$ positive masses.\n\n**29524**",
+   "hint": "What if a digit of base 3 could be $-1,0,1$ instead of $0,1,2$?",
+   "id": "bx-14",
+   "family": "ex-bases",
+   "num": 14,
+   "answer": 29524
+  },
+  {
+   "stage": "hidden",
+   "level": 4,
+   "kind": "number",
+   "prompt": "The same two-pan scale as before, with weights $1, 3, 9, 27, \\dots$ (one of each power of 3, weights allowed on both pans). What is the smallest number of weights (taking $1, 3, 9, \\dots$ in order) that lets you weigh every whole mass from 1 up to 1000000 grams?",
+   "verify": "\nfrom collections import deque\nfrom functools import lru_cache\ndef dig(n,k):\n    d=[]\n    while n>0: d.append(n%k); n//=k\n    return d[::-1]\ndef val(ds,k):\n    v=0\n    for x in ds: v=v*k+x\n    return v\ndef up_fast(n,k):\n    d=dig(n,k); return len(d)-1+sum(d)-1\ndef up_bfs(n,k):\n    dist={1:0}; q=deque([1])\n    while q:\n        x=q.popleft()\n        if x==n: return dist[x]\n        for y in (x*k,x+1):\n            if y<=n and y not in dist: dist[y]=dist[x]+1; q.append(y)\ndef down_fast(n,k):\n    d=dig(n,k); return len(d)-1+sum(d)\ndef down_dp(N,k):\n    f=[0]*(N+1)\n    for n in range(1,N+1):\n        f[n]=f[n-1]+1\n        if n%k==0: f[n]=min(f[n],f[n//k]+1)\n    return f\ndef zo(n,k):\n    return all(x<2 for x in dig(n,k))\ndef count01(N,k):\n    d=dig(N,k); m=len(d); r=0\n    for i,x in enumerate(d):\n        if x==0: continue\n        if x>=2: return r+2**(m-i)\n        r+=2**(m-1-i)\n    return r+1\nm=0\nwhile (3**m-1)//2<10**6: m+=1\nresult=m\nassert (3**(m-1)-1)//2<10**6<=(3**m-1)//2",
+   "solution": "1. $m$ weights reach exactly the masses $1..(3^m-1)/2$.\n2. $(3^{13}-1)/2=797161<10^6$, not enough.\n3. $(3^{14}-1)/2=2391484\\ge10^6$, enough.\n\n**14**",
+   "id": "bx-15",
+   "family": "ex-bases",
+   "num": 15,
+   "answer": 14
+  },
+  {
+   "stage": "hidden",
+   "level": 4,
+   "kind": "number",
+   "prompt": "A row of lamps shows a binary number. At the start all lamps are off (the number is 0). Each press of the button adds one to the number, and the lamps change as in normal binary adding (a carry turns several lamps at once). A lamp \"flips\" every time it switches on or off. How many flips happen in total during the first 1000000 presses?",
+   "verify": "\nfrom collections import deque\nfrom functools import lru_cache\ndef dig(n,k):\n    d=[]\n    while n>0: d.append(n%k); n//=k\n    return d[::-1]\ndef val(ds,k):\n    v=0\n    for x in ds: v=v*k+x\n    return v\ndef up_fast(n,k):\n    d=dig(n,k); return len(d)-1+sum(d)-1\ndef up_bfs(n,k):\n    dist={1:0}; q=deque([1])\n    while q:\n        x=q.popleft()\n        if x==n: return dist[x]\n        for y in (x*k,x+1):\n            if y<=n and y not in dist: dist[y]=dist[x]+1; q.append(y)\ndef down_fast(n,k):\n    d=dig(n,k); return len(d)-1+sum(d)\ndef down_dp(N,k):\n    f=[0]*(N+1)\n    for n in range(1,N+1):\n        f[n]=f[n-1]+1\n        if n%k==0: f[n]=min(f[n],f[n//k]+1)\n    return f\ndef zo(n,k):\n    return all(x<2 for x in dig(n,k))\ndef count01(N,k):\n    d=dig(N,k); m=len(d); r=0\n    for i,x in enumerate(d):\n        if x==0: continue\n        if x>=2: return r+2**(m-i)\n        r+=2**(m-1-i)\n    return r+1\nn=10**6\ntot=0\nfor x in range(n): tot+=bin(x^(x+1)).count('1')\nresult=tot\nassert result==2*n-bin(n).count('1')",
+   "solution": "1. Adding 1 turns the trailing 1s into 0s and the next 0 into 1. That is (number of trailing ones)+1 flips.\n2. Over all presses: every lamp that ever turns on turns on once per turn-off, so the flips are (number of turn-ons)+(number of turn-offs). Count the 1-digits created: each press creates exactly one new 1, so $n$ turn-ons in total.\n3. After $n$ presses the lamps show $n$, with popcount($n$) lamps on, so turn-offs $=n-\\text{popcount}(n)$.\n4. Total $=2n-\\text{popcount}(n)$. $10^6$ has 7 ones in binary: $2000000-7=1999993$.\n\n**1999993**",
+   "hint": "Each press makes exactly one lamp switch from off to on. How many lamps can have switched off?",
+   "id": "bx-16",
+   "family": "ex-bases",
+   "num": 16,
+   "answer": 1999993
+  },
+  {
+   "stage": "hidden",
+   "level": 4,
+   "kind": "number",
+   "prompt": "A counter shows 1. Button A multiplies the number by 5. Button B adds 1. What is the fewest number of presses to make the counter show 7777777777777?",
+   "verify": "\nfrom collections import deque\nfrom functools import lru_cache\ndef dig(n,k):\n    d=[]\n    while n>0: d.append(n%k); n//=k\n    return d[::-1]\ndef val(ds,k):\n    v=0\n    for x in ds: v=v*k+x\n    return v\ndef up_fast(n,k):\n    d=dig(n,k); return len(d)-1+sum(d)-1\ndef up_bfs(n,k):\n    dist={1:0}; q=deque([1])\n    while q:\n        x=q.popleft()\n        if x==n: return dist[x]\n        for y in (x*k,x+1):\n            if y<=n and y not in dist: dist[y]=dist[x]+1; q.append(y)\ndef down_fast(n,k):\n    d=dig(n,k); return len(d)-1+sum(d)\ndef down_dp(N,k):\n    f=[0]*(N+1)\n    for n in range(1,N+1):\n        f[n]=f[n-1]+1\n        if n%k==0: f[n]=min(f[n],f[n//k]+1)\n    return f\ndef zo(n,k):\n    return all(x<2 for x in dig(n,k))\ndef count01(N,k):\n    d=dig(N,k); m=len(d); r=0\n    for i,x in enumerate(d):\n        if x==0: continue\n        if x>=2: return r+2**(m-i)\n        r+=2**(m-1-i)\n    return r+1\nn=7777777777777\nresult=up_fast(n,5)\nassert all(up_fast(m,5)==up_bfs(m,5) for m in range(1,500))",
+   "solution": "1. Write the target in base 5. There are 19 digits (`2004412342102342102`), so 18 presses of \"times 5\".\n2. The digit sum is 37. The first digit starts as the 1 we already have, so the plus-ones are $37-1=36$.\n3. Total = (digits $-1$) + (digit sum $-1$) = $18+36$.\n\n**54**",
+   "hint": "Think backwards: which button was pressed last if the number ends in a digit that is not 0 in base 5?",
+   "id": "bx-17",
+   "family": "ex-bases",
+   "num": 17,
+   "answer": 54
+  },
+  {
+   "stage": "hidden",
+   "level": 5,
+   "kind": "number",
+   "prompt": "1000 people stand in a circle and are numbered 1 to 1000 clockwise. Going clockwise from person 1: person 1 stays, person 2 leaves, person 3 stays, person 4 leaves, and so on, round and round the circle (skipping the empty places), always one stays, the next one leaves. This goes on until only one person is left. What is the number of that person?",
+   "verify": "\nfrom collections import deque\nfrom functools import lru_cache\ndef dig(n,k):\n    d=[]\n    while n>0: d.append(n%k); n//=k\n    return d[::-1]\ndef val(ds,k):\n    v=0\n    for x in ds: v=v*k+x\n    return v\ndef up_fast(n,k):\n    d=dig(n,k); return len(d)-1+sum(d)-1\ndef up_bfs(n,k):\n    dist={1:0}; q=deque([1])\n    while q:\n        x=q.popleft()\n        if x==n: return dist[x]\n        for y in (x*k,x+1):\n            if y<=n and y not in dist: dist[y]=dist[x]+1; q.append(y)\ndef down_fast(n,k):\n    d=dig(n,k); return len(d)-1+sum(d)\ndef down_dp(N,k):\n    f=[0]*(N+1)\n    for n in range(1,N+1):\n        f[n]=f[n-1]+1\n        if n%k==0: f[n]=min(f[n],f[n//k]+1)\n    return f\ndef zo(n,k):\n    return all(x<2 for x in dig(n,k))\ndef count01(N,k):\n    d=dig(N,k); m=len(d); r=0\n    for i,x in enumerate(d):\n        if x==0: continue\n        if x>=2: return r+2**(m-i)\n        r+=2**(m-1-i)\n    return r+1\ndef sim(n):\n    c=list(range(1,n+1)); i=0\n    while len(c)>1:\n        # person at index i stays, next one leaves\n        j=(i+1)%len(c)\n        c.pop(j)\n        if j<i: i-=1\n        i=(i+1)%len(c)\n    return c[0]\ndef fast(n):\n    m=1<<(n.bit_length()-1)\n    return 2*(n-m)+1\nfor n in range(1,200): assert sim(n)==fast(n),n\nresult=fast(1000)",
+   "solution": "1. After the first lap (all even places removed) the circle is $1,3,5,\\dots$ and it starts again from person 1, just with half as many people.\n2. If $n=2^m+r$ with $0\\le r<2^m$: remove the first $r$ people in the first $r$ steps, leaving exactly $2^m$ people and person $2r+1$ about to stay. Then every lap keeps the same first person, so $2r+1$ survives.\n3. $1000=512+488$, so the survivor is $2\\cdot488+1=977$. In binary: move the leading 1 of 1000 to the end.\n\n**977**",
+   "hint": "What happens if there are exactly $2^m$ people?",
+   "reserve": true,
+   "id": "bx-18",
+   "family": "ex-bases",
+   "num": 18,
+   "answer": 977
+  },
+  {
+   "stage": "hidden",
+   "level": 5,
+   "kind": "number",
+   "prompt": "A warehouse starts a day with $n$ crates. If $n$ is even, the crew splits the stack in two equal halves and discards one half. If $n$ is odd, they remove one crate. This repeats until no crates are left. Let $f(n)$ be the number of days (steps) this takes. Compute $f(1)+f(2)+f(3)+\\dots+f(2^{20})$.\n\nUse the Code pad.",
+   "verify": "\nfrom collections import deque\nfrom functools import lru_cache\ndef dig(n,k):\n    d=[]\n    while n>0: d.append(n%k); n//=k\n    return d[::-1]\ndef val(ds,k):\n    v=0\n    for x in ds: v=v*k+x\n    return v\ndef up_fast(n,k):\n    d=dig(n,k); return len(d)-1+sum(d)-1\ndef up_bfs(n,k):\n    dist={1:0}; q=deque([1])\n    while q:\n        x=q.popleft()\n        if x==n: return dist[x]\n        for y in (x*k,x+1):\n            if y<=n and y not in dist: dist[y]=dist[x]+1; q.append(y)\ndef down_fast(n,k):\n    d=dig(n,k); return len(d)-1+sum(d)\ndef down_dp(N,k):\n    f=[0]*(N+1)\n    for n in range(1,N+1):\n        f[n]=f[n-1]+1\n        if n%k==0: f[n]=min(f[n],f[n//k]+1)\n    return f\ndef zo(n,k):\n    return all(x<2 for x in dig(n,k))\ndef count01(N,k):\n    d=dig(N,k); m=len(d); r=0\n    for i,x in enumerate(d):\n        if x==0: continue\n        if x>=2: return r+2**(m-i)\n        r+=2**(m-1-i)\n    return r+1\nN=2**20\nf=down_dp(N,2)\nfor n in range(1,N+1):\n    assert f[n]==down_fast(n,2)\nresult=sum(f[1:])",
+   "solution": "1. Each step either halves (last binary digit 0) or lowers the last digit (last digit 1). So $f(n)=(\\text{digits}-1)+\\text{popcount}(n)$.\n2. Sum it for $n=1..2^{20}$ with a loop (or use popcount): $2^{20}$ numbers is tiny.\n3. Run `for n in 1..2^20: s += (bit length - 1) + popcount`.\n\n**29360151**",
+   "hint": "Which binary digit decides the move?",
+   "reserve": true,
+   "id": "bx-19",
+   "family": "ex-bases",
+   "num": 19,
+   "answer": 29360151
+  },
+  {
+   "stage": "combined",
+   "level": 4,
+   "kind": "number",
+   "prompt": "How many whole numbers from 1 to 1000 have only the digits 0 and 1 when written in base 3? (Do it by looking at the digits of 1000 in base 3.)",
+   "verify": "\nfrom collections import deque\nfrom functools import lru_cache\ndef dig(n,k):\n    d=[]\n    while n>0: d.append(n%k); n//=k\n    return d[::-1]\ndef val(ds,k):\n    v=0\n    for x in ds: v=v*k+x\n    return v\ndef up_fast(n,k):\n    d=dig(n,k); return len(d)-1+sum(d)-1\ndef up_bfs(n,k):\n    dist={1:0}; q=deque([1])\n    while q:\n        x=q.popleft()\n        if x==n: return dist[x]\n        for y in (x*k,x+1):\n            if y<=n and y not in dist: dist[y]=dist[x]+1; q.append(y)\ndef down_fast(n,k):\n    d=dig(n,k); return len(d)-1+sum(d)\ndef down_dp(N,k):\n    f=[0]*(N+1)\n    for n in range(1,N+1):\n        f[n]=f[n-1]+1\n        if n%k==0: f[n]=min(f[n],f[n//k]+1)\n    return f\ndef zo(n,k):\n    return all(x<2 for x in dig(n,k))\ndef count01(N,k):\n    d=dig(N,k); m=len(d); r=0\n    for i,x in enumerate(d):\n        if x==0: continue\n        if x>=2: return r+2**(m-i)\n        r+=2**(m-1-i)\n    return r+1\nN=1000\nbrute=sum(1 for n in range(1,N+1) if zo(n,3))\nassert count01(N,3)-1==brute\nresult=brute",
+   "solution": "1. $1000$ in base 3 is `1101001`.\n2. Go from the left. The first digit 1: put a 0 there, the other 6 places are free: $2^6=64$ numbers (this includes 0).\n3. Second digit 1: put 0, 5 places free: $2^5=32$. Third digit 0: nothing to add. Fourth digit 1: $2^3=8$. Sixth and fifth digits 0. Last digit 1: $2^0=1$.\n4. 1000 itself has only 0/1 digits: $+1$.\n5. Total $64+32+8+1+1=106$, which counts 0. Take away 0: 105.\n\n**105**",
+   "hint": "For a digit 1 of the limit, what numbers can you build by putting 0 there instead?",
+   "id": "bx-20",
+   "family": "ex-bases",
+   "num": 20,
+   "answer": 105
+  },
+  {
+   "stage": "combined",
+   "level": 4,
+   "kind": "number",
+   "prompt": "Row $n$ of Pascal's triangle has the entries $\\binom n0,\\binom n1,\\dots,\\binom nn$. Count ALL the odd entries in rows $0,1,2,\\dots,1000$ added together.\n\nHelp: in row $n$, the entry $\\binom nk$ is odd exactly when every binary 1 of $k$ is also a 1 of $n$. Use the Code pad.",
+   "verify": "\nfrom collections import deque\nfrom functools import lru_cache\ndef dig(n,k):\n    d=[]\n    while n>0: d.append(n%k); n//=k\n    return d[::-1]\ndef val(ds,k):\n    v=0\n    for x in ds: v=v*k+x\n    return v\ndef up_fast(n,k):\n    d=dig(n,k); return len(d)-1+sum(d)-1\ndef up_bfs(n,k):\n    dist={1:0}; q=deque([1])\n    while q:\n        x=q.popleft()\n        if x==n: return dist[x]\n        for y in (x*k,x+1):\n            if y<=n and y not in dist: dist[y]=dist[x]+1; q.append(y)\ndef down_fast(n,k):\n    d=dig(n,k); return len(d)-1+sum(d)\ndef down_dp(N,k):\n    f=[0]*(N+1)\n    for n in range(1,N+1):\n        f[n]=f[n-1]+1\n        if n%k==0: f[n]=min(f[n],f[n//k]+1)\n    return f\ndef zo(n,k):\n    return all(x<2 for x in dig(n,k))\ndef count01(N,k):\n    d=dig(N,k); m=len(d); r=0\n    for i,x in enumerate(d):\n        if x==0: continue\n        if x>=2: return r+2**(m-i)\n        r+=2**(m-1-i)\n    return r+1\nrows=1<<0\nn_=1000\nrow=1; tot=0\nfor n in range(0,n_+1):\n    tot+=bin(row).count('1')\n    row^=row<<1\nbrute=tot\nfast=sum(2**bin(n).count('1') for n in range(0,n_+1))\nassert brute==fast\nresult=fast",
+   "solution": "1. Row $n$ has $2^{\\text{popcount}(n)}$ odd entries: choose, for each 1 of $n$, whether $k$ has that 1 or not.\n2. Add $2^{\\text{popcount}(n)}$ for $n=0..1000$ with a loop.\n3. (Check: build each row mod 2 with `row ^= row << 1` and count its ones; the totals agree.)\n\n**52201**",
+   "hint": "Which $k$ can sit inside the binary ones of $n$?",
+   "id": "bx-21",
+   "family": "ex-bases",
+   "num": 21,
+   "answer": 52201
+  },
+  {
+   "stage": "combined",
+   "level": 5,
+   "kind": "number",
+   "prompt": "A bag of numbers contains every number that is a sum of DIFFERENT powers of 3 (so 1, 3, 4, 9, 10, 12, 13, ...). How many of these numbers up to $10^{12}$ are made from an EVEN number of powers? (4 = 3+1 is made from two powers, 13 = 9+3+1 from three.)\n\nUse the Code pad.",
+   "verify": "\nfrom collections import deque\nfrom functools import lru_cache\ndef dig(n,k):\n    d=[]\n    while n>0: d.append(n%k); n//=k\n    return d[::-1]\ndef val(ds,k):\n    v=0\n    for x in ds: v=v*k+x\n    return v\ndef up_fast(n,k):\n    d=dig(n,k); return len(d)-1+sum(d)-1\ndef up_bfs(n,k):\n    dist={1:0}; q=deque([1])\n    while q:\n        x=q.popleft()\n        if x==n: return dist[x]\n        for y in (x*k,x+1):\n            if y<=n and y not in dist: dist[y]=dist[x]+1; q.append(y)\ndef down_fast(n,k):\n    d=dig(n,k); return len(d)-1+sum(d)\ndef down_dp(N,k):\n    f=[0]*(N+1)\n    for n in range(1,N+1):\n        f[n]=f[n-1]+1\n        if n%k==0: f[n]=min(f[n],f[n//k]+1)\n    return f\ndef zo(n,k):\n    return all(x<2 for x in dig(n,k))\ndef count01(N,k):\n    d=dig(N,k); m=len(d); r=0\n    for i,x in enumerate(d):\n        if x==0: continue\n        if x>=2: return r+2**(m-i)\n        r+=2**(m-1-i)\n    return r+1\ndef cnt(N):\n    d=dig(N,3); m=len(d)\n    # count numbers 1..N with digits 0/1 and even digit sum\n    res=0; ones=0\n    from math import comb\n    for i,x in enumerate(d):\n        r=m-1-i\n        if x>=2:\n            # put 0 or 1 here, rest free\n            for put in (0,1):\n                res+=sum(comb(r,j) for j in range(r+1) if (ones+put+j)%2==0)\n            return res-1\n        if x==1:\n            res+=sum(comb(r,j) for j in range(r+1) if (ones+j)%2==0)\n            ones+=1\n    if ones%2==0: res+=1\n    return res-1\nfor N in range(1,3000):\n    b=sum(1 for n in range(1,N+1) if zo(n,3) and sum(dig(n,3))%2==0)\n    assert cnt(N)==b,N\nresult=cnt(10**12)",
+   "solution": "1. Different powers of 3 means base-3 digits 0/1. The number of powers is the number of 1-digits (digit sum).\n2. Read the digits of $N=10^{12}$ in base 3 from the left. For every digit 1 of $N$: put 0 there and let the $r$ places to its right be free. Count the free fillings with the right parity (use binomials: choose $j$ ones among $r$ places).\n3. If a digit of $N$ is 2 or more, put 0 or 1 there, the rest free, and stop. At the end add $N$ itself if it qualifies.\n4. Subtract the number 0 (it has zero powers, which is even).\n\n**25165823**",
+   "hint": "The parity of the number of powers is the parity of what in base 3?",
+   "id": "bx-22",
+   "family": "ex-bases",
+   "num": 22,
+   "answer": 25165823
+  },
+  {
+   "stage": "combined",
+   "level": 5,
+   "kind": "number",
+   "prompt": "A counter shows 1. Button A multiplies the number by 2 and costs 5 coins. Button B adds 1 and costs 2 coins. What is the least total cost to make the counter show 987654321987?\n\nUse the Code pad.",
+   "verify": "\nfrom collections import deque\nfrom functools import lru_cache\ndef dig(n,k):\n    d=[]\n    while n>0: d.append(n%k); n//=k\n    return d[::-1]\ndef val(ds,k):\n    v=0\n    for x in ds: v=v*k+x\n    return v\ndef up_fast(n,k):\n    d=dig(n,k); return len(d)-1+sum(d)-1\ndef up_bfs(n,k):\n    dist={1:0}; q=deque([1])\n    while q:\n        x=q.popleft()\n        if x==n: return dist[x]\n        for y in (x*k,x+1):\n            if y<=n and y not in dist: dist[y]=dist[x]+1; q.append(y)\ndef down_fast(n,k):\n    d=dig(n,k); return len(d)-1+sum(d)\ndef down_dp(N,k):\n    f=[0]*(N+1)\n    for n in range(1,N+1):\n        f[n]=f[n-1]+1\n        if n%k==0: f[n]=min(f[n],f[n//k]+1)\n    return f\ndef zo(n,k):\n    return all(x<2 for x in dig(n,k))\ndef count01(N,k):\n    d=dig(N,k); m=len(d); r=0\n    for i,x in enumerate(d):\n        if x==0: continue\n        if x>=2: return r+2**(m-i)\n        r+=2**(m-1-i)\n    return r+1\nimport sys\nsys.setrecursionlimit(10000)\nA,B=5,2\n@lru_cache(None)\ndef f(n):\n    if n==1: return 0\n    return min((n-1)*B,f(n//2)+A+(n%2)*B)\ndef dij(N):\n    import heapq\n    dist={1:0}; h=[(0,1)]\n    while h:\n        d,x=heapq.heappop(h)\n        if dist.get(x,1e18)<d: continue\n        for y,c in ((x*2,A),(x+1,B)):\n            if y<=N and d+c<dist.get(y,1e18): dist[y]=d+c; heapq.heappush(h,(d+c,y))\n    return dist\ndd=dij(3000)\nfor n in range(1,3001): assert f(n)==dd[n],n\nresult=f(987654321987)",
+   "solution": "1. Work backwards from the target. The last multiply (button A) came from some number $m$, and then there were $t$ plus-ones: $n=2m+t$.\n2. If $t\\ge2$ it is cheaper to take $m+1$ first: $2(m+1)+(t-2)=n$, and getting from $m$ to $m+1$ costs only 2 while the two saved plus-ones cost 4. So $t$ is 0 or 1, the last digit of $n$.\n3. Or no multiply at all: $(n-1)\\cdot2$ coins.\n4. So `f(n) = min((n-1)*2, f(n/2) + 5 + 2*(n mod 2))`, with `f(1) = 0`. Unlike the plain version, the multiply is not always worth it for small numbers. Run this with memory: only about 40 values are visited.\n\n**236**",
+   "hint": "Is it still always best to undo a multiplication when the last digit is 0?",
+   "id": "bx-23",
+   "family": "ex-bases",
+   "num": 23,
+   "answer": 236
+  },
+  {
+   "stage": "combined",
+   "level": 5,
+   "kind": "number",
+   "prompt": "A scale has weights $1, 2, 4, 8, \\dots, 2^{30}$ grams (one of each). An object of mass $M$ goes on the left pan. Each weight goes on the left, on the right, or stays out. What is the fewest number of weights that can weigh $M=1000000$ grams exactly?\n\nUse the Code pad.",
+   "verify": "\nfrom collections import deque\nfrom functools import lru_cache\ndef dig(n,k):\n    d=[]\n    while n>0: d.append(n%k); n//=k\n    return d[::-1]\ndef val(ds,k):\n    v=0\n    for x in ds: v=v*k+x\n    return v\ndef up_fast(n,k):\n    d=dig(n,k); return len(d)-1+sum(d)-1\ndef up_bfs(n,k):\n    dist={1:0}; q=deque([1])\n    while q:\n        x=q.popleft()\n        if x==n: return dist[x]\n        for y in (x*k,x+1):\n            if y<=n and y not in dist: dist[y]=dist[x]+1; q.append(y)\ndef down_fast(n,k):\n    d=dig(n,k); return len(d)-1+sum(d)\ndef down_dp(N,k):\n    f=[0]*(N+1)\n    for n in range(1,N+1):\n        f[n]=f[n-1]+1\n        if n%k==0: f[n]=min(f[n],f[n//k]+1)\n    return f\ndef zo(n,k):\n    return all(x<2 for x in dig(n,k))\ndef count01(N,k):\n    d=dig(N,k); m=len(d); r=0\n    for i,x in enumerate(d):\n        if x==0: continue\n        if x>=2: return r+2**(m-i)\n        r+=2**(m-1-i)\n    return r+1\nimport itertools\ndef naf(n):\n    c=0\n    while n:\n        if n&1:\n            d=2-(n&3)\n            n-=d; c+=1\n        n>>=1\n    return c\ndef brute(M,m=12):\n    best=99\n    for signs in itertools.product((-1,0,1),repeat=m):\n        if sum(s*(1<<i) for i,s in enumerate(signs))==M: best=min(best,sum(1 for s in signs if s))\n    return best\nfor M in range(1,200): assert naf(M)==brute(M,9),M\nresult=naf(10**6)",
+   "solution": "1. Weights on the left pan count $-1$, on the right pan $+1$: it is base 2 with digits $-1,0,1$. Fewest nonzero digits wanted.\n2. Go from the last digit. If $M$ is even, the last digit is 0. If $M$ is odd, choose the digit $+1$ or $-1$ so that what is left is divisible by 4 (then the next digit is forced to be 0 as well): digit $=2-(M\\bmod4)$.\n3. Subtract the digit, halve, count the nonzero digits, repeat.\n4. The loop is `while M: if M odd: d = 2-(M&3); M -= d; count++; M >>= 1`.\n\n**5**",
+   "hint": "When $M$ is odd, which choice of $\\pm1$ makes the next digit 0 for free?",
+   "reserve": true,
+   "id": "bx-24",
+   "family": "ex-bases",
+   "num": 24,
+   "answer": 5
   }
  ],
  "roi_order": [
@@ -35637,6 +36020,7 @@
   "ex-feasible",
   "ex-mix-bs",
   "ex-mix-enum",
+  "ex-bases",
   "ex-nt-everyday",
   "ex-nt-diffs",
   "ex-nt",

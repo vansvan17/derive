@@ -7746,5 +7746,62 @@
   "level": "medium",
   "mode": "read",
   "priority": 2
+ },
+ "base-digits-unique": {
+  "trigger": [
+   "A statement says \"write n in base k\", or the numbers are given as digit lists",
+   "You need the number of digits of n in some base, or \"the last j digits\" of n",
+   "n goes up to $10^{18}$ and a process seems to take about 60 steps"
+  ],
+  "idea": "- Base $k$ uses the digits $0, 1, \\dots, k-1$. A digit in place $i$ (counted from the right, starting at 0) is worth digit $\\cdot k^i$.\n- Reading: `1101` in base 2 is $8+4+0+1=13$.\n- Writing $n$ in base $k$, repeat:\n  1. the last digit is `n % k`\n  2. replace $n$ by `n / k` (whole division)\n  3. stop when $n$ is 0\n- The digits come out last digit first. Read them bottom up.\n- Why there is only one answer: all digits are below $k$, so everything to the left of the last digit is a multiple of $k$. So the last digit has to be $n \\bmod k$. After removing it the same argument fixes the next digit, and so on.\n- Number of digits = number of divisions until $n$ is 0 = the $m$ with $k^{m-1}\\le n<k^m$. $10^9$ has 30 digits in base 2, $10^{18}$ has 60.\n- The last $j$ digits form the number $n \\bmod k^j$.",
+  "example": "**Question:** Write 157 in base 5. Give the digits as one number.\n\n- $157 / 5 = 31$, remainder 2\n- $31 / 5 = 6$, remainder 1\n- $6 / 5 = 1$, remainder 1\n- $1 / 5 = 0$, remainder 1\n- The remainders in order: 2, 1, 1, 1. Read them bottom up: 1, 1, 1, 2.\n- Check: $125+25+5+2=157$.\n\n**Answer:** 1112 (checked)",
+  "uses": [
+   "How many levels does a halving process have: the number of digits of $n$ in base 2.",
+   "Looking at the last digit of $n$ in base $k$ to decide a move, then dropping it.",
+   "Comparing two numbers by their digits: the longer one is bigger, otherwise the first different digit decides."
+  ],
+  "trap": "The remainders come out in the wrong order for reading (last digit first). Also, 0 has no digits in the loop above: handle $n=0$ by hand if the problem needs it.",
+  "code": "// Digits of n in base k, last digit first. Each round: the last digit is n % k, then drop it with n / k.\nvector<int> digitsOf(long long n, int k) {\n    vector<int> d;\n    while (n > 0) {\n        d.push_back(n % k);   // the last digit is forced to be n mod k\n        n /= k;               // remove that digit, look at the rest\n    }\n    return d;                 // d[0] is the last digit, d.back() is the first\n}\n\n// The number written by these digits (same order: last digit first).\nlong long fromDigits(const vector<int>& d, int k) {\n    long long v = 0;\n    for (int i = (int)d.size() - 1; i >= 0; i--)   // start from the first digit\n        v = v * k + d[i];                          // shift left one place, add the next digit\n    return v;\n}\n\n// How many digits n has in base k (0 has none here).\nint digitCount(long long n, int k) {\n    int c = 0;\n    while (n > 0) { c++; n /= k; }   // one division per digit\n    return c;\n}\n",
+  "level": "easy",
+  "mode": "read",
+  "priority": 3
+ },
+ "powers-once-digits-01": {
+  "trigger": [
+   "\"Sum of distinct powers of 3\" (or any $k$), \"each weight used at most once\", \"subset of $1, 2, 4, \\dots$\"",
+   "\"Fewest powers of $k$ that add to $n$\" with repeats allowed",
+   "Choose numbers so that every value up to $N$ is a subset sum"
+  ],
+  "idea": "- A sum of different powers of $k$ puts a 1 in each used place and 0 in the others. That is already a base-$k$ writing.\n- The base-$k$ writing is unique (see the card before). So $n$ is a sum of different powers of $k$ if and only if every base-$k$ digit of $n$ is 0 or 1.\n- $k=2$: every digit is 0 or 1, so every number works, in exactly one way. The subset sums of $1,2,4,\\dots,2^{m-1}$ are exactly $0..2^m-1$, each once.\n- Every value $1..N$ as a subset sum: take $1,2,4,\\dots$ while the total stays below $N$, then one last number to make the total exactly $N$. That needs (number of binary digits of $N$) numbers, and no fewer: $m$ numbers have only $2^m-1$ non-empty subsets.\n- Repeats allowed: the fewest powers of $k$ that add to $n$ is the digit sum of $n$ in base $k$. Why: $k$ copies of $k^i$ can be swapped for one $k^{i+1}$, so a best list has fewer than $k$ copies of each power. That list is a base-$k$ writing, and it is unique.\n- The $j$-th smallest positive number with digits 0/1 in base $k$: write $j$ in binary and read those digits in base $k$.\n- Count of numbers in $0..N$ with digits 0/1: go through $N$'s digits from the left. A digit 1 adds $2^{\\text{(digits to its right)}}$ (put 0 there, rest free). A digit 2 or more adds $2^{1+\\text{(digits to its right)}}$ and you stop. If you never stop, add 1 for $N$ itself.",
+  "example": "**Question:** What is the fewest number of powers of 3 (repeats allowed) that add up to 58?\n\n- Write 58 in base 3: $58=2\\cdot27+0\\cdot9+1\\cdot3+1$, so `2011`.\n- Digit sum: $2+0+1+1=4$.\n- So 4 powers: $27+27+3+1=58$.\n- The digit 2 also tells us 58 is NOT a sum of different powers of 3.\n\n**Answer:** 4 (checked)",
+  "uses": [
+   "Weights $1,2,4,\\dots$ on one pan: which masses can be made, and in how many ways (one way each).",
+   "Coins of value $1,k,k^2,\\dots$ with an unlimited supply: the fewest coins for an amount.",
+   "The sorted list of numbers that are sums of different powers of 3 (or 4, 5, ...)."
+  ],
+  "trap": "The digit-sum rule is for coins that are ALL the powers of $k$ (1, $k$, $k^2$, ... with no gap). If one power is missing or there is a cap on the biggest coin, redo the top digit by hand. And \"different powers\" needs digits 0/1 only; the digit sum answers the other question (repeats allowed).",
+  "code": "// True when n is a sum of DIFFERENT powers of k: every base-k digit must be 0 or 1.\nbool onlyZeroOne(long long n, int k) {\n    while (n > 0) {\n        if (n % k > 1) return false;   // a digit 2 or more cannot be made with one copy per power\n        n /= k;\n    }\n    return true;\n}\n\n// Fewest powers of k (repeats allowed) that add up to n: the digit sum of n in base k.\nlong long digitSum(long long n, int k) {\n    long long s = 0;\n    while (n > 0) { s += n % k; n /= k; }\n    return s;\n}\n\n// The j-th smallest positive number whose base-k digits are all 0 or 1:\n// write j in binary and read those 0/1 digits as a base-k number.\nlong long kthZeroOne(long long j, int k) {\n    long long res = 0, place = 1;\n    while (j > 0) {\n        if (j & 1) res += place;   // bit i of j switches on the power k^i\n        place *= k;\n        j >>= 1;\n    }\n    return res;\n}\n\n// How many numbers in 0..N have only digits 0 and 1 in base k (0 itself is counted).\nlong long countZeroOne(long long N, int k) {\n    vector<int> d;                                   // digits of N, first digit first\n    for (long long x = N; x > 0; x /= k) d.push_back(x % k);\n    reverse(d.begin(), d.end());\n    int m = d.size();\n    long long res = 0;\n    for (int i = 0; i < m; i++) {\n        if (d[i] == 0) continue;                     // must copy N's 0, nothing smaller to try\n        if (d[i] >= 2) return res + (1LL << (m - i)); // 0 or 1 here, then anything: 2 * 2^(m-i-1)\n        res += 1LL << (m - 1 - i);                   // put 0 here (smaller than N's 1), rest free\n    }\n    return res + 1;                                  // N itself has only 0/1 digits\n}\n",
+  "level": "medium",
+  "mode": "read",
+  "priority": 3
+ },
+ "last-digit-moves": {
+  "trigger": [
+   "Moves like \"double\", \"multiply by 3\", \"halve if even\", \"add 1\", \"subtract 1\"; the fewest moves to reach a target",
+   "The target is huge ($10^{12}$ or more) but the answer is small",
+   "Counter or clock that adds one and carries"
+  ],
+  "idea": "- In base $k$: times $k$ puts a 0 at the end (shift left). Divide by $k$ (when it divides) removes a final 0. Plus one raises the last digit by 1; if it was $k-1$ it becomes 0 and a carry goes left.\n- So a list of moves edits the right end of the digits. Think backwards from the target and look at its last digit:\n  1. last digit not 0: the last move must have been \"+1\" (a multiply would leave a 0). Undo it.\n  2. last digit 0: undo a multiply (divide by $k$).\n- Why undoing the multiply is never worse: $k$ plus-ones after a multiply can be swapped for one plus-one before it. That saves $k-1\\ge1$ moves.\n- Fewest moves from 1 to $n$ with \"times $k$\" and \"+1\": $(\\text{digits}-1)+(\\text{digit sum}-1)$. Each digit after the first costs one shift, each unit of digit value costs one plus-one, and the first digit starts at 1.\n- Fewest moves from $n$ down to 0 with \"divide by $k$ when divisible\" and \"minus 1\": $(\\text{digits}-1)+\\text{digit sum}$. Rule: if the last digit is 0 divide, else subtract 1.\n- Number of moves is about $\\log_k n$ times $k$ at most, so it stays tiny even for $n=10^{18}$.",
+  "example": "**Question:** You start at 1. The moves are \"times 3\" and \"plus 1\". What is the fewest number of moves to reach 50?\n\n- $50$ in base 3 is `1212`. Work backwards from 50:\n  - 50 ends in 2, undo plus-one: 49, then 48 (2 moves)\n  - 48 is `1210`, undo times-three: 16 (3 moves)\n  - 16 is `121`: 15, then divide: 5 (5 moves)\n  - 5 is `12`: 4, then 3 (7 moves)\n  - 3 is `10`: divide: 1 (8 moves)\n- Formula: $(4-1)+(6-1)=8$.\n\n**Answer:** 8 (checked)",
+  "uses": [
+   "A counter that shows a binary number and adds one each press: how many lamps flip in total.",
+   "Fewest days to empty a stock if each day you either halve it (when even) or remove one.",
+   "A machine with two buttons where one scales and one nudges: reach a huge target in few presses."
+  ],
+  "trap": "The \"divide always when you can\" rule is for the plain counting version. If the moves have different prices (for example doubling costs more than two plus-ones), a division can be a bad deal: then compare both choices at each step.",
+  "code": "// Fewest moves to go from 1 to n using only \"x * k\" and \"x + 1\".\n// Going backwards: a last digit that is not 0 must come from \"+1\"; a last digit 0 is undone by \"/ k\".\n// Result: (digits - 1) shifts + (digit sum - 1) plus-ones (the first digit starts at 1, so it costs d - 1).\nlong long movesUp(long long n, int k) {\n    long long len = 0, sum = 0;\n    for (long long x = n; x > 0; x /= k) { len++; sum += x % k; }  // count digits and add them\n    return (len - 1) + (sum - 1);\n}\n\n// Fewest moves from n down to 0 using \"x - 1\" or \"x / k\" (only when k divides x).\n// Greedy backwards-from-the-end: if the last digit is 0 divide, otherwise subtract 1.\nlong long movesDown(long long n, int k) {\n    long long steps = 0;\n    while (n > 0) {\n        if (n % k == 0) n /= k;   // last digit 0: drop it\n        else n -= 1;              // last digit not 0: lower it by one\n        steps++;\n    }\n    return steps;                 // equals (digits - 1) + digit sum\n}\n",
+  "level": "medium",
+  "mode": "read",
+  "priority": 3
  }
 }

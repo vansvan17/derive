@@ -20,7 +20,8 @@
     "ex-model-4",
     "ex-lookalike",
     "ex-spot",
-    "ex-obs-tool"
+    "ex-obs-tool",
+    "ex-obs-tool-2"
    ]
   },
   {
@@ -6600,6 +6601,63 @@
      "\"smallest possible maximum\", \"largest possible minimum\", \"can it be done within t\": the answer is monotone, binary search it and check",
      "many updates to whole ranges, asked only at the end: difference array, then one running sum",
      "sum over all subarrays or all pairs: count how many times each element is counted"
+    ]
+   },
+   "compact": true
+  },
+  {
+   "id": "ex-obs-tool-2",
+   "title": "You would never guess it was a suffix sum",
+   "move": "When the story is about people, days, trades or deliveries and the obvious check is a loop inside a loop, ask what the inner loop really needs. If item $i$ only needs the best (or the total) of everything after it, build that one list from the right end. If you must remove, cut or change exactly one item and answer for every choice, build a left list and a right list and combine them at each $i$. If for each item you count later items with a property of their values, walk from the right with a table of counts. Say the observation in one sentence first, then write the loop.",
+   "example": "Prices on 5 days are $5, 2, 8, 3, 6$. Buying on day $i$ you may sell on any later day. For each day find the best profit (0 if none), and add them up.\n1. Observation: for day $i$ only the highest later price matters.\n2. Walk from the right keeping the highest price seen: for days 1 to 4 this is 8, 8, 6, 6 (day 5 has none).\n3. Profits: $8-5=3$, $8-2=6$, $\\max(0, 6-8)=0$, $6-3=3$, 0.\n4. Total $=12$. Each day was answered with one lookup, so $n=2\\cdot10^5$ is easy.",
+   "tasks": [],
+   "why": "The statements in this family never say prefix, suffix or range. They talk about queues, trades and removals. The brute force is clear and too slow, and the whole skill is the sentence that says what each item really needs from the others. After that the code is five lines.",
+   "why_regional": "Several problems in every regional set are an easy tool in a story that hides it. Seeing \"best of what comes later\" or \"remove one, answer the rest\" in the first minute saves the half hour that goes into thinking about trees or heavy structures.",
+   "regional": 120,
+   "chapter": "obs",
+   "advanced": true,
+   "cards": [
+    "best-later-signs",
+    "try-every-choice-signs",
+    "later-count-signs"
+   ],
+   "lesson": {
+    "title": "What does each item really need from the items after it (or around it)?",
+    "case": "A stall owner sees the prices of 4 days: 4, 9, 2, 7. If she buys one unit on day $i$, she may sell it on any later day. For each day find her best profit (0 if no later price is higher than today's). What do the four numbers add up to?",
+    "body": "Day 1: later prices are 9, 2, 7, best sale 9, profit 5. Day 2: later prices 2, 7, best 7, profit 0 (she would lose). Day 3: later price 7, profit 5. Day 4: nothing after it, profit 0. Total **10**.\n\nNotice what each day used from the future: only the highest later price. Not all of them, just one number. That is the observation, and it makes the tool visible. Fill a list \"highest price after day $i$\" from the right end: each entry is the larger of the entry to its right and the price right after the day. Then each day is one lookup, so $n=2\\cdot10^5$ is easy.\n\nThe same sentence finds two more tools. If you must remove, cut or change exactly one item and want the answer for every choice, the rest is a left part and a right part: build a list from the left, a list from the right, and combine at each $i$ (for example $\\gcd(\\text{left}, \\text{right})$). If for each item you count later items with some property of their values, walk from the right with a table of counts: look up first, then insert. The trap is the empty side: the last item has nothing after it, the first has nothing before it, so start each list with a neutral value.",
+    "facts": [
+     {
+      "card": "best-later-signs",
+      "line": "For every item, only the best (or the total) of what comes later matters: build it once from the right, $M_i = \\max(M_{i+1}, a_{i+1})$, then one lookup per item."
+     },
+     {
+      "card": "try-every-choice-signs",
+      "line": "Remove / cut / change exactly one item and answer for every choice: a list from the left and a list from the right, combined at each $i$, $O(n)$."
+     },
+     {
+      "card": "later-count-signs",
+      "line": "For each item, count later items with a property of their values: walk from the right with a table value $\\to$ count, look up first, then insert."
+     }
+    ],
+    "turn": [
+     {
+      "q": "Numbers 12, 18, 8. Remove one at a time, and take the gcd of the two that are left. What is the total of the three gcds?",
+      "a": "12. Removing 12 gives gcd(18,8)=2, removing 18 gives gcd(12,8)=4, removing 8 gives gcd(12,18)=6."
+     },
+     {
+      "q": "Values 6, 3, 12, 6, 24 in order. Count pairs of positions $i<j$ where the later value is exactly twice the earlier one.",
+      "a": "3. The pairs are (6 at position 1, 12), (3, the second 6), (12, 24)."
+     },
+     {
+      "q": "The gcd question again, but now two items must be removed (any two of 12, 18, 8, 30) and you want every choice. Is a single left list and right list still enough?",
+      "a": "No. After removing two items the rest can be three pieces (left, middle, right) and there are 6 choices of the pair for 4 numbers, about $n^2/2$ for $n$ numbers. The one-item trick no longer gives it in $O(n)$."
+     }
+    ],
+    "verify": "\nfrom math import gcd\np=[4,9,2,7]\ntot=sum(max([0]+[p[j]-p[i] for j in range(i+1,4)]) for i in range(4))\nassert tot==10\nbest=0;t=0\nfor v in reversed(p):\n    if best>v: t+=best-v\n    best=max(best,v)\nassert t==10\na=[12,18,8]\ng=lambda xs: __import__('functools').reduce(gcd,xs,0)\nassert sum(g(a[:i]+a[i+1:]) for i in range(3))==12\nassert [g(a[:i]+a[i+1:]) for i in range(3)]==[2,4,6]\nb=[6,3,12,6,24]\npairs=[(i,j) for i in range(5) for j in range(i+1,5) if b[j]==2*b[i]]\nassert len(pairs)==3\nc=[12,18,8,30]\nfrom itertools import combinations\nassert len(list(combinations(range(4),2)))==6\n",
+    "spot": [
+     "for every i, the best of everything after i: build a suffix max/min (or total) once, from the right",
+     "remove one / cut once / change one, try every choice: a list from the left and a list from the right, combine at each i",
+     "for each item, count later items that ...: walk from the right keeping a count table, look up first and insert after"
     ]
    },
    "compact": true
@@ -38867,10 +38925,304 @@
    "family": "ex-obs-tool",
    "num": 24,
    "answer": 9624
+  },
+  {
+   "stage": "cued",
+   "level": 2,
+   "kind": "number",
+   "prompt": "Nine runners start a long race one after another, in the order given below. Their finishing times in minutes, in starting order, are\n\n`31 28 35 30 33 29 36 32 34`\n\nA runner *loses time to the field behind* by the amount his own time exceeds the fastest time among the runners who started after him (if nobody was faster, he loses 0; the last starter loses 0). What is the total of these losses over all nine runners?\n\nObservation to use: for runner $i$ only one number about the later starters matters, their fastest time. Fill a list of \"fastest time among those after me\" by walking from the last runner back to the first, so each entry is made from the entry to its right in one step.",
+   "verify": "M64=(1<<64)-1\ndef mkrng(seed):\n    s=[seed]\n    def nx():\n        s[0]=(s[0]*6364136223846793005+1442695040888963407)&M64\n        return s[0]>>33\n    return nx\nfrom math import gcd\nt=[31,28,35,30,33,29,36,32,34]\ndef brute(t):\n    n=len(t); s=0\n    for i in range(n):\n        if i+1<n: s+=max(0,t[i]-min(t[i+1:]))\n    return s\ndef fast(t):\n    best=10**9; s=0\n    for v in reversed(t):\n        if best<10**9: s+=max(0,v-best)\n        best=min(best,v)\n    return s\nassert brute(t)==fast(t)\nmins=[min(t[i+1:]) if i+1<len(t) else None for i in range(len(t))]\nresult=fast(t)",
+   "solution": "1. Brute force looks at every later runner for every runner. That is slow when there are many runners.\n2. Observation: for runner $i$ only the fastest later time matters. Call it $f_i$. Then $f_i = \\min(f_{i+1}, t_{i+1})$, so one pass from the right fills all of them.\n3. Fastest later times for runners 1 to 8: 28, 29, 29, 29, 29, 32, 32, 34 (runner 9 has nobody behind).\n4. Loss of runner $i$ is $\\max(0, t_i - f_i)$: 3, 0, 6, 1, 4, 0, 4, 0, and 0 for the last one.\n5. Add: $3+6+1+4+4=18$.\n\n**18**",
+   "id": "ou-1",
+   "family": "ex-obs-tool-2",
+   "num": 1,
+   "answer": 18
+  },
+  {
+   "stage": "cued",
+   "level": 2,
+   "kind": "number",
+   "prompt": "Eight steel pipes have lengths (in cm) `36 60 48 90 24 72 18 54`. One pipe at a time is set aside (so there are 8 cases, each with 7 pipes left). In each case the 7 remaining pipes are all cut into pieces of one common length, as long as possible, with no waste. Add up the 8 best piece lengths.\n\nObservation to use: the best common piece length of the 7 pipes is the gcd of everything except pipe $i$. That is the gcd of \"the pipes to the left of $i$\" combined with the gcd of \"the pipes to the right of $i$\". Make one list of left-side gcds and one list of right-side gcds, each in one pass.",
+   "verify": "M64=(1<<64)-1\ndef mkrng(seed):\n    s=[seed]\n    def nx():\n        s[0]=(s[0]*6364136223846793005+1442695040888963407)&M64\n        return s[0]>>33\n    return nx\nfrom math import gcd\na=[36,60,48,90,24,72,18,54]\ndef brute(a):\n    t=0\n    for i in range(len(a)):\n        g=0\n        for j in range(len(a)):\n            if j!=i: g=gcd(g,a[j])\n        t+=g\n    return t\ndef fast(a):\n    n=len(a); L=[0]*(n+1); R=[0]*(n+1)\n    for i in range(n): L[i+1]=gcd(L[i],a[i])\n    for i in range(n-1,-1,-1): R[i]=gcd(R[i+1],a[i])\n    return sum(gcd(L[i],R[i+1]) for i in range(n))\nassert brute(a)==fast(a)\nresult=fast(a)",
+   "solution": "1. Setting one pipe aside and recomputing a gcd of 7 numbers is fine for 8 pipes, but costs $n^2$ when there are $2\\cdot10^5$ pipes.\n2. Observation: the gcd of \"everything except $i$\" equals $\\gcd(\\text{left}_i, \\text{right}_i)$, where left is the gcd of pipes before $i$ and right the gcd of pipes after $i$.\n3. Left gcds (before each pipe, 0 for nothing): 0, 36, 12, 12, 6, 6, 6, 6.\n4. Right gcds (after each pipe): 6, 6, 6, 6, 18, 18, 54, 0.\n5. Gcd of the rest for pipes 1 to 8 is $\\gcd(\\text{left}, \\text{right})$: $\\gcd(0,6)$, $\\gcd(36,6)$, $\\gcd(12,6)$, $\\gcd(12,6)$, $\\gcd(6,18)$, $\\gcd(6,18)$, $\\gcd(6,54)$, $\\gcd(6,0)$. All eight are 6.\n6. Sum $=48$.\n\n**48**",
+   "id": "ou-2",
+   "family": "ex-obs-tool-2",
+   "num": 2,
+   "answer": 48
+  },
+  {
+   "stage": "cued",
+   "level": 3,
+   "kind": "number",
+   "prompt": "Fourteen coupons are handed out one by one. Their face values, in the order handed out, are\n\n`3 6 2 12 6 1 3 6 12 2 4 8 6 24`\n\nCount the pairs of coupons $(i, j)$ with $i < j$ (coupon $i$ was handed out earlier) such that coupon $j$ has exactly twice the face value of coupon $i$.\n\nObservation to use: for coupon $i$ you only need to know how many LATER coupons have value $2a_i$. Walk from the last coupon to the first and keep a table \"value -> how many times seen so far\". Before you add coupon $i$ to the table, look up $2a_i$.",
+   "verify": "M64=(1<<64)-1\ndef mkrng(seed):\n    s=[seed]\n    def nx():\n        s[0]=(s[0]*6364136223846793005+1442695040888963407)&M64\n        return s[0]>>33\n    return nx\nfrom math import gcd\na=[3,6,2,12,6,1,3,6,12,2,4,8,6,24]\ndef brute(a): return sum(1 for i in range(len(a)) for j in range(i+1,len(a)) if a[j]==2*a[i])\ndef fast(a):\n    seen={}; t=0\n    for v in reversed(a):\n        t+=seen.get(2*v,0); seen[v]=seen.get(v,0)+1\n    return t\nassert brute(a)==fast(a)\nresult=fast(a)",
+   "solution": "1. Checking all pairs is $n^2/2$ steps. With $n=2\\cdot10^5$ that is $2\\cdot10^{10}$.\n2. Observation: coupon $i$ pairs with every later coupon of value $2a_i$. If we know how many later coupons have each value, that is one table lookup.\n3. Walk from the right. Keep `seen[v]` = number of coupons to the right with value $v$. For each coupon: add `seen[2*v]`, then do `seen[v] += 1`.\n4. Tiny example: values 2, 4, 4 (in order). From the right: 4 (adds 0), 4 (adds 0), 2 (adds `seen[4]` = 2). Total 2.\n5. On the 14 coupons the total is the number below.\n\n**16**",
+   "id": "ou-3",
+   "family": "ex-obs-tool-2",
+   "num": 3,
+   "answer": 16
+  },
+  {
+   "stage": "uncued",
+   "level": 3,
+   "kind": "number",
+   "prompt": "Fifteen days of noon temperatures, in order: `14 22 18 25 17 21 19 16 23 20 15 24 18 13 21`.\n\nCall a day *hopeful* if at least one LATER day is at least 5 degrees warmer than it. How many hopeful days are there among the fifteen?",
+   "verify": "M64=(1<<64)-1\ndef mkrng(seed):\n    s=[seed]\n    def nx():\n        s[0]=(s[0]*6364136223846793005+1442695040888963407)&M64\n        return s[0]>>33\n    return nx\nfrom math import gcd\na=[14,22,18,25,17,21,19,16,23,20,15,24,18,13,21]\ndef brute(a): return sum(1 for i in range(len(a)) if any(a[j]>=a[i]+5 for j in range(i+1,len(a))))\ndef fast(a):\n    best=-10**9; c=0\n    for v in reversed(a):\n        if best>=v+5: c+=1\n        best=max(best,v)\n    return c\nassert brute(a)==fast(a)\nresult=fast(a)",
+   "solution": "1. For day $i$ only the warmest later day matters: if the warmest later day is not 5 degrees warmer, no later day is.\n2. Walk from the last day to the first, keeping `best` = the warmest day seen so far (the days to the right).\n3. For each day, check `best >= today + 5`, then update `best`.\n4. Warmest-later values for days 1 to 14: 25, 25, 25, 24, 24, 24, 24, 24, 24, 24, 24, 21, 21, 21 (day 15 has none). Compare each with day plus 5 and count.\n\n**7**",
+   "id": "ou-4",
+   "family": "ex-obs-tool-2",
+   "num": 4,
+   "answer": 7
+  },
+  {
+   "stage": "uncued",
+   "level": 3,
+   "kind": "number",
+   "prompt": "Twelve wooden beams have lengths `14 9 22 17 11 25 8 19 13 21 16 12`. Exactly one beam must be thrown away. The *spread* of what is left is the longest remaining length minus the shortest remaining length. What is the smallest spread you can get?",
+   "verify": "M64=(1<<64)-1\ndef mkrng(seed):\n    s=[seed]\n    def nx():\n        s[0]=(s[0]*6364136223846793005+1442695040888963407)&M64\n        return s[0]>>33\n    return nx\nfrom math import gcd\na=[14,9,22,17,11,25,8,19,13,21,16,12]\ndef brute(a): return min(max(a[:i]+a[i+1:])-min(a[:i]+a[i+1:]) for i in range(len(a)))\ndef fast(a):\n    n=len(a); INF=10**9\n    pmx=[-INF]*(n+1); pmn=[INF]*(n+1); smx=[-INF]*(n+2); smn=[INF]*(n+2)\n    for i in range(n): pmx[i+1]=max(pmx[i],a[i]); pmn[i+1]=min(pmn[i],a[i])\n    for i in range(n-1,-1,-1): smx[i]=max(smx[i+1],a[i]); smn[i]=min(smn[i+1],a[i])\n    return min(max(pmx[i],smx[i+1])-min(pmn[i],smn[i+1]) for i in range(n))\nassert brute(a)==fast(a)\nresult=fast(a)",
+   "solution": "1. Throwing beam $i$ away leaves \"the beams before it\" and \"the beams after it\". The longest remaining is the larger of the two parts' longest; the shortest is the smaller of the two parts' shortest.\n2. So we need, for every $i$: longest and shortest of the left part, longest and shortest of the right part. Four lists, each built in one pass (two from the left, two from the right).\n3. Combine at each $i$: spread $= \\max(\\text{leftMax}, \\text{rightMax}) - \\min(\\text{leftMin}, \\text{rightMin})$, then take the smallest.\n4. Tiny example: 5, 1, 9: throw away 5, spread 8. Throw away 1: spread 4. Throw away 9: spread 4. Best is 4.\n\n**14**",
+   "id": "ou-5",
+   "family": "ex-obs-tool-2",
+   "num": 5,
+   "answer": 14
+  },
+  {
+   "stage": "uncued",
+   "level": 3,
+   "kind": "number",
+   "prompt": "A string of lights flashes these colours in order (R red, G green, B blue):\n\n`R G B G R B R G B B G R G B R B G R`\n\nCount the triples of flashes at positions $i < j < k$ (the positions need not be next to each other) where flash $i$ is red, flash $j$ is green and flash $k$ is blue.",
+   "verify": "M64=(1<<64)-1\ndef mkrng(seed):\n    s=[seed]\n    def nx():\n        s[0]=(s[0]*6364136223846793005+1442695040888963407)&M64\n        return s[0]>>33\n    return nx\nfrom math import gcd\ns=\"RGBGRBRGBBGRGBRBGR\"\ndef brute(s):\n    n=len(s); return sum(1 for i in range(n) for j in range(i+1,n) for k in range(j+1,n) if s[i]=='R' and s[j]=='G' and s[k]=='B')\ndef fast(s):\n    n=len(s); red=0; tot=0\n    blue_after=[0]*(n+1)\n    for i in range(n-1,-1,-1): blue_after[i]=blue_after[i+1]+(s[i]=='B')\n    for j in range(n):\n        if s[j]=='R': red+=1\n        elif s[j]=='G': tot+=red*blue_after[j+1]\n    return tot\nassert brute(s)==fast(s)\nresult=fast(s)",
+   "solution": "1. Fix the middle flash $j$ (it must be green). Then the red flash can be any red flash before $j$ and the blue flash any blue flash after $j$. The choices are independent, so they multiply.\n2. Make a list `blueAfter[j]` = number of blue flashes after position $j$ (one pass from the right). Keep a running count of reds seen so far while sweeping from the left.\n3. At each green flash add (reds so far) $\\times$ (blues after).\n4. Tiny example: R G B has 1 triple: reds so far 1, blues after 1.\n\n**37**",
+   "id": "ou-6",
+   "family": "ex-obs-tool-2",
+   "num": 6,
+   "answer": 37
+  },
+  {
+   "stage": "uncued",
+   "level": 4,
+   "kind": "number",
+   "prompt": "Twelve daily readings, in order: `7 3 9 4 8 2 6 10 5 1 8 4`.\n\nThe twelve days are split at one point into a first part (days $1..k$) and a second part (days $k+1..12$), with $1 \\le k \\le 11$ and both parts non-empty. A part's *swing* is its highest reading minus its lowest reading. What is the smallest possible value of (swing of first part) + (swing of second part)?",
+   "verify": "M64=(1<<64)-1\ndef mkrng(seed):\n    s=[seed]\n    def nx():\n        s[0]=(s[0]*6364136223846793005+1442695040888963407)&M64\n        return s[0]>>33\n    return nx\nfrom math import gcd\na=[7,3,9,4,8,2,6,10,5,1,8,4]\ndef brute(a): return min(max(a[:k])-min(a[:k])+max(a[k:])-min(a[k:]) for k in range(1,len(a)))\ndef fast(a):\n    n=len(a); L=[0]*n; R=[0]*n\n    mx=mn=a[0]\n    for i in range(n):\n        mx=max(mx,a[i]); mn=min(mn,a[i]); L[i]=mx-mn\n    mx=mn=a[-1]\n    for i in range(n-1,-1,-1):\n        mx=max(mx,a[i]); mn=min(mn,a[i]); R[i]=mx-mn\n    return min(L[k-1]+R[k] for k in range(1,n))\nassert brute(a)==fast(a)\nresult=fast(a)",
+   "solution": "1. For one cut $k$ the cost is (swing of days $1..k$) + (swing of days $k+1..n$). Recomputing both from scratch for every cut is $n^2$.\n2. Observation: the first swing only depends on $k$ and can be grown from the left: keep the highest and lowest so far. The second swing only depends on $k$ too and can be grown from the right.\n3. Make `L[k]` (swing of the first $k$ days) and `R[k]` (swing of days $k+1..n$). Then answer $=\\min_k L[k] + R[k]$.\n4. Tiny example: 5, 1, 9, 2. Cut after day 2: swing 4 + swing 7 = 11. Cut after day 1: 0 + 8 = 8. Cut after day 3: 8 + 0 = 8. Best 8.\n\n**9**",
+   "id": "ou-7",
+   "family": "ex-obs-tool-2",
+   "num": 7,
+   "answer": 9
+  },
+  {
+   "stage": "uncued",
+   "level": 4,
+   "kind": "number",
+   "prompt": "Fifteen scores, in order: `5 2 8 3 9 1 7 4 6 9 2 8 3 7 1`.\n\nFor each position $i$ count the positions $j > i$ whose score is strictly larger than score $i$. How many positions $i$ have a count of at least 4?",
+   "verify": "M64=(1<<64)-1\ndef mkrng(seed):\n    s=[seed]\n    def nx():\n        s[0]=(s[0]*6364136223846793005+1442695040888963407)&M64\n        return s[0]>>33\n    return nx\nfrom math import gcd\na=[5,2,8,3,9,1,7,4,6,9,2,8,3,7,1]\nn=len(a)\ndef brute(a): return sum(1 for i in range(len(a)) if sum(1 for j in range(i+1,len(a)) if a[j]>a[i])>=4)\ndef fast(a):\n    cnt=[0]*10; c=0\n    for v in reversed(a):\n        if sum(cnt[v+1:])>=4: c+=1\n        cnt[v]+=1\n    return c\nassert brute(a)==fast(a)\nresult=fast(a)",
+   "solution": "1. Hand method: for each of 15 positions look at all later ones, about 105 comparisons.\n2. Faster: walk from the right and keep a table `cnt[v]` = how many scores to the right equal $v$ (scores are 1 to 9).\n3. For score $v$, later larger scores $= \\text{cnt}[v+1] + \\dots + \\text{cnt}[9]$. Compare with 4, then add $v$ to the table.\n4. Tiny example: scores 2, 5, 3 from the right: 3 sees nothing, 5 sees nothing, 2 sees two (5 and 3) later larger ones.\n\n**5**",
+   "id": "ou-8",
+   "family": "ex-obs-tool-2",
+   "num": 8,
+   "answer": 5
+  },
+  {
+   "stage": "hidden",
+   "level": 3,
+   "kind": "number",
+   "prompt": "```cpp\nunsigned long long x = 31;\nauto nx = [&]() { x = x * 6364136223846793005ULL + 1442695040888963407ULL; return (int)(x >> 33); };\nconst int n = 200000;\nvector<int> h(n);\nfor (int i = 0; i < n; i++) h[i] = nx() % 1000000 + 1;\n```\nA street has $n$ buildings in a row, numbered $1..n$ in order. Building $i$ has $h_i$ floors. The sun sets behind the end of the street, beyond building $n$. The top floor of building $i$ sees the sunset only if building $i$ has strictly more floors than every building with a higher number (building $n$ always sees it). The council will add floors to some buildings, each building decided on its own (the others stay as they are now). For each building, count the fewest extra floors that make its top floor see the sunset. What is the total of these counts over all $n$ buildings? Use the Code pad.",
+   "verify": "M64=(1<<64)-1\ndef mkrng(seed):\n    s=[seed]\n    def nx():\n        s[0]=(s[0]*6364136223846793005+1442695040888963407)&M64\n        return s[0]>>33\n    return nx\nfrom math import gcd\ndef fast(h):\n    best=0; t=0\n    for v in reversed(h):\n        if best>0: t+=max(0,best+1-v)\n        best=max(best,v)\n    return t\ndef brute(h):\n    n=len(h); t=0\n    for i in range(n-1):\n        m=max(h[i+1:]); t+=max(0,m+1-h[i])\n    return t\nrs=mkrng(3)\nfor _ in range(80):\n    h=[rs()%12+1 for _ in range(rs()%12+1)]\n    assert fast(h)==brute(h)\nnx=mkrng(31); n=200000\nh=[nx()%1000000+1 for _ in range(n)]\nGENV=[h]\nresult=fast(h)",
+   "solution": "1. For building $i$ the only thing that matters about the buildings behind it is the tallest one. Call it $M_i$.\n2. The fewest extra floors needed is $\\max(0, M_i + 1 - h_i)$. (Building $n$ needs 0.)\n3. Checking every later building for every $i$ is $n^2/2 = 2\\cdot10^{10}$ steps. Instead compute $M_i$ for all $i$ in one pass from the right: $M_i = \\max(M_{i+1}, h_{i+1})$.\n4. Tiny example: heights 3, 5, 2, 4. $M$ = 5, 4, 4, none. Extras: $\\max(0,6-3)=3$, $\\max(0,5-5)=0$, $\\max(0,5-2)=3$, 0. Total 6.\n\n**100005473183**",
+   "id": "ou-9",
+   "family": "ex-obs-tool-2",
+   "num": 9,
+   "answer": 100005473183
+  },
+  {
+   "stage": "hidden",
+   "level": 3,
+   "kind": "number",
+   "prompt": "```cpp\nunsigned long long x = 40;\nauto nx = [&]() { x = x * 6364136223846793005ULL + 1442695040888963407ULL; return (int)(x >> 33); };\nconst int n = 200000;\nvector<int> c(n), d(n);\nfor (int i = 0; i < n; i++) { c[i] = nx() % 1000 + 1; d[i] = nx() % 1000 + 1; }\n```\nA club has $n$ members who join one at a time, in order $1..n$. Member $i$ has a *collector rating* $c_i$ and a *generosity* $d_i$. When member $j$ joins, he gives every member who joined EARLIER a card, and the card he gives to member $i$ is worth $c_i \\cdot d_j$ coins. After everyone has joined, what is the total worth of all cards given? Use the Code pad.",
+   "verify": "M64=(1<<64)-1\ndef mkrng(seed):\n    s=[seed]\n    def nx():\n        s[0]=(s[0]*6364136223846793005+1442695040888963407)&M64\n        return s[0]>>33\n    return nx\nfrom math import gcd\ndef fast(c,d):\n    s=0; t=0\n    for i in range(len(c)-1,-1,-1):\n        t+=c[i]*s; s+=d[i]\n    return t\ndef brute(c,d):\n    n=len(c); return sum(c[i]*d[j] for i in range(n) for j in range(i+1,n))\nrs=mkrng(4)\nfor _ in range(80):\n    n=rs()%12+1; c=[rs()%9+1 for _ in range(n)]; d=[rs()%9+1 for _ in range(n)]\n    assert fast(c,d)==brute(c,d)\nnx=mkrng(40); n=200000\nc=[0]*n; d=[0]*n\nfor i in range(n):\n    c[i]=nx()%1000+1; d[i]=nx()%1000+1\nGENV=[c,d]\nresult=fast(c,d)",
+   "solution": "1. Every pair $i<j$ gives a card worth $c_i d_j$. Adding all pairs one by one is $n^2/2$.\n2. Group by the receiver $i$: his total is $c_i \\cdot (d_{i+1} + d_{i+2} + \\dots + d_n)$. The bracket is \"the sum of everyone after $i$\", which grows as we walk from the right.\n3. Keep a running sum `s` of the $d$ values to the right. For $i = n$ down to 1: add $c_i \\cdot s$ to the answer, then add $d_i$ to $s$.\n4. Tiny example: $c = (2, 3, 1)$, $d = (5, 4, 6)$. From the right: $i=3$ adds 0, $s=6$. $i=2$ adds $3\\cdot6=18$, $s=10$. $i=1$ adds $2\\cdot10=20$. Total 38. The answer needs 64-bit numbers.\n\n**5003698796937033**",
+   "reserve": true,
+   "id": "ou-10",
+   "family": "ex-obs-tool-2",
+   "num": 10,
+   "answer": 5003698796937033
+  },
+  {
+   "stage": "hidden",
+   "level": 3,
+   "kind": "number",
+   "prompt": "```cpp\nunsigned long long x = 52;\nauto nx = [&]() { x = x * 6364136223846793005ULL + 1442695040888963407ULL; return (int)(x >> 33); };\nconst int n = 200000;\nvector<int> u(n);\nfor (int i = 0; i < n; i++) u[i] = nx() % 60 + 1;\n```\nA help desk receives $n$ tickets in the order they arrive. Ticket $i$ has an urgency number $u_i$ from 1 to 60 (1 is the most urgent). A ticket $x$ is *bumped* by a ticket $y$ when $y$ arrived later than $x$ and has a strictly smaller urgency number than $x$. How many (x, y) pairs are there, over the whole day? Use the Code pad.",
+   "verify": "M64=(1<<64)-1\ndef mkrng(seed):\n    s=[seed]\n    def nx():\n        s[0]=(s[0]*6364136223846793005+1442695040888963407)&M64\n        return s[0]>>33\n    return nx\nfrom math import gcd\ndef fast(u,V):\n    cnt=[0]*(V+2); t=0\n    for v in reversed(u):\n        t+=sum(cnt[1:v]); cnt[v]+=1\n    return t\ndef brute(u): return sum(1 for i in range(len(u)) for j in range(i+1,len(u)) if u[j]<u[i])\nrs=mkrng(5)\nfor _ in range(80):\n    u=[rs()%7+1 for _ in range(rs()%15+1)]\n    assert fast(u,7)==brute(u)\nnx=mkrng(52); n=200000\nu=[nx()%60+1 for _ in range(n)]\nGENV=[u]\nresult=fast(u,60)",
+   "solution": "1. We count pairs $x<y$ (by arrival) with $u_y < u_x$. All pairs is $n^2/2$.\n2. Observation: there are only 60 different urgency values, so a small table can hold \"how many tickets with each number come later\".\n3. Walk the tickets from the last to the first. For ticket $x$, the bumpers are the later tickets with number below $u_x$: add `cnt[1] + ... + cnt[u_x - 1]`. Then do `cnt[u_x] += 1`.\n4. Cost $O(n \\cdot 60)$ = $1.2\\cdot10^7$.\n5. Tiny example: urgencies 3, 1, 2 in arrival order. From the right: 2 adds 0; 1 adds 0; 3 adds `cnt[1]+cnt[2]` = 2. Total 2.\n\n**9841036729**",
+   "reserve": true,
+   "id": "ou-11",
+   "family": "ex-obs-tool-2",
+   "num": 11,
+   "answer": 9841036729
+  },
+  {
+   "stage": "hidden",
+   "level": 4,
+   "kind": "number",
+   "prompt": "```cpp\nunsigned long long x = 61;\nauto nx = [&]() { x = x * 6364136223846793005ULL + 1442695040888963407ULL; return (int)(x >> 33); };\nconst int n = 200000;\nconst long long Q[8] = {16, 27, 25, 7, 11, 13, 17, 19};\nlong long base = 1; for (int j = 0; j < 8; j++) base *= Q[j];\nvector<int> s(8);\nfor (int j = 0; j < 8; j++) s[j] = nx() % n;              // special machine for each factor\nvector<long long> a(n, base);\nfor (int j = 0; j < 8; j++) a[s[j]] /= Q[j];              // that machine lacks the factor\nfor (int i = 0; i < n; i++) a[i] *= nx() % 1000 + 1;\n```\nA factory has $n$ rollers on one line. Roller $i$ has a *period* $a_i$ (a positive integer). A set of rollers can be *synchronised* at the largest whole number $g$ that divides every period in the set (the gcd of the set). The manager asks, for each roller $i$ in turn, what the synchronisation number would be if roller $i$ alone were taken off the line and the other $n-1$ rollers stayed. What is the sum of these $n$ numbers? Use the Code pad.",
+   "verify": "M64=(1<<64)-1\ndef mkrng(seed):\n    s=[seed]\n    def nx():\n        s[0]=(s[0]*6364136223846793005+1442695040888963407)&M64\n        return s[0]>>33\n    return nx\nfrom math import gcd\ndef fast(a):\n    n=len(a); L=[0]*(n+1); R=[0]*(n+2)\n    for i in range(n): L[i+1]=gcd(L[i],a[i])\n    for i in range(n-1,-1,-1): R[i]=gcd(R[i+1],a[i])\n    return sum(gcd(L[i],R[i+1]) for i in range(n))\ndef brute(a):\n    t=0\n    for i in range(len(a)):\n        g=0\n        for j in range(len(a)):\n            if j!=i: g=gcd(g,a[j])\n        t+=g\n    return t\nrs=mkrng(6)\nfor _ in range(80):\n    a=[(rs()%6+1)*(2 if rs()%2 else 6) for _ in range(rs()%9+2)]\n    assert fast(a)==brute(a)\ndef build(seed,n):\n    nx=mkrng(seed); Q=[16,27,25,7,11,13,17,19]\n    base=1\n    for q in Q: base*=q\n    s=[nx()%n for _ in range(8)]\n    a=[base]*n\n    for j in range(8): a[s[j]]//=Q[j]\n    for i in range(n): a[i]*=nx()%1000+1\n    return a\na=build(61,200000)\nGENV=[a]\nresult=fast(a)",
+   "solution": "1. The gcd of all rollers except $i$ is $\\gcd(\\text{gcd of rollers before } i, \\text{gcd of rollers after } i)$. Recomputing each from scratch is $n^2$ gcds.\n2. Build `L[i]` = gcd of the first $i$ rollers (one pass from the left) and `R[i]` = gcd of rollers from $i$ to the end (one pass from the right). Use 0 for \"nothing\", because $\\gcd(0, x) = x$.\n3. The number for roller $i$ is $\\gcd(L[i], R[i+1])$. Add them all.\n4. Tiny example: periods 6, 4, 10. Without the first: $\\gcd(4,10)=2$. Without the second: $\\gcd(6,10)=2$. Without the third: $\\gcd(6,4)=2$. Sum 6.\n5. Values reach about $3.5\\cdot10^{12}$, so use 64-bit integers.\n\n**5002575**",
+   "id": "ou-12",
+   "family": "ex-obs-tool-2",
+   "num": 12,
+   "answer": 5002575
+  },
+  {
+   "stage": "hidden",
+   "level": 4,
+   "kind": "number",
+   "prompt": "```cpp\nunsigned long long x = 73;\nauto nx = [&]() { x = x * 6364136223846793005ULL + 1442695040888963407ULL; return (int)(x >> 33); };\nconst int n = 200000;\nvector<int> q(n);\nfor (int i = 0; i < n; i++) q[i] = nx() % 1000;\n```\nVillages lie along a straight road at kilometre marks $0, 1, 2, \\dots, n-1$ (village $i$ is at mark $i$). Village $i$ sends $q_i$ parcels a day. A depot must be built in one of the villages. Every parcel travels from its village to the depot along the road, and the cost of one parcel is the distance in km. For the best choice of depot village, what is the smallest total cost per day (sum over all parcels)? Use the Code pad.",
+   "verify": "M64=(1<<64)-1\ndef mkrng(seed):\n    s=[seed]\n    def nx():\n        s[0]=(s[0]*6364136223846793005+1442695040888963407)&M64\n        return s[0]>>33\n    return nx\nfrom math import gcd\ndef fast(q):\n    n=len(q); tot=sum(q); totw=sum(i*q[i] for i in range(n))\n    pl=0; ql=0; best=None\n    for k in range(n):\n        pl+=q[k]; ql+=k*q[k]                # parcels and parcel*position at villages 0..k\n        left=k*pl-ql                        # cost of the parcels at villages <= k\n        right=(totw-ql)-k*(tot-pl)          # cost of the parcels at villages > k\n        c=left+right\n        if best is None or c<best: best=c\n    return best\ndef brute(q):\n    n=len(q); return min(sum(q[i]*abs(i-k) for i in range(n)) for k in range(n))\nrs=mkrng(7)\nfor _ in range(80):\n    q=[rs()%9 for _ in range(rs()%12+1)]\n    assert fast(q)==brute(q)\nnx=mkrng(73); n=200000\nq=[nx()%1000 for _ in range(n)]\nGENV=[q]\nresult=fast(q)",
+   "solution": "1. Trying every depot and summing over every village is $n^2 = 4\\cdot10^{10}$.\n2. Observation: for a depot at $k$, the cost splits into a left part and a right part. Left: $\\sum_{i\\le k} q_i (k-i) = k\\cdot P_k - W_k$, where $P_k = \\sum_{i\\le k} q_i$ and $W_k=\\sum_{i\\le k} i q_i$. Right: $\\sum_{i>k} q_i (i-k) = (W_{all}-W_k) - k (P_{all} - P_k)$.\n3. $P$ and $W$ are running totals from the left. Compute them while sweeping $k$ and take the best cost.\n4. Tiny example: parcels 2, 0, 3 at marks 0, 1, 2. Depot at 0: $0+0+6=6$. Depot at 1: $2+0+3=5$. Depot at 2: $4+0+0=4$. Best 4.\n5. Costs reach about $2\\cdot10^{13}$: 64-bit.\n\n**5001940459806**",
+   "id": "ou-13",
+   "family": "ex-obs-tool-2",
+   "num": 13,
+   "answer": 5001940459806
+  },
+  {
+   "stage": "hidden",
+   "level": 4,
+   "kind": "number",
+   "prompt": "```cpp\nunsigned long long x = 85;\nauto nx = [&]() { x = x * 6364136223846793005ULL + 1442695040888963407ULL; return (int)(x >> 33); };\nconst int n = 200000;\nvector<int> h(n);\nfor (int i = 0; i < n; i++) h[i] = i * 2 + nx() % 5000;\n```\nA ridge has $n$ peaks in a row from west to east, peak $i$ has height $h_i$. A hiker stands at the far west end and another at the far east end, both looking along the ridge. Peak $i$ is *seen from the west* if it is strictly higher than every peak to its west, and *seen from the east* if it is strictly higher than every peak to its east (the westmost peak is seen from the west, the eastmost from the east). How many peaks are seen from exactly one of the two ends? Use the Code pad.",
+   "verify": "M64=(1<<64)-1\ndef mkrng(seed):\n    s=[seed]\n    def nx():\n        s[0]=(s[0]*6364136223846793005+1442695040888963407)&M64\n        return s[0]>>33\n    return nx\nfrom math import gcd\ndef fast(h):\n    n=len(h); pm=[-1]*n; sm=[-1]*n\n    m=-1\n    for i in range(n): pm[i]=m; m=max(m,h[i])        # tallest strictly before i\n    m=-1\n    for i in range(n-1,-1,-1): sm[i]=m; m=max(m,h[i])  # tallest strictly after i\n    return sum(1 for i in range(n) if (h[i]>pm[i])!=(h[i]>sm[i]))\ndef brute(h):\n    n=len(h); c=0\n    for i in range(n):\n        w=all(h[i]>h[j] for j in range(i)); e=all(h[i]>h[j] for j in range(i+1,n))\n        c+= (w!=e)\n    return c\nrs=mkrng(8)\nfor _ in range(80):\n    h=[rs()%10 for _ in range(rs()%12+1)]\n    assert fast(h)==brute(h)\nnx=mkrng(85); n=200000\nh=[i*2+nx()%5000 for i in range(n)]\nGENV=[h]\nresult=fast(h)",
+   "solution": "1. Peak $i$ is seen from the west when $h_i >$ (the tallest peak before it), and from the east when $h_i >$ (the tallest peak after it).\n2. Checking every other peak for each $i$ is $n^2$. Instead build two lists: `west[i]` = tallest peak strictly before $i$ (one pass from the left, running maximum), and `east[i]` = tallest strictly after $i$ (one pass from the right).\n3. For each peak compute the two yes/no answers and count the peaks where they differ (\"exactly one\").\n4. Tiny example: heights 2, 5, 3, 5, 1. West sees peaks 1 and 2 (2 and 5). East sees peak 5 (height 1, nothing after it) and peak 4 (height 5 beats the 1 after it). Peak 2 (height 5) is not seen from the east, because peak 4 is not strictly lower. So: peak 1 is west only, peak 2 is west only, peak 4 is east only, peak 5 is east only. That is 4.\n\n**5058**",
+   "reserve": true,
+   "id": "ou-14",
+   "family": "ex-obs-tool-2",
+   "num": 14,
+   "answer": 5058
+  },
+  {
+   "stage": "hidden",
+   "level": 4,
+   "kind": "number",
+   "prompt": "```cpp\nunsigned long long x = 97;\nauto nx = [&]() { x = x * 6364136223846793005ULL + 1442695040888963407ULL; return (int)(x >> 33); };\nconst int n = 200000;\nvector<int> p(n);\nfor (int i = 0; i < n; i++) p[i] = i + 1;\nfor (int i = n - 1; i >= 1; i--) swap(p[i], p[nx() % (i + 1)]);\n```\nA company hired $n$ people over the years, and they were given badge numbers; the badge numbers are $1..n$, each used exactly once, in the order the people were hired: $p_1, p_2, \\dots, p_n$. A person $x$ can *mentor* a person $y$ if $y$ was hired later than $x$ and $y$'s badge number is a multiple of $x$'s badge number. How many (x, y) pairs can happen? Use the Code pad.",
+   "verify": "M64=(1<<64)-1\ndef mkrng(seed):\n    s=[seed]\n    def nx():\n        s[0]=(s[0]*6364136223846793005+1442695040888963407)&M64\n        return s[0]>>33\n    return nx\nfrom math import gcd\ndef fast(p):\n    n=len(p); seen=[0]*(n+1); t=0\n    for v in reversed(p):\n        for m in range(v,n+1,v): t+=seen[m]\n        seen[v]=1\n    return t\ndef brute(p):\n    return sum(1 for i in range(len(p)) for j in range(i+1,len(p)) if p[j]%p[i]==0)\nrs=mkrng(9)\nfor _ in range(60):\n    n=rs()%15+1; p=list(range(1,n+1))\n    for i in range(n-1,0,-1):\n        j=rs()%(i+1); p[i],p[j]=p[j],p[i]\n    assert fast(p)==brute(p)\nnx=mkrng(97); n=200000\np=list(range(1,n+1))\nfor i in range(n-1,0,-1):\n    j=nx()%(i+1); p[i],p[j]=p[j],p[i]\nGENV=[p]\nresult=fast(p)",
+   "solution": "1. Pairs of people is $n^2/2$. Instead ask, for a person with badge $v$: how many LATER people have a badge that is a multiple of $v$?\n2. Badges are a permutation of $1..n$, so a table `seen[m]` (1 if the person with badge $m$ was hired later than where we are now) answers \"was multiple $m$ hired later?\" in one look.\n3. Walk from the last hire to the first. For badge $v$, add `seen[v] + seen[2v] + seen[3v] + ...` up to $n$ (that is $n/v$ lookups), then set `seen[v] = 1`.\n4. Total lookups: $\\sum_v n/v \\approx n \\ln n \\approx 2.4\\cdot10^6$ (this is where \"all values are different\" matters: the multiples of $v$ are at most $n/v$ numbers).\n5. Tiny example: $n=6$, hire order 2, 6, 3, 1 is not a full permutation, so take $n=4$ and order 2, 4, 3, 1. From the right: 1 adds 0 (nobody later); 3 looks at multiples 3 and 6: nobody later, adds 0; 4 looks at 4 only: adds 0; 2 looks at 2 and 4: 4 was hired later, adds 1. Total 1 (the pair 2 and 4).\n\n**1043223**",
+   "id": "ou-15",
+   "family": "ex-obs-tool-2",
+   "num": 15,
+   "answer": 1043223
+  },
+  {
+   "stage": "hidden",
+   "level": 4,
+   "kind": "number",
+   "prompt": "```cpp\nunsigned long long x = 108;\nauto nx = [&]() { x = x * 6364136223846793005ULL + 1442695040888963407ULL; return (int)(x >> 33); };\nconst int W = 500;                       // the plot is W x W cells, rows and columns 0..W-1\nvector<int> rock(W * W);\nfor (int i = 0; i < W * W; i++) rock[i] = (nx() % 500 == 0);   // cell i = row i/W, column i%W\n```\nA plot of land is a grid of $500 \\times 500$ cells (rows and columns numbered $0..499$). Cell number $i$ in the array is row $i / 500$ (integer division), column $i \\bmod 500$; `rock[i] = 1` means that cell has a rock. A greenhouse covers a block of exactly 20 rows by 30 columns of whole cells, placed anywhere inside the plot with its edges along the cell lines. In how many different positions can the greenhouse be placed so that it covers no rock? Use the Code pad.",
+   "verify": "M64=(1<<64)-1\ndef mkrng(seed):\n    s=[seed]\n    def nx():\n        s[0]=(s[0]*6364136223846793005+1442695040888963407)&M64\n        return s[0]>>33\n    return nx\nfrom math import gcd\ndef fast(rock,W,a,b):\n    S=[[0]*(W+1) for _ in range(W+1)]\n    for r in range(W):\n        row=0; Sr=S[r]; Sn=S[r+1]\n        for c in range(W):\n            row+=rock[r*W+c]; Sn[c+1]=Sr[c+1]+row\n    t=0\n    for r in range(W-a+1):\n        for c in range(W-b+1):\n            if S[r+a][c+b]-S[r][c+b]-S[r+a][c]+S[r][c]==0: t+=1\n    return t\ndef brute(rock,W,a,b):\n    t=0\n    for r in range(W-a+1):\n        for c in range(W-b+1):\n            if all(rock[(r+i)*W+c+j]==0 for i in range(a) for j in range(b)): t+=1\n    return t\nrs=mkrng(10)\nfor _ in range(30):\n    W=rs()%7+2; rock=[1 if rs()%6==0 else 0 for _ in range(W*W)]\n    a=rs()%W+1; b=rs()%W+1\n    assert fast(rock,W,a,b)==brute(rock,W,a,b)\nnx=mkrng(108); W=500\nrock=[1 if nx()%500==0 else 0 for _ in range(W*W)]\nGENV=[rock]\nresult=fast(rock,W,20,30)",
+   "solution": "1. There are about $480 \\cdot 470 = 2.3\\cdot10^5$ positions, and each block has 600 cells. Checking cell by cell is $1.4\\cdot10^8$ steps (it would pass here, but not for a bigger plot or many block shapes).\n2. Observation: \"does this block contain a rock\" is the same as \"is the number of rocks inside it zero\", and a count of rocks in any block can be read from a table in 4 lookups.\n3. Table `S[r][c]` = number of rocks in rows $0..r-1$ and columns $0..c-1$. Build it row by row. Rocks in the block with top-left $(r, c)$: $S[r+20][c+30] - S[r][c+30] - S[r+20][c] + S[r][c]$.\n4. Count positions where that is 0. $O(W^2)$.\n5. Tiny example: a $2\\times2$ block in a $3\\times3$ plot with one rock in the middle: all 4 positions contain it, answer 0.\n\n**68852**",
+   "id": "ou-16",
+   "family": "ex-obs-tool-2",
+   "num": 16,
+   "answer": 68852
+  },
+  {
+   "stage": "hidden",
+   "level": 5,
+   "kind": "number",
+   "prompt": "```cpp\nunsigned long long x = 119;\nauto nx = [&]() { x = x * 6364136223846793005ULL + 1442695040888963407ULL; return (int)(x >> 33); };\nconst int n = 200000;\nvector<int> m(n);\nfor (int i = 0; i < n; i++) m[i] = nx() % 1001 - 480;\n```\nA shop keeps a till. On day $i$ the till changes by $m_i$ (negative on a bad day), starting from 0. The *balance* after day $k$ is $m_1 + \\dots + m_k$. For each day $k$ define the *floor from day $k$* as the lowest balance the till has on any of the days $k, k+1, \\dots, n$ (counting the balance after day $k$ itself). What is the sum of the $n$ floors? Use the Code pad.",
+   "verify": "M64=(1<<64)-1\ndef mkrng(seed):\n    s=[seed]\n    def nx():\n        s[0]=(s[0]*6364136223846793005+1442695040888963407)&M64\n        return s[0]>>33\n    return nx\nfrom math import gcd\ndef fast(m):\n    n=len(m); B=[0]*n; s=0\n    for i in range(n): s+=m[i]; B[i]=s\n    best=10**18; t=0\n    for i in range(n-1,-1,-1):\n        best=min(best,B[i]); t+=best\n    return t\ndef brute(m):\n    n=len(m); B=[]; s=0\n    for v in m: s+=v; B.append(s)\n    return sum(min(B[k:]) for k in range(n))\nrs=mkrng(11)\nfor _ in range(80):\n    m=[rs()%11-5 for _ in range(rs()%14+1)]\n    assert fast(m)==brute(m)\nnx=mkrng(119); n=200000\nm=[nx()%1001-480 for _ in range(n)]\nGENV=[m]\nresult=fast(m)",
+   "solution": "1. First step: turn the daily changes into balances $B_k$, a running total from the left.\n2. The floor from day $k$ is the smallest of $B_k, B_{k+1}, \\dots, B_n$. Rescanning is $n^2/2$.\n3. Observation: the floor from $k$ is the smaller of $B_k$ and the floor from $k+1$. So walk $k$ from $n$ down to 1, keep a running minimum `best`, and add it to the answer each day.\n4. Tiny example: changes $+2, -3, +1, +4$. Balances 2, -1, 0, 4. Floors: -1, -1, 0, 4. Sum $=2$.\n5. The balances reach $4\\cdot10^6$ and the sum $10^{12}$: use 64-bit.\n\n**411799069678**",
+   "id": "ou-17",
+   "family": "ex-obs-tool-2",
+   "num": 17,
+   "answer": 411799069678
+  },
+  {
+   "stage": "hidden",
+   "level": 5,
+   "kind": "number",
+   "prompt": "```cpp\nunsigned long long x = 131;\nauto nx = [&]() { x = x * 6364136223846793005ULL + 1442695040888963407ULL; return (int)(x >> 33); };\nconst int n = 200000;\nvector<int> t(n);\nfor (int i = 0; i < n; i++) t[i] = nx() % 10;\n```\nA guard logs the *type* of each visitor who enters a building, one type number $t_i \\in \\{0, \\dots, 9\\}$ for each of $n$ visits, in order. A pair of days $(i, j)$ with $i \\le j$ is *balanced* if, among the visits $i, i+1, \\dots, j$ (both ends included), every type from 0 to 9 appears an even number of times (zero is even). How many balanced pairs $(i, j)$ are there? Use the Code pad.",
+   "verify": "M64=(1<<64)-1\ndef mkrng(seed):\n    s=[seed]\n    def nx():\n        s[0]=(s[0]*6364136223846793005+1442695040888963407)&M64\n        return s[0]>>33\n    return nx\nfrom math import gcd\ndef fast(t):\n    cnt=[0]*1024; cnt[0]=1; mask=0; tot=0\n    for v in t:\n        mask^=1<<v; tot+=cnt[mask]; cnt[mask]+=1\n    return tot\ndef brute(t):\n    n=len(t); c=0\n    for i in range(n):\n        for j in range(i,n):\n            seg=t[i:j+1]\n            if all(seg.count(k)%2==0 for k in range(10)): c+=1\n    return c\nrs=mkrng(12)\nfor _ in range(60):\n    t=[rs()%(rs()%4+2) for _ in range(rs()%14+1)]\n    assert fast(t)==brute(t)\nnx=mkrng(131); n=200000\nt=[nx()%10 for _ in range(n)]\nGENV=[t]\nresult=fast(t)",
+   "solution": "1. All pairs $(i,j)$ is $2\\cdot10^{10}$.\n2. Only parities matter. After day $k$ write down a 10-bit mask: bit $v$ is 1 if type $v$ has appeared an odd number of times in days $1..k$. Call it $M_k$ ($M_0 = 0$).\n3. Visits $i..j$ have every type even exactly when the mask did not change from just before $i$ to the end of $j$: $M_{i-1} = M_j$.\n4. So count pairs of equal masks. Sweep $j$; keep `cnt[mask]` = how many earlier (or empty) states have this mask; add `cnt[M_j]`, then increase it. There are 1024 masks.\n5. Tiny example: types 1, 1, 2, 2. Masks: 0, 1, 0, 4, 0. Equal pairs: three 0s give 3 pairs, so 3 balanced pairs: $(1,2)$, $(3,4)$, $(1,4)$.\n\n**19560429**",
+   "id": "ou-18",
+   "family": "ex-obs-tool-2",
+   "num": 18,
+   "answer": 19560429
+  },
+  {
+   "stage": "combined",
+   "level": 4,
+   "kind": "number",
+   "prompt": "```cpp\nunsigned long long x = 143;\nauto nx = [&]() { x = x * 6364136223846793005ULL + 1442695040888963407ULL; return (int)(x >> 33); };\nconst int n = 200000;\nvector<int> w(n);\nfor (int i = 0; i < n; i++) w[i] = nx() % 1000000 + 1;\nconst long long fee = 300000;\n```\n$n$ fans each have a *top price* $w_i$: a fan buys exactly one ticket if the price is at most $w_i$, and buys nothing otherwise. The price is one whole number $P \\ge 1$ for everybody. Every ticket sold costs the organiser a fee of 300000 to produce, so the profit is (number of tickets sold) $\\times (P - 300000)$ (a negative number if $P$ is below the fee). The organiser may also decide to hold no event, for profit 0. What is the largest profit possible? Use the Code pad.",
+   "verify": "M64=(1<<64)-1\ndef mkrng(seed):\n    s=[seed]\n    def nx():\n        s[0]=(s[0]*6364136223846793005+1442695040888963407)&M64\n        return s[0]>>33\n    return nx\nfrom math import gcd\ndef fast(w,fee):\n    s=sorted(w); n=len(s); best=0\n    for i in range(n):\n        best=max(best,(s[i]-fee)*(n-i))\n    return best\ndef brute(w,fee):\n    best=0\n    for P in range(1,max(w)+2):\n        best=max(best,(P-fee)*sum(1 for x in w if x>=P))\n    return best\nrs=mkrng(13)\nfor _ in range(80):\n    w=[rs()%30+1 for _ in range(rs()%12+1)]; fee=rs()%20\n    assert fast(w,fee)==brute(w,fee)\nnx=mkrng(143); n=200000\nw=[nx()%1000000+1 for _ in range(n)]\nGENV=[w]\nresult=fast(w,300000)",
+   "solution": "1. Observation 1: only the order of the top prices matters, not which fan has which. Sort them.\n2. Observation 2: the best price is always one of the top prices. If $P$ is not one, raise it to the next top price: the same fans still buy and each pays more (when $P >$ fee).\n3. If the sorted top prices are $s_0 \\le s_1 \\le \\dots$, a price $P = s_i$ sells at least $n-i$ tickets, so profit $\\ge (s_i - fee)(n-i)$. With ties the count is bigger at the first of equal values, so taking the max over all $i$ is correct.\n4. \"Number of fans at or above this place in the sorted list\" is a count from the right: $n - i$.\n5. Tiny example: tops 4, 9, 6, fee 3. Sorted 4, 6, 9. $P=4$: $1\\cdot3=3$; $P=6$: $3\\cdot2=6$; $P=9$: $6\\cdot1=6$. Best 6.\n\n**24487314292**",
+   "id": "ou-19",
+   "family": "ex-obs-tool-2",
+   "num": 19,
+   "answer": 24487314292
+  },
+  {
+   "stage": "combined",
+   "level": 5,
+   "kind": "number",
+   "prompt": "```cpp\nunsigned long long x = 154;\nauto nx = [&]() { x = x * 6364136223846793005ULL + 1442695040888963407ULL; return (int)(x >> 33); };\nconst int n = 200000;\nvector<int> p(n);\nfor (int i = 0; i < n; i++) p[i] = nx() % 1000000 + 1;\nconst long long target = 40000000000LL;\n```\nA trader knows the price $p_i$ of a coin on each of $n$ days. A *deal* is: buy one coin on a day $i$ and sell it on some later day $j > i$; its profit is $p_j - p_i$ (the trader can always skip a deal if it would lose money, and several deals can share the same selling day, but each buying day is used at most once). The trader wants a total profit of at least 40000000000 and wants to use as few buying days as possible, each with the best later selling day. What is the smallest number of buying days that is enough? (It is guaranteed to be possible.) Use the Code pad.",
+   "verify": "M64=(1<<64)-1\ndef mkrng(seed):\n    s=[seed]\n    def nx():\n        s[0]=(s[0]*6364136223846793005+1442695040888963407)&M64\n        return s[0]>>33\n    return nx\nfrom math import gcd\ndef fast(p,T):\n    n=len(p); best=0; prof=[]\n    for i in range(n-1,-1,-1):\n        if best>p[i]: prof.append(best-p[i])\n        best=max(best,p[i])\n    prof.sort(reverse=True); s=0\n    for k,v in enumerate(prof,1):\n        s+=v\n        if s>=T: return k\n    return None\ndef brute(p,T):\n    n=len(p); pr=[max([0]+[p[j]-p[i] for j in range(i+1,n)]) for i in range(n)]\n    best=None\n    for mask in range(1<<n):\n        s=sum(pr[i] for i in range(n) if mask>>i&1)\n        if s>=T:\n            c=bin(mask).count('1')\n            if best is None or c<best: best=c\n    return best\nrs=mkrng(14)\nfor _ in range(60):\n    p=[rs()%30+1 for _ in range(rs()%9+2)]\n    tot=sum(max([0]+[p[j]-p[i] for j in range(i+1,len(p))]) for i in range(len(p)))\n    T=max(1,tot//2) if tot else 0\n    if T==0: continue\n    assert fast(p,T)==brute(p,T)\nnx=mkrng(154); n=200000\np=[nx()%1000000+1 for _ in range(n)]\nGENV=[p]\nresult=fast(p,40000000000)",
+   "solution": "1. Each buying day is independent: its best profit is (the highest price after day $i$) $- p_i$, or nothing. Observation 1: only the highest later price matters, so a pass from the right gives every day's best profit.\n2. Observation 2: we want the fewest days with total at least the target, so take the days with the biggest profits. Sort the profits from largest to smallest.\n3. Add them up one by one until the running total reaches 40000000000. The number of terms is the answer.\n4. Tiny example: prices 5, 2, 8, 3, 6. Best later: 8, 8, 6, 6, none. Profits 3, 6, 0, 3 and 0. Target 9: sorted 6, 3, 3, 0: after 2 days the total is 9. Answer 2.\n5. Profits add to about $6\\cdot10^{10}$: 64-bit.\n\n**45085**",
+   "id": "ou-20",
+   "family": "ex-obs-tool-2",
+   "num": 20,
+   "answer": 45085
+  },
+  {
+   "stage": "combined",
+   "level": 5,
+   "kind": "number",
+   "prompt": "```cpp\nunsigned long long x = 166;\nauto nx = [&]() { x = x * 6364136223846793005ULL + 1442695040888963407ULL; return (int)(x >> 33); };\nconst int n = 200000;\nvector<int> a(n);\nfor (int i = 0; i < n; i++) a[i] = i * 10 + nx() % 25;\n```\nA librarian has $n$ books in a row, book $i$ has height $a_i$. She wants to know about cuts: a *cut at $k$* ($1 \\le k \\le n-1$) splits the row into the first $k$ books and the other $n-k$ books. After the cut she sorts the left part by height (low to high) on its own, sorts the right part on its own, and puts them back next to each other. A cut is *lucky* if the whole row is then in non-decreasing order of height (equal heights are fine). How many lucky cuts are there? Use the Code pad.",
+   "verify": "M64=(1<<64)-1\ndef mkrng(seed):\n    s=[seed]\n    def nx():\n        s[0]=(s[0]*6364136223846793005+1442695040888963407)&M64\n        return s[0]>>33\n    return nx\nfrom math import gcd\ndef fast(a):\n    n=len(a); sm=[0]*(n+1); sm[n]=10**18\n    for i in range(n-1,-1,-1): sm[i]=min(sm[i+1],a[i])\n    mx=-1; c=0\n    for k in range(1,n):\n        mx=max(mx,a[k-1])\n        if mx<=sm[k]: c+=1\n    return c\ndef brute(a):\n    n=len(a); c=0\n    for k in range(1,n):\n        if sorted(a[:k])+sorted(a[k:])==sorted(a): c+=1\n    return c\nrs=mkrng(15)\nfor _ in range(80):\n    a=[i*3+rs()%5 for i in range(rs()%12+2)]\n    assert fast(a)==brute(a)\n    b=[rs()%6 for _ in range(rs()%9+2)]\n    assert fast(b)==brute(b)\nnx=mkrng(166); n=200000\na=[i*10+nx()%25 for i in range(n)]\nGENV=[a]\nresult=fast(a)",
+   "solution": "1. After the two sorts, the row is sorted exactly when the tallest book of the left part is not taller than the shortest book of the right part. (Each part is sorted by itself, so only the join can fail.)\n2. So a cut $k$ is lucky when $\\max(a_1..a_k) \\le \\min(a_{k+1}..a_n)$.\n3. Build the left maximum as a running maximum from the left, and the right minimum as a running minimum from the right ($O(n)$ each). Compare at every cut.\n4. Tiny example: heights 2, 1, 4, 3, 5. Cut 2: left max 2, right min 3: lucky. Cut 1: 2 vs 1: not. Cut 3: 4 vs 3: not. Cut 4: 4 vs 5: lucky. Answer 2.\n\n**163271**",
+   "id": "ou-21",
+   "family": "ex-obs-tool-2",
+   "num": 21,
+   "answer": 163271
+  },
+  {
+   "stage": "combined",
+   "level": 5,
+   "kind": "number",
+   "prompt": "```cpp\nunsigned long long x = 177;\nauto nx = [&]() { x = x * 6364136223846793005ULL + 1442695040888963407ULL; return (int)(x >> 33); };\nconst int n = 200000;\nvector<int> h(n);\nfor (int i = 0; i < n; i++) h[i] = 1000000 - 3 * i + nx() % 100000;\n```\n$n$ watch posts stand along a ridge at positions $1..n$, post $i$ has height $h_i$. Two posts $i < j$ can *talk* when post $j$ is at least as high as post $i$ (equal height is fine); the distance of the pair is $j - i$. What is the largest distance over all pairs that can talk? (Assume at least one pair can talk.) Use the Code pad.",
+   "verify": "M64=(1<<64)-1\ndef mkrng(seed):\n    s=[seed]\n    def nx():\n        s[0]=(s[0]*6364136223846793005+1442695040888963407)&M64\n        return s[0]>>33\n    return nx\nfrom math import gcd\ndef fast(h):\n    n=len(h)\n    sm=[0]*(n+1); sm[n]=-10**18\n    for i in range(n-1,-1,-1): sm[i]=max(sm[i+1],h[i])\n    def ok(L):  # is there a pair with distance at least L\n        return any(i+L<=n-1 and sm[i+L]>=h[i] for i in range(n))\n    lo,hi=0,n-1\n    while lo<hi:\n        mid=(lo+hi+1)//2\n        if ok(mid): lo=mid\n        else: hi=mid-1\n    return lo\ndef brute(h):\n    n=len(h); return max([j-i for i in range(n) for j in range(i+1,n) if h[j]>=h[i]]+[0])\nrs=mkrng(16)\nfor _ in range(80):\n    h=[rs()%20 for _ in range(rs()%12+1)]\n    assert fast(h)==brute(h)\nnx=mkrng(177); n=200000\nh=[1000000-3*i+nx()%100000 for i in range(n)]\nGENV=[h]\nresult=fast(h)",
+   "solution": "1. All pairs is $n^2/2$. Observation 1: \"is there a talking pair with distance at least $L$\" is monotone in $L$ (if one exists at distance $\\ge L$, it also exists at distance $\\ge L-1$). Binary search the largest $L$ where the answer is yes.\n2. Observation 2 (the check): for a fixed $L$, post $i$ can talk to some post at distance at least $L$ if the tallest post among $i+L, i+L+1, \\dots, n$ is at least $h_i$. That \"tallest from here to the end\" is a list built once from the right.\n3. So each check is one loop over $i$ with a single lookup: $O(n)$. About 18 checks.\n4. Tiny example: heights 5, 2, 4, 6, 1. For $L=3$: post 1 needs max of posts 4..5 = 6 $\\ge 5$: yes. For $L=4$: post 1 needs post 5 (height 1 $< 5$): no; so the largest distance is 3.\n\n**33312**",
+   "id": "ou-22",
+   "family": "ex-obs-tool-2",
+   "num": 22,
+   "answer": 33312
+  },
+  {
+   "stage": "combined",
+   "level": 5,
+   "kind": "number",
+   "prompt": "```cpp\nunsigned long long x = 188;\nauto nx = [&]() { x = x * 6364136223846793005ULL + 1442695040888963407ULL; return (int)(x >> 33); };\nconst int n = 200000;\nvector<int> p(n);\nlong long cur = 1000000;\nfor (int i = 0; i < n; i++) { cur = max(1LL, cur + nx() % 2001 - 1000); p[i] = (int)cur; }\n```\nA trader knows the price $p_i$ of a share on each of $n$ days. She may make at most two *trades*. A trade is: buy one share on day $a$ and sell it on day $b > a$. The two trades must use four different days in order: buy $a_1$, sell $b_1$, buy $a_2$, sell $b_2$ with $a_1 < b_1 < a_2 < b_2$ (she can also make one trade, or none). What is the largest total profit she can make? Use the Code pad.",
+   "verify": "M64=(1<<64)-1\ndef mkrng(seed):\n    s=[seed]\n    def nx():\n        s[0]=(s[0]*6364136223846793005+1442695040888963407)&M64\n        return s[0]>>33\n    return nx\nfrom math import gcd\ndef fast(p):\n    n=len(p)\n    L=[0]*n; mn=p[0]\n    for i in range(1,n): mn=min(mn,p[i]); L[i]=max(L[i-1],p[i]-mn)\n    R=[0]*(n+1); mx=p[-1]\n    for i in range(n-2,-1,-1): mx=max(mx,p[i]); R[i]=max(R[i+1],mx-p[i])\n    best=R[0]\n    for k in range(n): best=max(best,L[k]+R[k+1])\n    return best\ndef brute(p):\n    n=len(p); best=0\n    for a in range(n):\n        for b in range(a+1,n):\n            best=max(best,p[b]-p[a])\n            for c in range(b+1,n):\n                for d in range(c+1,n): best=max(best,p[b]-p[a]+p[d]-p[c])\n    return best\nrs=mkrng(17)\nfor _ in range(80):\n    p=[rs()%20+1 for _ in range(rs()%11+1)]\n    assert fast(p)==brute(p)\nnx=mkrng(188); n=200000\np=[0]*n; cur=1000000\nfor i in range(n):\n    cur=max(1,cur+nx()%2001-1000); p[i]=cur\nGENV=[p]\nresult=fast(p)",
+   "solution": "1. Four days $a_1<b_1<a_2<b_2$ is $n^4$ choices. Observation: there is a dividing day $k$ such that the first trade is entirely on days $1..k$ and the second entirely on days $k+1..n$.\n2. So the answer is the best over $k$ of (best single trade within days $1..k$) + (best single trade within days $k+1..n$).\n3. First list `L[k]`, from the left: keep the cheapest price so far, `L[k] = max(L[k-1], p[k] - cheapest)`. Second list `R[k]`, from the right: keep the highest price so far, `R[k] = max(R[k+1], highest - p[k])`.\n4. Answer $=\\max_k L[k] + R[k+1]$ (also allow just one trade, $R[1]$). Every list is $O(n)$.\n5. Tiny example: prices 3, 8, 1, 6. One trade at best: $8-3=5$. Two: $(8-3) + (6-1) = 10$. The cut is after day 2.\n\n**515583**",
+   "reserve": true,
+   "id": "ou-23",
+   "family": "ex-obs-tool-2",
+   "num": 23,
+   "answer": 515583
+  },
+  {
+   "stage": "combined",
+   "level": 5,
+   "kind": "number",
+   "prompt": "```cpp\nunsigned long long x = 199;\nauto nx = [&]() { x = x * 6364136223846793005ULL + 1442695040888963407ULL; return (int)(x >> 33); };\nconst int W = 400;                       // the field is W x W cells; cell i is row i/W, column i%W\nvector<int> rock(W * W);\nfor (int i = 0; i < W * W; i++) rock[i] = (nx() % 150 == 0);\n```\nA field is a grid of $400 \\times 400$ cells: cell number $i$ of the array is row $i / 400$ (integer division), column $i \\bmod 400$, and `rock[i] = 1` means a rock lies there. A farmer wants a square plot of $s \\times s$ whole cells (aligned to the grid) that contains at most 3 rocks. What is the largest side $s$ for which such a square exists? Use the Code pad.",
+   "verify": "M64=(1<<64)-1\ndef mkrng(seed):\n    s=[seed]\n    def nx():\n        s[0]=(s[0]*6364136223846793005+1442695040888963407)&M64\n        return s[0]>>33\n    return nx\nfrom math import gcd\ndef build(rock,W):\n    S=[[0]*(W+1) for _ in range(W+1)]\n    for r in range(W):\n        row=0; Sr=S[r]; Sn=S[r+1]\n        for c in range(W):\n            row+=rock[r*W+c]; Sn[c+1]=Sr[c+1]+row\n    return S\ndef ok(S,W,s,k):\n    for r in range(W-s+1):\n        a=S[r+s]; b=S[r]\n        for c in range(W-s+1):\n            if a[c+s]-b[c+s]-a[c]+b[c]<=k: return True\n    return False\ndef fast(rock,W,k):\n    S=build(rock,W); lo,hi=0,W\n    while lo<hi:\n        mid=(lo+hi+1)//2\n        if ok(S,W,mid,k): lo=mid\n        else: hi=mid-1\n    return lo\ndef brute(rock,W,k):\n    best=0\n    for s in range(1,W+1):\n        for r in range(W-s+1):\n            for c in range(W-s+1):\n                if sum(rock[(r+i)*W+c+j] for i in range(s) for j in range(s))<=k: best=s\n    return best\nrs=mkrng(18)\nfor _ in range(25):\n    W=rs()%6+2; rock=[1 if rs()%4==0 else 0 for _ in range(W*W)]; k=rs()%4\n    assert fast(rock,W,k)==brute(rock,W,k)\nnx=mkrng(199); W=400\nrock=[1 if nx()%150==0 else 0 for _ in range(W*W)]\nGENV=[rock]\nresult=fast(rock,W,3)",
+   "solution": "1. Observation 1: if an $s\\times s$ square has at most 3 rocks, then so does any smaller square inside it. So \"a good square of side $s$ exists\" is yes, yes, ..., no, no. Binary search $s$.\n2. Observation 2 (the check): for fixed $s$, the rocks in a square are read from a table `S[r][c]` = rocks in rows before $r$ and columns before $c$. A square with top-left $(r,c)$ has $S[r+s][c+s] - S[r][c+s] - S[r+s][c] + S[r][c]$ rocks.\n3. So one check tries all about $400^2$ squares with 4 lookups each. About 9 checks. The table is built once.\n4. Tiny example: a $3\\times3$ field with rocks at the four corners, at most 1 rock allowed: side 2 contains exactly 1 rock in a corner (yes), side 3 contains 4 (no). Answer 2.\n\n**45**",
+   "reserve": true,
+   "id": "ou-24",
+   "family": "ex-obs-tool-2",
+   "num": 24,
+   "answer": 45
   }
  ],
  "roi_order": [
   "ex-obs-tool",
+  "ex-obs-tool-2",
   "ex-obs-common",
   "ex-extremes",
   "ex-simple-form",

@@ -8145,5 +8145,62 @@
   "level": "medium",
   "mode": "read",
   "priority": 3
+ },
+ "best-later-signs": {
+  "trigger": [
+   "For every item $i$: \"what is the best / worst / total of everything AFTER $i$?\", then the answers are added up or compared",
+   "\"Buy now and sell later\", \"can anyone behind me still beat me\", \"does a later item exist that is bigger by at least $d$\"",
+   "Checking all later items for each item is $n^2/2$, and $n$ is $2\\cdot10^5$"
+  ],
+  "idea": "- Say the observation first: item $i$ looks at the items after it only through ONE number (their maximum, minimum or sum).\n- That number for $i$ is made from the number for $i+1$: $M_i = \\max(M_{i+1}, a_{i+1})$. So fill the list walking from the RIGHT end to the left.\n- Then each item is answered with one lookup: total $O(n)$ instead of $O(n^2)$.\n- It is a prefix idea turned around. If the order of the story is \"earlier then later\", the right-to-left pass is what you want.\n- Sums work the same way: for every $i$, the total of later items is one running number, updated as you go.",
+  "example": "**Question:** A stall owner knows the prices on 7 days: 5 2 8 3 6 1 4. If she buys one unit on day $i$, she may sell it on any later day. For each day, find the best profit she could get (0 if no later price beats today's). What is the total over all 7 days?\n\n- Sign: for every day, the best of what comes later.\n- Walk from the right and keep the best later price: day 7 has none; for day 6 it is 4; day 5: 4; day 4: 6; day 3: 6; day 2: 8; day 1: 8.\n- Best profit each day: day 1: $8-5=3$, day 2: $8-2=6$, day 3: $6-8<0$ so 0, day 4: $6-3=3$, day 5: $4-6<0$ so 0, day 6: $4-1=3$, day 7: 0.\n- Total: $3+6+0+3+0+3+0$.\n\n**Answer:** 15 (checked)",
+  "uses": [
+   "Number of floors to add so that each building sees past every building behind it.",
+   "Floor of a running balance: the lowest balance from day $k$ to the end, for every $k$.",
+   "Sum over all pairs $i<j$ of $c_i d_j$: for each $i$ multiply by the sum of all later $d$."
+  ],
+  "trap": "Mind the last item: it has nothing after it, so give the list a sentinel (very small for a maximum, very big for a minimum) and do not let it count as a real partner. Mind strict versus not strict (\"taller\" versus \"at least as tall\"), and use 64-bit numbers when you add many entries.",
+  "code": "// bestAfterMax[i] = the largest value among a[i+1..n-1]. The last item has nothing after it,\n// so it gets a very small sentinel that no real value can lose to.\nvector<long long> bestAfterMax(const vector<long long>& a) {\n    int n = a.size();\n    vector<long long> best(n, LLONG_MIN);          // start: \"nothing after me\"\n    for (int i = n - 2; i >= 0; i--)               // walk from the RIGHT end to the left\n        best[i] = max(best[i + 1], a[i + 1]);      // best after i = best after i+1, or the item just after i\n    return best;\n}\n\n// bestAfterMin[i] = the smallest value among a[i+1..n-1] (sentinel: a very big number).\nvector<long long> bestAfterMin(const vector<long long>& a) {\n    int n = a.size();\n    vector<long long> best(n, LLONG_MAX);\n    for (int i = n - 2; i >= 0; i--)\n        best[i] = min(best[i + 1], a[i + 1]);\n    return best;\n}\n\n// Example use: if we buy one unit on day i, we may sell it on any later day.\n// Return the sum over all days of the best possible profit (0 if no later price beats today's).\nlong long totalBestLaterProfit(const vector<long long>& price) {\n    vector<long long> later = bestAfterMax(price); // best selling price available after each day\n    long long total = 0;\n    for (size_t i = 0; i < price.size(); i++)\n        if (later[i] > price[i]) total += later[i] - price[i];   // only count real gains\n    return total;\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 3
+ },
+ "try-every-choice-signs": {
+  "trigger": [
+   "\"Remove exactly one item\", \"cut the row at one point\", \"change one value\": evaluate every choice, then take the best or the sum",
+   "The answer for the rest is a gcd, a maximum, a minimum, a sum or a cost that is easy for a left part and easy for a right part",
+   "Recomputing the rest from scratch for each choice is $n$ times $n$"
+  ],
+  "idea": "- Say the observation first: without item $i$, the rest is \"everything before $i$\" plus \"everything after $i$\", and the two parts do not interact.\n- Build `left[i]` from the left (a running gcd, max, min, sum or cost), and `right[i]` from the right.\n- The answer for choice $i$ is one combine step: $\\gcd(\\text{left}, \\text{right})$, or $\\max$, or $+$.\n- Use a neutral start for an empty side: 0 for gcd and sum, a very small number for max, a very big one for min.\n- A cut point works the same: left cost is a function of $k$ built from the left, right cost a function of $k$ built from the right.",
+  "example": "**Question:** Five pipes have lengths 12, 18, 30, 8 and 24 cm. One pipe at a time is set aside. In each case the other four are cut into equal pieces as long as possible (the gcd of the four lengths). What is the sum of these five best piece lengths?\n\n- Sign: \"for every single pipe removed, a gcd of the rest\".\n- Left gcds (pipes before each one, 0 for none): 0, 12, 6, 6, 2.\n- Right gcds (pipes after each one): 2, 2, 8, 24, 0.\n- Gcd of the rest: $\\gcd(0,2)=2$, $\\gcd(12,2)=2$, $\\gcd(6,8)=2$, $\\gcd(6,24)=6$, $\\gcd(2,0)=2$.\n- Sum: $2+2+2+6+2$.\n\n**Answer:** 14 (checked)",
+  "uses": [
+   "Smallest spread (highest minus lowest) after throwing away one item.",
+   "Best depot: total travel cost = cost of everything on the left + cost of everything on the right.",
+   "Two non-overlapping trades: best single trade up to a cut day + best single trade after it. Also: how many cuts make the left maximum at most the right minimum."
+  ],
+  "trap": "The left and right lists must not both include item $i$: use \"before $i$\" and \"after $i$\" (shift one index). Do not forget the empty sides at the ends (neutral values). If the rest is not a clean left part plus right part (for example removing item $i$ changes the meaning of later positions), this does not apply as stated.",
+  "code": "// Left-side gcds: pre[i] = gcd of a[0..i-1] (pre[0] = 0, because gcd(0, x) = x).\n// Right-side gcds: suf[i] = gcd of a[i..n-1] (suf[n] = 0).\n// Then \"gcd of everything except item i\" = gcd(pre[i], suf[i+1]). One pass each, no rescans.\nvector<long long> gcdWithoutEach(const vector<long long>& a) {\n    int n = a.size();\n    vector<long long> pre(n + 1, 0), suf(n + 1, 0);\n    for (int i = 0; i < n; i++) pre[i + 1] = __gcd(pre[i], a[i]);          // grow from the left\n    for (int i = n - 1; i >= 0; i--) suf[i] = __gcd(suf[i + 1], a[i]);     // grow from the right\n    vector<long long> res(n);\n    for (int i = 0; i < n; i++) res[i] = __gcd(pre[i], suf[i + 1]);        // glue the two sides at i\n    return res;\n}\n\n// Same shape for a CUT: choose a cut k (0..n), left part a[0..k-1] costs leftCost,\n// right part a[k..n-1] costs rightCost. Here leftCost = (max of the left) * k and\n// rightCost = sum of the right part. We build both from their own side, then add at each k.\nlong long cheapestCut(const vector<long long>& a) {\n    int n = a.size();\n    vector<long long> left(n + 1, 0), right(n + 1, 0);\n    long long mx = 0;\n    for (int k = 1; k <= n; k++) { mx = max(mx, a[k - 1]); left[k] = mx * k; }   // left cost for cut k\n    for (int k = n - 1; k >= 0; k--) right[k] = right[k + 1] + a[k];            // right cost for cut k\n    long long best = LLONG_MAX;\n    for (int k = 0; k <= n; k++) best = min(best, left[k] + right[k]);          // try every cut\n    return best;\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 3
+ },
+ "later-count-signs": {
+  "trigger": [
+   "\"For each item, how many items AFTER it ...\" (equal to twice its value, smaller than it, a multiple of it), then summed or compared",
+   "The pair $(i,j)$ is ordered (\"earlier\" and \"later\"), and the condition only compares values",
+   "Values are small, or distinct, or the partner value is exactly known (a formula of $a_i$): a table indexed by value is enough"
+  ],
+  "idea": "- Say the observation first: item $i$ only needs the later items through a table: value $\\to$ how many.\n- Walk from the RIGHT. When you stand on item $i$, the table holds exactly the items after it.\n- Look up first, then add $a_i$ to the table. In that order an item never pairs with itself.\n- If the partner value is known (a formula of $a_i$), one lookup. If the property is \"smaller than $a_i$\" and values are small, add the table entries below $a_i$ (cost $n \\cdot V$). If the values are distinct and the partners are multiples, look up $v, 2v, 3v, \\dots$ ($n \\ln n$ lookups in total).\n- Equal pairs can also be counted from the left. The right-to-left picture is clearest when the question is about \"later\".",
+  "example": "**Question:** Nine days have temperatures 7 4 1 7 4 8 5 4 1. Count the pairs of days $i<j$ where the later day is exactly 3 degrees colder than the earlier one.\n\n- Sign: for each day, count later days with a known value ($a_i - 3$).\n- Walk from the right and keep the table. Day 9 (1): no later days. Day 8 (4): looks up 1 and finds one (the last day): +1. Day 7 (5): looks up 2, none. Day 6 (8): looks up 5, finds one: +1. Day 5 (4): looks up 1, finds one: +1. Day 4 (7): looks up 4, finds two: +2. Day 3 (1): looks up -2, none. Day 2 (4): looks up 1, finds two: +2. Day 1 (7): looks up 4, finds three: +3.\n- Total: $1+1+1+2+2+3$.\n\n**Answer:** 10 (checked)",
+  "uses": [
+   "Pairs where a later badge is a multiple of an earlier badge (distinct numbers, look up the multiples).",
+   "Number of times a later item is more urgent (smaller number) than an earlier one, when the numbers are only 1 to 60.",
+   "Triples in a fixed order of three kinds: for each middle item, (earlier items of kind one) times (later items of kind three)."
+  ],
+  "trap": "Order of the two steps: look up BEFORE inserting the current item. For \"smaller than\" with big values this table is too slow ($n \\cdot V$); then you need a tree on values (not in this book) or sorting. Use 64-bit for the totals: pairs reach $2\\cdot10^{10}$.",
+  "code": "// Count pairs i < j with a[j] == partner(a[i]).\n// Walk from the RIGHT. The table \"seen\" holds how many items to the right of i have each value.\n// For item i we look up how many later items equal partner(a[i]), then add a[i] to the table.\nlong long pairsWithLaterPartner(const vector<long long>& a, const function<long long(long long)>& partner) {\n    unordered_map<long long, long long> seen;      // value -> how many later items have it\n    long long total = 0;\n    for (int i = (int)a.size() - 1; i >= 0; i--) {\n        auto it = seen.find(partner(a[i]));        // later items that would pair with a[i]\n        if (it != seen.end()) total += it->second;\n        seen[a[i]]++;                              // only now does a[i] become a \"later item\" for the ones on its left\n    }\n    return total;\n}\n\n// Count pairs i < j with a[j] < a[i] when values are small (1..V): keep a count per value\n// and add up the counts below a[i]. Cost O(n * V), fine for V up to a few hundred.\nlong long laterSmallerSmallValues(const vector<int>& a, int V) {\n    vector<long long> cnt(V + 1, 0);\n    long long total = 0;\n    for (int i = (int)a.size() - 1; i >= 0; i--) {\n        for (int v = 1; v < a[i]; v++) total += cnt[v];   // later items that are smaller than a[i]\n        cnt[a[i]]++;                                      // a[i] is now \"later\" for items to its left\n    }\n    return total;\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 3
  }
 }

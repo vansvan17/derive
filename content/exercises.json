@@ -19,7 +19,8 @@
     "ex-model-3",
     "ex-model-4",
     "ex-lookalike",
-    "ex-spot"
+    "ex-spot",
+    "ex-obs-tool"
    ]
   },
   {
@@ -6545,6 +6546,63 @@
     ],
     "verify": "\npar={1:0,2:1,3:1,4:2,5:2,6:3,7:5}\ndef depth(v):\n    d=0\n    while par[v]: v=par[v]; d+=1\n    return d\ndef anc(v,k):\n    for _ in range(k):\n        if v: v=par[v]\n    return v\ndef lca(u,v):\n    a=set(); x=u\n    while x: a.add(x); x=par[x]\n    while v not in a: v=par[v]\n    return v\nassert lca(7,4)==2 and depth(7)==3 and depth(4)==2 and depth(2)==1\nassert depth(7)+depth(4)-2*depth(2)==3\nassert [anc(7,1),anc(7,2),anc(7,4)]==[5,2,0] and anc(anc(7,2),1)==1==anc(7,3)\nassert lca(7,6)==1 and depth(6)==2 and depth(7)+depth(6)==5\nassert 2*(depth(7)+depth(4)-2*depth(2))==6\n"
    }
+  },
+  {
+   "id": "ex-obs-tool",
+   "title": "The observation that turns it into a tool you know",
+   "move": "When the obvious method is a brute force that is far too slow, look for ONE observation that makes it a standard tool. Smallest maximum / largest minimum / can it be done within $t$: the answer is monotone, so binary search it with a yes/no check. Many updates on whole ranges and a question only at the end: each update matters only at its two ends, so write the changes in a list and take one running sum (a difference array). The positions do not matter, only the values: sort first, then greedy or two pointers. A stretch that works still works when shrunk: the left end moves only to the right, so use a window. A sum over all stretches or all pairs: count how many times each element is counted. Count stretches by prefix sums (two equal prefixes make a good stretch). Say the observation first, then the tool.",
+   "example": "Packages weigh $3, 1, 4, 1, 5$ (in this order), and a day's load is a stretch of consecutive packages. Cut into 2 days so that the heaviest day is as light as possible.\n1. Observation: if a limit $L$ lets us finish in at most 2 days, any bigger limit does too. So only the smallest working $L$ matters.\n2. Test one $L$ by a greedy scan: load packages in order while they fit, start a new day when they do not.\n3. $L=7$: days $3+1+4=8$ is too much, so $3+1$, then $4+1$, then $5$ is 3 days: fails. $L=8$: $3+1+4$, then $1+5$: 2 days, works.\n4. Binary search $L$ between $5$ (the heaviest package) and $14$ (everything): the switch is at 8.",
+   "tasks": [],
+   "why": "These problems are hard because nothing in the statement names the tool. The brute force is obvious and too slow, and the whole skill is the one sentence that makes it fast. Once you can say that sentence, the code is a template.",
+   "why_regional": "Regional sets always contain several problems where the observation is the whole problem: a monotone answer, a hidden difference array, or a sort that makes a pair count simple. They are rated 1400 to 1900 and decide the middle of the ranking.",
+   "regional": 119,
+   "chapter": "obs",
+   "advanced": true,
+   "cards": [
+    "monotone-signs",
+    "range-update-signs",
+    "order-or-window-signs"
+   ],
+   "lesson": {
+    "title": "What one sentence turns this slow idea into a tool I know?",
+    "case": "Packages weigh 2, 7, 3, 4, 5 (in this order). A day's load is a stretch of consecutive packages. Split them into at most 2 days so that the heaviest day is as light as possible. What is that smallest heaviest day?",
+    "body": "Try the limit $L=11$: day one takes $2+7$ (adding 3 gives 12, too much), day two takes $3+4$ (adding 5 gives 12), so 5 is a third day. Three days, it fails. With $L=12$: $2+7+3$ and $4+5$ is 2 days. So the answer is **12**.\n\nThe move is to say the observation before any code. Here: if a limit $L$ works, a bigger limit works too. The answers go no, no, ..., yes, yes. So do not search the split directly. Binary search $L$, and for one $L$ run the greedy scan above. With $n=2\\cdot10^5$ and sums near $10^9$ that is about 30 scans.\n\nThe same habit finds the other tools. Many updates on ranges and a question at the end: each update only matters at its two ends, so write the changes in a list and take one running sum. Only values matter: sort. A sum over all stretches: count how many stretches contain each element. The trap: the observation must be true. \"Exactly 2 days\" is not monotone, so it cannot be searched.",
+    "facts": [
+     {
+      "card": "monotone-signs",
+      "line": "\"Smallest maximum\", \"largest minimum\", \"within $t$\": if a bigger budget never hurts, binary search the budget; the check for one value is a greedy pass, total $O(n \\log \\text{range})$."
+     },
+     {
+      "card": "range-update-signs",
+      "line": "Many \"add on $l..r$\" updates read only at the end: $+v$ at $l$, $-v$ at $r+1$, one running sum (rectangles: four corners, then sums along rows and columns)."
+     },
+     {
+      "card": "order-or-window-signs",
+      "line": "Only values matter: sort, then pair ends or sweep. A good stretch stays good when shrunk: for each right end the left end only moves right, so count $r-l+1$."
+     }
+    ],
+    "turn": [
+     {
+      "q": "Cells are numbered 1 to 6 and start at 0. One update adds 1 on cells 2 to 4, another adds 1 on cells 3 to 6. How many cells end with value exactly 2?",
+      "a": "2. The cells are 3 and 4 (values: 0, 1, 2, 2, 1, 1)."
+     },
+     {
+      "q": "The array is 2, 1, 3. Add up the sum of every stretch of consecutive numbers (6 stretches). Use \"how many stretches contain each element\".",
+      "a": "19. Position $i$ (0-indexed) is inside $(i+1)(3-i)$ stretches: 3, 4, 3. So $2\\cdot3+1\\cdot4+3\\cdot3 = 19$."
+     },
+     {
+      "q": "Packages 4, 1, 3 (in order). For which limits $L$ do you need EXACTLY 2 days with the greedy scan? Is \"needs exactly 2 days\" monotone in $L$, so can you binary search it?",
+      "a": "L from 4 to 7 gives exactly 2 days, L = 8 or more gives 1 day. No: it goes no, yes, no. Only \"at most 2 days\" is monotone."
+     }
+    ],
+    "verify": "\na=[2,7,3,4,5]\ndef days(a,L):\n    d=1;c=0\n    for x in a:\n        if x>L: return 99\n        if c+x>L: d+=1;c=0\n        c+=x\n    return d\nbest=min(max(sum(a[i:j]) for i,j in zip([0]+cuts,cuts+[5])) for cuts in ([],[1],[2],[3],[4]))\nassert best==12 and days(a,11)==3 and days(a,12)==2\nassert min(L for L in range(1,40) if days(a,L)<=2)==12\n# turn 1\nc=[0]*7\nfor l,r in [(2,4),(3,6)]:\n    for i in range(l,r+1): c[i]+=1\nassert c[1:]==[0,1,2,2,1,1] and sum(1 for v in c[1:] if v==2)==2\n# turn 2\nb=[2,1,3]\ntot=sum(sum(b[l:r+1]) for l in range(3) for r in range(l,3))\nassert tot==19 and sum(b[i]*(i+1)*(3-i) for i in range(3))==19\n# turn 3\nw=[4,1,3]\nex2=[L for L in range(4,12) if days(w,L)==2]\nassert ex2==[4,5,6,7] and days(w,8)==1\n",
+    "spot": [
+     "\"smallest possible maximum\", \"largest possible minimum\", \"can it be done within t\": the answer is monotone, binary search it and check",
+     "many updates to whole ranges, asked only at the end: difference array, then one running sum",
+     "sum over all subarrays or all pairs: count how many times each element is counted"
+    ]
+   },
+   "compact": true
   }
  ],
  "exercises": [
@@ -38516,9 +38574,303 @@
    "family": "ex-dose-15",
    "num": 9,
    "answer": 49874
+  },
+  {
+   "stage": "cued",
+   "level": 2,
+   "kind": "number",
+   "prompt": "Twelve cells in a row, numbered $1..12$, all start at 0. Six updates are applied; \"add $v$ on $l..r$\" adds $v$ to every cell from $l$ to $r$ inclusive:\n\n`(2,6,+3)  (4,9,+2)  (1,4,+5)  (7,12,+1)  (5,8,+4)  (3,10,-2)`\n\nHow many cells end with a value of at least 6?\n\nObservation to use: you only ask about the final values, and an update does not have to touch every cell. It only changes the *step* between neighbouring cells in two places: between cell $l-1$ and cell $l$ (the step goes up by $v$), and between cell $r$ and cell $r+1$ (the step goes down by $v$). Write all the step changes in a list of 13 slots, then rebuild the cells left to right.",
+   "verify": "M64=(1<<64)-1\ndef mkrng(seed):\n    s=[seed]\n    def nx():\n        s[0]=(s[0]*6364136223846793005+1442695040888963407)&M64\n        return s[0]>>33\n    return nx\nups=[(2,6,3),(4,9,2),(1,4,5),(7,12,1),(5,8,4),(3,10,-2)]\nbrute=[0]*13\nfor l,r,v in ups:\n    for i in range(l,r+1): brute[i]+=v\nstep=[0]*14\nfor l,r,v in ups:\n    step[l]+=v; step[r+1]-=v\narr=[]; run=0\nfor i in range(1,13):\n    run+=step[i]; arr.append(run)\nassert arr==brute[1:]\nsteps=step[1:14]\nresult=sum(1 for v in arr if v>=6)",
+   "solution": "1. The question is only about final values, so record the step changes: at slot $l$ add $v$, at slot $r+1$ subtract $v$.\n2. Adding up the step changes per slot gives, for slots $1..13$: 5, 3, -2, 2, -1, 0, -2, 0, -4, -2, 2, 0, -1.\n3. Running sum from cell 1 gives the cells: 5, 8, 6, 8, 7, 7, 5, 5, 1, -1, 1, 1.\n4. Count the cells with value at least 6.\n\n**5**",
+   "id": "ot-1",
+   "family": "ex-obs-tool",
+   "num": 1,
+   "answer": 5
+  },
+  {
+   "stage": "cued",
+   "level": 2,
+   "kind": "number",
+   "prompt": "Three machines make widgets. Machine A makes one widget every 4 minutes (its first one is ready at minute 4, then 8, 12, ...), machine B one every 6 minutes, machine C one every 10 minutes. How many minutes are needed, at the least, to have 35 widgets in total?\n\nObservation to use: if $t$ minutes are enough then $t+1$ minutes are enough too. So \"enough\" switches from no to yes exactly once, and you only have to find that switch. Count the widgets made by minute $t$ as the sum of $\\lfloor t/4 \\rfloor + \\lfloor t/6 \\rfloor + \\lfloor t/10 \\rfloor$.",
+   "verify": "M64=(1<<64)-1\ndef mkrng(seed):\n    s=[seed]\n    def nx():\n        s[0]=(s[0]*6364136223846793005+1442695040888963407)&M64\n        return s[0]>>33\n    return nx\ndef made(t): return t//4+t//6+t//10\nt=0\nwhile made(t)<35: t+=1\nassert made(t-1)<35\ntm1=t-1; mm1=made(t-1); mm=made(t)\nresult=t",
+   "solution": "1. In $t$ minutes the machines make $\\lfloor t/4 \\rfloor + \\lfloor t/6 \\rfloor + \\lfloor t/10 \\rfloor$ widgets. This never goes down when $t$ goes up.\n2. So search for the first $t$ with at least 35. Roughly, the three machines make $t(1/4+1/6+1/10) = 0.5167t$ per minute, so $t$ is near 68.\n3. Check around there: at $t=69$ the total is 34 (too few) and at $t=70$ it is 35.\n\n**70**",
+   "id": "ot-2",
+   "family": "ex-obs-tool",
+   "num": 2,
+   "answer": 70
+  },
+  {
+   "stage": "cued",
+   "level": 3,
+   "kind": "number",
+   "prompt": "The array is `3 1 4 1 5 9 2 6` (8 numbers, positions $1..8$). Every stretch of consecutive positions has a minimum. Add up the minimum of every stretch (there are 36 stretches). What is the total?\n\nObservation to use: count, for each element, the number of stretches whose minimum it is, then add $a_i$ times that number. When two elements tie for the minimum of a stretch, the LEFTMOST one gets the stretch. So element $i$ owns a stretch exactly when every element to its left inside the stretch is strictly bigger than $a_i$ and every element to its right inside the stretch is at least $a_i$. The stretches it owns are (choices for the left end) times (choices for the right end).",
+   "verify": "M64=(1<<64)-1\ndef mkrng(seed):\n    s=[seed]\n    def nx():\n        s[0]=(s[0]*6364136223846793005+1442695040888963407)&M64\n        return s[0]>>33\n    return nx\na=[3,1,4,1,5,9,2,6]; n=len(a)\nbrute=sum(min(a[l:r+1]) for l in range(n) for r in range(l,n))\ntot=0; own=[]\nfor i in range(n):\n    L=i\n    while L>0 and a[L-1]>a[i]: L-=1\n    R=i\n    while R<n-1 and a[R+1]>=a[i]: R+=1\n    c=(i-L+1)*(R-i+1); own.append(c); tot+=a[i]*c\nassert tot==brute and sum(own)==36\nresult=tot",
+   "solution": "1. For each position find how far the left end can go (stop before an element that is $\\le a_i$) and how far the right end can go (stop before an element that is $< a_i$).\n2. Number of stretches owned by each position: 1, 14, 1, 10, 2, 1, 6, 1 (they add up to 36, every stretch is owned once).\n3. Total $= \\sum a_i \\cdot \\text{owned}_i$.\n\n**68**",
+   "id": "ot-3",
+   "family": "ex-obs-tool",
+   "num": 3,
+   "answer": 68
+  },
+  {
+   "stage": "uncued",
+   "level": 3,
+   "kind": "number",
+   "prompt": "Twelve numbers: `4 7 3 9 2 8 6 5 1 10 7 3`. How many stretches of consecutive numbers (at least one number) have a sum divisible by 5?",
+   "verify": "M64=(1<<64)-1\ndef mkrng(seed):\n    s=[seed]\n    def nx():\n        s[0]=(s[0]*6364136223846793005+1442695040888963407)&M64\n        return s[0]>>33\n    return nx\na=[4,7,3,9,2,8,6,5,1,10,7,3]; n=len(a)\nbrute=sum(1 for l in range(n) for r in range(l,n) if sum(a[l:r+1])%5==0)\ncnt=[0]*5; cnt[0]=1; p=0; tot=0\nfor x in a:\n    p=(p+x)%5; tot+=cnt[p]; cnt[p]+=1\nassert tot==brute\nrems=[0]\nq=0\nfor x in a:\n    q=(q+x)%5; rems.append(q)\nresult=tot",
+   "solution": "1. A stretch sum is the difference of two prefix sums. It is divisible by 5 exactly when the two prefix sums have the same remainder mod 5.\n2. Prefix remainders (including the empty prefix): 0, 4, 1, 4, 3, 0, 3, 4, 4, 0, 0, 2, 0.\n3. Count pairs of equal remainders: for each remainder that appears $c$ times, $c(c-1)/2$ pairs.\n\n**17**",
+   "id": "ot-4",
+   "family": "ex-obs-tool",
+   "num": 4,
+   "answer": 17
+  },
+  {
+   "stage": "uncued",
+   "level": 3,
+   "kind": "number",
+   "prompt": "Ten people have weights `62 90 55 71 83 48 77 66 95 58` (kg). They are put into 5 pairs. The weight of a pair is the sum of its two people. What is the smallest possible value of the heaviest pair?",
+   "verify": "M64=(1<<64)-1\ndef mkrng(seed):\n    s=[seed]\n    def nx():\n        s[0]=(s[0]*6364136223846793005+1442695040888963407)&M64\n        return s[0]>>33\n    return nx\nw=[62,90,55,71,83,48,77,66,95,58]\ndef best(rem):\n    if not rem: return 0\n    a=rem[0]; res=10**9\n    for k in range(1,len(rem)):\n        rest=rem[1:k]+rem[k+1:]\n        res=min(res,max(a+rem[k],best(rest)))\n    return res\nb=best(w)\ns=sorted(w); f=max(s[i]+s[-1-i] for i in range(5))\nassert b==f\nsorted_w=s\nresult=f",
+   "solution": "1. The order of the people does not matter, so sort: 48, 55, 58, 62, 66, 71, 77, 83, 90, 95.\n2. The heaviest person must go with someone; pairing him with the lightest is the best he can get. Then the same for the rest: second heaviest with second lightest, and so on.\n3. The pair sums are the first with the last, the second with the second last, ... Take the largest.\n\n**145**",
+   "id": "ot-5",
+   "family": "ex-obs-tool",
+   "num": 5,
+   "answer": 145
+  },
+  {
+   "stage": "uncued",
+   "level": 3,
+   "kind": "number",
+   "prompt": "Fourteen days of weather reports, one number per day: `3 1 4 1 5 3 2 1 4 4 2 5 3 1`. A stretch of consecutive days is called \"fresh\" if no number appears twice inside it. How many fresh stretches are there (a single day counts)?",
+   "verify": "M64=(1<<64)-1\ndef mkrng(seed):\n    s=[seed]\n    def nx():\n        s[0]=(s[0]*6364136223846793005+1442695040888963407)&M64\n        return s[0]>>33\n    return nx\na=[3,1,4,1,5,3,2,1,4,4,2,5,3,1]; n=len(a)\nbrute=sum(1 for l in range(n) for r in range(l,n) if len(set(a[l:r+1]))==r-l+1)\nl=0; seen=set(); tot=0; per=[]\nfor r in range(n):\n    while a[r] in seen:\n        seen.discard(a[l]); l+=1\n    seen.add(a[r]); tot+=r-l+1; per.append(r-l+1)\nassert tot==brute\nresult=tot",
+   "solution": "1. If a stretch is fresh, every stretch inside it is fresh too. So for each right end $r$ there is a leftmost start $l_r$, and every start from $l_r$ to $r$ works.\n2. $l_r$ never moves left when $r$ moves right. Number of fresh stretches ending at each $r$: 1, 2, 3, 2, 3, 4, 5, 4, 5, 1, 2, 3, 4, 5.\n3. Add them up.\n\n**44**",
+   "id": "ot-6",
+   "family": "ex-obs-tool",
+   "num": 6,
+   "answer": 44
+  },
+  {
+   "stage": "uncued",
+   "level": 4,
+   "kind": "number",
+   "prompt": "Towns lie on a straight road at positions (km) `2 5 6 11 14 15 21 30 31 36`. You place 3 radio masts at whole-number positions anywhere on the road. A mast with reach $R$ covers every town within $R$ km of it. What is the smallest whole $R$ such that 3 masts can cover all the towns?",
+   "verify": "M64=(1<<64)-1\ndef mkrng(seed):\n    s=[seed]\n    def nx():\n        s[0]=(s[0]*6364136223846793005+1442695040888963407)&M64\n        return s[0]>>33\n    return nx\nT=[2,5,6,11,14,15,21,30,31,36]\ndef ok_brute(R):\n    for a in range(0,38):\n        for b in range(a,38):\n            for c in range(b,38):\n                if all(min(abs(t-a),abs(t-b),abs(t-c))<=R for t in T): return True\n    return False\ndef ok_fast(R):\n    k=0; i=0\n    while i<len(T):\n        k+=1; lim=T[i]+2*R\n        while i<len(T) and T[i]<=lim: i+=1\n    return k<=3\nR=0\nwhile not ok_brute(R): R+=1\nassert ok_fast(R) and not ok_fast(R-1)\nRm1=R-1\nresult=R",
+   "solution": "1. If reach $R$ works, a bigger reach works too, so only the smallest working $R$ matters.\n2. To test one $R$: the leftmost uncovered town must be covered by some mast; the best is a mast that starts at it (covers $2R$ km to the right). Jump past what it covers and repeat. Count the masts.\n3. $R=4$ needs more than 3 masts, $R=5$ needs exactly 3.\n\n**5**",
+   "id": "ot-7",
+   "family": "ex-obs-tool",
+   "num": 7,
+   "answer": 5
+  },
+  {
+   "stage": "uncued",
+   "level": 4,
+   "kind": "number",
+   "prompt": "An $8 \\times 8$ grid of cells, rows $1..8$ top to bottom, columns $1..8$ left to right. Six rectangles are painted (each paint adds one layer on every cell inside, borders included). They are given as (row1, col1, row2, col2):\n\n`(1,1,4,4)  (3,3,6,7)  (2,5,8,8)  (5,1,8,3)  (4,2,7,6)  (1,6,3,8)`\n\nHow many cells have exactly two layers?",
+   "verify": "M64=(1<<64)-1\ndef mkrng(seed):\n    s=[seed]\n    def nx():\n        s[0]=(s[0]*6364136223846793005+1442695040888963407)&M64\n        return s[0]>>33\n    return nx\nR=[(1,1,4,4),(3,3,6,7),(2,5,8,8),(5,1,8,3),(4,2,7,6),(1,6,3,8)]\ng=[[0]*9 for _ in range(9)]\nfor r1,c1,r2,c2 in R:\n    for i in range(r1,r2+1):\n        for j in range(c1,c2+1): g[i][j]+=1\nbrute=sum(1 for i in range(1,9) for j in range(1,9) if g[i][j]==2)\nd=[[0]*10 for _ in range(10)]\nfor r1,c1,r2,c2 in R:\n    d[r1][c1]+=1; d[r1][c2+1]-=1; d[r2+1][c1]-=1; d[r2+1][c2+1]+=1\nfor i in range(1,10):\n    for j in range(1,10): d[i][j]+=d[i][j-1]\nfor i in range(1,10):\n    for j in range(1,10): d[i][j]+=d[i-1][j]\nassert all(d[i][j]==g[i][j] for i in range(1,9) for j in range(1,9))\nrows=[''.join(str(d[i][j]) for j in range(1,9)) for i in range(1,9)]\nresult=brute",
+   "solution": "1. Many updates, only the final layers matter. In one dimension an update changes the step at two places; here a rectangle changes it at four corners: $+1$ at (row1, col1), $-1$ at (row1, col2+1), $-1$ at (row2+1, col1), $+1$ at (row2+1, col2+1).\n2. Running sums along each row, then down each column, give the layer counts. The 8 rows are 11110111, 11111222, 11222332, 12333321, 12323321, 12323321, 12212211, 11101111.\n3. Count the cells equal to 2.\n\n**19**",
+   "id": "ot-8",
+   "family": "ex-obs-tool",
+   "num": 8,
+   "answer": 19
+  },
+  {
+   "stage": "hidden",
+   "level": 4,
+   "kind": "number",
+   "prompt": "```cpp\nconst int n = 200000;\nunsigned long long x = 31;\nauto nx = [&]() { x = x * 6364136223846793005ULL + 1442695040888963407ULL; return (int)(x >> 33); };\nvector<int> a(n);\nfor (int i = 0; i < n; i++) a[i] = nx() % 50000;\n```\nA shelf holds $n$ stickers in a row; sticker $i$ has a kind $a_i$ (positions $0..n-1$). The *variety* of a stretch of consecutive stickers (at least one) is the number of different kinds inside it. Add up the variety of every stretch. What is the total? (It does not fit in 32 bits.) Use the Code pad.",
+   "verify": "M64=(1<<64)-1\ndef mkrng(seed):\n    s=[seed]\n    def nx():\n        s[0]=(s[0]*6364136223846793005+1442695040888963407)&M64\n        return s[0]>>33\n    return nx\ndef fast(a):\n    n=len(a); last={}; tot=0\n    for i,v in enumerate(a):\n        p=last.get(v,-1); tot+=(i-p)*(n-i); last[v]=i\n    return tot\ndef brute(a):\n    n=len(a); return sum(len(set(a[l:r+1])) for l in range(n) for r in range(l,n))\nrs=mkrng(5)\nfor _ in range(30):\n    b=[rs()%6 for _ in range(rs()%40+1)]\n    assert fast(b)==brute(b)\nnx=mkrng(31); n=200000\na=[nx()%50000 for _ in range(n)]\nGENV=[a]\nresult=fast(a)",
+   "solution": "1. Summing the variety over all stretches means: for each stretch, count its distinct kinds. Switch the order: count, for each *kind in a stretch*, once. Charge each kind to its FIRST appearance inside the stretch.\n2. Sticker $i$ is the first of its kind in a stretch $[l,r]$ exactly when $l$ is after the previous sticker of the same kind (position $p$) and $l \\le i \\le r$. That gives $(i-p)$ choices for $l$ and $(n-i)$ choices for $r$.\n3. Total $= \\sum_i (i-p_i)(n-i)$ with $p_i=-1$ if there is no earlier one. One pass with a table of last positions, 64-bit sums.\n\n**622445427152344**",
+   "id": "ot-9",
+   "family": "ex-obs-tool",
+   "num": 9,
+   "answer": 622445427152344
+  },
+  {
+   "stage": "hidden",
+   "level": 4,
+   "kind": "number",
+   "prompt": "```cpp\nconst int n = 200000;\nunsigned long long x = 8;\nauto nx = [&]() { x = x * 6364136223846793005ULL + 1442695040888963407ULL; return (int)(x >> 33); };\nvector<int> p(n);\nfor (int i = 0; i < n; i++) p[i] = nx() % 1000000 + 1;\nconst long long H = 300000;\n```\nThere are $n$ piles of berries; pile $i$ has $p_i$ berries. Mira has $H=300000$ hours. In each hour she picks one pile and eats up to $k$ berries from it; if the pile has fewer than $k$ left she eats them all and the hour is over (she cannot move to another pile in the same hour). She picks the same $k$ every hour. What is the smallest whole $k$ that lets her finish every pile within $H$ hours? Use the Code pad.",
+   "verify": "M64=(1<<64)-1\ndef mkrng(seed):\n    s=[seed]\n    def nx():\n        s[0]=(s[0]*6364136223846793005+1442695040888963407)&M64\n        return s[0]>>33\n    return nx\ndef hours(p,k): return sum((v+k-1)//k for v in p)\ndef solve(p,H):\n    lo,hi=1,max(p)\n    while lo<hi:\n        m=(lo+hi)//2\n        if hours(p,m)<=H: hi=m\n        else: lo=m+1\n    return lo\ndef brute(p,H):\n    k=1\n    while hours(p,k)>H: k+=1\n    return k\nrs=mkrng(9)\nfor _ in range(40):\n    p=[rs()%50+1 for _ in range(rs()%8+1)]; H=len(p)+rs()%40\n    assert solve(p,H)==brute(p,H)\nnx=mkrng(8); n=200000\np=[nx()%1000000+1 for _ in range(n)]\nGENV=[p]\nresult=solve(p,300000)",
+   "solution": "1. Observation: if she can finish with speed $k$, she can finish with any bigger speed (each pile takes no more hours). So \"finishes in time\" is no, no, ..., yes, yes, ... in $k$, and we want the first yes.\n2. Test one $k$: hours needed $=\\sum_i \\lceil p_i/k \\rceil$, one pass, compare with $H$.\n3. Binary search $k$ between 1 and the biggest pile (at that speed every pile takes one hour, and $n \\le H$). About 20 tests of $2\\cdot10^5$ steps.\n\n**500430**",
+   "reserve": true,
+   "id": "ot-10",
+   "family": "ex-obs-tool",
+   "num": 10,
+   "answer": 500430
+  },
+  {
+   "stage": "hidden",
+   "level": 4,
+   "kind": "number",
+   "prompt": "```cpp\nconst int n = 200000;\nunsigned long long x = 16;\nauto nx = [&]() { x = x * 6364136223846793005ULL + 1442695040888963407ULL; return (int)(x >> 33); };\nconst int M = 200000;\nvector<int> s(n), e(n);\nfor (int i = 0; i < n; i++) {\n    s[i] = nx() % M + 1;\n    e[i] = min(M, s[i] + nx() % 100000);\n}\n```\nA day has $M=200000$ minutes numbered $1..M$. Guard $i$ is on duty from minute $s_i$ to minute $e_i$, both included (there are $n$ guards). During a minute with $c$ guards on duty, the control room logs every ordered pair (guard, guard) of guards on duty, a guard with themselves included: that is $c^2$ pairs. What is the total number of logged pairs over the whole day? Use the Code pad.",
+   "verify": "M64=(1<<64)-1\ndef mkrng(seed):\n    s=[seed]\n    def nx():\n        s[0]=(s[0]*6364136223846793005+1442695040888963407)&M64\n        return s[0]>>33\n    return nx\ndef fast(M,s,e):\n    d=[0]*(M+2)\n    for a,b in zip(s,e): d[a]+=1; d[b+1]-=1\n    run=0; tot=0\n    for t in range(1,M+1):\n        run+=d[t]; tot+=run*run\n    return tot\ndef brute(M,s,e):\n    return sum(sum(1 for a,b in zip(s,e) if a<=t<=b)**2 for t in range(1,M+1))\nrs=mkrng(2)\nfor _ in range(30):\n    M=rs()%30+1; n=rs()%10+1; s=[rs()%M+1 for _ in range(n)]; e=[min(M,a+rs()%M) for a in s]\n    assert fast(M,s,e)==brute(M,s,e)\nnx=mkrng(16); n=200000; M=200000\ns=[0]*n; e=[0]*n\nfor i in range(n):\n    s[i]=nx()%M+1; e[i]=min(M,s[i]+nx()%100000)\nGENV=[s,e]\nresult=fast(M,s,e)",
+   "solution": "1. The log only depends on $c_t$, the number of guards on duty at minute $t$, and we need $\\sum_t c_t^2$. Checking each guard at each minute is $n \\cdot M$ (up to $2\\cdot 10^{10}$): too slow.\n2. Observation: each guard changes $c$ in just two places. Add $+1$ at minute $s_i$ and $-1$ at minute $e_i+1$ in a change list, then a running sum gives $c_t$ for every minute.\n3. Sum $c_t^2$ in 64 bits. $O(n + M)$.\n\n**382929852569776**",
+   "id": "ot-11",
+   "family": "ex-obs-tool",
+   "num": 11,
+   "answer": 382929852569776
+  },
+  {
+   "stage": "hidden",
+   "level": 4,
+   "kind": "number",
+   "prompt": "```cpp\nconst int n = 200000;\nunsigned long long x = 21;\nauto nx = [&]() { x = x * 6364136223846793005ULL + 1442695040888963407ULL; return (int)(x >> 33); };\nvector<int> a(n);\nfor (int i = 0; i < n; i++) a[i] = nx() % 40;\nconst int K = 6;\n```\nA strip of $n$ coloured tiles is laid out; tile $i$ has colour $a_i$ (one of 40 colours, numbered $0..39$). A *calm* stretch is a stretch of consecutive tiles with at most $6$ different colours (at least one tile). How many calm stretches are there? Use the Code pad.",
+   "verify": "M64=(1<<64)-1\ndef mkrng(seed):\n    s=[seed]\n    def nx():\n        s[0]=(s[0]*6364136223846793005+1442695040888963407)&M64\n        return s[0]>>33\n    return nx\ndef fast(a,K):\n    cnt=[0]*40; dist=0; l=0; tot=0\n    for r,v in enumerate(a):\n        if cnt[v]==0: dist+=1\n        cnt[v]+=1\n        while dist>K:\n            cnt[a[l]]-=1\n            if cnt[a[l]]==0: dist-=1\n            l+=1\n        tot+=r-l+1\n    return tot\ndef brute(a,K):\n    n=len(a); return sum(1 for l in range(n) for r in range(l,n) if len(set(a[l:r+1]))<=K)\nrs=mkrng(4)\nfor _ in range(30):\n    a=[rs()%8 for _ in range(rs()%40+1)]; K=rs()%5+1\n    assert fast(a,K)==brute(a,K)\nnx=mkrng(21); n=200000\na=[nx()%40 for _ in range(n)]\nGENV=[a]\nresult=fast(a,6)",
+   "solution": "1. Observation: if a stretch is calm, every stretch inside it is calm too. So for each right end $r$ there is a smallest left end $l_r$ such that $l_r..r$ is calm, and all starts from $l_r$ to $r$ work.\n2. When $r$ grows by one, $l_r$ can only stay or move right, never left.\n3. Sweep $r$, keep counts per colour and the number of different colours in the window; while there are more than 6, move $l$ right. Add $r-l+1$ each step. $O(n)$ total.\n\n**1317596**",
+   "reserve": true,
+   "id": "ot-12",
+   "family": "ex-obs-tool",
+   "num": 12,
+   "answer": 1317596
+  },
+  {
+   "stage": "hidden",
+   "level": 4,
+   "kind": "number",
+   "prompt": "```cpp\nconst int n = 200000;\nunsigned long long x = 13;\nauto nx = [&]() { x = x * 6364136223846793005ULL + 1442695040888963407ULL; return (int)(x >> 33); };\nvector<int> d(n);\nfor (int i = 0; i < n; i++) {\n    int u = nx() % 200000 + 1;\n    d[i] = nx() % u + 1;\n}\n```\nThere are $n$ one-day jobs. Job $i$ must be finished by the end of day $d_i$ (days are numbered $1,2,3,\\dots$). You can do only one job per day, starting from day 1, and a job done after its deadline is worthless. What is the largest number of jobs you can finish in time? Use the Code pad.",
+   "verify": "M64=(1<<64)-1\ndef mkrng(seed):\n    s=[seed]\n    def nx():\n        s[0]=(s[0]*6364136223846793005+1442695040888963407)&M64\n        return s[0]>>33\n    return nx\ndef fast(d):\n    c=0\n    for v in sorted(d):\n        if v>c: c+=1\n    return c\ndef brute(d):\n    n=len(d); best=0\n    for m in range(1<<n):\n        s=sorted(d[i] for i in range(n) if m>>i&1)\n        if all(s[k]>=k+1 for k in range(len(s))): best=max(best,len(s))\n    return best\nrs=mkrng(6)\nfor _ in range(60):\n    d=[rs()%8+1 for _ in range(rs()%10+1)]\n    assert fast(d)==brute(d)\nnx=mkrng(13); n=200000\nd=[]\nfor _ in range(n):\n    u=nx()%200000+1; d.append(nx()%u+1)\nGENV=[d]\nresult=fast(d)",
+   "solution": "1. We choose which jobs to do and in which order. Observation: whatever set of jobs you pick, doing them in order of deadline is the best order (if any order works, this one does).\n2. So a set is doable iff, after sorting its deadlines, the $k$-th smallest is at least $k$.\n3. Sort all deadlines and walk through them; keep `done`. If the deadline is more than `done`, take the job (`done` grows by 1), otherwise skip it. Skipping a job never hurts the later ones.\n\n**126396**",
+   "id": "ot-13",
+   "family": "ex-obs-tool",
+   "num": 13,
+   "answer": 126396
+  },
+  {
+   "stage": "hidden",
+   "level": 4,
+   "kind": "number",
+   "prompt": "```cpp\nconst int n = 200000;\nunsigned long long x = 44;\nauto nx = [&]() { x = x * 6364136223846793005ULL + 1442695040888963407ULL; return (int)(x >> 33); };\nvector<int> a(n);\nfor (int i = 0; i < n; i++) a[i] = nx() % 3;\n```\nA bead string has $n$ beads, each red (0), blue (1) or green (2). A stretch of consecutive beads (at least one) is *balanced* if it has exactly as many red beads as blue beads (green beads do not matter, and the count can be zero for both). How many balanced stretches are there? Use the Code pad.",
+   "verify": "M64=(1<<64)-1\ndef mkrng(seed):\n    s=[seed]\n    def nx():\n        s[0]=(s[0]*6364136223846793005+1442695040888963407)&M64\n        return s[0]>>33\n    return nx\ndef fast(a):\n    cnt={0:1}; p=0; tot=0\n    for v in a:\n        if v==0: p+=1\n        elif v==1: p-=1\n        tot+=cnt.get(p,0); cnt[p]=cnt.get(p,0)+1\n    return tot\ndef brute(a):\n    n=len(a); return sum(1 for l in range(n) for r in range(l,n) if a[l:r+1].count(0)==a[l:r+1].count(1))\nrs=mkrng(7)\nfor _ in range(40):\n    a=[rs()%3 for _ in range(rs()%40+1)]\n    assert fast(a)==brute(a)\nnx=mkrng(44); n=200000\na=[nx()%3 for _ in range(n)]\nGENV=[a]\nresult=fast(a)",
+   "solution": "1. Observation: give each bead a value: red $+1$, blue $-1$, green $0$. A stretch is balanced exactly when its values add up to 0.\n2. A stretch sum is the difference of two prefix sums $P_r - P_{l-1}$. It is 0 exactly when the two prefix sums are equal. Count pairs of equal prefix sums (the empty prefix counts too).\n3. Walk once with a table `how many earlier prefixes had this value`; add that count at each step. A stretch is counted exactly once, by its right end.\n\n**58679276**",
+   "id": "ot-14",
+   "family": "ex-obs-tool",
+   "num": 14,
+   "answer": 58679276
+  },
+  {
+   "stage": "hidden",
+   "level": 5,
+   "kind": "number",
+   "prompt": "```cpp\nconst int n = 200000;\nunsigned long long x = 50;\nauto nx = [&]() { x = x * 6364136223846793005ULL + 1442695040888963407ULL; return (int)(x >> 33); };\nvector<int> c(n);\nfor (int i = 0; i < n; i++) c[i] = nx() % 1000 + 1;\nconst int D = 100;\n```\nA reader has $n$ chapters in a book, chapter $i$ has $c_i$ pages. She reads in order, and each day she reads a few whole chapters in a row (at least one, she never splits a chapter). She has at most $D=100$ days. She wants to make her busiest day as light as possible. What is the smallest possible number of pages on her busiest day? Use the Code pad.",
+   "verify": "M64=(1<<64)-1\ndef mkrng(seed):\n    s=[seed]\n    def nx():\n        s[0]=(s[0]*6364136223846793005+1442695040888963407)&M64\n        return s[0]>>33\n    return nx\ndef fits(c,D,cap):\n    parts=1; cur=0\n    for v in c:\n        if cur+v>cap: parts+=1; cur=0\n        cur+=v\n    return parts<=D\ndef solve(c,D):\n    lo,hi=max(c),sum(c)\n    while lo<hi:\n        m=(lo+hi)//2\n        if fits(c,D,m): hi=m\n        else: lo=m+1\n    return lo\ndef brute(c,D):\n    n=len(c); best=10**18\n    for m in range(1<<(n-1)):\n        if bin(m).count('1')+1>D: continue\n        mx=0; cur=0\n        for i in range(n):\n            cur+=c[i]\n            if i==n-1 or m>>i&1: mx=max(mx,cur); cur=0\n        best=min(best,mx)\n    return best\nrs=mkrng(3)\nfor _ in range(40):\n    c=[rs()%9+1 for _ in range(rs()%9+1)]; D=rs()%len(c)+1\n    assert solve(c,D)==brute(c,D)\nnx=mkrng(50); n=200000\nc=[nx()%1000+1 for _ in range(n)]\nGENV=[c]\nresult=solve(c,100)",
+   "solution": "1. Observation: if a busiest-day limit $L$ is possible, any larger limit is possible too. So \"possible\" switches from no to yes once in $L$; we want the switch.\n2. Test one $L$ greedily: read as many chapters as fit in a day under $L$, start a new day when the next chapter would break it. Count days. This takes the fewest days for that $L$.\n3. Binary search $L$ between the biggest chapter and the total pages (about $10^8$, so 27 tests of $2\\cdot10^5$ steps).\n\n**1003211**",
+   "id": "ot-15",
+   "family": "ex-obs-tool",
+   "num": 15,
+   "answer": 1003211
+  },
+  {
+   "stage": "hidden",
+   "level": 5,
+   "kind": "number",
+   "prompt": "```cpp\nconst int n = 200000;\nunsigned long long x = 77;\nauto nx = [&]() { x = x * 6364136223846793005ULL + 1442695040888963407ULL; return (int)(x >> 33); };\nvector<int> s(n);\nfor (int i = 0; i < n; i++) s[i] = (nx() % 5 < 3) ? 1 : -1;\n```\nA trader writes down $n$ daily moves, each $+1$ (up) or $-1$ (down); a move is up with chance 3 in 5 in this data. A *good period* is a stretch of consecutive days (at least one) in which the total of the moves is strictly positive. How many good periods are there? Use the Code pad.",
+   "verify": "M64=(1<<64)-1\ndef mkrng(seed):\n    s=[seed]\n    def nx():\n        s[0]=(s[0]*6364136223846793005+1442695040888963407)&M64\n        return s[0]>>33\n    return nx\ndef fast(s):\n    n=len(s); off=n+1; fr=[0]*(2*n+3)\n    p=0; fr[p+off]=1; less=0; tot=0\n    for v in s:\n        if v==1:\n            less+=fr[p+off]; p+=1          # old prefix value now counts as smaller\n        else:\n            p-=1; less-=fr[p+off]          # those equal to the new value are no longer smaller\n        tot+=less; fr[p+off]+=1\n    return tot\ndef brute(s):\n    n=len(s); return sum(1 for l in range(n) for r in range(l,n) if sum(s[l:r+1])>0)\nrs=mkrng(12)\nfor _ in range(60):\n    s=[1 if rs()%5<3 else -1 for _ in range(rs()%40+1)]\n    assert fast(s)==brute(s)\nnx=mkrng(77); n=200000\ns=[1 if nx()%5<3 else -1 for _ in range(n)]\nGENV=[s]\nresult=fast(s)",
+   "solution": "1. A stretch sum is $P_r - P_l$ (prefix sums, $l<r$). We need the number of pairs $l<r$ with $P_l < P_r$. Comparing all pairs is $n^2/2 = 2\\cdot10^{10}$.\n2. Observation: the prefix sum moves by exactly $\\pm1$ each step. So let `less` = number of earlier prefixes smaller than the current one, and `freq[v]` = how many earlier prefixes equal $v$. Step up by one: everything that equalled the old value is now smaller, so `less += freq[old]`. Step down by one: everything equal to the new value is no longer smaller, so `less -= freq[new]`.\n3. Add `less` to the answer at each step, then record the new prefix in `freq`. $O(n)$.\n\n**19997339756**",
+   "id": "ot-16",
+   "family": "ex-obs-tool",
+   "num": 16,
+   "answer": 19997339756
+  },
+  {
+   "stage": "hidden",
+   "level": 5,
+   "kind": "number",
+   "prompt": "```cpp\nconst int n = 200000;\nunsigned long long x = 90;\nauto nx = [&]() { x = x * 6364136223846793005ULL + 1442695040888963407ULL; return (int)(x >> 33); };\nvector<long long> a(n);\nfor (int i = 0; i < n; i++) a[i] = nx() % 1000000;\n```\nA scoreboard holds $n$ numbers $a_i$. For every pair of positions $i<j$ the judges compute the bitwise XOR of $a_i$ and $a_j$. What is the sum of all these XOR values over all $\\binom{n}{2}$ pairs? (The answer fits in 64 bits.) Use the Code pad.",
+   "verify": "M64=(1<<64)-1\ndef mkrng(seed):\n    s=[seed]\n    def nx():\n        s[0]=(s[0]*6364136223846793005+1442695040888963407)&M64\n        return s[0]>>33\n    return nx\ndef fast(a):\n    tot=0; n=len(a)\n    for b in range(20):\n        ones=sum((v>>b)&1 for v in a)\n        tot+=ones*(n-ones)<<b\n    return tot\ndef brute(a):\n    n=len(a); return sum(a[i]^a[j] for i in range(n) for j in range(i+1,n))\nrs=mkrng(1)\nfor _ in range(40):\n    a=[rs()%1000 for _ in range(rs()%30+1)]\n    assert fast(a)==brute(a)\nnx=mkrng(90); n=200000\na=[nx()%1000000 for _ in range(n)]\nGENV=[a]\nresult=fast(a)",
+   "solution": "1. All pairs is $2\\cdot10^{10}$: too many. Observation: XOR works bit by bit. The XOR of two numbers has bit $b$ set exactly when the two numbers differ in bit $b$.\n2. For one bit $b$: if $m$ numbers have bit $b$ set and $n-m$ do not, then $m(n-m)$ pairs differ there, and each of them adds $2^b$ to the sum.\n3. Sum $m_b(n-m_b)2^b$ over the 20 bits (values are below $2^{20}$). 64-bit arithmetic.\n\n**10465118443138174**",
+   "id": "ot-17",
+   "family": "ex-obs-tool",
+   "num": 17,
+   "answer": 10465118443138174
+  },
+  {
+   "stage": "hidden",
+   "level": 5,
+   "kind": "number",
+   "prompt": "```cpp\nconst int n = 200000;\nunsigned long long x = 5;\nauto nx = [&]() { x = x * 6364136223846793005ULL + 1442695040888963407ULL; return (int)(x >> 33); };\nvector<int> r1(n), c1(n), r2(n), c2(n);\nfor (int i = 0; i < n; i++) {\n    r1[i] = nx() % 1000;\n    c1[i] = nx() % 1000;\n    r2[i] = min(999, r1[i] + nx() % 300);\n    c2[i] = min(999, c1[i] + nx() % 300);\n}\n```\nA $1000 \\times 1000$ wall (rows and columns numbered $0..999$) is painted by $n$ workers. Worker $i$ flips the colour of every cell in the rectangle with corners (rows $r_1..r_2$, columns $c_1..c_2$, borders included); a flip turns white to black and black to white. The wall starts white. After all $n$ workers, how many cells are black? Use the Code pad.",
+   "verify": "M64=(1<<64)-1\ndef mkrng(seed):\n    s=[seed]\n    def nx():\n        s[0]=(s[0]*6364136223846793005+1442695040888963407)&M64\n        return s[0]>>33\n    return nx\ndef fast(W,R1,C1,R2,C2):\n    d=[[0]*(W+2) for _ in range(W+2)]\n    for a,b,c,e in zip(R1,C1,R2,C2):\n        d[a][b]^=1; d[a][e+1]^=1; d[c+1][b]^=1; d[c+1][e+1]^=1\n    from itertools import accumulate\n    from operator import xor\n    rows=[list(accumulate(r,xor)) for r in d]\n    cur=[0]*(W+2); tot=0\n    for i in range(W):\n        cur=[x^y for x,y in zip(cur,rows[i])]\n        tot+=sum(cur[:W])\n    return tot\ndef brute(W,R1,C1,R2,C2):\n    g=[[0]*W for _ in range(W)]\n    for a,b,c,e in zip(R1,C1,R2,C2):\n        for i in range(a,c+1):\n            for j in range(b,e+1): g[i][j]^=1\n    return sum(map(sum,g))\nrs=mkrng(10)\nfor _ in range(25):\n    W=rs()%8+2; k=rs()%8; R1=[];C1=[];R2=[];C2=[]\n    for _ in range(k):\n        a=rs()%W; b=rs()%W; R1.append(a); C1.append(b); R2.append(min(W-1,a+rs()%W)); C2.append(min(W-1,b+rs()%W))\n    assert fast(W,R1,C1,R2,C2)==brute(W,R1,C1,R2,C2)\nnx=mkrng(5); n=200000\nr1=[0]*n;c1=[0]*n;r2=[0]*n;c2=[0]*n\nfor i in range(n):\n    r1[i]=nx()%1000; c1[i]=nx()%1000; r2[i]=min(999,r1[i]+nx()%300); c2[i]=min(999,c1[i]+nx()%300)\nGENV=[r1,c1,r2,c2]\nresult=fast(1000,r1,c1,r2,c2)",
+   "solution": "1. Painting every rectangle cell by cell costs up to $n \\cdot 90000$ steps. Observation: we only need the final colour, and a flip twice cancels: the colour is the parity of the number of rectangles covering the cell.\n2. Each rectangle changes the parity pattern only at four corners: flip the marker at (r1, c1), (r1, c2+1), (r2+1, c1), (r2+1, c2+1). Then take running XORs along every row, and then down every column, to get the parity of every cell.\n3. Count the cells with parity 1. $O(n + 1000^2)$.\n\n**500003**",
+   "reserve": true,
+   "id": "ot-18",
+   "family": "ex-obs-tool",
+   "num": 18,
+   "answer": 500003
+  },
+  {
+   "stage": "combined",
+   "level": 5,
+   "kind": "number",
+   "prompt": "```cpp\nconst int n = 200000;\nunsigned long long x = 33;\nauto nx = [&]() { x = x * 6364136223846793005ULL + 1442695040888963407ULL; return (int)(x >> 33); };\nvector<int> w(n);\nfor (int i = 0; i < n; i++) w[i] = nx() % 1000 + 1;\nconst int LIM = 1000;\n```\n$n$ hikers wait at a river; hiker $i$ weighs $w_i$ kg (all at most 1000). A boat carries at most 2 hikers and at most $1000$ kg in total. What is the smallest number of boat trips (in one direction) that carries everybody over? Use the Code pad.",
+   "verify": "M64=(1<<64)-1\ndef mkrng(seed):\n    s=[seed]\n    def nx():\n        s[0]=(s[0]*6364136223846793005+1442695040888963407)&M64\n        return s[0]>>33\n    return nx\ndef fast(w,L):\n    s=sorted(w); i=0; j=len(s)-1; t=0\n    while i<=j:\n        if i<j and s[i]+s[j]<=L: i+=1\n        j-=1; t+=1\n    return t\ndef brute(w,L):\n    n=len(w); INF=99; dp=[INF]*(1<<n); dp[0]=0\n    for m in range(1<<n):\n        if dp[m]==INF: continue\n        rest=[i for i in range(n) if not m>>i&1]\n        for a in rest:\n            nm=m|1<<a; dp[nm]=min(dp[nm],dp[m]+1)\n            for b in rest:\n                if b>a and w[a]+w[b]<=L:\n                    nm=m|1<<a|1<<b; dp[nm]=min(dp[nm],dp[m]+1)\n    return dp[-1]\nrs=mkrng(14)\nfor _ in range(60):\n    L=rs()%20+10; w=[rs()%L+1 for _ in range(rs()%9+1)]\n    assert fast(w,L)==brute(w,L)\nnx=mkrng(33); n=200000\nw=[nx()%1000+1 for _ in range(n)]\nGENV=[w]\nresult=fast(w,1000)",
+   "solution": "1. Observation 1: the order of the hikers is irrelevant, only the weights. Sort them.\n2. The heaviest hiker needs a seat on some trip. If the lightest hiker fits with him, pairing them is never a loss (the lightest fits with anyone who fits with the heaviest). If even the lightest does not fit, the heaviest goes alone.\n3. Observation 2: this is a walk with two ends moving inward: a left pointer at the lightest remaining, a right pointer at the heaviest. Each step uses one trip; the right pointer always moves, the left one moves only if the pair fits.\n\n**100128**",
+   "id": "ot-19",
+   "family": "ex-obs-tool",
+   "num": 19,
+   "answer": 100128
+  },
+  {
+   "stage": "combined",
+   "level": 5,
+   "kind": "number",
+   "prompt": "```cpp\nconst int n = 200000;\nunsigned long long x = 61;\nauto nx = [&]() { x = x * 6364136223846793005ULL + 1442695040888963407ULL; return (int)(x >> 33); };\nvector<long long> a(n);\nfor (int i = 0; i < n; i++) a[i] = nx() % 1000000;\n```\nA shop has $n$ items, item $i$ costs $a_i$. For every pair of items (positions $i<j$) the clerk writes down the price gap $|a_i - a_j|$. What is the sum of all the gaps? (The answer fits in 64 bits.) Use the Code pad.",
+   "verify": "M64=(1<<64)-1\ndef mkrng(seed):\n    s=[seed]\n    def nx():\n        s[0]=(s[0]*6364136223846793005+1442695040888963407)&M64\n        return s[0]>>33\n    return nx\ndef fast(a):\n    s=sorted(a); n=len(s)\n    return sum(s[j]*(2*j-n+1) for j in range(n))\ndef brute(a):\n    n=len(a); return sum(abs(a[i]-a[j]) for i in range(n) for j in range(i+1,n))\nrs=mkrng(15)\nfor _ in range(40):\n    a=[rs()%100 for _ in range(rs()%30+1)]\n    assert fast(a)==brute(a)\nnx=mkrng(61); n=200000\na=[nx()%1000000 for _ in range(n)]\nGENV=[a]\nresult=fast(a)",
+   "solution": "1. The positions do not matter for $|a_i - a_j|$, so sort the prices: $s_0 \\le s_1 \\le \\dots$. Now every gap is $s_j - s_i$ with $i<j$ (no absolute value).\n2. Contribution counting: in sorted order, $s_j$ is the bigger one in $j$ pairs (with $s_0..s_{j-1}$) and the smaller one in $n-1-j$ pairs. So $s_j$ adds $s_j\\cdot(j - (n-1-j)) = s_j(2j-n+1)$.\n3. Sum over $j$. Sorting is $O(n \\log n)$, the rest is one pass.\n\n**6680785567103401**",
+   "id": "ot-20",
+   "family": "ex-obs-tool",
+   "num": 20,
+   "answer": 6680785567103401
+  },
+  {
+   "stage": "combined",
+   "level": 5,
+   "kind": "number",
+   "prompt": "```cpp\nconst int n = 200000;\nunsigned long long x = 72;\nauto nx = [&]() { x = x * 6364136223846793005ULL + 1442695040888963407ULL; return (int)(x >> 33); };\nconst int M = 200000;\nconst int m = 100000;\nvector<int> xs(m);\nfor (int i = 0; i < m; i++) xs[i] = nx() % M + 1;\n```\nA garden is a row of $M=200000$ cells. There are $n=100000$ sprinklers, sprinkler $i$ stands on cell $x_i$. With a whole number $r\\ge0$ chosen for all sprinklers at once, each sprinkler waters the cells $x_i-r..x_i+r$ (cells outside $1..M$ do not exist). What is the smallest $r$ such that every cell gets watered by at least 2 sprinklers? Use the Code pad.",
+   "verify": "M64=(1<<64)-1\ndef mkrng(seed):\n    s=[seed]\n    def nx():\n        s[0]=(s[0]*6364136223846793005+1442695040888963407)&M64\n        return s[0]>>33\n    return nx\ndef ok(M,xs,r,need):\n    d=[0]*(M+2)\n    for x in xs:\n        d[max(1,x-r)]+=1; d[min(M,x+r)+1]-=1\n    run=0\n    for t in range(1,M+1):\n        run+=d[t]\n        if run<need: return False\n    return True\ndef solve(M,xs,need):\n    lo,hi=0,M\n    if not ok(M,xs,hi,need): return -1\n    while lo<hi:\n        mid=(lo+hi)//2\n        if ok(M,xs,mid,need): hi=mid\n        else: lo=mid+1\n    return lo\ndef brute(M,xs,need):\n    r=0\n    while True:\n        cov=[sum(1 for x in xs if abs(x-t)<=r) for t in range(1,M+1)]\n        if min(cov)>=need: return r\n        r+=1\n        if r>M: return -1\nrs=mkrng(17)\nfor _ in range(40):\n    M=rs()%20+1; xs=[rs()%M+1 for _ in range(rs()%10+2)]\n    assert solve(M,xs,2)==brute(M,xs,2)\nnx=mkrng(72); M=200000; m=100000\nxs=[nx()%M+1 for _ in range(m)]\nGENV=[xs]\nresult=solve(M,xs,2)\nassert result>0",
+   "solution": "1. Observation 1: a larger $r$ waters a superset of what a smaller $r$ waters, so if $r$ makes every cell reach 2 waterings, so does every larger $r$. We want the smallest yes: binary search $r$ in $[0, M]$.\n2. Observation 2: for a fixed $r$ every sprinkler is a range update \"add 1 on $[x_i-r, x_i+r]$\", asked only at the end. Use a change list (plus 1 at the start, minus 1 after the end), then one running sum and a check that every cell is at least 2.\n3. Each test is $O(n+M)$, about 18 tests. Total about $7\\cdot10^6$ steps.\n\n**14**",
+   "id": "ot-21",
+   "family": "ex-obs-tool",
+   "num": 21,
+   "answer": 14
+  },
+  {
+   "stage": "combined",
+   "level": 5,
+   "kind": "number",
+   "prompt": "```cpp\nconst int n = 200000;\nunsigned long long x = 28;\nauto nx = [&]() { x = x * 6364136223846793005ULL + 1442695040888963407ULL; return (int)(x >> 33); };\nvector<int> a(n);\nfor (int i = 0; i < n; i++) a[i] = nx() % 1000000;\nconst int m = 1000;\n```\nA data stream has $n$ readings $a_i$. The *average* of a stretch of consecutive readings is its sum divided by its length. Let $m=1000$. Among all stretches of length at least $m$, the best one has the highest average. What is that highest average, rounded down to a whole number? Use the Code pad.",
+   "verify": "M64=(1<<64)-1\ndef mkrng(seed):\n    s=[seed]\n    def nx():\n        s[0]=(s[0]*6364136223846793005+1442695040888963407)&M64\n        return s[0]>>33\n    return nx\ndef feasible(a,m,x):\n    n=len(a); p=[0]*(n+1)\n    for i in range(n): p[i+1]=p[i]+a[i]-x\n    mn=10**30\n    for r in range(m,n+1):\n        if p[r-m]<mn: mn=p[r-m]\n        if p[r]-mn>=0: return True\n    return False\ndef solve(a,m):\n    lo,hi=0,max(a)\n    while lo<hi:\n        mid=(lo+hi+1)//2\n        if feasible(a,m,mid): lo=mid\n        else: hi=mid-1\n    return lo\ndef brute(a,m):\n    n=len(a); best=0\n    for l in range(n):\n        s=0\n        for r in range(l,n):\n            s+=a[r]\n            if r-l+1>=m: best=max(best,s//(r-l+1))\n    return best\nrs=mkrng(18)\nfor _ in range(60):\n    a=[rs()%50 for _ in range(rs()%25+3)]; m=rs()%len(a)+1\n    assert solve(a,m)==brute(a,m)\nnx=mkrng(28); n=200000\na=[nx()%1000000 for _ in range(n)]\nGENV=[a]\nresult=solve(a,1000)",
+   "solution": "1. All stretches of length at least $m$ is about $n^2/2$: too many. Observation 1: \"is there a stretch (length $\\ge m$) with average at least $x$\" is monotone in $x$: if yes for $x$, yes for every smaller $x$. Binary search the largest whole $x$ that is yes. (The floor of the best average is that $x$.)\n2. Observation 2: average $\\ge x$ means $\\sum (a_i - x) \\ge 0$. Subtract $x$ from every reading and take prefix sums $P$. A stretch $(l, r]$ with $r-l \\ge m$ works iff $P_r - P_l \\ge 0$. For each $r$ the best $l$ is the smallest $P_l$ among $l \\le r-m$: keep a running minimum.\n3. Each test is $O(n)$, about 20 tests.\n\n**534411**",
+   "id": "ot-22",
+   "family": "ex-obs-tool",
+   "num": 22,
+   "answer": 534411
+  },
+  {
+   "stage": "combined",
+   "level": 5,
+   "kind": "number",
+   "prompt": "```cpp\nconst int n = 200000;\nunsigned long long x = 39;\nauto nx = [&]() { x = x * 6364136223846793005ULL + 1442695040888963407ULL; return (int)(x >> 33); };\nvector<int> a(n);\nfor (int i = 0; i < n; i++) a[i] = nx() % 1000000;\nconst int m = 90000;\n```\n$n$ socks lie in a drawer, sock $i$ has a length $a_i$ (all below $10^6$). You make exactly $m=90000$ pairs, each pair uses two different socks, and no sock is in two pairs. The *mismatch* of a pair is the difference of the two lengths. Make the worst mismatch as small as possible: what is its smallest possible value? Use the Code pad.",
+   "verify": "M64=(1<<64)-1\ndef mkrng(seed):\n    s=[seed]\n    def nx():\n        s[0]=(s[0]*6364136223846793005+1442695040888963407)&M64\n        return s[0]>>33\n    return nx\ndef pairs_ok(s,m,D):\n    i=0; c=0; n=len(s)\n    while i+1<n:\n        if s[i+1]-s[i]<=D: c+=1; i+=2\n        else: i+=1\n    return c>=m\ndef solve(a,m):\n    s=sorted(a); lo,hi=0,s[-1]-s[0]\n    while lo<hi:\n        mid=(lo+hi)//2\n        if pairs_ok(s,m,mid): hi=mid\n        else: lo=mid+1\n    return lo\ndef brute(a,m):\n    n=len(a)\n    def go(rem,k):\n        if k==0: return 0\n        if len(rem)<2*k: return 10**9\n        best=10**9\n        for i in range(len(rem)):\n            for j in range(i+1,len(rem)):\n                rest=rem[:i]+rem[i+1:j]+rem[j+1:]\n                best=min(best,max(abs(rem[i]-rem[j]),go(rest,k-1)))\n        return best\n    return go(list(a),m)\nrs=mkrng(19)\nfor _ in range(40):\n    a=[rs()%30 for _ in range(rs()%5+2)]; m=rs()%(len(a)//2)+1\n    assert solve(a,m)==brute(a,m)\nnx=mkrng(39); n=200000\na=[nx()%1000000 for _ in range(n)]\nGENV=[a]\nresult=solve(a,90000)",
+   "solution": "1. Observation 1: if the worst mismatch can be kept at most $D$, it can be kept at most any bigger $D$. Binary search $D$.\n2. Observation 2 (test for one $D$): which socks go together does not depend on where they lie in the drawer, so sort the lengths. Then there is always an optimal choice that only pairs sock neighbours in sorted order. Scan left to right: if this sock and the next differ by at most $D$, pair them and skip both; otherwise skip this sock. This makes the most pairs possible.\n3. Accept $D$ if the scan makes at least $m$ pairs. Sort once, then about 20 scans.\n\n**9**",
+   "reserve": true,
+   "id": "ot-23",
+   "family": "ex-obs-tool",
+   "num": 23,
+   "answer": 9
+  },
+  {
+   "stage": "combined",
+   "level": 5,
+   "kind": "number",
+   "prompt": "```cpp\nconst int n = 200000;\nunsigned long long x = 83;\nauto nx = [&]() { x = x * 6364136223846793005ULL + 1442695040888963407ULL; return (int)(x >> 33); };\nconst int M = 100000;\nconst int K = 20;\nvector<int> l(n), r(n);\nfor (int i = 0; i < n; i++) {\n    int c = nx() % M + 1, w = nx() % 500;\n    l[i] = max(1, c - w);\n    r[i] = min(M, c + w);\n}\n```\nA wall of $M=100000$ planks needs paint. A painter does $n=200000$ jobs in order; job $i$ puts one coat on planks $l_i..r_i$ (both included). After how many jobs is the wall first fully ready, meaning that every plank has at least $K=20$ coats? Give the smallest number $t$ such that the first $t$ jobs are enough. Use the Code pad.",
+   "verify": "M64=(1<<64)-1\ndef mkrng(seed):\n    s=[seed]\n    def nx():\n        s[0]=(s[0]*6364136223846793005+1442695040888963407)&M64\n        return s[0]>>33\n    return nx\nfrom itertools import accumulate\ndef ok(M,L,R,t,K):\n    d=[0]*(M+2)\n    for i in range(t):\n        d[L[i]]+=1; d[R[i]+1]-=1\n    return min(list(accumulate(d))[1:M+1])>=K\ndef solve(M,L,R,K):\n    n=len(L)\n    if not ok(M,L,R,n,K): return -1\n    lo,hi=0,n\n    while lo<hi:\n        mid=(lo+hi)//2\n        if ok(M,L,R,mid,K): hi=mid\n        else: lo=mid+1\n    return lo\ndef brute(M,L,R,K):\n    c=[0]*(M+1)\n    if K==0: return 0\n    for t in range(len(L)):\n        for p in range(L[t],R[t]+1): c[p]+=1\n        if min(c[1:])>=K: return t+1\n    return -1\nrs=mkrng(20)\nfor _ in range(60):\n    M=rs()%10+1; n=rs()%30+1; L=[rs()%M+1 for _ in range(n)]; R=[min(M,a+rs()%M) for a in L]; K=rs()%4+1\n    assert solve(M,L,R,K)==brute(M,L,R,K)\nnx=mkrng(83); n=200000; M=100000\nL=[0]*n; R=[0]*n\nfor i in range(n):\n    c=nx()%M+1; w=nx()%500\n    L[i]=max(1,c-w); R[i]=min(M,c+w)\nGENV=[L,R]\nresult=solve(M,L,R,20)\nassert result>0",
+   "solution": "1. Observation 1: more jobs never remove coats, so if the first $t$ jobs make the wall ready, any larger $t$ does too. Binary search the smallest $t$.\n2. Observation 2: the test for one $t$ is \"after $t$ range updates, is the minimum over all planks at least $K$?\". Only the final coat counts matter, so use a change list: $+1$ at $l_i$, $-1$ at $r_i+1$ for the first $t$ jobs, one running sum, and a minimum.\n3. Each test is $O(t + M)$, about 18 tests. Adding every job to every plank costs up to $2\\cdot10^5 \\times 1000$ per check, far too slow.\n\n**9624**",
+   "reserve": true,
+   "id": "ot-24",
+   "family": "ex-obs-tool",
+   "num": 24,
+   "answer": 9624
   }
  ],
  "roi_order": [
+  "ex-obs-tool",
   "ex-obs-common",
   "ex-extremes",
   "ex-simple-form",

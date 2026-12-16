@@ -1,6 +1,7 @@
 // =====================================================================
 // Contest template, A to Z. Copy the whole file, delete what you don't use.
 // Sections: 1 basics  2 mod maths  3 primes and divisors  4 gcd tools
+//           4b counting (Pascal, big n, Lucas, Catalan, Stirling, IE, ...)
 //           5 big primes  6 bits  7 prefix sums  8 binary search
 //           9 sparse table  10 Fenwick  11 Mo's order  12 strings
 //           13 matrix power  14 hashing and random  15 main
@@ -111,6 +112,112 @@ pll crt(ll r1, ll m1, ll r2, ll m2) {
     return {(ll)res, l};
 }
 ll lcmll(ll a, ll b) { return a / __gcd(a, b) * b; }   // careful: may overflow
+
+// ---------------- 4b. counting -------------------------------------
+// (uses MOD, power, inv, initFact/C from section 2)
+
+// nCr with any modulus (prime or not) for small n: Pascal's triangle, O(n^2)
+vector<vector<ll>> pascal(int n, ll m = MOD) {
+    vector<vector<ll>> c(n + 1, vector<ll>(n + 1, 0));
+    for (int i = 0; i <= n; i++) { c[i][0] = 1 % m; for (int j = 1; j <= i; j++) c[i][j] = (c[i - 1][j - 1] + c[i - 1][j]) % m; }
+    return c;
+}
+// nCr for huge n (up to 1e18) and small k (up to ~1e6), prime MOD: O(k)
+ll Cbig(ll n, ll k) {
+    if (k < 0 || k > n) return 0;
+    ll num = 1, den = 1;
+    for (ll i = 0; i < k; i++) { num = num * ((n - i) % MOD) % MOD; den = den * ((i + 1) % MOD) % MOD; }
+    return num * inv(den) % MOD;
+}
+// Lucas: nCr mod a SMALL prime p, n and k up to 1e18
+ll Lucas(ll n, ll k, ll p) {
+    ll r = 1;
+    while (n > 0 || k > 0) {
+        ll a = n % p, b = k % p; if (b > a) return 0;
+        ll num = 1, den = 1;
+        for (ll i = 0; i < b; i++) { num = num * ((a - i) % p) % p; den = den * ((i + 1) % p) % p; }
+        r = r * num % p * power(den, p - 2, p) % p;
+        n /= p; k /= p;
+    }
+    return r;
+}
+// multinomial: arrangements of a word with counts cnt = n! / (c1! c2! ...)
+ll multinomial(const vector<int>& cnt) {
+    int n = 0; ll r = 1;
+    for (int c : cnt) { n += c; r = r * ifct[c] % MOD; }
+    return r * fct[n] % MOD;
+}
+// Catalan: balanced bracket strings of length 2n, binary trees with n nodes, ...
+ll catalan(int n) { return C(2 * n, n) * inv(n + 1) % MOD; }
+// paths in a grid from (0,0) to (a,b) moving right/up: C(a+b, a)
+// paths that never go above the diagonal (reflection): C(a+b, a) - C(a+b, a+1)
+ll ballot(int a, int b) { return (C(a + b, a) - C(a + b, a + 1) + MOD) % MOD; }  // a rights >= b ups
+
+// derangements: permutations with no fixed point; D[0]=1, D[1]=0, D[n]=(n-1)(D[n-1]+D[n-2])
+vector<ll> derangements(int n) {
+    vector<ll> d(max(2, n + 1)); d[0] = 1; d[1] = 0;
+    for (int i = 2; i <= n; i++) d[i] = (ll)(i - 1) % MOD * ((d[i - 1] + d[i - 2]) % MOD) % MOD;
+    return d;
+}
+// Stirling 2nd kind S[n][k]: split n labelled items into k non-empty unlabelled groups, O(n^2)
+vector<vector<ll>> stirling2(int n) {
+    vector<vector<ll>> s(n + 1, vector<ll>(n + 1, 0)); s[0][0] = 1;
+    for (int i = 1; i <= n; i++) for (int k = 1; k <= i; k++) s[i][k] = (s[i - 1][k - 1] + (ll)k * s[i - 1][k]) % MOD;
+    return s;
+}
+// onto (surjective) maps from n labelled items onto k labelled boxes, by inclusion-exclusion, O(k log n)
+// = k! * S(n, k). Needs initFact(k).
+ll surjections(ll n, int k) {
+    ll r = 0;
+    for (int j = 0; j <= k; j++) { ll t = C(k, j) * power(k - j, n) % MOD; r = (j & 1) ? (r - t + MOD) % MOD : (r + t) % MOD; }
+    return r;
+}
+// partitions of n into positive parts (order does not matter), O(n^2); p[5] = 7
+vector<ll> partitions(int n) {
+    vector<ll> p(n + 1, 0); p[0] = 1;
+    for (int part = 1; part <= n; part++) for (int s = part; s <= n; s++) p[s] = (p[s] + p[s - part]) % MOD;
+    return p;
+}
+// how many of 1..n are coprime to x: inclusion-exclusion over the distinct primes of x
+// (pr = distinct primes of x, at most ~15 for x <= 1e18)
+ll coprimeUpTo(ll n, const vector<ll>& pr) {
+    int k = pr.size(); ll r = 0;
+    for (int mask = 0; mask < (1 << k); mask++) {
+        ll d = 1; for (int i = 0; i < k; i++) if (mask >> i & 1) d *= pr[i];
+        r += (__builtin_popcount(mask) & 1) ? -(n / d) : n / d;
+    }
+    return r;
+}
+// exact-gcd counting: cnt[g] = number of PAIRS (i<j) in the array with gcd exactly g.
+// first count pairs where g divides both (from multiples), then subtract cnt of 2g, 3g, ...
+// freq[v] = how many times v appears, values up to V. O(V log V).
+vector<ll> pairsWithGcd(const vector<int>& freq, int V) {
+    vector<ll> cnt(V + 1, 0);
+    for (int g = V; g >= 1; g--) {
+        ll m = 0; for (int v = g; v <= V; v += g) m += freq[v];
+        cnt[g] = m * (m - 1) / 2;
+        for (int v = 2 * g; v <= V; v += g) cnt[g] -= cnt[v];
+    }
+    return cnt;
+}
+// Mobius mu[1..n] (linear sieve). sum over d | x of mu[d] is 1 if x == 1 else 0.
+vector<int> mobius(int n) {
+    vector<int> mu(n + 1, 0), pr; vector<bool> comp(n + 1, false); mu[1] = 1;
+    for (int i = 2; i <= n; i++) {
+        if (!comp[i]) { pr.push_back(i); mu[i] = -1; }
+        for (int p : pr) { if ((ll)i * p > n) break; comp[i * p] = true; if (i % p == 0) { mu[i * p] = 0; break; } mu[i * p] = -mu[i]; }
+    }
+    return mu;
+}
+// Burnside: necklaces of length n with k colours, rotations counted as the same
+// = (1/n) * sum over d | n of phi(d) * k^(n/d). Small n version (exact, no mod):
+ll necklaces(ll n, ll k) {
+    ll s = 0;
+    for (ll i = 0; i < n; i++) { ll c = 1; for (ll j = 0; j < __gcd(i, n); j++) c *= k; s += c; }
+    return s / n;
+}
+// contribution trick: sum over all subarrays of a[l..r] sum = sum of a[i] * (i+1) * (n-i) (0-indexed)
+// and sum over all pairs i<j of (a[i] xor a[j]): per bit b, ones * zeros * 2^b
 
 // ---------------- 5. big primes (64-bit Miller-Rabin) -------------
 ull mulmod(ull a, ull b, ull m) { return (unsigned __int128)a * b % m; }

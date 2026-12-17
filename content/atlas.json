@@ -9285,5 +9285,59 @@
   "level": "medium",
   "mode": "read",
   "priority": 2
+ },
+ "budget-forward-pointer": {
+  "trigger": [
+   "a loop inside a loop where the inner start looks the same as the last one: for each i, the farthest j such that something holds",
+   "sorted values, or positive numbers, and \"for each i\" something about a stretch or a partner"
+  ],
+  "idea": "**Fact.** If the answer $j(i)$ never decreases as $i$ grows, keep $j$ between steps. The inner `while` then moves $j$ at most $n$ times over the *whole* run, not $n$ times per $i$.\n\n- Budget: $j$ goes from 0 to $n$ and never back, so at most $n$ moves.\n- Cost: $O(n)$ in all, although one single $i$ may make $j$ jump a long way.\n- Check: the pointer must not be re-set inside the outer loop.",
+  "example": "**Question:** The prices $1,2,4,5,9$ are sorted. How many pairs of positions $i<j$ have prices that differ by at most 3?\n- Item 1 (price 1): partners with price at most 4 are the prices 2 and 4: 2 pairs. The pointer $j$ stops at price 5.\n- Item 2 (price 2): prices at most 5: now $j$ moves on past 5 and finds 4 and 5: 2 pairs.\n- Item 3 (price 4): prices at most 7: the price 5: 1 pair.\n- Item 4 (price 5): prices at most 8: none. Item 5: none.\n- Total $2+2+1=5$, and $j$ only ever moved forward.\n\n**Answer:** 5 (checked)",
+  "uses": [
+   "Two sorted lists, count pairs with sum at most $K$: one pointer forward, one backward.",
+   "Longest stretch of positive numbers with sum at most $S$: both ends only move right.",
+   "A table sorted along rows and columns: a pointer that walks a staircase in $2n$ steps."
+  ],
+  "trap": "If the line that sets the pointer (`j = i + 1`) sits inside the outer loop, the budget is gone and the loop can be quadratic. Also make sure the condition really is monotone: a bigger $i$ must never allow a smaller $j$.",
+  "code": "// Count pairs i < j with p[j] - p[i] <= D in a sorted array.\nlong long closePairs(const vector<long long>& p, long long D) {\n    int n = p.size();\n    int j = 0;                       // first place too far from i; it only moves right\n    long long pairs = 0;\n    for (int i = 0; i < n; i++) {\n        if (j < i + 1) j = i + 1;                  // the pointer is never behind i\n        while (j < n && p[j] - p[i] <= D) j++;     // move right while the price is still close\n        pairs += j - i - 1;                        // places i+1 .. j-1 are close to i\n    }\n    return pairs;\n}\n",
+  "level": "easy",
+  "mode": "read",
+  "priority": 2
+ },
+ "budget-count-the-drops": {
+  "trigger": [
+   "a rare but expensive step (a carry, a rebuild, a long chain) that can happen at any time",
+   "a process described step by step, but the question asks about the whole run (total changes, total moves)"
+  ],
+  "idea": "**Fact.** Find a number $\\Phi$ that every cheap step raises by a little and every expensive step lowers by a fixed amount, and that is never below 0. Then (expensive steps) $\\le$ (total raised) / (amount lowered).\n\n- Binary counter: $\\Phi$ = number of ones. An addition raises it by 1, each 1-to-0 change lowers it by 1. So $n$ additions make at most $n$ such changes.\n- Exact count: changes $=n-(\\text{ones at the end})$ turned back, so $2n-\\text{popcount}(n)$ digit changes.\n- Choose $\\Phi$ by asking: what does the expensive step use up?",
+  "example": "**Question:** A binary counter starts at 0 and is increased by 1, 1000 times. How many digit changes happen in all (0 to 1 or 1 to 0)?\n- Each addition makes exactly one new 1, so 1000 changes 0 to 1.\n- The counter ends at 1000, which has 6 ones, so $1000-6=994$ of the created ones were turned back to 0.\n- Total $1000+994=1994$, about $2n$, not $n\\log n$.\n\n**Answer:** 1994 (checked)",
+  "uses": [
+   "Adding digits at any place of a long decimal number: each carry lowers the digit sum by 9, so carries are at most (digits added)/9.",
+   "A game where every move lowers a hidden count by exactly 1: the game has a fixed length.",
+   "Dynamic array that doubles when full: copies cost $1+2+4+\\dots$, less than twice the final size."
+  ],
+  "trap": "Amortised bounds break when the step can also be undone: a counter that goes up and down from `0111...1` changes every digit on every step. Always say which way the quantity can move.",
+  "code": "// Add 1 to a binary number stored least significant digit first.\n// Returns how many digits changed.\nint addOne(vector<int>& d) {\n    int i = 0, changes = 0;\n    while (i < (int)d.size() && d[i] == 1) {   // every 1 turned back to 0 was created by an earlier addition\n        d[i] = 0; changes++; i++;\n    }\n    if (i == (int)d.size()) d.push_back(0);    // the number needs one more digit\n    d[i] = 1; changes++;                       // exactly one new 1 is created\n    return changes;\n}\n// Total digit changes of n additions from zero.\nlong long totalChanges(long long n) {\n    vector<int> d;\n    long long t = 0;\n    for (long long k = 0; k < n; k++) t += addOne(d);\n    return t;\n}\n",
+  "level": "medium",
+  "mode": "read",
+  "priority": 2
+ },
+ "budget-recheck-changed": {
+  "trigger": [
+   "\"repeat every minute / until nothing changes\" on a row, and the number of minutes can be about n",
+   "each value can only lose (or only gain) something: bits, a divisor, a unit"
+  ],
+  "idea": "**Fact.** If a value can change at most $B$ times (for example a number with 8 bits that can only lose bits), then all rounds together contain at most $B\\cdot n$ changes. A cell can change in a round only if it or a neighbour changed in the round before, so keep that list.\n\n- Work per round = size of the list, not $n$.\n- Total work $\\le 3Bn$, even when there are $n$ rounds.\n- Needs the one-way rule: if a cell could also gain bits back, nothing bounds the changes.",
+  "example": "**Question:** Every minute, all numbers at once are replaced by the AND of themselves and their neighbours (end numbers have one neighbour). The row is $7,7,3,7,7$. After how many minutes does it stop changing?\n- Minute 1: $7,3,3,3,7$. Cells 1, 2, 3 changed.\n- Only cells 0 to 4 next to a change need a re-check. Minute 2: $3,3,3,3,3$.\n- Minute 3: nothing changes.\n\n**Answer:** 2 (checked)",
+  "uses": [
+   "Spreading OR through a row: each number gains at most 30 bits.",
+   "Replacing numbers by the gcd with a neighbour: each number can only drop to a smaller divisor, at most 30 times.",
+   "Chains of updates in a table where each cell may only decrease: put changed cells on a list."
+  ],
+  "trap": "The bound needs the change to be one-way for every cell. Also remember that the new list must contain the NEIGHBOURS of changed cells, not only the changed cells.",
+  "code": "// Minutes until a row stops changing when every number becomes the AND of itself and its neighbours.\nint minutesUntilStable(vector<int> a) {\n    int n = a.size(), minutes = 0;\n    vector<int> cand(n);\n    iota(cand.begin(), cand.end(), 0);             // minute 1: every cell is a candidate\n    vector<char> mark(n, 0);\n    while (true) {\n        vector<pair<int,int>> changed;             // (cell, new value), computed from the OLD row\n        for (int i : cand) {\n            int v = a[i];\n            if (i > 0) v &= a[i - 1];\n            if (i + 1 < n) v &= a[i + 1];\n            if (v != a[i]) changed.push_back({i, v});\n        }\n        if (changed.empty()) return minutes;\n        minutes++;\n        cand.clear();\n        for (auto& c : changed) a[c.first] = c.second;   // apply all changes together\n        for (auto& c : changed)                          // next candidates: changed cells and their neighbours\n            for (int k = c.first - 1; k <= c.first + 1; k++)\n                if (k >= 0 && k < n && !mark[k]) { mark[k] = 1; cand.push_back(k); }\n        for (int k : cand) mark[k] = 0;\n    }\n}\n",
+  "level": "medium",
+  "mode": "read",
+  "priority": 2
  }
 }

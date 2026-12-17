@@ -8772,5 +8772,62 @@
   "level": "medium",
   "mode": "read",
   "priority": 3
+ },
+ "f-as-sum-of-pieces": {
+  "trigger": [
+   "A function of a binary string defined by pairs (\"zero before one\"), substrings or distances, and you may change the string a little (one swap, k swaps, one flip)",
+   "A count of substrings with \"at least one 1\" or \"both letters\": count the opposite (those inside one run) and subtract",
+   "Two counts always add up to a fixed number (good pairs plus bad pairs equal zeros times ones), so you may count the easier one"
+  ],
+  "idea": "- Step 1: write $f$ as a sum of pieces: per position (each 1 adds the zeros before it), per run (a run of $g$ gives $g(g+1)/2$ substrings), or per pair.\n- Step 2: if counting what you want is hard, count the complement and subtract from a fixed total.\n- Step 3: to see what a change does, look at which pieces it touches. Swapping a 1 at place $i$ with a 0 at a later place $j$ adds exactly $j-i$ pairs.\n- Step 4: write the piece formula as a short function and test it against the naive loop on all strings up to length 10 before using it.\n- Only then ask how to make $f$ as large or small as possible.",
+  "example": "**Question:** The string is `1101001`. You may swap two characters at any places (or do nothing). What is the largest number of pairs $i<j$ with 0 at $i$ and 1 at $j$?\n\n- Pieces: each 1 adds the zeros before it: $0+0+1+3=4$ pairs now.\n- A swap of a 1 at $i$ and a 0 at $j>i$ adds exactly $j-i$.\n- Farthest apart: the first 1 (place 0) and the last 0 (place 5): gain 5.\n- Result $4+5=9$. Brute force over all swaps agrees.\n\n**Answer:** 9 (checked)",
+  "uses": [
+   "Sorting a 0/1 string with neighbour swaps: the number of moves is the number of pairs in the wrong order, because each move fixes exactly one.",
+   "Substrings with sum divisible by $k$ in an array: write it as pairs of equal prefix remainders.",
+   "Sum of $|a_i-a_j|$ over all pairs: write it per element as (element) times (how many are to its left minus right) after sorting."
+  ],
+  "trap": "Using a change formula without testing it: the gain is $j-i$ only for a 1 followed by a 0 in a two-letter string; with more values or other counts it is different. Test the piece formula on all small strings in code.",
+  "code": "// Pairs (i<j) with s[i]='0' and s[j]='1': every '1' adds the number of zeros before it.\nlong long zeroBeforeOne(const string& s) {\n    long long zeros = 0, total = 0;\n    for (char c : s) {\n        if (c == '0') zeros++;       // one more zero that later ones can pair with\n        else total += zeros;         // this '1' pairs with every zero seen so far\n    }\n    return total;\n}\n\n// Swap s[i]='1' with s[j]='0' where i<j: the count of \"0 before 1\" pairs goes up by exactly j-i.\n// (Each letter strictly between them gains one new pair, the pair (i,j) itself gains one, nothing else moves.)\nlong long swapGain(int i, int j) { return j - i; }\n\n// Substrings with at least one '1' = all substrings minus the substrings that sit inside a run of zeros.\nlong long substrWithOne(const string& s) {\n    long long n = s.size(), total = n * (n + 1) / 2, run = 0;\n    for (char c : s) {\n        if (c == '0') run++;                      // the current run of zeros grows\n        else { total -= run * (run + 1) / 2; run = 0; }   // run ended: remove its substrings\n    }\n    total -= run * (run + 1) / 2;                 // the last run\n    return total;\n}",
+  "level": "easy",
+  "mode": "read",
+  "priority": 3
+ },
+ "balance-extreme-split": {
+  "trigger": [
+   "A fixed number of zeros (or ones) is spread over several gaps or runs, and the score adds a square-like value per gap",
+   "\"As even as possible\" or \"as lopsided as possible\" hides behind the words smallest / largest number of substrings",
+   "Splitting $n$ into $m$ parts and the score is a product or a sum of squares"
+  ],
+  "idea": "- A split of $N$ into $m$ parts is even when each part is $q=\\lfloor N/m\\rfloor$ or $q+1$; exactly $u=N\\bmod m$ parts get $q+1$.\n- If $g$ is convex: moving one unit from a bigger part to a smaller part (when the bigger is at least 2 more) lowers the sum. So the even split is smallest.\n- If $g$ is convex and you want the largest: one part takes everything above the minimum.\n- Lower limit $lo$ per part: give every part $lo$ first, then split the rest evenly.\n- Counting the optimal splits: $\\binom{m}{u}$ ways to choose the parts that get $q+1$ (only if every part may take the extra one).\n- Concave $g$ (like a product): the roles swap.",
+  "example": "**Question:** 17 sweets are put into 5 boxes (a box may be empty). The score is the sum of the squares of the box sizes. What is the smallest score?\n\n- $17=5\\cdot3+2$: $q=3$, $u=2$.\n- Two boxes get 4 sweets, three boxes get 3.\n- Score $2\\cdot16+3\\cdot9=59$.\n- Any other split has two boxes that differ by 2 or more, and moving one sweet lowers the score.\n\n**Answer:** 59 (checked)",
+  "uses": [
+   "Substrings with at least one 1: the zero gaps should be even, so the substrings inside zero runs are fewest.",
+   "Splitting $n$ into $m$ parts with the largest product: parts $q$ or $q+1$ (concave version).",
+   "Pairs of equal items: sum of $\\binom{c}{2}$ over groups is smallest when groups are even and largest when one group holds all."
+  ],
+  "trap": "A lower limit that the even split would break (inner gaps need at least one zero). Check it, and when the limit binds, give it first. Also: the count $\\binom{m}{u}$ is wrong when some parts cannot take the extra unit.",
+  "code": "// Split `total` into `parts` non-negative whole numbers and add g(part) over all parts.\n// If g is convex (squares, x(x+1)/2, ...), the SMALLEST sum comes from the most even split:\n// r = total % parts parts get q+1, the others get q, where q = total / parts.\ntemplate <class G>\nlong long evenSplit(long long total, long long parts, G g) {\n    long long q = total / parts, r = total % parts;\n    return r * g(q + 1) + (parts - r) * g(q);\n}\n\n// Same, but every part must be at least `lo`: give each part `lo` first, then split the rest evenly.\ntemplate <class G>\nlong long evenSplitMin(long long total, long long parts, long long lo, G g) {\n    return evenSplit(total - parts * lo, parts, [&](long long x) { return g(x + lo); });\n}\n\n// For a convex g the LARGEST sum is the most lopsided split: one part takes everything above the minimum.\ntemplate <class G>\nlong long lopsidedSplit(long long total, long long parts, long long lo, G g) {\n    return (parts - 1) * g(lo) + g(total - (parts - 1) * lo);\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 3
+ },
+ "fix-parameter-then-scan": {
+  "trigger": [
+   "\"Over all binary strings of length $n$\" with no number of ones given: the number of ones is a free parameter",
+   "A score with a bonus per 1 and a penalty per pair (a line that bends), or a product like $b\\cdot a^2/4$ (a smooth hump)",
+   "The count of optimal strings is also asked: several values of $k$ may tie"
+  ],
+  "idea": "- Step 1: fix $k$ (number of ones). Find the best string and value $h(k)$ for this $k$ (exchange argument, even split, ones together).\n- Step 2: find where $h$ is largest. For a piece-wise line: at the ends and at the bend. For a smooth hump: round the real optimum and try its neighbours.\n- Step 3: run a brute force over all strings of length up to 14 and compare with your formula for every parameter. Differences are real cases (parity of $n$, ties).\n- Step 4: if you also count the strings, add the counts of every $k$ that ties.\n- Keep the brute force and the scan in the code until the end.",
+  "example": "**Question:** For a binary string define $f$ = (pairs $i<j$ with 0 at $i$ and 1 at $j$) minus $2\\times$(number of ones). What is the largest $f$ over all strings of length 10?\n\n- With $k$ ones the best string is $0\\ldots01\\ldots1$: $k(10-k)$ pairs, so $h(k)=k(10-k)-2k=k(8-k)$.\n- The top of this parabola is at $k=4$: $h=16$.\n- Scanning every $k$ from 0 to 10 and a brute force over all 1024 strings both give 16.\n\n**Answer:** 16 (checked)",
+  "uses": [
+   "Maximising the number of `010` subsequences over all strings of length $n$: $h(b)\\approx b(n-b)^2/4$, best near $b=n/3$.",
+   "Score $p$ per 1 minus $q$ per pair `11`: $h$ bends at $k=\\lceil n/2\\rceil$ and, for even $n$, half a step later.",
+   "Penalty per item bought: how many to buy is where the marginal gain turns negative."
+  ],
+  "trap": "Trusting the smooth optimum without checking the neighbours, or forgetting that for even $n$ the bend lies between two whole numbers. Always compare with the brute force for every $n$ up to 14.",
+  "code": "// Brute force over ALL binary strings of length n (n <= 20): best value of f and how many strings reach it.\npair<long long, long long> bruteBest(int n, function<long long(const string&)> f) {\n    long long best = LLONG_MIN, cnt = 0;\n    for (int mask = 0; mask < (1 << n); mask++) {\n        string s(n, '0');\n        for (int i = 0; i < n; i++) if (mask >> i & 1) s[i] = '1';   // bit i of the mask is character i\n        long long v = f(s);\n        if (v > best) { best = v; cnt = 1; }          // new record\n        else if (v == best) cnt++;                    // a tie: another optimal string\n    }\n    return {best, cnt};\n}\n\n// Once the best value for a FIXED number k of ones is a formula h(k), try every k in [lo, hi].\n// Returns the best value and ALL k that reach it (ties matter when you count strings).\npair<long long, vector<long long>> scanWindow(long long lo, long long hi, function<long long(long long)> h) {\n    long long best = LLONG_MIN;\n    vector<long long> who;\n    for (long long k = lo; k <= hi; k++) {\n        long long v = h(k);\n        if (v > best) { best = v; who = {k}; }\n        else if (v == best) who.push_back(k);\n    }\n    return {best, who};\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 3
  }
 }

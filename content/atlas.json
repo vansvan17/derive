@@ -8354,5 +8354,81 @@
   "level": "medium",
   "mode": "read",
   "priority": 3
+ },
+ "walk-once-keep": {
+  "trigger": [
+   "the question is about pairs or stretches, and n is $2\\cdot10^5$, so you cannot look at every pair",
+   "a condition between position $i$ and an EARLIER position (equal, complementary, same remainder, smaller total)",
+   "words like \"nearest\", \"first time\", \"how many earlier\", \"best so far\""
+  ],
+  "idea": "Walk once. Before coding, decide what ONE thing about the past makes the answer for today easy. The four usual keepers:\n\n- **last place** of each key (shortest gap, nearest equal, same remainder of a running total);\n- **count** of each key so far (how many earlier partners complete today's element);\n- **best so far** of some quantity (smallest earlier running total, largest earlier value);\n- **a short list of candidates** (see the card on who can still matter).\n\nThe key is often not the number itself: it can be $S-x$ (the partner), a running total, a running total mod $m$, or a balance of $+1/-1$.\nWhy it works: today's answer depends on the past only through that one thing, so the past can be thrown away after updating it.",
+  "example": "**Question:** The daily results are `4 -7 3 5 -2 -9 6 2`. What is the largest total of a run of at least 2 consecutive days?\n\n- Running totals $P_0..P_8$: 0, 4, -3, 0, 5, 3, -6, 0, 2.\n- A run ending at day $r$ with length at least 2 is $P_r$ minus some $P_j$ with $j\\le r-2$. Keep the smallest allowed $P_j$ (best so far).\n- $r=2$: smallest allowed is $P_0=0$, candidate $-3-0=-3$. $r=3$: smallest of $P_0,P_1$ is 0, candidate 0. $r=4$: smallest of $P_0..P_2$ is $-3$, candidate $5+3=8$.\n- $r=5$: smallest is $-3$, candidate 6. $r=6$: candidate $-3$. $r=7$: candidate 3. $r=8$: smallest of $P_0..P_6$ is $-6$, candidate $2+6=8$.\n- The best candidate is 8 (days 3..4: $3+5$, or days 7..8: $6+2$).\n\n**Answer:** 8 (checked)",
+  "uses": [
+   "equal values: key is the value; sum divisible by $m$: key is the running total mod $m$; same number of two letters: key is a balance",
+   "sell-after-buy with a gap: the best earlier price is the lowest price allowed so far",
+   "strings: nearest earlier equal letter, first time a letter pattern appears (cycle start)"
+  ],
+  "trap": "Read the old place BEFORE you overwrite it, record an element AFTER you look up its partner (else it pairs with itself), and use 64-bit counts. Decide first whether you need the last place (shortest) or the first place (longest).",
+  "code": "// Walk left to right once. Each function keeps ONE small thing about the past.\n\n// (a) Keep the LAST place of each value: smallest gap between two equal numbers, or -1 if none.\nint nearestEqual(const vector<int>& a) {\n    unordered_map<int, int> last;              // value -> the last index where we saw it\n    int best = INT_MAX;                        // smallest gap so far\n    for (int i = 0; i < (int)a.size(); i++) {\n        auto it = last.find(a[i]);\n        if (it != last.end())                  // seen before: read the old place FIRST\n            best = min(best, i - it->second);\n        last[a[i]] = i;                        // then overwrite it with the new place\n    }\n    return best == INT_MAX ? -1 : best;\n}\n\n// (b) Keep a COUNT of earlier values: number of pairs i < j with a[i] + a[j] == S.\nlong long pairsWithSum(const vector<int>& a, int S) {\n    unordered_map<int, int> cnt;               // value -> how many times seen so far\n    long long ans = 0;                         // can pass 2^31, so 64 bits\n    for (int x : a) {\n        auto it = cnt.find(S - x);             // earlier partners that complete x\n        if (it != cnt.end()) ans += it->second;\n        cnt[x]++;                              // record x only AFTER the look-up\n    }\n    return ans;\n}\n\n// (c) Keep the BEST SO FAR: largest total of a run of at least L numbers (n >= L).\nlong long bestRunAtLeast(const vector<int>& a, int L) {\n    int n = a.size();\n    vector<long long> P(n + 1, 0);             // P[i] = total of the first i numbers\n    for (int i = 0; i < n; i++) P[i + 1] = P[i] + a[i];\n    long long low = LLONG_MAX, best = LLONG_MIN;\n    for (int r = L; r <= n; r++) {\n        low = min(low, P[r - L]);              // smallest allowed start total, updated by one value\n        best = max(best, P[r] - low);          // run ending at r = P[r] minus that smallest start\n    }\n    return best;\n}\n",
+  "level": "easy",
+  "mode": "read",
+  "priority": 3
+ },
+ "search-the-flip": {
+  "trigger": [
+   "\"smallest x such that ...\" or \"largest x such that ...\" and checking one x costs one pass",
+   "a cost that clearly falls as you move one way and rises the other way (a base level, a meeting point, a speed)",
+   "minimise a maximum, or maximise a minimum"
+  ],
+  "idea": "Ask one question first: **if x works, does every bigger x work?**\n\n- Yes (monotone): binary search the first yes. Write the check as a function of x.\n- No, but the cost $f(x)$ falls then rises: compare $f(m)$ and $f(m+1)$. If $f(m+1)<f(m)$ the bottom is right of $m$, otherwise it is at $m$ or left.\n\nWhy it works: the shape tells you which half cannot hold the answer, so each test removes half.\nBreaks when: the cost has a flat part that is not the bottom (a plateau). Then $f(m)=f(m+1)$ tells you nothing. Use the breakpoints instead (the median for sums of $|x-p|$).",
+  "example": "**Question:** Three piles hold 7, 3 and 11 berries. Each hour you choose one pile and eat up to $k$ berries from it (a pile with fewer left is finished). The speed $k$ is fixed. What is the smallest $k$ that finishes everything in at most 6 hours?\n\n- Check one $k$: hours $=\\lceil7/k\\rceil+\\lceil3/k\\rceil+\\lceil11/k\\rceil$. A bigger $k$ never needs more hours, so the answer to \"does $k$ work?\" is no, ..., yes, ...\n- $k=5$: $2+1+3=6$ works. $k=4$: $2+1+3=6$ works. $k=3$: $3+1+4=8$ fails.\n- So the first yes is $k=4$.\n\n**Answer:** 4 (checked)",
+  "uses": [
+   "a cost like $\\sum w_i|p_i-h|$ (where to put a pump): compare $f(h)$ and $f(h+1)$, or take the weighted median",
+   "strings: the smallest length $L$ such that every block of length $L$ has a given property",
+   "geometry on a line: the smallest radius that covers all points"
+  ],
+  "trap": "Binary search needs the check to be monotone: test it on small cases. Use the lower middle and `lo = mid + 1` so the loop ends. For one-humped costs a plateau away from the bottom breaks the comparison.",
+  "code": "// Search for the flip (monotone yes/no) or for the bottom of a one-humped cost.\n\n// (a) ok(x) is \"no no no yes yes yes\": return the smallest x in [lo, hi] with ok(x) true (hi must be yes).\nlong long firstYes(long long lo, long long hi, function<bool(long long)> ok) {\n    while (lo < hi) {                          // the answer is always inside [lo, hi]\n        long long mid = lo + (hi - lo) / 2;    // lower middle, so the loop always shrinks\n        if (ok(mid)) hi = mid;                 // yes at mid: the first yes is mid or left of it\n        else lo = mid + 1;                     // no at mid: the first yes is right of mid\n    }\n    return lo;\n}\n\n// (b) f falls then rises on whole numbers (it may be flat ONLY at its lowest level):\n// return the smallest value of f on [lo, hi].\nlong long minOneHumped(long long lo, long long hi, function<long long(long long)> f) {\n    while (lo < hi) {\n        long long mid = lo + (hi - lo) / 2;\n        if (f(mid + 1) < f(mid)) lo = mid + 1; // still falling at mid: the bottom is to the right\n        else hi = mid;                         // not falling: the bottom is at mid or to the left\n    }\n    return f(lo);\n}\n",
+  "level": "medium",
+  "mode": "read",
+  "priority": 3
+ },
+ "who-can-still-matter": {
+  "trigger": [
+   "\"nearest bigger / smaller\", \"how far back\", or the best value in the last $k$ positions",
+   "a choice you can regret later: \"take it now, and drop the worst if something better comes\"",
+   "always serve the biggest or neediest thing, then it changes and goes back"
+  ],
+  "idea": "Ask: **when a new element arrives, which old elements can never be the answer again?** Remove them at once. What is left is the list of candidates.\n\n- Newer AND at least as good, and the old one leaves no later than the new one: the old one is dead. Candidates then fall in value: keep them in a **stack** (nearest bigger) or a **deque** (also drop from the front when the block moves on).\n- The best candidate must be found in any order, with changes: a **heap**. A heap also holds regrets: \"I took X, if a better Y comes I can swap X out\".\n\nWhy it works: each element enters once and leaves once, so the total work is linear (heap: $n\\log n$).",
+  "example": "**Question:** Daily prices are `5 2 6 1 4 7 3 6`. Each day you may buy one item, sell one item you hold, or do nothing. You may hold many items. What is the largest total profit?\n\n- Heap holds prices we could \"have bought at\", smallest on top. Day by day: 5 (nothing to sell). 2 (still cheaper). 6: sell against 2, profit 4, push 6 back as a regret (if 7 comes later, selling at 7 instead of 6 gains 1 more).\n- 1: heap top 1 is not below 1, nothing. 4: sell against 1, profit 4+3=7, push 4. 7: sell against 4 (top), profit 7+3=10; pushes 7. 3: nothing. 6: sell against 3, profit 10+3=13.\n- Check by hand: buy 2 sell 6 (4), buy 1 sell 7 (6), buy 3 sell 6 (3): total 13.\n\n**Answer:** 13 (checked)",
+  "uses": [
+   "strings: the nearest earlier smaller character, or the smallest string by removing $k$ digits",
+   "scheduling: with deadlines and profits, take every job and drop the cheapest when you are over capacity",
+   "numbers: the $k$ smallest sums of two sorted lists, merging streams with a heap"
+  ],
+  "trap": "Stack: decide whether \"equal\" pops (<=) or stays (<). Deque: also drop from the FRONT when the position leaves the block. Heap regret: push the sale price back after a sale, or the trick undercounts.",
+  "code": "// Keep only the candidates that can still matter.\n\n// (a) STACK: for each position, the distance back to the nearest earlier STRICTLY bigger number\n// (distance to the start + 1 if none). Returns the sum of those distances.\nlong long sumOfReach(const vector<int>& t) {\n    vector<int> st;                            // positions, values strictly falling from bottom to top\n    long long tot = 0;\n    for (int i = 0; i < (int)t.size(); i++) {\n        while (!st.empty() && t[st.back()] <= t[i]) st.pop_back();  // not bigger than t[i]: never useful again\n        tot += i - (st.empty() ? -1 : st.back());                   // nearest bigger one, or before the start\n        st.push_back(i);\n    }\n    return tot;\n}\n\n// (b) DEQUE: sum of the maximum of every block of k consecutive numbers.\nlong long sumOfBlockMax(const vector<int>& a, int k) {\n    deque<int> dq;                             // positions in the current block, values falling\n    long long tot = 0;\n    for (int i = 0; i < (int)a.size(); i++) {\n        while (!dq.empty() && a[dq.back()] <= a[i]) dq.pop_back();  // a[i] beats them for the rest of their life\n        dq.push_back(i);\n        if (dq.front() <= i - k) dq.pop_front();                    // front left the block\n        if (i >= k - 1) tot += a[dq.front()];                       // front = maximum of the block\n    }\n    return tot;\n}\n\n// (c) HEAP with regret: one price per day; each day buy ONE item, sell ONE item you hold, or do nothing;\n// you may hold many items. Largest total profit.\nlong long bestTrades(const vector<int>& p) {\n    priority_queue<int, vector<int>, greater<int>> h;   // cheap prices we could still \"have bought at\"\n    long long profit = 0;\n    for (int x : p) {\n        h.push(x);                             // maybe buy today\n        if (h.top() < x) {                     // sell today against the cheapest earlier price\n            profit += x - h.top();\n            h.pop();\n            h.push(x);                         // regret: if a later day is better, selling later instead costs nothing extra\n        }\n    }\n    return profit;\n}\n",
+  "level": "subtle",
+  "mode": "read",
+  "priority": 3
+ },
+ "change-what-you-sum-over": {
+  "trigger": [
+   "\"over all pairs\" or \"over all stretches\" of an array of size $2\\cdot10^5$",
+   "many updates that each touch a whole stretch, but you only ask at the end",
+   "an easy \"all\" and a hard \"at least one\" (or \"not\")"
+  ],
+  "idea": "When the direct sum is too big, swap the order. Pick one of:\n\n- **Contribution:** for each element, count how many pairs or stretches it is in, and multiply. (Element $i$ of $n$ lies in $(i+1)(n-i)$ stretches, 0-indexed.)\n- **Difference:** store only where things change (+v at the start, -v after the end), then one running sum.\n- **Per bit:** the bits of xor / and / or do not interact: count ones per bit, multiply by $2^b$.\n- **Complement:** count all, subtract the bad ones (bad ones often come in easy blocks: $g(g+1)/2$ runs in a block of length $g$).\n\nWhy it works: the same total is added up in a smarter grouping, so each element or each change is touched once.",
+  "example": "**Question:** What is the sum of $a_i \\oplus a_j$ over all pairs $i<j$ of `5 1 6 3 2 7`?\n\n- A pair adds $2^b$ for bit $b$ exactly when one number has bit $b$ and the other does not. With $c$ ones among $n=6$ numbers there are $c(n-c)$ such pairs.\n- Bit 0 (value 1): ones in 5,1,3,7 so $c=4$, pairs $4\\cdot2=8$, adds 8.\n- Bit 1 (value 2): ones in 6,3,2,7 so $c=4$, pairs 8, adds 16.\n- Bit 2 (value 4): ones in 5,6,7 so $c=3$, pairs 9, adds 36.\n- Total $8+16+36=60$.\n\n**Answer:** 60 (checked)",
+  "uses": [
+   "counting: \"number of arrangements with at least one\" = all arrangements minus those with none",
+   "number theory: sum over all pairs of gcd or of divisors, grouping by the value instead of listing pairs",
+   "geometry on a line: total covered length = sum of events (+1 at starts, -1 at ends)"
+  ],
+  "trap": "Check the boundaries of the contribution count (is it $(i+1)(n-i)$ with 0-indexing, or $i(n-i+1)$ with 1-indexing?) and use 64-bit numbers. Difference arrays need one spare cell at the end.",
+  "code": "// Change what you sum over.\n\n// (a) CONTRIBUTION: sum of the totals of ALL runs of consecutive numbers.\n// Count how many runs contain each number instead of listing the runs.\nlong long sumOfAllRunTotals(const vector<int>& a) {\n    long long n = a.size(), tot = 0;\n    for (long long i = 0; i < n; i++)\n        tot += (long long)a[i] * (i + 1) * (n - i);   // (starts at or before i) * (ends at or after i)\n    return tot;\n}\n\n// (b) DIFFERENCE: add v to every cell l..r (0-indexed, inclusive) for each update; return the final array.\nvector<long long> applyAdds(int n, const vector<array<long long, 3>>& ups) {\n    vector<long long> d(n + 1, 0);             // d[i] = change of the step between cell i-1 and cell i\n    for (auto& u : ups) { d[u[0]] += u[2]; d[u[1] + 1] -= u[2]; }   // two writes per update\n    vector<long long> out(n); long long run = 0;\n    for (int i = 0; i < n; i++) { run += d[i]; out[i] = run; }       // running sum rebuilds the cells\n    return out;\n}\n\n// (c) COMPLEMENT: number of runs that contain at least one zero = all runs minus runs with no zero.\nlong long runsWithZero(const vector<int>& a) {\n    long long n = a.size(), all = n * (n + 1) / 2, bad = 0, g = 0;\n    for (int x : a) {\n        if (x != 0) g++;                       // grow the current zero-free block\n        else { bad += g * (g + 1) / 2; g = 0; }\n    }\n    bad += g * (g + 1) / 2;\n    return all - bad;\n}\n\n// (d) PER BIT: sum of (a[i] xor a[j]) over all pairs i < j. Bits do not interact.\nlong long xorOfPairsSum(const vector<int>& a) {\n    long long n = a.size(), tot = 0;\n    for (int b = 0; b < 30; b++) {\n        long long ones = 0;\n        for (int x : a) ones += (x >> b) & 1;\n        tot += (ones * (n - ones)) << b;       // a pair differs in bit b exactly when one has it and the other not\n    }\n    return tot;\n}\n",
+  "level": "medium",
+  "mode": "read",
+  "priority": 3
  }
 }

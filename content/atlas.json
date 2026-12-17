@@ -9000,5 +9000,62 @@
   "level": "medium",
   "mode": "read",
   "priority": 3
+ },
+ "sort-makes-first-condition-free": {
+  "trigger": [
+   "A condition that compares two numbers of each item at once (both smaller, both larger, fits inside)",
+   "\"Best partner among earlier items\" where the partner must be better in one number and you want the best in another",
+   "A chain or a count where the pair must go up in two ways at once"
+  ],
+  "idea": "- Step 1: name the two conditions (first: $a_i<a_j$, second: $b_i<b_j$).\n- Step 2: sort by $a$. Now every item before $j$ has $a$ at most $a_j$: the first condition is automatic.\n- Step 3: if two items have the same $a$, they must NOT count. Either put equal $a$ in decreasing $b$ (then a strictly increasing run of $b$ never uses two of them) or handle the whole equal group before adding it.\n- Step 4: what is left is a question about $b$ in the order: the running best of $b$, how many earlier $b$ are smaller (a table or a tree), or the longest strictly increasing run of $b$.\n- Step 5: check against a brute force on tiny random inputs, with many ties.",
+  "example": "**Question:** Seven boxes as (width, height): (3,4), (5,2), (5,6), (2,1), (4,5), (6,7), (1,3). One box can go inside another if both its width and its height are strictly smaller. What is the largest number of boxes that can be put inside each other in a line?\n\n- Order by width, and for equal widths by height from large to small: (1,3), (2,1), (3,4), (4,5), (5,6), (5,2), (6,7).\n- Heights in that order: 3, 1, 4, 5, 6, 2, 7.\n- Longest strictly increasing run: 1, 4, 5, 6, 7, five boxes (2,1), (3,4), (4,5), (5,6), (6,7).\n- The two boxes of width 5 cannot both be in a strictly increasing run, because their heights go down.\n\n**Answer:** 5 (checked)",
+  "uses": [
+   "Count pairs where one item is better than another in both of two numbers (grade and mark)",
+   "Which items are not beaten by any other in two numbers: a running best after the sort",
+   "Weighted version (most pay in non-overlapping contracts): sort by the end, then a running best by binary search"
+  ],
+  "trap": "Equal values in the sort key. With strict conditions an equal first value must never pair; forgetting the tie rule counts pairs that do not exist.",
+  "code": "// Longest chain of boxes, each strictly smaller than the next in both sizes.\nint longest_nested(vector<pair<int,int>> p) {\n    // order by the first size; for equal first size put the larger second size first,\n    // so two boxes of equal first size can never both be in a strictly increasing run\n    sort(p.begin(), p.end(), [](const pair<int,int>& x, const pair<int,int>& y) {\n        if (x.first != y.first) return x.first < y.first;\n        return x.second > y.second;\n    });\n    // tails[k] = smallest last second-size of a chain with k+1 boxes\n    vector<int> tails;\n    for (auto& box : p) {\n        // first tail that is not smaller than this height\n        auto it = lower_bound(tails.begin(), tails.end(), box.second);\n        if (it == tails.end()) tails.push_back(box.second);   // the chain grows by one\n        else *it = box.second;                                  // a smaller tail is better\n    }\n    return (int)tails.size();\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 3
+ },
+ "ties-wait-for-the-group": {
+  "trigger": [
+   "A strict condition (\"strictly smaller\") on the sorted key, and equal keys occur",
+   "The second property has only a few values, so a count table is enough (grades, bits, small codes)",
+   "A running count or sum that is updated while walking"
+  ],
+  "idea": "- Step 1: sort by the key and cut the list into groups of equal key.\n- Step 2: for every item of the group, ask the table (how many added items have a smaller second value).\n- Step 3: only now add the group to the table.\n- Step 4: with a second value in a small range the question is a sum over a few cells; with a big range use a tree or a merge step instead.\n- Step 5: the opposite rule (non-strict condition) adds the group first.",
+  "example": "**Question:** Six students as (mark, grade): (70,2), (70,3), (50,1), (90,3), (60,2), (90,1). Student $i$ outshines $j$ if $m_i>m_j$ and $g_i>g_j$. How many ordered pairs $(i,j)$ have $i$ outshining $j$?\n\n- Order by mark: 50 (g1); 60 (g2); 70 (g2, g3); 90 (g3, g1).\n- Table of earlier grades, group by group. Mark 50: nothing before, add g1. Mark 60: grade 2 sees one lower grade: 1 pair; add g2. Mark 70: grade 2 sees 1, grade 3 sees 2 (table g1 and g2): 3 pairs; add g2 and g3.\n- Mark 90: grade 3 sees g1 (1), g2 (2): 3 pairs; grade 1 sees nothing lower: 0. Total $1+3+3=7$.\n\n**Answer:** 7 (checked)",
+  "uses": [
+   "Pairs with a bigger mark and a higher grade when grades are few: a table of 6 cells instead of a tree",
+   "The same group step is why \"equal first size, second size descending\" works for nested boxes",
+   "Counting inversions of a permutation when values are small: a table over values"
+  ],
+  "trap": "Adding a student to the table before counting the rest of the same mark counts pairs with equal marks, which the strict condition forbids.",
+  "code": "// Counts ordered pairs (i, j) with mark_i > mark_j and grade_i > grade_j.\n// p[k] = (mark, grade) with grade in 1..K.\nlong long count_both_larger(vector<pair<int,int>> p, int K) {\n    sort(p.begin(), p.end());                  // order by mark\n    vector<long long> cnt(K + 1, 0);           // cnt[g] = added students with grade g\n    long long total = 0;\n    size_t i = 0;\n    while (i < p.size()) {\n        // find the end of the group of equal marks\n        size_t j = i;\n        while (j < p.size() && p[j].first == p[i].first) j++;\n        // count against the table first: only earlier (smaller) marks are in it\n        for (size_t k = i; k < j; k++)\n            for (int g = 1; g < p[k].second; g++) total += cnt[g];\n        // only now add the group\n        for (size_t k = i; k < j; k++) cnt[p[k].second]++;\n        i = j;\n    }\n    return total;\n}",
+  "level": "easy",
+  "mode": "read",
+  "priority": 2
+ },
+ "neighbour-swap-gives-the-key": {
+  "trigger": [
+   "\"In what order should I do / glue / place these?\" with a total that depends on the order",
+   "The total is a sum over pairs (earlier, later) of something that depends on both",
+   "A natural greedy key (smallest first) fails on a small example"
+  ],
+  "idea": "- Step 1: write the total for the order ... A, B ... and for ... B, A ...: everything outside the two cancels (items on one side see A and B as a block).\n- Step 2: keep only what differs, for example $z_Ao_B$ against $z_Bo_A$.\n- Step 3: say \"A first when (A's side) > (B's side)\". That is the comparison for sorting.\n- Step 4: check it is a consistent order (no circles). Ratios of non-negative numbers are.\n- Step 5: sort with this comparison, then compute the total in one loop. Compare with all orders for small inputs.",
+  "example": "**Question:** Five strings of 0 and 1: 0, 01, 1, 10, 100. Glue them in some order. In the long string count pairs of positions $p<q$ with 0 at $p$ and 1 at $q$. What is the largest count?\n\n- For each string: zeros $z$, ones $o$, pairs inside $c$: 0: (1,0,0); 01: (1,1,1); 1: (0,1,0); 10: (1,1,0); 100: (2,1,0).\n- A before B is better when $z_Ao_B>z_Bo_A$ (zeros first).\n- Order by the share of zeros, big first: 0, 100, 01 and 10 (equal ratio), 1. One of the best orders is 0, 100, 01, 10, 1.\n- Add $c$ plus (zeros so far) times $o$ for each string, then add its $z$ to the zeros so far.\n\n**Answer:** 14 (checked)",
+  "uses": [
+   "Largest number made by gluing digit strings: compare AB with BA",
+   "Jobs with a time and a penalty per hour of waiting: compare $t_Aw_B$ with $t_Bw_A$",
+   "Stacking boxes with weight and strength: swap two neighbours, the key is weight plus strength"
+  ],
+  "trap": "Forgetting to check that the key is a real order. Also ties: items with equal ratio can stay in any order, but the comparison must return false in both directions for them.",
+  "code": "// Each item: {zeros, ones, pairs (0 then 1) inside the string}. Returns the largest\n// number of (0 before 1) pairs over all orders of gluing the strings together.\nlong long best_zero_one_pairs(vector<array<long long,3>> items) {\n    // A goes before B when zeros(A) * ones(B) > zeros(B) * ones(A): found by swapping two neighbours\n    sort(items.begin(), items.end(), [](const array<long long,3>& a, const array<long long,3>& b) {\n        return a[0] * b[1] > b[0] * a[1];\n    });\n    long long zeros = 0, total = 0;       // zeros = zeros seen so far\n    for (auto& it : items) {\n        total += it[2] + zeros * it[1];   // pairs inside, plus earlier zeros with this string's ones\n        zeros += it[0];                   // now this string's zeros count for later strings\n    }\n    return total;\n}",
+  "level": "subtle",
+  "mode": "read",
+  "priority": 3
  }
 }

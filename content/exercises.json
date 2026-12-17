@@ -28,6 +28,7 @@
     "ex-idea-failed-comparison",
     "ex-idea-enumerate-changes",
     "ex-idea-total-budget",
+    "ex-idea-merge-states",
     "ex-idea-never-changes",
     "ex-idea-pair-up",
     "ex-idea-smaller-side",
@@ -36,7 +37,7 @@
     "ex-surprise-2",
     "ex-obs-tool",
     "ex-obs-tool-2",
-    "ex-idea-merge-states"
+    "ex-idea-exact-as-difference"
    ]
   },
   {
@@ -7888,6 +7889,70 @@
      "'how many strings / sequences / walks of length n (n up to 1e5 or 1e18) ... modulo 998244353' with a rule about a remainder, a position, the last item or a short pattern: one count per state, loop over the length",
      "'can we make exactly T', 'how many different totals or values' with small values: one flag per total (a bitset) and a shift per item, never the subsets",
      "'count stretches / pairs where something is balanced, divisible or equal': key every prefix by the summary (remainder, difference of counts, parity mask, square-free part); equal keys are interchangeable ends; count with a table"
+    ]
+   }
+  },
+  {
+   "id": "ex-idea-exact-as-difference",
+   "title": "Exactly = at most minus at most: a hard exact count is two easy cumulative counts",
+   "move": "Observation: to count the OBJECTS with a property equal to k exactly (or inside [L, R]), count the objects with the property AT MOST t, call it F(t), which only grows with t and is usually much easier; then exactly k is F(k) - F(k-1) and the range is F(R) - F(L-1). What stays: the subtraction of two cumulative counts, with the edge F(-1) = 0 and F(L-1), never F(L). What you may swap: the objects (stretches, numbers, pairs, arrays, points), the property (sum, kinds, largest, size, remainder, ones), the way F is computed (a left end that only moves right, a division, a root, inclusion-exclusion over a few primes, a walk over the bits, two binary searches), and the direction (at-most counts, or at-LEAST counts subtracted from the top down or with binomial signs). Works when: the objects with value at most t form a nested family (growing with t) that is much easier to count than the objects with value exactly t. Breaks when: the cumulative count is no easier or not nested, for example stretches with negative numbers (use prefix sums and a count table), or when the at-least counts overcount (then use signs).",
+   "works_when": "The property is a number (or an ordered label) of each object, and the objects with value at most t form a nested family that is much easier to count than the objects with value exactly t.",
+   "breaks_when": "The cumulative count is no easier than the exact count or is not nested (stretches with negative numbers have no sliding window), or the easy counts are 'at least' counts that overcount and need binomial signs instead of one subtraction.",
+   "example": "A row of numbers is $3,4,5,2,7,6$. How many stretches contain exactly 2 odd numbers?\n1. Exactly 2 is awkward: a stretch can sit anywhere inside the run between the first and third odd number.\n2. 'At most 2' is easy: for each right end $r$ there is a smallest left end $l_r$, and every left end from $l_r$ to $r$ works. Here $l=1,1,1,1,2,2$, so there are $1+2+3+4+4+5=19$ such stretches.\n3. 'At most 1' in the same way gives 13 stretches.\n4. Every stretch with at most 2 odd numbers either has at most 1 or has exactly 2, so $19-13=6$.\n5. The same trick for numbers: multiples of 7 from 100 to 1000 are $\\lfloor1000/7\\rfloor-\\lfloor99/7\\rfloor=142-14=128$.",
+   "tasks": [],
+   "why": "Counting objects with a property exactly k, or in a range, looks like a new hard problem each time. The cumulative version (up to t) is monotone, so it has a window, a formula or a short loop, and one subtraction finishes it. The skill is to ask which cumulative count is easy, and to notice when none is.",
+   "why_regional": "Regional sets hide this behind plain statements: stretches with a given sum or number of kinds, numbers from L to R up to 10^18, pairs with a sum in a range, the k-th smallest difference, a gcd or lcm that must be exactly something. The code is under 25 lines once the subtraction is seen, and a brute force loop cannot be tried at those sizes.",
+   "regional": 142,
+   "chapter": "obs",
+   "cards": [
+    "exact-minus-atmost",
+    "range-prefix-count",
+    "exact-from-at-least",
+    "count-multiples"
+   ],
+   "compact": true,
+   "keep_cued": true,
+   "lesson": {
+    "title": "Can I count \"exactly\" by counting \"up to\" twice?",
+    "case": "The row is $2,\\ 3,\\ 1,\\ 4,\\ 5$. How many stretches (neighbouring numbers, one or more) contain exactly 2 odd numbers?",
+    "body": "Count the stretches with at most 2 odd numbers: 13 (only $3,1,4,5$ and $2,3,1,4,5$ hold three odd numbers). Count those with at most 1 odd number: 8. A stretch with at most 2 either has at most 1 or has exactly 2, so the answer is $13-8=$ **5**.\n\nThe move: when \"exactly $k$\" is hard, count \"at most $k$\" and subtract \"at most $k-1$\". The same works for a range: numbers from $L$ to $R$ are the numbers up to $R$ minus the numbers up to $L-1$. \"Up to\" is easy because it only grows: for stretches each right end has a smallest left end that never moves left; for numbers it is a division, a root, or a loop over a few primes. Ask first: which cumulative count is easy?\n\nCost: two cheap passes. The trap: the subtraction only helps if the cumulative count really is easier. With negative numbers the sum of a stretch goes up and down, so use prefix sums and a table for exactly $s$. And when the easy counts are \"at least\" counts (fixed points, divisible by exactly $k$ of a list), one subtraction is not enough: use binomial signs.",
+    "facts": [
+     {
+      "card": "exact-minus-atmost",
+      "line": "Exactly $k$ = at most $k$ minus at most $k-1$; at most $k$ is a window whose left end only moves right, and $F(-1)=0$."
+     },
+     {
+      "card": "range-prefix-count",
+      "line": "Numbers in $[L,R]$ with a property = $f(R)-f(L-1)$ (never $f(L)$), where $f(x)$ is a division, a root, subsets of primes or a bit walk."
+     },
+     {
+      "card": "exact-from-at-least",
+      "line": "From at-least counts $S_j$: exactly $k=\\sum_{j\\ge k}(-1)^{j-k}\\binom jk S_j$, because an item with $c$ conditions is counted $\\binom cj$ times in $S_j$."
+     },
+     {
+      "card": "count-multiples",
+      "line": "Multiples of $d$ up to $x$: $\\lfloor x/d\\rfloor$; in $[L,R]$: $\\lfloor R/d\\rfloor-\\lfloor (L-1)/d\\rfloor$; both of two numbers: use their lcm."
+     }
+    ],
+    "turn": [
+     {
+      "q": "In the row $1,2,3,4,5,6$, how many stretches contain exactly 1 odd number?",
+      "a": "10. At most 1 odd number: 13 stretches; at most 0 odd numbers: the 3 single even numbers. $13-3=10$."
+     },
+     {
+      "q": "How many whole numbers from 20 to 100 are multiples of 4 or of 6?",
+      "a": "27. Up to 100: $25+16-8=33$; up to 19: $4+3-1=6$; $33-6=27$."
+     },
+     {
+      "q": "The row is $2,-1,3$. Can you count the stretches with sum exactly 2 as (sum at most 2) minus (sum at most 1) with a left end that only moves right?",
+      "a": "No. The row has a negative number, so a longer stretch can have a smaller sum and the left end is not monotone. Use prefix sums and a table: the answer is 2 (the stretches $2$ and $-1,3$)."
+     }
+    ],
+    "verify": "def cnt(a,f): return sum(1 for l in range(len(a)) for r in range(l,len(a)) if f(a[l:r+1]))\nodd=lambda s: sum(x%2 for x in s)\na=[2,3,1,4,5]\nassert cnt(a,lambda s: odd(s)==2)==5\nassert cnt(a,lambda s: odd(s)<=2)==13 and cnt(a,lambda s: odd(s)<=1)==8\nb=[1,2,3,4,5,6]\nassert cnt(b,lambda s: odd(s)==1)==10 and cnt(b,lambda s: odd(s)<=1)-cnt(b,lambda s: odd(s)<=0)==10 and cnt(b,lambda s: odd(s)<=1)==13 and cnt(b,lambda s: odd(s)<=0)==3\nassert sum(1 for x in range(20,101) if x%4==0 or x%6==0)==27 and (100//4+100//6-100//12)-(19//4+19//6-19//12)==27\nc=[2,-1,3]\nassert cnt(c,lambda s: sum(s)==2)==2\nassert c[0]+c[1]<c[0]\n",
+    "spot": [
+     "\"exactly k\" or \"from L to R\" appears with a size too big to list: look for an easy \"up to\" count and subtract two of them",
+     "the property only grows when the object grows (a longer stretch, a bigger bound, a bigger value): the \"up to\" counts form a nested family with a window or a formula",
+     "a sliding window fails because of negative numbers, or the easy counts are \"at least\" counts: do not subtract once, use prefix sums or binomial signs"
     ]
    }
   }
@@ -47312,6 +47377,342 @@
    "family": "ex-idea-merge-states",
    "num": 24,
    "answer": 3461613281
+  },
+  {
+   "stage": "cued",
+   "level": 1,
+   "kind": "number",
+   "prompt": "Six numbers stand in a row: $3,\\ 4,\\ 5,\\ 2,\\ 7,\\ 6$. A *stretch* is one or more neighbouring numbers (there are 21 of them, for example $4,5,2$). Write them all down and count the stretches that contain exactly 2 odd numbers.",
+   "verify": "a=[3,4,5,2,7,6]\nresult=sum(1 for l in range(6) for r in range(l,6) if sum(x%2 for x in a[l:r+1])==2)",
+   "solution": "1. The odd numbers are 3, 5 and 7 (places 1, 3 and 5).\n2. List the stretches by their left end and keep those holding two of them. Left end 1: $3,4,5$ then $3,4,5,2$ (stop before 7). Left end 2: $4,5,2,7$ then $4,5,2,7,6$. Left end 3: $5,2,7$ then $5,2,7,6$. Left ends 4 to 6 hold at most one odd number.\n3. Total $2+2+2$.\n\n**6**",
+   "hint": "Do the stretches that start at the first number first: how far to the right can you go before a third odd number comes?",
+   "id": "ed-1",
+   "family": "ex-idea-exact-as-difference",
+   "num": 1,
+   "answer": 6
+  },
+  {
+   "stage": "cued",
+   "level": 1,
+   "kind": "list",
+   "prompt": "Same row: $3,\\ 4,\\ 5,\\ 2,\\ 7,\\ 6$. Count the stretches that contain **at most 2** odd numbers, then the stretches that contain **at most 1** odd number, then subtract the second count from the first. Give the three numbers in this order.",
+   "verify": "a=[3,4,5,2,7,6]\ndef cnt(t): return sum(1 for l in range(6) for r in range(l,6) if sum(x%2 for x in a[l:r+1])<=t)\nresult=[cnt(2),cnt(1),cnt(2)-cnt(1)]",
+   "solution": "1. At most 2 odd numbers: all 21 stretches except those that hold all of 3, 5 and 7. Those are $3,4,5,2,7$ and $3,4,5,2,7,6$, so 19 stretches.\n2. At most 1 odd number: by left end 1 to 6 there are $2,3,2,3,2,1$ such stretches, 13 in all.\n3. $19-13=6$, the answer of the first question. Why? A stretch with at most 2 odd numbers either has at most 1 (counted in both) or has exactly 2.\n\n**19 13 6**",
+   "hint": "Which stretches are counted by \"at most 2\" but not by \"at most 1\"?",
+   "ordered": true,
+   "id": "ed-2",
+   "family": "ex-idea-exact-as-difference",
+   "num": 2,
+   "answer": [
+    19,
+    13,
+    6
+   ]
+  },
+  {
+   "stage": "cued",
+   "level": 2,
+   "kind": "list",
+   "prompt": "Same row: $3,\\ 4,\\ 5,\\ 2,\\ 7,\\ 6$ (places 1 to 6). For each right end $r=1,\\dots,6$ let $l_r$ be the **smallest** left place such that the stretch from place $l_r$ to place $r$ has at most 2 odd numbers. Give $l_1,\\dots,l_6$ in order.",
+   "verify": "a=[3,4,5,2,7,6]\nres=[]\nfor r in range(1,7):\n    for l in range(1,r+1):\n        if sum(x%2 for x in a[l-1:r])<=2: res.append(l); break\nresult=res",
+   "solution": "1. $r=1..4$: the stretch from place 1 holds at most 2 odd numbers (3 and 5), so $l=1$.\n2. $r=5$: from place 1 there are three odd numbers (3, 5, 7), from place 2 only two, so $l_5=2$.\n3. $r=6$: still $l_6=2$.\n4. The list never goes down. A shorter stretch cannot have more odd numbers than a longer one around it, so once a left end is too far left it stays too far left when $r$ grows. Then every left end from $l_r$ to $r$ works, and the number of good stretches is $\\sum (r-l_r+1)=1+2+3+4+4+5=19$, matching the last question.\n\n**1 1 1 1 2 2**",
+   "hint": "When the right end moves one place to the right, can the best left end move to the left?",
+   "ordered": true,
+   "id": "ed-3",
+   "family": "ex-idea-exact-as-difference",
+   "num": 3,
+   "answer": [
+    1,
+    1,
+    1,
+    1,
+    2,
+    2
+   ]
+  },
+  {
+   "stage": "cued",
+   "level": 2,
+   "kind": "number",
+   "prompt": "How many whole numbers from 100 to 1000 (both included) are multiples of 7? Find it from two quick divisions, without listing: ask first how many multiples of 7 are at most 1000, and how many are at most 99.",
+   "verify": "result=1000//7-99//7\nassert result==sum(1 for x in range(100,1001) if x%7==0)",
+   "solution": "1. Multiples of 7 that are at most 1000: $\\lfloor 1000/7\\rfloor=142$.\n2. Those at most 99 (the ones we must NOT count): $\\lfloor 99/7\\rfloor=14$.\n3. $142-14=128$. Counting \"from 100 to 1000\" directly needs the first and last multiple and an off-by-one; counting \"up to\" needs one division.\n\n**128**",
+   "hint": "How many multiples of 7 are there below the start, and how many up to the end?",
+   "id": "ed-4",
+   "family": "ex-idea-exact-as-difference",
+   "num": 4,
+   "answer": 128
+  },
+  {
+   "stage": "cued",
+   "level": 2,
+   "kind": "number",
+   "prompt": "What you just showed: (1) the stretches with **exactly** $k$ odd numbers are those with at most $k$ minus those with at most $k-1$; (2) the numbers from $L$ to $R$ with some property are the numbers up to $R$ minus the numbers up to $L-1$; and \"at most\" counts grow in a regular way, so they are easy.\n\nUse it. The row is $5,\\ 8,\\ 2,\\ 7,\\ 7,\\ 4,\\ 1,\\ 6,\\ 9,\\ 3,\\ 3,\\ 10,\\ 2,\\ 5$ (14 numbers). How many stretches contain exactly 3 odd numbers? Find $l_r$ for \"at most 3\" and for \"at most 2\" first.",
+   "verify": "a=[5,8,2,7,7,4,1,6,9,3,3,10,2,5]\nn=len(a)\ndef atmost(t):\n    if t<0: return 0\n    l=0;c=0;cur=0\n    for r,x in enumerate(a):\n        cur+=x%2\n        while cur>t: cur-=a[l]%2; l+=1\n        c+=r-l+1\n    return c\nresult=atmost(3)-atmost(2)\nassert result==sum(1 for l in range(n) for r in range(l,n) if sum(x%2 for x in a[l:r+1])==3)\ninfo=(atmost(3),atmost(2))",
+   "solution": "What you just showed: exactly 3 = at most 3 minus at most 2, and \"at most\" is computed by moving a left end that never goes back.\n\n1. Odd numbers sit at places 1, 4, 5, 7, 9, 10, 11, 14.\n2. For \"at most 3\": go right and keep the left end as far left as the stretch still has at most 3 odd numbers. This gives 64 stretches.\n3. For \"at most 2\" the same walk gives 46 stretches.\n4. Subtract.\n\n**18**",
+   "hint": "Which left end l_r is the first one that holds at most 3 odd numbers when the right end is r?",
+   "id": "ed-5",
+   "family": "ex-idea-exact-as-difference",
+   "num": 5,
+   "answer": 18
+  },
+  {
+   "stage": "uncued",
+   "level": 2,
+   "kind": "number",
+   "prompt": "Twelve non-negative whole numbers: $3,\\ 0,\\ 2,\\ 5,\\ 0,\\ 0,\\ 4,\\ 1,\\ 2,\\ 2,\\ 0,\\ 3$. How many stretches of neighbouring numbers have sum exactly $5$? (In a real test $n$ can be $2\\cdot10^5$ and the numbers up to $10^9$, so think of a method that would still be fast.)",
+   "verify": "M64=(1<<64)-1\nMOD=998244353\ndef mkrng(seed):\n    s=[seed]\n    def nx():\n        s[0]=(s[0]*6364136223846793005+1442695040888963407)&M64\n        return s[0]>>33\n    return nx\nfrom math import gcd, comb, isqrt\nfrom itertools import combinations, permutations, product\nfrom collections import Counter\nimport bisect, random\n\na=[3,0,2,5,0,0,4,1,2,2,0,3]\ndef atmost(a,t):\n    if t<0: return 0\n    l=0;cur=0;c=0\n    for r,x in enumerate(a):\n        cur+=x\n        while cur>t: cur-=a[l]; l+=1\n        c+=r-l+1\n    return c\ndef main(a,s): return atmost(a,s)-atmost(a,s-1)\ndef brute(a,s):\n    n=len(a); return sum(1 for l in range(n) for r in range(l,n) if sum(a[l:r+1])==s)\ndef prefmap(a,s):\n    seen=Counter({0:1}); cur=0; c=0\n    for x in a:\n        cur+=x; c+=seen[cur-s]; seen[cur]+=1\n    return c\ndef bis(a,s):\n    P=[0]\n    for x in a: P.append(P[-1]+x)\n    c=0\n    for l in range(len(a)):\n        c+=bisect.bisect_right(P,P[l]+s,l+1)-bisect.bisect_left(P,P[l]+s,l+1)\n    return c\nR=random.Random(1)\nfor _ in range(300):\n    b=[R.randint(0,4) for _ in range(R.randint(1,12))]; s=R.randint(0,7)\n    assert main(b,s)==brute(b,s)==prefmap(b,s)==bis(b,s),(b,s)\nresult=main(a,5)\nassert result==brute(a,5)==prefmap(a,5)==bis(a,5)\ninfo=(atmost(a,5),atmost(a,4))",
+   "solution": "New here: the thing counted is a sum of values (not 0 or 1 per number as in the odd-number chain); the sum grows as a stretch grows (the numbers are not negative), and zeros make several stretches share one sum.\n\nObservation: with no negative numbers, \"sum at most $t$\" keeps its left end moving only to the right, and exactly $s$ is at most $s$ minus at most $s-1$.\n\n1. Walk the right end $r$. Keep a left end $l$ as small as possible with sum$(l..r)\\le t$; add $r-l+1$.\n2. At most 5: 31 stretches. At most 4: 21 stretches.\n3. Subtract. Tiny check: row $1,0,1$ and $s=1$: at most 1 gives 5 stretches, at most 0 gives 1 (the lone zero), so 4 stretches ($1$; $1$; $1,0$; $0,1$).\n4. For $s=0$ the second call has $t=-1$ and must return 0 at once.\n\nThe whole solution is one function with a loop, called twice.\n\n**10**\n\n**Other ways**\n- **Prefix sums and a table** (O(n)): the sum of a stretch is a difference of two prefix sums, so count earlier prefix sums equal to the current one minus $s$. Keep a count table while you walk.\n- **Two binary searches per left end** (the surprising one, O(n log n)): prefix sums never go down, so for each left end the right ends with sum exactly $s$ are one block found by two bisects: the count is the first position above minus the first position at least.\n- **Brute force** (O(n^2)): the checker, used only for small rows.\n\n**The same idea elsewhere**\n- Exactly $k$ odd numbers (the chain you did) is the same function with each number replaced by 1 if odd and 0 if even.\n- Exactly $k$ ones in a 0/1 string: the numbers are 0 and 1, and the walk is the same.\n- The catch: this needs non-negative numbers. With negative numbers the left end can move both ways (see the last question of this group).",
+   "hint": "If a stretch has sum at most t, what happens to its sum when you shrink it?",
+   "id": "ed-6",
+   "family": "ex-idea-exact-as-difference",
+   "num": 6,
+   "answer": 10
+  },
+  {
+   "stage": "uncued",
+   "level": 2,
+   "kind": "number",
+   "prompt": "How many whole numbers $n$ with $10^{17}+11\\le n\\le 10^{18}$ leave remainder 5 or remainder 7 when divided by 12? (Both ends included.)",
+   "verify": "M64=(1<<64)-1\nMOD=998244353\ndef mkrng(seed):\n    s=[seed]\n    def nx():\n        s[0]=(s[0]*6364136223846793005+1442695040888963407)&M64\n        return s[0]>>33\n    return nx\nfrom math import gcd, comb, isqrt\nfrom itertools import combinations, permutations, product\nfrom collections import Counter\nimport bisect, random\n\ndef f(X):\n    return sum((X-r)//12+1 for r in (5,7) if X>=r)\ndef g(X):\n    return (X//12)*2+sum(1 for r in range(1,X%12+1) if r in (5,7))\ndef h(L,R):\n    t=0\n    for r in (5,7):\n        n0=L+((r-L)%12); n1=R-((R-r)%12)\n        if n1>=n0: t+=(n1-n0)//12+1\n    return t\ndef brute(L,R): return sum(1 for n in range(L,R+1) if n%12 in (5,7))\nRr=random.Random(2)\nfor _ in range(400):\n    L=Rr.randint(1,60); R=Rr.randint(L,120)\n    assert f(R)-f(L-1)==g(R)-g(L-1)==h(L,R)==brute(L,R),(L,R)\nL=10**17+11; R=10**18\nresult=f(R)-f(L-1)\nassert result==g(R)-g(L-1)==h(L,R)\ninfo=(f(R),f(L-1))",
+   "solution": "New here: the bounds are huge (up to $10^{18}$) and the start is not 1, so the answer is a difference of two prefix counts at $R$ and at $L-1$; a residue other than 0 needs one careful step.\n\nObservation: the numbers in $[L,R]$ are those up to $R$ minus those up to $L-1$, and \"up to $X$\" is a formula.\n\n1. $f(X)$ = how many $n\\le X$ have $n\\equiv r$ (mod 12), for $r=5$: $\\lfloor (X-5)/12\\rfloor+1$ (valid when $X\\ge 5$). The same for $r=7$.\n2. $f(10^{18})=166666666666666666$ and $f(10^{17}+10)=16666666666666668$.\n3. Subtract. Do not use $f(L)$: the start itself must stay in the range.\n4. Tiny check: from 6 to 20 the good numbers are 7, 17, 19. And $f(20)=4$ (5, 7, 17, 19), $f(5)=1$, so $4-1=3$.\n\nThe whole solution is two lines.\n\n**149999999999999998**\n\n**Other ways**\n- **Whole periods plus a leftover** (O(1)): every block of 12 numbers holds exactly 2 good ones, so $f(X)=2\\lfloor X/12\\rfloor+$ the good numbers among the last $X \\bmod 12$ numbers (at most 11 to check).\n- **First and last good number inside the range** (the surprising one): for each remainder find the first good number at least $L$ and the last at most $R$; they are $12$ apart in steps, so the count is (last - first)/12 + 1. No $L-1$ appears, but you must handle an empty case.\n- **Brute force** (the checker): loop over a small range.\n\n**The same idea elsewhere**\n- Multiples of $d$ in $[L,R]$: $\\lfloor R/d\\rfloor-\\lfloor (L-1)/d\\rfloor$.\n- Perfect squares in $[L,R]$: $\\lfloor\\sqrt R\\rfloor-\\lfloor\\sqrt{L-1}\\rfloor$ (the cumulative count is a root, see the later questions).\n- Numbers with a digit rule in $[L,R]$: count up to $R$ digit by digit, count up to $L-1$ the same way, subtract.",
+   "hint": "How many such numbers are there up to the end, and how many before the start?",
+   "id": "ed-7",
+   "family": "ex-idea-exact-as-difference",
+   "num": 7,
+   "answer": 149999999999999998
+  },
+  {
+   "stage": "uncued",
+   "level": 2,
+   "kind": "list",
+   "prompt": "A shop has 12 items with prices (sorted) $3,\\ 5,\\ 5,\\ 8,\\ 12,\\ 12,\\ 12,\\ 20,\\ 25,\\ 31,\\ 31,\\ 40$. Six customers come, and customer $i$ buys every item whose price is between $lo_i$ and $hi_i$ (both included). Their ranges $(lo,hi)$ are $(5,12),\\ (13,19),\\ (1,3),\\ (12,31),\\ (41,50),\\ (0,100)$. How many items does each customer find? Give the six numbers in order. (In a real test there are $2\\cdot10^5$ items and $2\\cdot10^5$ customers.)",
+   "verify": "M64=(1<<64)-1\nMOD=998244353\ndef mkrng(seed):\n    s=[seed]\n    def nx():\n        s[0]=(s[0]*6364136223846793005+1442695040888963407)&M64\n        return s[0]>>33\n    return nx\nfrom math import gcd, comb, isqrt\nfrom itertools import combinations, permutations, product\nfrom collections import Counter\nimport bisect, random\n\na=[3,5,5,8,12,12,12,20,25,31,31,40]\nQ=[(5,12),(13,19),(1,3),(12,31),(41,50),(0,100)]\ndef bs(a,Q): return [bisect.bisect_right(a,hi)-bisect.bisect_left(a,lo) for lo,hi in Q]\ndef table(a,Q,V=101):\n    cnt=[0]*(V+1)\n    for x in a: cnt[x]+=1\n    P=[0]*(V+1)\n    for v in range(V+1): P[v]=P[v-1]+cnt[v] if v else cnt[0]\n    return [P[min(hi,V)]-(P[lo-1] if lo>=1 else 0) for lo,hi in Q]\ndef sweep(a,Q):\n    thr=sorted({hi for lo,hi in Q}|{lo-1 for lo,hi in Q}); at={}; p=0\n    for t in thr:\n        while p<len(a) and a[p]<=t: p+=1\n        at[t]=p\n    return [at[hi]-at[lo-1] for lo,hi in Q]\ndef brute(a,Q): return [sum(1 for x in a if lo<=x<=hi) for lo,hi in Q]\nR3=random.Random(3)\nfor _ in range(300):\n    b=sorted(R3.randint(0,60) for _ in range(R3.randint(0,12)))\n    q=[(R3.randint(0,70),R3.randint(0,70)) for _ in range(6)]\n    q=[(min(x,y),max(x,y)) for x,y in q]\n    assert bs(b,q)==table(b,q,70)==sweep(b,q)==brute(b,q)\nresult=bs(a,Q)\nassert result==table(a,Q)==sweep(a,Q)==brute(a,Q)",
+   "solution": "New here: many questions about one fixed list: sort once, then every question is two cheap lookups.\n\nObservation: items in a price range = items priced up to $hi$ minus items priced up to $lo-1$ (prices are whole numbers).\n\n1. \"How many items cost at most $t$\" is one binary search on the sorted list.\n2. Customer $(5,12)$: items up to 12 are 7, items up to 4 are 1, so 6. Customer $(13,19)$: 7 - 7 = 0. Customer $(1,3)$: 1 - 0 = 1. Customer $(12,31)$: 11 - 4 = 7. Customer $(41,50)$: 12 - 12 = 0. Customer $(0,100)$: 12 - 0 = 12.\n3. Cost: one sort, then $O(\\log n)$ per customer.\n\nThe whole solution is a sort and a bisect pair per query.\n\n**6 0 1 7 0 12**\n\n**Other ways**\n- **Prefix table over prices** (O(V + q)): if prices are small (say up to $10^6$), count items per price, take running totals, and each question is a subtraction of two table entries.\n- **Sorted questions and one pointer** (offline): collect all needed limits ($hi$ and $lo-1$), sort them, and walk one pointer over the sorted prices once, remembering how many items are at most each limit.\n- **Brute force**: for each customer scan all items (the checker).\n\n**The same idea elsewhere**\n- Pairs, not items: pairs with a sum in a range come from \"pairs with sum at most hi\" minus \"pairs with sum at most lo-1\" (see the pairs question later).\n- A running total over days: the total on days $l..r$ is a prefix total at $r$ minus the one at $l-1$.\n- The catch: for real (not whole) prices \"up to $lo-1$\" is wrong; use \"strictly below $lo$\" (the first bisect).",
+   "hint": "How many prices are at most hi, and how many are strictly below lo?",
+   "ordered": true,
+   "id": "ed-8",
+   "family": "ex-idea-exact-as-difference",
+   "num": 8,
+   "answer": [
+    6,
+    0,
+    1,
+    7,
+    0,
+    12
+   ]
+  },
+  {
+   "stage": "uncued",
+   "level": 2,
+   "kind": "number",
+   "prompt": "Thirteen numbers in a row: $2,\\ 5,\\ 1,\\ 7,\\ 3,\\ 4,\\ 9,\\ 2,\\ 6,\\ 6,\\ 1,\\ 8,\\ 3$. A stretch is one or more neighbouring numbers; its *top* is its largest number. How many stretches have a top between 4 and 6 (both included)?",
+   "verify": "M64=(1<<64)-1\nMOD=998244353\ndef mkrng(seed):\n    s=[seed]\n    def nx():\n        s[0]=(s[0]*6364136223846793005+1442695040888963407)&M64\n        return s[0]>>33\n    return nx\nfrom math import gcd, comb, isqrt\nfrom itertools import combinations, permutations, product\nfrom collections import Counter\nimport bisect, random\n\na=[2,5,1,7,3,4,9,2,6,6,1,8,3]\ndef allle(a,t):\n    run=0;c=0\n    for x in a:\n        run=run+1 if x<=t else 0\n        c+=run\n    return c\ndef main(a,lo,hi): return allle(a,hi)-allle(a,lo-1)\ndef lastseen(a,lo,hi):\n    cut=-1;q=-1;c=0\n    for r,x in enumerate(a):\n        if x>hi: cut=r\n        if lo<=x<=hi: q=r\n        if q>cut: c+=q-cut\n    return c\ndef brute(a,lo,hi):\n    n=len(a); return sum(1 for l in range(n) for r in range(l,n) if lo<=max(a[l:r+1])<=hi)\nRq=random.Random(4)\nfor _ in range(400):\n    b=[Rq.randint(1,9) for _ in range(Rq.randint(1,12))]; lo=Rq.randint(1,9); hi=Rq.randint(lo,9)\n    assert main(b,lo,hi)==lastseen(b,lo,hi)==brute(b,lo,hi),(b,lo,hi)\nresult=main(a,4,6)\nassert result==lastseen(a,4,6)==brute(a,4,6)\ninfo=(allle(a,6),allle(a,3))",
+   "solution": "New here: the quantity is a maximum; \"top at most $t$\" means every number is at most $t$, so the array is cut at the numbers bigger than $t$ and each piece of length $m$ gives $m(m+1)/2$ stretches.\n\nObservation: top between 4 and 6 = (all numbers at most 6) minus (all numbers at most 3).\n\n1. Cut the row at every number bigger than 6 (7, 9, 8): pieces $2,5,1$ / $3,4$ / $2,6,6,1$ / $3$ have lengths 3, 2, 4, 1 and give $6+3+10+1=20$ stretches.\n2. Cut at every number bigger than 3: pieces of length one: 2, 1, 3, 2, 1, 3 give 6 stretches.\n3. Subtract. Tiny check: row $5,1$ and top between 5 and 5: all at most 5 gives 3, all at most 4 gives 1 (the lone 1): 2 stretches ($5$ and $5,1$).\n\nThe whole solution is one loop that adds run*(run+1)/2 for each run, called twice.\n\n**14**\n\n**Other ways**\n- **Last seen cut and last seen good number** (O(n)): for each right end $r$ remember the last place with a number above 6 (the cut) and the last place with a number in 4..6. If the second is after the first, exactly (second minus first) left ends work.\n- **Brute force with a running maximum** (O(n^2)): fix the left end and extend; the checker.\n\n**The same idea elsewhere**\n- Exactly top $m$: the same with $lo=hi=m$.\n- Stretches whose smallest number is in a range: cut at numbers below the limit instead.\n- Arrays of length $n$ over $1..M$ with largest entry exactly $m$: $m^n-(m-1)^n$ (next question).",
+   "hint": "What do you get if you cut the row at every number that is too big and count stretches inside the pieces?",
+   "id": "ed-9",
+   "family": "ex-idea-exact-as-difference",
+   "num": 9,
+   "answer": 14
+  },
+  {
+   "stage": "uncued",
+   "level": 3,
+   "kind": "number",
+   "prompt": "Arrays of length $n=10^9$ are filled with whole numbers from 1 to 100. For each of the five pairs $(a,b)$ = $(20,70),\\ (5,5),\\ (9,10),\\ (1,100),\\ (37,37)$ count the arrays whose smallest entry is exactly $a$ and whose largest entry is exactly $b$. Print the sum of the five counts modulo $998244353$. Use the Code pad.",
+   "verify": "M64=(1<<64)-1\nMOD=998244353\ndef mkrng(seed):\n    s=[seed]\n    def nx():\n        s[0]=(s[0]*6364136223846793005+1442695040888963407)&M64\n        return s[0]>>33\n    return nx\nfrom math import gcd, comb, isqrt\nfrom itertools import combinations, permutations, product\nfrom collections import Counter\nimport bisect, random\n\nn_big=10**9\ndef g(lo,hi,n): return pow(hi-lo+1,n,MOD) if hi>=lo else 0\ndef exact(a,b,n): return (g(a,b,n)-g(a+1,b,n)-g(a,b-1,n)+g(a+1,b-1,n))%MOD\ndef peel(a,b,n):\n    h1=g(a,b,n)-g(a,b-1,n)       # all in [a,b] and the largest is b\n    h2=g(a+1,b,n)-g(a+1,b-1,n)   # all in [a+1,b] and the largest is b\n    return (h1-h2)%MOD\ndef brute(a,b,n,V=6):\n    return sum(1 for t in product(range(1,V+1),repeat=n) if min(t)==a and max(t)==b)\nfor n in range(1,5):\n    for a in range(1,7):\n        for b in range(a,7):\n            assert exact(a,b,n)==peel(a,b,n)==brute(a,b,n),(a,b,n)\npairs=[(20,70),(5,5),(9,10),(1,100),(37,37)]\nresult=sum(exact(a,b,n_big) for a,b in pairs)%MOD\nassert result==sum(peel(a,b,n_big) for a,b in pairs)%MOD\ninfo=(g(5,5,n_big),(pow(2,n_big,MOD)-2)%MOD)",
+   "solution": "New here: both ends of the value range are pinned, so the difference is taken in both directions (four terms), and a range with no values must count as zero, not as a negative size.\n\nObservation: arrays with smallest exactly $a$ and largest exactly $b$ = $g(a,b)-g(a+1,b)-g(a,b-1)+g(a+1,b-1)$, where $g(lo,hi)$ counts arrays with all entries in $[lo,hi]$.\n\n1. $g(lo,hi)=(hi-lo+1)^n$ if $hi\\ge lo$, else $0$ (each entry chosen freely).\n2. Why four terms: arrays in $[a,b]$, remove those that never use $a$ (all in $[a+1,b]$), remove those that never use $b$ (all in $[a,b-1]$); both removals took away the arrays in $[a+1,b-1]$, so add them back once.\n3. Each count is one fast power modulo $998244353$.\n4. Tiny check: $a=b=5$: $g(5,5)=1$ and the other three terms are empty ranges, so 1 array (all fives). For $(9,10)$ the answer is $2^n-2$.\n\nThe whole solution is a power function and one four-term formula, five lines.\n\n**302064697**\n\n**Other ways**\n- **Peel one end at a time** (O(log n) per pair): first the arrays in $[a,b]$ whose largest is exactly $b$: $g(a,b)-g(a,b-1)$. Then remove those whose smallest is above $a$: the same formula on $[a+1,b]$. Same terms, different order of thought.\n- **Brute force over all arrays** for small $n$ and small values: the checker, used to test the formula including the cases $a=b$ and $b=a+1$.\n\n**The same idea elsewhere**\n- Largest exactly $m$ alone: $m^n-(m-1)^n$ (the one-sided version).\n- A box $[a,b]\\times[c,d]$ of points from prefix counts: $F(b,d)-F(a-1,d)-F(b,c-1)+F(a-1,c-1)$.\n- The catch: when a range is empty the formula must give 0; the size $hi-lo+1$ can be 0 or negative.",
+   "hint": "How many arrays use only values in a range, and how do you remove those that miss the smallest value or the largest?",
+   "id": "ed-10",
+   "family": "ex-idea-exact-as-difference",
+   "num": 10,
+   "answer": 302064697
+  },
+  {
+   "stage": "uncued",
+   "level": 3,
+   "kind": "number",
+   "prompt": "Twelve numbers (some negative): $-2,\\ 3,\\ 1,\\ -4,\\ 2,\\ 2,\\ -1,\\ 3,\\ 0,\\ -3,\\ 5,\\ -2$. How many stretches of neighbouring numbers have sum exactly $4$? (In a real test $n$ can be $2\\cdot10^5$.)",
+   "verify": "M64=(1<<64)-1\nMOD=998244353\ndef mkrng(seed):\n    s=[seed]\n    def nx():\n        s[0]=(s[0]*6364136223846793005+1442695040888963407)&M64\n        return s[0]>>33\n    return nx\nfrom math import gcd, comb, isqrt\nfrom itertools import combinations, permutations, product\nfrom collections import Counter\nimport bisect, random\n\na=[-2,3,1,-4,2,2,-1,3,0,-3,5,-2]\ndef brute(a,s):\n    n=len(a); return sum(1 for l in range(n) for r in range(l,n) if sum(a[l:r+1])==s)\ndef prefmap(a,s):\n    seen=Counter({0:1}); cur=0; c=0\n    for x in a:\n        cur+=x; c+=seen[cur-s]; seen[cur]+=1\n    return c\ndef sortedbis(a,s):\n    P=[0]\n    for x in a: P.append(P[-1]+x)\n    pairs=sorted((v,i) for i,v in enumerate(P))\n    c=0\n    for r in range(1,len(P)):\n        c+=bisect.bisect_left(pairs,(P[r]-s,r))-bisect.bisect_left(pairs,(P[r]-s,-1))\n    return c\nRn=random.Random(5)\nfor _ in range(400):\n    b=[Rn.randint(-4,5) for _ in range(Rn.randint(1,12))]; s=Rn.randint(-3,6)\n    assert prefmap(b,s)==sortedbis(b,s)==brute(b,s),(b,s)\nresult=prefmap(a,4)\nassert result==sortedbis(a,4)==brute(a,4)\n# the stretch sum does NOT only grow when the stretch grows: 3, then 3 + (-4)\nassert a[1]==3 and a[1]+a[2]+a[3]==0",
+   "solution": "New here: the observation FAILS. With negative numbers the sum of a stretch goes up and down, so \"sum at most $s$\" is not a block for each right end, and the two-pointer method breaks. Here the exact count is the easy one (a table of prefix sums); counting \"at most\" would need a harder method (sorted prefix sums, merge counting).\n\nObservation (the replacement): a stretch has sum $s$ exactly when $P_r-P_l=s$ for two prefix sums, so for each right end count earlier prefix sums equal to $P_r-s$.\n\n1. Prefix sums $P_0=0,\\ P_1,\\dots,P_{12}$ of the row.\n2. Walk $r=1..12$; keep a table of how often each earlier prefix sum occurred; add the table entry for $P_r-4$; then add $P_r$ to the table.\n3. Why subtraction does not help: counting stretches with sum at most 4 minus at most 3 is correct, but each of those counts is a \"pairs with $P_r-P_l\\le s$\" count, which is harder than the exact one.\n4. Tiny check: row $3,-3,3$ and $s=3$: stretches $3$ (first), $3$ (last), $3,-3,3$: 3 stretches.\n\nThe whole solution is one loop and a table.\n\n**11**\n\n**Other ways**\n- **Sort the prefix sums with their places** (O(n log n)): pair each prefix sum with its place and sort. For each right end, two binary searches find how many earlier places hold the value $P_r-s$. It does the same job as the table, with a sorted list instead.\n- **Brute force** (O(n^2)): the checker.\n\n**The same idea elsewhere**\n- Stretches with xor exactly $x$: the xor of a stretch is a prefix xor against a prefix xor, so the table works; \"xor at most $x$\" is not monotone either.\n- Stretches whose average is exactly $k$: subtract $k$ from every number, then look for sum 0 with this same table.\n- With only non-negative numbers (the first question of this group) the sum never goes down when the stretch grows and the difference trick works again.",
+   "hint": "When you add one more number to the right of a stretch, can the sum go down?",
+   "id": "ed-11",
+   "family": "ex-idea-exact-as-difference",
+   "num": 11,
+   "answer": 11
+  },
+  {
+   "stage": "hidden",
+   "level": 3,
+   "kind": "number",
+   "prompt": "```cpp\nunsigned long long x = 71;\nauto nx = [&]() { x = x * 6364136223846793005ULL + 1442695040888963407ULL; return (int)(x >> 33); };\nconst int n = 100000;\nstring s(n, 'a');\nfor (int i = 0; i < n; i++) s[i] = 'a' + nx() % 8;\n```\nThe string $s$ uses the letters a to h. For $k=1,\\dots,8$ let $c_k$ be the number of substrings (a substring is a block of neighbouring letters; two substrings are different if their places differ) that contain exactly $k$ different letters. Print $c_1+2c_2+3c_3+\\dots+8c_8$. Use the Code pad.",
+   "verify": "M64=(1<<64)-1\nMOD=998244353\ndef mkrng(seed):\n    s=[seed]\n    def nx():\n        s[0]=(s[0]*6364136223846793005+1442695040888963407)&M64\n        return s[0]>>33\n    return nx\nfrom math import gcd, comb, isqrt\nfrom itertools import combinations, permutations, product\nfrom collections import Counter\nimport bisect, random\n\nnx=mkrng(71); n=100000\ns=[nx()%8 for _ in range(n)]\ndef atmost(s,k):\n    if k<=0: return 0\n    cnt=[0]*8; d=0; l=0; c=0\n    for r,ch in enumerate(s):\n        if cnt[ch]==0: d+=1\n        cnt[ch]+=1\n        while d>k:\n            cnt[s[l]]-=1\n            if cnt[s[l]]==0: d-=1\n            l+=1\n        c+=r-l+1\n    return c\ndef main(s):\n    F=[atmost(s,k) for k in range(9)]\n    return sum(k*(F[k]-F[k-1]) for k in range(1,9))\ndef whopays(s):\n    last=[-1]*8; n=len(s); t=0\n    for i,ch in enumerate(s):\n        t+=(i-last[ch])*(n-i); last[ch]=i\n    return t\ndef breakpoints(s):\n    n=len(s); nxt=[n]*8\n    # nxt[c] = next place at or after the current start where letter c appears\n    pos=[[] for _ in range(8)]\n    for i,ch in enumerate(s): pos[ch].append(i)\n    ptr=[0]*8; t=0\n    for st in range(n):\n        for c in range(8):\n            while ptr[c]<len(pos[c]) and pos[c][ptr[c]]<st: ptr[c]+=1\n            nxt[c]=pos[c][ptr[c]] if ptr[c]<len(pos[c]) else n\n        # distinct letters of s[st..r] = number of letters with nxt <= r; sum over r of that\n        t+=sum(n-v for v in nxt)\n    return t\ndef brute(s):\n    n=len(s); return sum(len(set(s[l:r+1])) for l in range(n) for r in range(l,n))\nRs=random.Random(6)\nfor _ in range(200):\n    b=[Rs.randint(0,7) for _ in range(Rs.randint(1,14))]\n    assert main(b)==whopays(b)==breakpoints(b)==brute(b),b\nresult=main(s)\nassert result==whopays(s)\ninfo=[atmost(s,k) for k in range(9)]",
+   "solution": "New here: one cumulative function serves every $k$: with an alphabet of 8 letters, the calls \"at most $k$\" for $k=0..8$ give the whole distribution $c_k=F(k)-F(k-1)$, and the object is a string.\n\nObservation: substrings with exactly $k$ different letters = substrings with at most $k$ minus substrings with at most $k-1$; each \"at most\" is a window that only moves right.\n\n1. $F(k)$ = number of substrings with at most $k$ different letters: for each right end, the smallest left end that keeps at most $k$ letters, add $r-l+1$. $F(0)=0$.\n2. Compute $F(0),\\dots,F(8)$ (nine passes): $114380, 247707, \\dots$ and at the end $F(8)=5000050000$, all substrings.\n3. $c_k=F(k)-F(k-1)$, then the weighted sum.\n4. Tiny check: string $aba$: substrings $a,b,a,ab,ba,aba$ have 1,1,1,2,2,2 letters, so $c_1=3$, $c_2=3$; $F(1)=3$, $F(2)=6$.\n\nThe whole solution is nine calls of one short window function.\n\n**39994805928**\n\n**Other ways**\n- **Who pays** (the surprising one, O(n)): the weighted sum is just the total number of different letters over all substrings. Each place $i$ counts once in the substrings where it is the first copy of its letter: $(i-\\text{last place of this letter})\\cdot(n-i)$ of them. The whole solution is one loop and 8 integers.\n- **Next-place list per start** (O(8n)): for a fixed left end, the number of different letters rises by one at the next place of each letter. Sum $n-$(that place) over the 8 letters, for each start.\n- **Brute force** with a set per substring on short strings (the checker).\n\n**The same idea elsewhere**\n- With a huge alphabet the nine passes become too many; then use the who-pays loop (it does not depend on the alphabet) and the exact counts for one $k$ only.\n- Exactly $k$ distinct values in an array of numbers: same function, with a hash table of counts.\n- Exactly $k$ ones in a 0/1 string: the same two calls on a string whose letters are 0 and 1.",
+   "hint": "If you had a function that counts substrings with at most k letters, how would you get the number with exactly k?",
+   "id": "ed-12",
+   "family": "ex-idea-exact-as-difference",
+   "num": 12,
+   "answer": 39994805928
+  },
+  {
+   "stage": "hidden",
+   "level": 3,
+   "kind": "number",
+   "prompt": "```cpp\nunsigned long long x = 12;\nauto nx = [&]() { x = x * 6364136223846793005ULL + 1442695040888963407ULL; return (int)(x >> 33); };\nauto big = [&]() { long long h = nx(); long long l = nx(); return ((h << 31) | l) % 1000000000000000000LL + 1; };\nconst int t = 20000;\nvector<long long> L(t), R(t);\nfor (int i = 0; i < t; i++) {\n    long long u = big(); long long v = big();\n    L[i] = min(u, v); R[i] = max(u, v);\n}\n```\nA whole number is *special* if it is a perfect square or a perfect cube ($1 = 1^2 = 1^3$ is special). For each $i$ let $c_i$ be the number of special numbers $n$ with $L_i \\le n \\le R_i$. Print $c_1+\\dots+c_t$. Use the Code pad.",
+   "verify": "M64=(1<<64)-1\nMOD=998244353\ndef mkrng(seed):\n    s=[seed]\n    def nx():\n        s[0]=(s[0]*6364136223846793005+1442695040888963407)&M64\n        return s[0]>>33\n    return nx\nfrom math import gcd, comb, isqrt\nfrom itertools import combinations, permutations, product\nfrom collections import Counter\nimport bisect, random\n\ndef icbrt(x):\n    r=int(round(x**(1/3)))\n    while r**3>x: r-=1\n    while (r+1)**3<=x: r+=1\n    return r\ndef f(x): return isqrt(x)+icbrt(x)-icbrt(isqrt(x))\ndef f_tables(x):\n    return isqrt(x)+bisect.bisect_right(CUBES,x)-bisect.bisect_right(SIXTH,x)\ndef isq_bs(x):\n    lo,hi=0,2*10**9\n    while lo<hi:\n        m=(lo+hi+1)//2\n        if m*m<=x: lo=m\n        else: hi=m-1\n    return lo\nCUBES=[i**3 for i in range(1,10**6+1)]\nSIXTH=[i**6 for i in range(1,1001)]\ndef brute(L,R):\n    return sum(1 for n in range(L,R+1) if isqrt(n)**2==n or round(n**(1/3))**3==n)\nRq=random.Random(7)\nfor _ in range(300):\n    L=Rq.randint(1,3000); R=Rq.randint(L,5000)\n    assert f(R)-f(L-1)==f_tables(R)-f_tables(L-1)==brute(L,R),(L,R)\nfor _ in range(2000):\n    v=Rq.randint(1,10**18)\n    assert isq_bs(v)==isqrt(v)\nfor v in (10**18,10**18-1,999999999999999999,(10**6)**3,(10**6)**3-1,(10**6)**3+1,(10**9)**2,(10**9)**2-1):\n    assert f(v)==f_tables(v) and isq_bs(v)==isqrt(v) and icbrt(v)**3<=v<(icbrt(v)+1)**3\nnx=mkrng(12)\ndef big():\n    h=nx(); l=nx(); return ((h<<31)|l)%10**18+1\nt=20000; LL=[0]*t; RR=[0]*t\nfor i in range(t):\n    u=big(); v=big(); LL[i]=min(u,v); RR[i]=max(u,v)\nresult=sum(f(RR[i])-f(LL[i]-1) for i in range(t))\nassert result==sum(f_tables(RR[i])-f_tables(LL[i]-1) for i in range(t))\ninfo=(f(10**18),)",
+   "solution": "New here: the cumulative count is a ROOT, not a division, the two kinds overlap (sixth powers are both), and at $10^{18}$ a floating-point root can be off by one, so use an exact integer root.\n\nObservation: special numbers in $[L,R]$ = special numbers up to $R$ minus special numbers up to $L-1$, and the number up to $x$ is (squares) + (cubes) - (sixth powers).\n\n1. Squares up to $x$: $\\lfloor\\sqrt x\\rfloor$ (numbers $1^2,2^2,\\dots$).\n2. Cubes up to $x$: $\\lfloor\\sqrt[3]{x}\\rfloor$. A number that is both a square and a cube is a sixth power; there are $\\lfloor\\sqrt[6]{x}\\rfloor$ of them, and they were counted twice.\n3. $f(x)=\\lfloor\\sqrt x\\rfloor+\\lfloor\\sqrt[3]{x}\\rfloor-\\lfloor\\sqrt[6]{x}\\rfloor$. For example $f(10^{18})=1000999000$.\n4. Each question is $f(R_i)-f(L_i-1)$. Tiny check: up to 10 the special numbers are 1, 4, 8, 9, so $f(10)=3+2-1=4$.\n5. Compute roots with an integer square root and fix a rounded cube root by checking the cube and the next cube.\n\nThe whole solution is one function of three integer roots, called twice per question.\n\n**5358917933839**\n\n**Other ways**\n- **Tables of cubes and sixth powers** (the surprising one): there are only $10^6$ cubes up to $10^{18}$ and 1000 sixth powers. Store them sorted; the number up to $x$ is a binary search in each list, and squares come from one integer root. No cube root at all.\n- **Binary search for the roots**: find the largest $m$ with $m^2\\le x$ (and $m^3\\le x$) by halving; the same $f$ with exact integers.\n- **Brute force** over a small range for the checker.\n\n**The same idea elsewhere**\n- Squares in $[L,R]$ only: $\\lfloor\\sqrt R\\rfloor-\\lfloor\\sqrt{L-1}\\rfloor$.\n- Numbers in $[L,R]$ that are perfect powers (any exponent) need Moebius signs over the exponents, the same overlap rule as the sixth powers.\n- The overlap rule ($A+B-A\\cap B$) is the first case of the signs used for coprime counting in the next question (numbers with no small prime factor).",
+   "hint": "How many squares are there up to x, how many cubes, and which numbers did you count twice?",
+   "reserve": true,
+   "id": "ed-13",
+   "family": "ex-idea-exact-as-difference",
+   "num": 13,
+   "answer": 5358917933839
+  },
+  {
+   "stage": "hidden",
+   "level": 3,
+   "kind": "number",
+   "prompt": "```cpp\nunsigned long long x = 15;\nauto nx = [&]() { x = x * 6364136223846793005ULL + 1442695040888963407ULL; return (int)(x >> 33); };\nauto big = [&]() { long long h = nx(); long long l = nx(); return ((h << 31) | l) % 1000000000000000000LL + 1; };\nconst int t = 3000;\nvector<long long> L(t), R(t);\nfor (int i = 0; i < t; i++) {\n    long long u = big(); long long v = big();\n    L[i] = min(u, v); R[i] = max(u, v);\n}\n```\nA whole number is *clean* if none of $2,3,5,7,11,13,17$ divides it. For each $i$ let $c_i$ be the number of clean numbers $n$ with $L_i\\le n\\le R_i$. Print $c_1+\\dots+c_t$ modulo $998244353$. Use the Code pad.",
+   "verify": "M64=(1<<64)-1\nMOD=998244353\ndef mkrng(seed):\n    s=[seed]\n    def nx():\n        s[0]=(s[0]*6364136223846793005+1442695040888963407)&M64\n        return s[0]>>33\n    return nx\nfrom math import gcd, comb, isqrt\nfrom itertools import combinations, permutations, product\nfrom collections import Counter\nimport bisect, random\n\nPR=[2,3,5,7,11,13,17]\nMASKS=[]\nfor m in range(1<<7):\n    p=1; b=0\n    for i in range(7):\n        if m>>i&1: p*=PR[i]; b+=1\n    MASKS.append((p,-1 if b&1 else 1))\ndef f(x): return sum(sg*(x//p) for p,sg in MASKS)\nP=510510\ntab=bytearray([1])*P\nfor p in PR:\n    for j in range(0,P,p): tab[j]=0\npref=[0]*(P+1)\nfor i in range(P): pref[i+1]=pref[i]+tab[i]\nPHI=pref[P]\ndef f2(x): return (x//P)*PHI+pref[x%P+1]-1   # pref counts residues 0..x%P, residue 0 is not clean\ndef brute(L,R): return sum(1 for n in range(L,R+1) if all(n%p for p in PR))\n# numbers 1..x clean: residue 0 (n multiple of P) is never clean, so f2 counts n in 1..x as above\nRq=random.Random(8)\nfor _ in range(100):\n    L=Rq.randint(1,400); R=Rq.randint(L,3000)\n    assert f(R)-f(L-1)==f2(R)-f2(L-1)==brute(L,R),(L,R)\nnx=mkrng(15)\ndef big():\n    h=nx(); l=nx(); return ((h<<31)|l)%10**18+1\nt=3000; LL=[0]*t; RR=[0]*t\nfor i in range(t):\n    u=big(); v=big(); LL[i]=min(u,v); RR[i]=max(u,v)\ntot=sum(f(RR[i])-f(LL[i]-1) for i in range(t))\nassert tot==sum(f2(RR[i])-f2(LL[i]-1) for i in range(t))\nresult=tot%MOD\ninfo=(f(100),PHI)",
+   "solution": "New here: the cumulative count $f(x)$ is itself an inclusion-exclusion over the subsets of a small set of primes ($2^7=128$ terms), so one question costs 256 divisions.\n\nObservation: clean numbers in $[L,R]$ = clean numbers up to $R$ minus clean numbers up to $L-1$.\n\n1. Numbers up to $x$ divisible by a given set of primes together: $\\lfloor x/\\text{product}\\rfloor$.\n2. Clean numbers up to $x$: $f(x)=\\sum_{S}(-1)^{|S|}\\lfloor x/\\prod S\\rfloor$ over all subsets $S$ of the 7 primes (the empty set gives $x$).\n3. For example $f(100)=19$ (the clean numbers up to 100 are 1 and the primes from 19 to 97, and 19^2 is above 100).\n4. Each question is $f(R_i)-f(L_i-1)$; the products stay below $5.2\\cdot10^5$, so no term overflows. Add the 3000 answers with a reduction modulo $998244353$ (the plain total is above $10^{19}$).\n5. Tiny check with primes 2 and 3: $f(10)=10-5-3+1=3$ (the clean numbers 1, 5, 7).\n\nThe whole solution is a loop over 128 subsets inside a function called twice.\n\n**872838139**\n\n**Other ways**\n- **One period** (the surprising one): whether $n$ is clean depends only on $n \\bmod 510510$, and each period holds 92160 clean numbers. Precompute prefix counts over one period; then $f(x)=\\lfloor x/510510\\rfloor\\cdot 92160+$ a table value.\n- **Brute force** over a small range for the checker.\n\n**The same idea elsewhere**\n- Numbers up to $N$ coprime to $m$: the same $f$ with the primes of $m$ (this is Euler's function when $N=m$).\n- Numbers in $[L,R]$ divisible by exactly one of $a,b$: $f(R)-f(L-1)$ with $f=\\lfloor x/a\\rfloor+\\lfloor x/b\\rfloor-2\\lfloor x/\\operatorname{lcm}(a,b)\\rfloor$.\n- The catch: with many numbers (not primes) the products explode; skip a subset as soon as its product exceeds $x$.",
+   "hint": "How many numbers up to x are divisible by none of the primes, and which subsets of primes do you need?",
+   "reserve": true,
+   "id": "ed-14",
+   "family": "ex-idea-exact-as-difference",
+   "num": 14,
+   "answer": 872838139
+  },
+  {
+   "stage": "hidden",
+   "level": 3,
+   "kind": "number",
+   "prompt": "```cpp\nunsigned long long x = 17;\nauto nx = [&]() { x = x * 6364136223846793005ULL + 1442695040888963407ULL; return (int)(x >> 33); };\nconst int n = 200000;\nvector<long long> a(n);\nfor (int i = 0; i < n; i++) a[i] = nx() % 1000000000;\nconst long long lo = 700000000, hi = 1300000000;\n```\nCount the pairs of places $i<j$ with $lo\\le a_i+a_j\\le hi$. Use the Code pad.",
+   "verify": "M64=(1<<64)-1\nMOD=998244353\ndef mkrng(seed):\n    s=[seed]\n    def nx():\n        s[0]=(s[0]*6364136223846793005+1442695040888963407)&M64\n        return s[0]>>33\n    return nx\nfrom math import gcd, comb, isqrt\nfrom itertools import combinations, permutations, product\nfrom collections import Counter\nimport bisect, random\n\nnx=mkrng(17); n=200000\na=[nx()%1000000000 for _ in range(n)]\nlo,hi=700000000,1300000000\ndef G(b,s):\n    l=0; r=len(b)-1; c=0\n    while l<r:\n        if b[l]+b[r]<=s: c+=r-l; l+=1\n        else: r-=1\n    return c\ndef main(a,lo,hi):\n    b=sorted(a); return G(b,hi)-G(b,lo-1)\ndef bis(a,lo,hi):\n    b=sorted(a); c=0\n    for i,x in enumerate(b):\n        c+=bisect.bisect_right(b,hi-x,i+1)-bisect.bisect_left(b,lo-x,i+1)\n    return c\ndef brute(a,lo,hi):\n    n=len(a); return sum(1 for i in range(n) for j in range(i+1,n) if lo<=a[i]+a[j]<=hi)\nRq=random.Random(9)\nfor _ in range(300):\n    b=[Rq.randint(0,30) for _ in range(Rq.randint(0,12))]; l=Rq.randint(0,40); h=Rq.randint(l,70)\n    assert main(b,l,h)==bis(b,l,h)==brute(b,l,h),(b,l,h)\nresult=main(a,lo,hi)\nassert result==bis(a,lo,hi)\nassert result>2**31",
+   "solution": "New here: the cumulative object is a count of PAIRS, computed by two pointers on the sorted list; and the answer is far above $2^{31}$ (about $10^{10}$), so it needs 64 bits.\n\nObservation: pairs with sum in $[lo,hi]$ = pairs with sum at most $hi$ minus pairs with sum at most $lo-1$.\n\n1. Sort $a$ (the places do not matter, only the values).\n2. $G(s)$ = number of pairs with sum at most $s$: put one finger at the smallest number and one at the largest. If their sum is at most $s$, all pairs of the left finger with everything up to the right finger work: add (right - left), move the left finger. Otherwise move the right finger left.\n3. Answer $G(hi)-G(lo-1)$.\n4. Tiny check: numbers $1,2,3$ and sums between 4 and 5: $G(5)=3$, $G(3)=1$, so 2 pairs ($1+3$, $2+3$).\n\nThe whole solution is a sort and one two-pointer function called twice.\n\n**9795889699**\n\n**Other ways**\n- **Fix the left number and bisect** (the surprising one, O(n log n)): for each sorted $a_i$, the partners to its right with $lo-a_i\\le a_j\\le hi-a_i$ form one block; its size is two bisects. This needs no pointers at all.\n- **Brute force** over all pairs for small lists (the checker).\n\n**The same idea elsewhere**\n- Pairs with difference between $d_1$ and $d_2$: sort, then the same two sweeps with a difference instead of a sum.\n- Triples with a sum in a range: fix the first number and use this pair count on the rest (the question on triples later in this group).\n- The catch: unordered pairs. Counting ordered pairs doubles the result and also counts a number with itself.",
+   "hint": "If you could count the pairs with sum at most s, how many of them are below lo?",
+   "id": "ed-15",
+   "family": "ex-idea-exact-as-difference",
+   "num": 15,
+   "answer": 9795889699
+  },
+  {
+   "stage": "hidden",
+   "level": 4,
+   "kind": "number",
+   "prompt": "Everybody in a group of $n=500000$ people has one own chair; the chairs are numbered like the people. They all sit down in a random order (any assignment of people to chairs is equally likely, so there are $n!$ of them). Count the assignments in which exactly $k=100000$ people sit on their own chair. Print the count modulo $998244353$. Use the Code pad.",
+   "verify": "M64=(1<<64)-1\nMOD=998244353\ndef mkrng(seed):\n    s=[seed]\n    def nx():\n        s[0]=(s[0]*6364136223846793005+1442695040888963407)&M64\n        return s[0]>>33\n    return nx\nfrom math import gcd, comb, isqrt\nfrom itertools import combinations, permutations, product\nfrom collections import Counter\nimport bisect, random\n\nN=500000; K=100000\nf=[1]*(N+1)\nfor i in range(1,N+1): f[i]=f[i-1]*i%MOD\ninv=[1]*(N+1); inv[N]=pow(f[N],MOD-2,MOD)\nfor i in range(N,0,-1): inv[i-1]=inv[i]*i%MOD\ndef C(n,k): return 0 if k<0 or k>n else f[n]*inv[k]%MOD*inv[n-k]%MOD\ndef S(n,j): return C(n,j)*f[n-j]%MOD         # choose j people to be fixed, the rest sit anywhere\ndef atleast_signs(n,k):\n    t=0\n    for j in range(k,n+1):\n        t+=(-1)**(j-k)*C(j,k)*S(n,j)\n    return t%MOD\ndef derange(m):\n    D=[1,0]+[0]*(m-1) if m>=1 else [1]\n    for i in range(2,m+1): D[i]=(i-1)*(D[i-1]+D[i-2])%MOD\n    return D\ndef rec(n,k):\n    D=derange(n-k); return C(n,k)*D[n-k]%MOD\ndef brute(n,k):\n    return sum(1 for p in permutations(range(n)) if sum(1 for i in range(n) if p[i]==i)==k)\nfor n in range(0,8):\n    for k in range(0,n+1):\n        assert atleast_signs(n,k)==rec(n,k)==brute(n,k)%MOD,(n,k)\n# the plain \"choose k fixed, rest anywhere\" overcounts\nassert S(4,1)!=brute(4,1) and brute(4,1)==8 and S(4,1)==24\n# fast signed formula for the real input\ndef fast_signs(n,k):\n    m=n-k; t=0\n    for i in range(m+1):\n        t+=(1 if i%2==0 else -1)*inv[i]\n    return C(n,k)*f[m]%MOD*(t%MOD)%MOD\nresult=fast_signs(N,K)\nassert result==rec(N,K)",
+   "solution": "New here: the cumulative counts are \"AT LEAST\" counts, and they overcount (a permutation with $j$ fixed people is counted $\\binom jk$ times in the count for $k$), so the correction is a signed sum, not one subtraction.\n\nObservation: exactly $k$ = at-least counts with alternating binomial signs: $E_k=\\sum_{j\\ge k}(-1)^{j-k}\\binom jk S_j$, where $S_j=\\binom nj(n-j)!$ (choose $j$ people to sit correctly, the others anywhere).\n\n1. $S_j$ is easy: choose the $j$ lucky people, let the other $n-j$ sit in any order.\n2. But $S_k$ is NOT the answer: an assignment with $j>k$ people on their own chair is counted $\\binom jk$ times (once for each choice of $k$ of them). For $n=4$, $k=1$: $S_1=24$ but the true count is 8.\n3. Subtract the overcount with signs: $E_k=\\sum_{j\\ge k}(-1)^{j-k}\\binom jk S_j$.\n4. It simplifies to $\\binom nk (n-k)!\\sum_{i=0}^{n-k}\\frac{(-1)^i}{i!}$; with factorial tables the sum is a loop of $n-k=400000$ terms.\n5. Tiny check: $n=3$, $k=1$: $S_1=3\\cdot2=6$, $S_2=3\\cdot1=3$, $S_3=1$, so $E_1=1\\cdot6-2\\cdot3+3\\cdot1=3$ assignments (the three that swap two people and fix one).\n\nThe whole solution is a factorial table and one loop of signed terms.\n\n**419656333**\n\n**Other ways**\n- **Choose the lucky ones, then a derangement** (O(n)): pick which $k$ people sit correctly: $\\binom nk$; the other $m=n-k$ must all sit wrongly. The number of such assignments follows $D_m=(m-1)(D_{m-1}+D_{m-2})$ with $D_0=1,D_1=0$.\n- **Brute force over all orders** for $n\\le7$ (the checker); both formulas agree with it for every $k$.\n\n**The same idea elsewhere**\n- \"At most $k$ minus at most $k-1$\" is true here too, but it buys nothing: the at-most counts are not easier. The at-least counts are the easy ones, so always check which cumulative count is easy.\n- Numbers up to $N$ divisible by exactly $k$ of $m$ given numbers: at-least counts are the sums of $\\lfloor N/\\operatorname{lcm}\\rfloor$ over subsets, then the same signed sum.\n- Arrays over $m$ letters using exactly $k$ different letters: at-least counts over sets of letters, the same signs.",
+   "hint": "Is \"choose k lucky people, the rest anywhere\" the answer, or does it count some assignments more than once?",
+   "id": "ed-16",
+   "family": "ex-idea-exact-as-difference",
+   "num": 16,
+   "answer": 419656333
+  },
+  {
+   "stage": "hidden",
+   "level": 4,
+   "kind": "number",
+   "prompt": "```cpp\nunsigned long long x = 18;\nauto nx = [&]() { x = x * 6364136223846793005ULL + 1442695040888963407ULL; return (int)(x >> 33); };\nconst int n = 200000;\nvector<int> a(n);\nfor (int i = 0; i < n; i++) a[i] = nx() % 150000 + 1;\n```\nFor every pair of places $i<j$ take the greatest common divisor of $a_i$ and $a_j$. Print the sum of these $n(n-1)/2$ numbers. Use the Code pad.",
+   "verify": "M64=(1<<64)-1\nMOD=998244353\ndef mkrng(seed):\n    s=[seed]\n    def nx():\n        s[0]=(s[0]*6364136223846793005+1442695040888963407)&M64\n        return s[0]>>33\n    return nx\nfrom math import gcd, comb, isqrt\nfrom itertools import combinations, permutations, product\nfrom collections import Counter\nimport bisect, random\n\nnx=mkrng(18); n=200000; M=150000\na=[nx()%M+1 for _ in range(n)]\ndef cntmult(a,M):\n    fr=[0]*(M+1)\n    for v in a: fr[v]+=1\n    return [0]+[sum(fr[d::d]) for d in range(1,M+1)]\ndef main(a,M):\n    c=cntmult(a,M); e=[0]*(M+1)\n    for d in range(M,0,-1):\n        e[d]=c[d]*(c[d]-1)//2-sum(e[2*d::d])\n    return sum(d*e[d] for d in range(1,M+1))\ndef phi_way(a,M):\n    ph=list(range(M+1))\n    for p in range(2,M+1):\n        if ph[p]==p:\n            for j in range(p,M+1,p): ph[j]-=ph[j]//p\n    c=cntmult(a,M)\n    return sum(ph[d]*(c[d]*(c[d]-1)//2) for d in range(1,M+1))\ndef brute(a):\n    n=len(a); return sum(gcd(a[i],a[j]) for i in range(n) for j in range(i+1,n))\nRg=random.Random(10)\nfor _ in range(100):\n    b=[Rg.randint(1,40) for _ in range(Rg.randint(0,15))]\n    assert main(b,40)==phi_way(b,40)==brute(b),b\nresult=main(a,M)\nassert result==phi_way(a,M)",
+   "solution": "New here: the \"at least\" set is the multiples of $g$ (a divisibility chain, not a size chain), so exactly $g$ is found from the top down by subtracting ALL larger multiples; looping over the multiples of $g$ costs $n\\ln n$.\n\nCombines: exact-as-difference + multiples-loop\n\nObservation: pairs with gcd exactly $g$ = pairs with both numbers divisible by $g$ minus pairs with gcd exactly $2g, 3g, 4g,\\dots$.\n\n1. $c_g$ = how many of the numbers are multiples of $g$ ($c_g=\\sum_k \\text{freq}[kg]$, a loop over multiples). The pairs with both divisible by $g$ number $c_g(c_g-1)/2$.\n2. Go from the largest $g=150000$ down to 1: $e_g=c_g(c_g-1)/2-\\sum_{k\\ge2}e_{kg}$. The larger values are already known.\n3. The sum is $\\sum_g g\\cdot e_g$.\n4. Time: $\\sum_g M/g\\approx M\\ln M$, about 1.8 million steps.\n5. Tiny check: numbers 2, 4, 6: $c_2=3$ while $c_4=c_6=1$ give no pairs, so $e_2=3$ (the pairs (2,4), (2,6), (4,6) all have gcd 2) and the sum is 6.\n\nThe whole solution is two loops over multiples.\n\n**150519911714**\n\n**Other ways**\n- **Euler's function** (the surprising one): $\\gcd(a,b)=\\sum_{d\\mid \\gcd(a,b)}\\varphi(d)$, so the sum of all gcds is $\\sum_d \\varphi(d)\\binom{c_d}{2}$. No subtraction and no \"exactly\" at all; it needs a table of $\\varphi$ (a sieve).\n- **Brute force** over all pairs for small lists (the checker).\n\n**The same idea elsewhere**\n- Count of pairs with gcd exactly 1 (coprime pairs): $e_1$ from the same loop.\n- Subsets (not pairs) with gcd exactly $g$: replace $\\binom{c_g}2$ by $2^{c_g}-1$; the subtraction is unchanged.\n- The catch: the top-down order matters. Going upwards you would need $e_{kg}$ before you have it.",
+   "hint": "How many pairs have both numbers divisible by g, and which of those have a bigger common divisor?",
+   "id": "ed-17",
+   "family": "ex-idea-exact-as-difference",
+   "num": 17,
+   "answer": 150519911714
+  },
+  {
+   "stage": "hidden",
+   "level": 4,
+   "kind": "number",
+   "prompt": "```cpp\nunsigned long long x = 19;\nauto nx = [&]() { x = x * 6364136223846793005ULL + 1442695040888963407ULL; return (int)(x >> 33); };\nconst int n = 800;\nvector<long long> a(n);\nfor (int i = 0; i < n; i++) a[i] = nx() % 1000000000 + 1;\nconst long long lo = 1000000000, hi = 1500000000;\n```\nCount the triples of places $i<j<k$ with $lo\\le a_i+a_j+a_k\\le hi$. Use the Code pad.",
+   "verify": "M64=(1<<64)-1\nMOD=998244353\ndef mkrng(seed):\n    s=[seed]\n    def nx():\n        s[0]=(s[0]*6364136223846793005+1442695040888963407)&M64\n        return s[0]>>33\n    return nx\nfrom math import gcd, comb, isqrt\nfrom itertools import combinations, permutations, product\nfrom collections import Counter\nimport bisect, random\n\nnx=mkrng(19); n=800\na=[nx()%1000000000+1 for _ in range(n)]\nlo,hi=10**9,15*10**8\ndef G(b,s):\n    l=0; r=len(b)-1; c=0\n    while l<r:\n        if b[l]+b[r]<=s: c+=r-l; l+=1\n        else: r-=1\n    return c\ndef main(a,lo,hi):\n    b=sorted(a); t=0\n    for i in range(len(b)-2):\n        rest=b[i+1:]\n        t+=G(rest,hi-b[i])-G(rest,lo-1-b[i])\n    return t\ndef bis(a,lo,hi):\n    b=sorted(a); t=0; n=len(b)\n    for i in range(n):\n        for j in range(i+1,n):\n            t+=bisect.bisect_right(b,hi-b[i]-b[j],j+1)-bisect.bisect_left(b,lo-b[i]-b[j],j+1)\n    return t\ndef brute(a,lo,hi):\n    return sum(1 for x,y,z in combinations(a,3) if lo<=x+y+z<=hi)\nRq=random.Random(11)\nfor _ in range(150):\n    b=[Rq.randint(0,20) for _ in range(Rq.randint(0,11))]; l=Rq.randint(0,30); h=Rq.randint(l,60)\n    assert main(b,l,h)==bis(b,l,h)==brute(b,l,h),(b,l,h)\nresult=main(a,lo,hi)\nassert result==bis(a,lo,hi)",
+   "solution": "New here: a THIRD number. Fix the smallest of the three (one end); the other two form a pair problem with a bound that depends on the fixed number, and the range turns into two pair counts for each fixed number.\n\nCombines: exact-as-difference + fix-one-end\n\nObservation: triples with sum in $[lo,hi]$ = for each fixed first number $a_i$, (pairs to its right with sum at most $hi-a_i$) minus (pairs to its right with sum at most $lo-1-a_i$).\n\n1. Sort. The order of places does not matter, only the three values, and in sorted order \"$i<j<k$\" is \"choose the smallest of the three first\".\n2. For each $i$, the pair counts $G(s)$ come from two pointers on the numbers to the right of $i$.\n3. Add $G(hi-a_i)-G(lo-1-a_i)$ over all $i$.\n4. Time $O(n^2)$: 800 starts, each a linear sweep.\n5. Tiny check: numbers $1,2,3,4$ and sums between 7 and 8: triples $1,2,4=7$, $1,3,4=8$, $2,3,4=9$, $1,2,3=6$, so 2 triples.\n\nThe whole solution is a sort and two nested loops with the pair function called twice inside.\n\n**28734200**\n\n**Other ways**\n- **Fix two numbers and bisect** (O(n^2 log n)): for every pair $(i,j)$ the third number lies in a block found by two bisects. It is the previous idea with one more bisect in place of the pointer sweep.\n- **Brute force over all triples** for short lists (the checker).\n\n**The same idea elsewhere**\n- Four numbers with a sum in a range: fix one, and use the triples count for the rest (or fix two and use pairs); the cost goes up by a factor $n$.\n- Stretches (not triples) whose sum is in a range of positive numbers: fix the right end and the left ends are one block between two bisects on the prefix sums.\n- The catch: after sorting you may only use numbers to the right of the fixed one, otherwise the same triple is counted several times.",
+   "hint": "If you fix one of the three numbers, what is left to count?",
+   "id": "ed-18",
+   "family": "ex-idea-exact-as-difference",
+   "num": 18,
+   "answer": 28734200
+  },
+  {
+   "stage": "hidden",
+   "level": 4,
+   "kind": "number",
+   "prompt": "Arrays of length $n=10^9$ are filled with whole numbers from 1 to $m=300000$ (all $m^n$ arrays are equally welcome). Add up the largest entry over all these arrays. Print the sum modulo $998244353$. Use the Code pad.",
+   "verify": "M64=(1<<64)-1\nMOD=998244353\ndef mkrng(seed):\n    s=[seed]\n    def nx():\n        s[0]=(s[0]*6364136223846793005+1442695040888963407)&M64\n        return s[0]>>33\n    return nx\nfrom math import gcd, comb, isqrt\nfrom itertools import combinations, permutations, product\nfrom collections import Counter\nimport bisect, random\n\nn_big=10**9; m=300000\ndef tables(m,n): return [pow(t,n,MOD) for t in range(m+1)]\ndef tailsum(m,n,pw):\n    # sum over thresholds t=1..m of (arrays whose largest entry is at least t)\n    return (m*pw[m]-sum(pw[:m]))%MOD\ndef direct(m,n,pw):\n    t=0\n    for v in range(1,m+1): t+=v*(pw[v]-pw[v-1])\n    return t%MOD\ndef brute(m,n):\n    return sum(max(t) for t in product(range(1,m+1),repeat=n))\nfor n in range(1,5):\n    for m2 in range(1,6):\n        pw=tables(m2,n)\n        assert tailsum(m2,n,pw)==direct(m2,n,pw)==brute(m2,n)%MOD,(n,m2)\npw=tables(m,n_big)\nresult=tailsum(m,n_big,pw)\nassert result==direct(m,n_big,pw)",
+   "solution": "New here: the exact counts are not needed in the end. Weighting by the value turns the sum of \"exactly $v$\" counts into a sum of \"at least $t$\" counts (each threshold pays once for every array whose largest entry reaches it), and only the cumulative powers remain.\n\nCombines: exact-as-difference + who-pays\n\nObservation: arrays with largest exactly $v$ number $v^n-(v-1)^n$; and $\\sum_v v\\,(F(v)-F(v-1))=m\\,F(m)-\\sum_{t=0}^{m-1}F(t)$ with $F(t)=t^n$.\n\n1. Direct way: $\\sum_{v=1}^m v\\,(v^n-(v-1)^n)$.\n2. Who pays: the largest entry is $\\sum_{t=1}^{m}[\\text{largest}\\ge t]$. The arrays with largest at least $t$ number $m^n-(t-1)^n$ (all arrays minus those that stay below $t$). Add over $t$.\n3. So the total is $m\\cdot m^n-\\sum_{t=0}^{m-1}t^n$ (with $0^n=0$).\n4. Compute $t^n \\bmod 998244353$ for every $t$ by fast power: 300000 powers.\n5. Tiny check: $n=1,m=3$: the arrays are 1, 2, 3 and the sum is 6; formula: $3\\cdot3-(0+1+2)=6$.\n\nThe whole solution is one table of powers and one subtraction.\n\n**565966575**\n\n**Other ways**\n- **Weight by the exact count** (O(m log n)): use $v^n-(v-1)^n$ for each $v$ and multiply by $v$. It is the same sum written before regrouping; both need all powers.\n- **Brute force over all arrays** for tiny $n,m$ (the checker).\n\n**The same idea elsewhere**\n- Expected maximum of $n$ dice with $m$ faces: the sum above divided by $m^n$.\n- Sum of the largest entry over all stretches of an array: for each threshold count the stretches that contain a number at least $t$ (all stretches minus those with everything below $t$).\n- The same regrouping gives the sum of the smallest entry over all arrays: $\\sum_{t}$ (arrays with all entries at least $t$) $=\\sum_t (m-t+1)^n$.",
+   "hint": "Instead of counting arrays whose largest entry is exactly v, could you count, for each threshold t, the arrays whose largest entry reaches t?",
+   "id": "ed-19",
+   "family": "ex-idea-exact-as-difference",
+   "num": 19,
+   "answer": 565966575
+  },
+  {
+   "stage": "combined",
+   "level": 4,
+   "kind": "number",
+   "prompt": "```cpp\nunsigned long long x = 20;\nauto nx = [&]() { x = x * 6364136223846793005ULL + 1442695040888963407ULL; return (int)(x >> 33); };\nauto big = [&]() { long long h = nx(); long long l = nx(); return ((h << 31) | l) % 1000000000000000000LL + 1; };\nconst int t = 20000;\nvector<long long> L(t), R(t);\nvector<int> k(t);\nfor (int i = 0; i < t; i++) {\n    long long u = big(); long long v = big();\n    L[i] = min(u, v); R[i] = max(u, v);\n    k[i] = 20 + nx() % 21;\n}\n```\nFor each $i$ let $c_i$ be the number of whole numbers $n$ with $L_i\\le n\\le R_i$ that have exactly $k_i$ ones when written in binary. Print $c_1+\\dots+c_t$ modulo $998244353$. Use the Code pad.",
+   "verify": "M64=(1<<64)-1\nMOD=998244353\ndef mkrng(seed):\n    s=[seed]\n    def nx():\n        s[0]=(s[0]*6364136223846793005+1442695040888963407)&M64\n        return s[0]>>33\n    return nx\nfrom math import gcd, comb, isqrt\nfrom itertools import combinations, permutations, product\nfrom collections import Counter\nimport bisect, random\n\ndef f(X,k):\n    # numbers 0..X with exactly k ones\n    if X<0: return 0\n    ones=0; res=0\n    for b in range(60,-1,-1):\n        if X>>b&1:\n            need=k-ones\n            if 0<=need<=b: res+=comb(b,need)\n            ones+=1\n    if ones==k: res+=1\n    return res\nfrom functools import lru_cache\ndef dp_way(X,k):\n    if X<0: return 0\n    bits=bin(X)[2:]\n    @lru_cache(None)\n    def go(pos,ones,tight):\n        if ones>k: return 0\n        if pos==len(bits): return 1 if ones==k else 0\n        top=int(bits[pos]) if tight else 1\n        return sum(go(pos+1,ones+d,tight and d==top) for d in range(top+1))\n    return go(0,0,True)\ndef brute(L,R,k): return sum(1 for n in range(L,R+1) if bin(n).count('1')==k)\nRq=random.Random(12)\nfor _ in range(300):\n    L=Rq.randint(1,200); R=Rq.randint(L,400); k=Rq.randint(0,6)\n    assert f(R,k)-f(L-1,k)==dp_way(R,k)-dp_way(L-1,k)==brute(L,R,k),(L,R,k)\nnx=mkrng(20)\ndef big():\n    h=nx(); l=nx(); return ((h<<31)|l)%10**18+1\nt=20000; LL=[0]*t; RR=[0]*t; KK=[0]*t\nfor i in range(t):\n    u=big(); v=big(); LL[i]=min(u,v); RR[i]=max(u,v); KK[i]=20+nx()%21\ntot=sum(f(RR[i],KK[i])-f(LL[i]-1,KK[i]) for i in range(t))\nfor i in range(30):\n    assert f(RR[i],KK[i])==dp_way(RR[i],KK[i]) and f(LL[i]-1,KK[i])==dp_way(LL[i]-1,KK[i])\nresult=tot%MOD",
+   "solution": "New here: the cumulative object is \"numbers up to $X$ with exactly $k$ ones\", counted by walking the bits of $X$ (bits do not talk to each other, so the free low bits give a binomial), and the range is again $f(R)-f(L-1)$.\n\nCombines: exact-as-difference + bits-apart\n\nObservation: numbers in $[L,R]$ with $k$ ones = those in $[0,R]$ minus those in $[0,L-1]$; and \"up to $X$\" splits by the highest bit where the number first drops below $X$.\n\n1. Write $X$ in binary. A number $n\\le X$ either equals $X$ or agrees with $X$ down to some bit where $X$ has a 1 and $n$ has a 0.\n2. At each 1-bit of $X$ at position $b$, with $c$ ones above it: the lower $b$ bits are free, so $\\binom{b}{k-c}$ numbers have exactly $k$ ones. Add them, then count this 1-bit in $c$.\n3. At the end add 1 if $X$ itself has exactly $k$ ones.\n4. $c_i=f(R_i,k_i)-f(L_i-1,k_i)$. About 60 steps per bound.\n5. Tiny check: numbers up to $5=101_2$ with exactly 1 one. The top 1-bit (position 2) gives $\\binom 21=2$ numbers (001 and 010). The 1-bit at position 0 has one 1 above it, so it needs $0$ more ones: $\\binom00=1$ number (100). The number 5 itself has two ones. So $f(5,1)=3$ (the numbers 1, 2, 4).\n\nThe whole solution is two small functions and a loop.\n\n**258189731**\n\n**Other ways**\n- **Digit DP with memory** (O(60 k) per bound): state (position, ones so far, still equal to $X$?). Same count, written as a table instead of binomials; it is the safe version when the condition is harder than \"exactly $k$ ones\".\n- **Brute force** over a small range (the checker).\n\n**The same idea elsewhere**\n- Numbers in $[L,R]$ whose decimal digits are all odd: walk the digits of $X$; shorter lengths count $5^{len}$.\n- Numbers up to $X$ with at most $k$ ones: add the same binomials over all allowed counts, or sum the cumulative function; exact is again at-most minus at-most.\n- The catch: use $X=L-1$ for the lower bound, and note $L-1$ can be 0 (then the function is 1 only for $k=0$).",
+   "hint": "Can you count the numbers below some X with exactly k ones by looking at the bits of X from the top?",
+   "id": "ed-20",
+   "family": "ex-idea-exact-as-difference",
+   "num": 20,
+   "answer": 258189731
+  },
+  {
+   "stage": "combined",
+   "level": 5,
+   "kind": "number",
+   "prompt": "A lighthouse stands at the corner $(0,0)$ of an endless square grid. A boat can only be at points $(x,y)$ with whole-number coordinates (negative and zero allowed). The boat can be seen when $x^2+y^2$ is from $A=100000000007$ to $B=400000000000$, both included. How many different points of the grid can the boat be seen at? Use the Code pad.",
+   "verify": "M64=(1<<64)-1\nMOD=998244353\ndef mkrng(seed):\n    s=[seed]\n    def nx():\n        s[0]=(s[0]*6364136223846793005+1442695040888963407)&M64\n        return s[0]>>33\n    return nx\nfrom math import gcd, comb, isqrt\nfrom itertools import combinations, permutations, product\nfrom collections import Counter\nimport bisect, random\n\ndef disc(B):\n    # points (x,y) with x*x+y*y <= B\n    if B<0: return 0\n    r=isqrt(B)\n    return (2*r+1)+2*sum(2*isqrt(B-x*x)+1 for x in range(1,r+1))\ndef column(A,B):\n    r=isqrt(B); t=0\n    for x in range(-r,r+1):\n        hi=isqrt(B-x*x)\n        low=A-1-x*x\n        below=isqrt(low) if low>=0 else -1     # y with y*y<=low are |y|<=below\n        t+=(2*hi+1)-((2*below+1) if below>=0 else 0)\n    return t\ndef brute(A,B):\n    r=isqrt(B)+1\n    return sum(1 for x in range(-r,r+1) for y in range(-r,r+1) if A<=x*x+y*y<=B)\nRq=random.Random(13)\nfor _ in range(80):\n    A=Rq.randint(0,100); B=Rq.randint(A,300)\n    assert disc(B)-disc(A-1)==column(A,B)==brute(A,B),(A,B)\nA=100000000007; B=400000000000\nresult=disc(B)-disc(A-1)\nassert result==column(A,B)\ninfo=(disc(B),disc(A-1))",
+   "solution": "New here: the objects are points of a grid and the cumulative sets are discs; a ring is the big disc minus the small disc, and each disc is counted column by column with an integer square root.\n\nObservation: points with squared distance in $[A,B]$ = points with squared distance at most $B$ minus points with squared distance at most $A-1$.\n\n1. Points with $x^2+y^2\\le N$: for each column $x$ from $-\\lfloor\\sqrt N\\rfloor$ to $\\lfloor\\sqrt N\\rfloor$ the allowed $y$ are those with $|y|\\le\\lfloor\\sqrt{N-x^2}\\rfloor$: that is $2\\lfloor\\sqrt{N-x^2}\\rfloor+1$ points.\n2. For $N=B$: 1256637061521 points; for $N=A-1$: 314159264029 points.\n3. Subtract. About $\\sqrt B=632455$ columns, each one integer square root.\n4. Tiny check: ring from 1 to 2: the disc $N=2$ has 9 points, the disc $N=0$ has 1, so 8 points (the four neighbours at distance 1 and the four diagonal points).\n\nThe whole solution is one loop over the columns, run for two radii.\n\n**942477797492**\n\n**Other ways**\n- **Column by column on the ring itself** (O(sqrt B)): in each column, count the $y$ with $y^2\\le B-x^2$ and remove those with $y^2\\le A-1-x^2$ (none if that is negative). The subtraction happens inside the column.\n- **Brute force over a square** around the lighthouse for small $A$, $B$ (the checker).\n\n**The same idea elsewhere**\n- Multiples of $d$ from $L$ to $R$ (numbers, not points): $\\lfloor R/d\\rfloor-\\lfloor (L-1)/d\\rfloor$.\n- The same ring for 3 dimensions: points of a spherical shell are a big ball minus a small ball.\n- The catch: the radius is squared, so \"$A-1$\" is the previous possible value of $x^2+y^2$ only because all coordinates are whole numbers.",
+   "hint": "Is there an easy way to count the grid points inside a disc, and what do you do for a ring?",
+   "id": "ed-21",
+   "family": "ex-idea-exact-as-difference",
+   "num": 21,
+   "answer": 942477797492
+  },
+  {
+   "stage": "combined",
+   "level": 5,
+   "kind": "number",
+   "prompt": "```cpp\nunsigned long long x = 22;\nauto nx = [&]() { x = x * 6364136223846793005ULL + 1442695040888963407ULL; return (int)(x >> 33); };\nconst int n = 60000;\nvector<int> a(n);\nfor (int i = 0; i < n; i++) a[i] = nx() % 1000000000;\nconst long long K = 600000000;\n```\nTake the $n(n-1)/2$ numbers $|a_i-a_j|$ over all pairs $i<j$, and write them in increasing order (equal values stay as separate entries). Print the $K$-th number in this list (the first one is the smallest). Use the Code pad.",
+   "verify": "M64=(1<<64)-1\nMOD=998244353\ndef mkrng(seed):\n    s=[seed]\n    def nx():\n        s[0]=(s[0]*6364136223846793005+1442695040888963407)&M64\n        return s[0]>>33\n    return nx\nfrom math import gcd, comb, isqrt\nfrom itertools import combinations, permutations, product\nfrom collections import Counter\nimport bisect, random\n\nnx=mkrng(22); n=60000\na=[nx()%1000000000 for _ in range(n)]\nK=600000000\ndef cnt_le(b,d):\n    l=0; c=0\n    for r in range(len(b)):\n        while b[r]-b[l]>d: l+=1\n        c+=r-l\n    return c\ndef kth(a,K):\n    b=sorted(a); lo,hi=0,b[-1]-b[0]\n    while lo<hi:\n        m=(lo+hi)//2\n        if cnt_le(b,m)>=K: hi=m\n        else: lo=m+1\n    return lo\ndef kth_bisect(a,K):\n    b=sorted(a); lo,hi=0,b[-1]-b[0]\n    def cnt(d): return sum(bisect.bisect_right(b,x+d)-i-1 for i,x in enumerate(b))\n    while lo<hi:\n        m=(lo+hi)//2\n        if cnt(m)>=K: hi=m\n        else: lo=m+1\n    return lo\ndef brute(a,K):\n    return sorted(abs(a[i]-a[j]) for i in range(len(a)) for j in range(i+1,len(a)))[K-1]\nRq=random.Random(14)\nfor _ in range(200):\n    b=[Rq.randint(0,50) for _ in range(Rq.randint(2,12))]; m=len(b)*(len(b)-1)//2; k=Rq.randint(1,m)\n    assert kth(b,k)==kth_bisect(b,k)==brute(b,k),(b,k)\nresult=kth(a,K)\nb=sorted(a)\nassert cnt_le(b,result)>=K>cnt_le(b,result-1) if result>0 else True\ninfo=(cnt_le(b,result),cnt_le(b,result-1))\nassert result==kth_bisect(a,K)",
+   "solution": "New here: the cumulative count is turned round. We know the rank $K$ and want the value: find the smallest $d$ with (pairs with difference at most $d$) $\\ge K$. The exact count of difference $d$ is $F(d)-F(d-1)$, and the answer is the first $d$ where this cumulative count jumps over $K$.\n\nObservation: $F(d)$ = number of pairs with difference at most $d$ never goes down as $d$ grows, and the $K$-th difference is the smallest $d$ with $F(d)\\ge K$.\n\n1. Sort $a$.\n2. $F(d)$ by two pointers: for each right place, the smallest left place with difference at most $d$; add (right - left).\n3. Binary search $d$ from 0 to $a_{max}-a_{min}$ (about 30 steps): keep the smallest $d$ with $F(d)\\ge K$.\n4. At the answer $F(d)=600000001\\ge K$ and $F(d-1)=599999998<K$: the entries with value exactly $d$ cover rank $K$.\n5. Tiny check: numbers 1, 2, 4: differences 1, 2, 3; $K=2$: $F(1)=1$, $F(2)=2$, so the second difference is 2.\n\nThe whole solution is a sort, a counting function and a binary search: about 15 lines.\n\n**187628578**\n\n**Other ways**\n- **Count with one bisect per element** (O(n log n) per step): $F(d)$ is $\\sum_i$ (number of larger elements within $d$), each from a bisect on the sorted list. Same search, no pointers.\n- **Brute force: list all differences and sort** for short lists (the checker; the real list has $1.8\\cdot10^9$ entries).\n\n**The same idea elsewhere**\n- The $K$-th smallest product $i\\cdot j$ in a multiplication table: count the cells with product at most $d$ by $\\sum_i\\min(m,\\lfloor d/i\\rfloor)$, binary search $d$.\n- The $K$-th number not divisible by any of a few primes: count up to $x$ by inclusion-exclusion, binary search $x$.\n- The median of all pairwise differences is $K=\\lceil (n(n-1)/2)/2\\rceil$ in the same code.",
+   "hint": "If you could count how many pairs have difference at most d, how would you find the K-th one?",
+   "id": "ed-22",
+   "family": "ex-idea-exact-as-difference",
+   "num": 22,
+   "answer": 187628578
+  },
+  {
+   "stage": "combined",
+   "level": 5,
+   "kind": "number",
+   "prompt": "Let $M=2^{30}\\cdot3^{18}\\cdot5^{12}\\cdot7^{8}\\cdot11^{5}$. A list of $n=10^9$ positive whole numbers is called *tight* if every number in it divides $M$ and the smallest positive number that is divisible by all numbers of the list is $M$ itself. Two lists are different if some place holds different numbers. How many tight lists are there? Print the answer modulo $998244353$. Use the Code pad.",
+   "verify": "M64=(1<<64)-1\nMOD=998244353\ndef mkrng(seed):\n    s=[seed]\n    def nx():\n        s[0]=(s[0]*6364136223846793005+1442695040888963407)&M64\n        return s[0]>>33\n    return nx\nfrom math import gcd, comb, isqrt\nfrom itertools import combinations, permutations, product\nfrom collections import Counter\nimport bisect, random\n\ndef formula(es,n):\n    r=1\n    for e in es: r=r*((pow(e+1,n,MOD)-pow(e,n,MOD))%MOD)%MOD\n    return r\ndef signs(es,n):\n    t=0; k=len(es)\n    for m in range(1<<k):\n        p=1; b=0\n        for i,e in enumerate(es):\n            if m>>i&1: p=p*pow(e,n,MOD)%MOD; b+=1\n            else: p=p*pow(e+1,n,MOD)%MOD\n        t+=(-1)**b*p\n    return t%MOD\ndef brute(es,n):\n    primes=[2,3,5,7,11][:len(es)]\n    M=1\n    for p,e in zip(primes,es): M*=p**e\n    divs=[d for d in range(1,M+1) if M%d==0]\n    from math import lcm\n    c=0\n    for t in product(divs,repeat=n):\n        l=1\n        for v in t: l=l*v//gcd(l,v)\n        if l==M: c+=1\n    return c\nfor es in ([1],[2],[1,1],[2,1],[1,1,1],[3,2],[2,0]):\n    for n in range(1,4):\n        assert formula(es,n)==signs(es,n)==brute(es,n)%MOD,(es,n)\nes=[30,18,12,8,5]; n_big=10**9\nresult=formula(es,n_big)\nassert result==signs(es,n_big)",
+   "solution": "New here: the quantity is a least common multiple, and the \"at most\" structure is hidden inside each prime: the exponent of $p$ in the lcm is the LARGEST exponent in the list. So each prime is an independent \"largest exactly $e$\" problem and the answers multiply.\n\nObservation: for one prime with top exponent $e$, lists whose largest exponent is exactly $e$ = (exponents all at most $e$) minus (all at most $e-1$) = $(e+1)^n-e^n$; the primes are independent, so multiply.\n\n1. A divisor of $M$ is a choice of exponents $0..30$ for 2, $0..18$ for 3, and so on, one choice per prime.\n2. The lcm of the list has exponent = the maximum over the list for each prime, so the lcm is $M$ exactly when every prime reaches its top exponent.\n3. For prime 2: lists of $n$ exponents from $0..30$ that reach 30: $31^n-30^n$.\n4. Multiply over the five primes: $(31^n-30^n)(19^n-18^n)(13^n-12^n)(9^n-8^n)(6^n-5^n)$.\n5. Tiny check: $M=6$, $n=2$: lists of two divisors of 6 with lcm 6: the primes 2 and 3 each reach their top: $(2^2-1)(2^2-1)=9$ lists.\n\nThe whole solution is a product of five small powers.\n\n**727645307**\n\n**Other ways**\n- **Complement by subsets of primes** (O(2^5 log n)): count all lists, subtract lists where prime 2 stays below its top, and so on, adding back overlaps. The signed sum over the 32 subsets gives the same number; it is the way to go when the condition is not a product.\n- **Brute force over all lists** for tiny $M$ and $n$ (the checker).\n\n**The same idea elsewhere**\n- Lists with gcd exactly 1 of numbers up to $m$: not independent by prime in the same way (use the top-down multiples loop of the gcd question).\n- Lists of divisors of $M$ whose gcd is 1: the smallest exponent of each prime must be 0, which is $(e+1)^n-e^n$ again by symmetry, so the same product.\n- The catch: a prime with top exponent 0 (does not divide $M$) contributes the factor $(0+1)^n-0^n=1$.",
+   "hint": "What does the least common multiple do to the exponent of one prime when you take it over a whole list?",
+   "id": "ed-23",
+   "family": "ex-idea-exact-as-difference",
+   "num": 23,
+   "answer": 727645307
+  },
+  {
+   "stage": "combined",
+   "level": 5,
+   "kind": "number",
+   "prompt": "For every whole number $n$ from $A=300000000005$ to $B=1000000000000$ (both included) write down how many positive divisors $n$ has. Print the total of all these numbers. Use the Code pad.",
+   "verify": "M64=(1<<64)-1\nMOD=998244353\ndef mkrng(seed):\n    s=[seed]\n    def nx():\n        s[0]=(s[0]*6364136223846793005+1442695040888963407)&M64\n        return s[0]>>33\n    return nx\nfrom math import gcd, comb, isqrt\nfrom itertools import combinations, permutations, product\nfrom collections import Counter\nimport bisect, random\n\ndef D(n):\n    # number of pairs (d, m) with d*m <= n, i.e. total divisor count of 1..n\n    if n<=0: return 0\n    s=isqrt(n)\n    return 2*sum(n//i for i in range(1,s+1))-s*s\ndef D_blocks(n):\n    t=0; i=1\n    while i<=n:\n        q=n//i; j=n//q\n        t+=q*(j-i+1); i=j+1\n    return t\ndef brute(A,B):\n    cnt=[0]*(B+1)\n    for d in range(1,B+1):\n        for m in range(d,B+1,d): cnt[m]+=1\n    return sum(cnt[A:B+1])\nRq=random.Random(15)\nfor _ in range(60):\n    A=Rq.randint(1,200); B=Rq.randint(A,400)\n    assert D(B)-D(A-1)==D_blocks(B)-D_blocks(A-1)==brute(A,B),(A,B)\nA=300000000005; B=10**12\nresult=D(B)-D(A-1)\nassert result==D_blocks(B)-D_blocks(A-1)\ninfo=(D(B),D(A-1))",
+   "solution": "New here: the cumulative function is the total number of divisors of $1..n$, which is a sum of floors $\\sum_i\\lfloor n/i\\rfloor$ (the \"who pays\" view: each $i$ pays for each of its multiples); a range total is $D(B)-D(A-1)$ and each $D$ costs only $\\sqrt n$ steps.\n\nObservation: the total over $[A,B]$ = total up to $B$ minus total up to $A-1$, and the total up to $n$ is $\\sum_{i\\le n}\\lfloor n/i\\rfloor$.\n\n1. Every divisor is a pair $(i,\\text{multiple})$: the number $i$ divides $\\lfloor n/i\\rfloor$ numbers up to $n$. So $D(n)=\\sum_{i=1}^{n}\\lfloor n/i\\rfloor$.\n2. That sum has too many terms, but the pairs $(i,m)$ with $i\\cdot m\\le n$ are symmetric: with $s=\\lfloor\\sqrt n\\rfloor$, $D(n)=2\\sum_{i\\le s}\\lfloor n/i\\rfloor-s^2$.\n3. $D(10^{12})=27785452449086$ and $D(A-1)=7974443893352$.\n4. Subtract. Each $D$ is a loop of at most $10^6$ steps.\n5. Tiny check: $D(6)=6+3+2+1+1+1=14$; with $s=2$: $2(6+3)-4=14$. The divisor counts of $4..6$ are $3,2,4$, total $9=D(6)-D(3)=14-5$.\n\nThe whole solution is one loop up to the square root, run twice.\n\n**19811008555734**\n\n**Other ways**\n- **Group the equal floors** (O($\\sqrt n$) per $D$): $\\lfloor n/i\\rfloor$ takes about $2\\sqrt n$ values, so jump to the end of each block of $i$ with the same value and add value times block length.\n- **Sieve and sum** for small $A,B$ (the checker).\n\n**The same idea elsewhere**\n- The total of $\\lfloor n/i\\rfloor$ also counts the number of pairs $(i,j)$ with $i\\cdot j\\le n$ (lattice points under a hyperbola).\n- The sum of the divisor sums $\\sigma$ over $[A,B]$: replace the term $\\lfloor n/i\\rfloor$ by $i\\lfloor n/i\\rfloor$ and use the block jumps.\n- Any total over a range of a function that is easy \"up to $n$\" is the same difference.",
+   "hint": "Is the total of divisor counts easier to find for all numbers from 1 up to n, and then for a range?",
+   "reserve": true,
+   "id": "ed-24",
+   "family": "ex-idea-exact-as-difference",
+   "num": 24,
+   "answer": 19811008555734
   }
  ],
  "roi_order": [
@@ -47319,6 +47720,7 @@
   "ex-looks-simple-2",
   "ex-arrays-all",
   "ex-idea-fix-one-end",
+  "ex-idea-exact-as-difference",
   "ex-idea-sort-to-1d",
   "ex-idea-failed-comparison",
   "ex-idea-enumerate-changes",

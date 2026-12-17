@@ -9453,5 +9453,62 @@
   "level": "easy",
   "mode": "read",
   "priority": 3
+ },
+ "exact-minus-atmost": {
+  "trigger": [
+   "\"Count the stretches with exactly k different values (exactly k odd numbers, sum exactly s of non-negative numbers)\".",
+   "A stretch that works still works when it is made shorter, so \"at most k\" has a left end that only moves right.",
+   "The word \"exactly\" in a count with n up to $2\\cdot10^5$, where listing the objects is impossible."
+  ],
+  "idea": "- Write $F(k)$ = the number of objects with the property at most $k$.\n- $F$ never goes down as $k$ grows, and every object with at most $k$ either has at most $k-1$ or has exactly $k$.\n- So exactly $k$ = $F(k)-F(k-1)$.\n- $F(k)$ is easy when shrinking an object keeps the property: for each right end the good left ends are one block, found by a left end that only moves right.\n- Edge: $F(-1)=0$ and $F(0)$ may be 0 for stretches that must be non-empty.\n- Time: two passes, $O(n)$.",
+  "example": "**Question:** How many stretches of the row $1,2,1,3,2$ contain exactly 2 different values?\n\n- At most 2 different values: for the right ends 1 to 5 the smallest good left end is 1, 1, 1, 3, 4, so the stretches number $1+2+3+2+2=10$.\n- At most 1 different value: only single places and nothing longer (no two neighbours are equal): 5.\n- Exactly 2: $10-5$.\n\n**Answer:** 5 (checked)",
+  "uses": [
+   "Exactly $k$ odd numbers or exactly $k$ ones in a 0/1 string: the same two calls with a different counter.",
+   "Arrays with largest entry exactly $m$ over values $1..M$: $m^n-(m-1)^n$.",
+   "Sum of non-negative numbers exactly $s$: at most $s$ minus at most $s-1$ with the same window."
+  ],
+  "trap": "The subtraction only helps when \"at most\" is the easier count. With negative numbers a stretch sum is not monotone in the stretch, so \"at most $s$\" has no sliding window; use prefix sums and a count table for \"exactly $s$\" directly.",
+  "code": "// Number of stretches (one or more neighbouring places) with AT MOST k different values.\n// For each right end r, the smallest left end l that still has at most k kinds; l never moves left.\nlong long atMostDistinct(const vector<int>& a, int k) {\n    if (k <= 0) return 0;                    // a non-empty stretch has at least 1 value\n    unordered_map<int, int> cnt;             // how often each value is inside the window l..r\n    long long total = 0;\n    int l = 0;\n    for (int r = 0; r < (int)a.size(); r++) {\n        cnt[a[r]]++;                         // the new right end enters the window\n        while ((int)cnt.size() > k) {        // too many kinds: shrink from the left\n            if (--cnt[a[l]] == 0) cnt.erase(a[l]);\n            l++;\n        }\n        total += r - l + 1;                  // every left end from l to r works\n    }\n    return total;\n}\n\n// Exactly k different values = at most k minus at most k-1.\nlong long exactlyDistinct(const vector<int>& a, int k) {\n    return atMostDistinct(a, k) - atMostDistinct(a, k - 1);\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 3
+ },
+ "range-prefix-count": {
+  "trigger": [
+   "\"How many numbers from L to R ... \" with R up to $10^{18}$, so the numbers cannot be listed.",
+   "The numbers up to $x$ with the property are countable by a formula, a root, a division or a short loop, but the first one at or after L is awkward.",
+   "Many queries, each a different (L, R): one function f serves all of them."
+  ],
+  "idea": "- Define $f(x)$ = how many objects up to $x$ have the property (up to 0 means none, so $f(0)=0$).\n- The answer for $[L,R]$ is $f(R)-f(L-1)$. Never $f(L)$: the start must stay in.\n- Find $f$ by what is easy: $\\lfloor x/d\\rfloor$ for multiples, $\\lfloor\\sqrt x\\rfloor$ for squares, a loop over subsets of primes for \"none of these primes\", a walk over the bits for \"exactly $k$ ones\".\n- Keep intermediate products below $x$ so $10^{18}$ does not overflow.\n- Each query costs two calls of $f$.",
+  "example": "**Question:** How many whole numbers from 100 to 1000 are divisible by none of 2, 3 and 5?\n\n- Up to 1000: $1000-500-333-200+166+100+66-33=266$.\n- Up to 99: $99-49-33-19+16+9+6-3=26$.\n- $266-26=240$.\n\n**Answer:** 240 (checked)",
+  "uses": [
+   "Perfect squares in $[L,R]$: $\\lfloor\\sqrt R\\rfloor-\\lfloor\\sqrt{L-1}\\rfloor$.",
+   "Numbers in $[L,R]$ with exactly $k$ ones in binary: walk the bits of $R$ and of $L-1$.",
+   "Points of a grid in a ring: the disc of radius $B$ minus the disc of radius $A-1$."
+  ],
+  "trap": "Using $f(L)$ instead of $f(L-1)$ loses the start. Also check $L=1$ ($f(0)=0$) and take $L-1$ for whole numbers only; for real numbers use \"strictly below $L$\".",
+  "code": "// How many whole numbers in 1..x are divisible by NONE of the numbers in p?\n// Inclusion-exclusion over the subsets of p: floor(x / lcm of the subset), sign (-1)^(subset size).\n// (For primes the lcm is just the product.)\nlong long cleanUpTo(long long x, const vector<long long>& p) {\n    if (x <= 0) return 0;                          // f(0) = 0 makes L = 1 safe\n    int m = p.size();\n    long long total = 0;\n    for (int mask = 0; mask < (1 << m); mask++) {\n        long long l = 1; int bits = 0; bool tooBig = false;\n        for (int i = 0; i < m; i++) if (mask >> i & 1) {\n            bits++;\n            long long g = __gcd(l, p[i]);\n            if (l / g > x / p[i]) { tooBig = true; break; }   // lcm would exceed x: floor is 0\n            l = l / g * p[i];\n        }\n        if (tooBig) continue;\n        total += (bits % 2 ? -1 : 1) * (x / l);\n    }\n    return total;\n}\n\n// A range is one cumulative count minus another: numbers in L..R = f(R) - f(L-1).\nlong long cleanInRange(long long L, long long R, const vector<long long>& p) {\n    return cleanUpTo(R, p) - cleanUpTo(L - 1, p);\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 3
+ },
+ "exact-from-at-least": {
+  "trigger": [
+   "\"How many items meet exactly k of these m conditions\" and each single condition is easy to count, together with others.",
+   "The count \"choose k conditions that hold, the rest free\" is easy but seems too big: items meeting more conditions are counted several times.",
+   "Fixed points of permutations, numbers divisible by exactly k of a list, arrays using exactly k letters."
+  ],
+  "idea": "- Let $S_j$ = the sum over all $j$-sets of conditions of the number of items meeting all of them.\n- An item meeting exactly $c$ conditions is counted $\\binom cj$ times in $S_j$.\n- So $\\text{exact}_k=\\sum_{j\\ge k}(-1)^{j-k}\\binom jk S_j$.\n- For $k=0$ it is plain inclusion-exclusion; for the largest $j$ the sign is $+$.\n- $S_j$ is a loop over subsets (at most about $2^{15}$), or a closed form such as $\\binom nj(n-j)!$.\n- Check the formula against a brute force on tiny cases.",
+  "example": "**Question:** How many whole numbers from 1 to 100 are divisible by exactly 2 of the numbers 4, 6, 10?\n\n- Single: $S_1=25+16+10=51$; pairs: $S_2=\\lfloor100/12\\rfloor+\\lfloor100/20\\rfloor+\\lfloor100/30\\rfloor=8+5+3=16$; all three: $S_3=\\lfloor100/60\\rfloor=1$.\n- $\\text{exact}_2=S_2-3S_3=16-3=13$.\n\n**Answer:** 13 (checked)",
+  "uses": [
+   "Permutations with exactly $k$ fixed points: $S_j=\\binom nj(n-j)!$, then the same signs.",
+   "Arrays over $m$ letters using exactly $k$ different letters.",
+   "Pairs with gcd exactly $g$ (the multiples version subtracts all larger multiples)."
+  ],
+  "trap": "Using $S_k$ itself as the answer. $S_k$ counts an item with more than $k$ conditions several times; for $n=4$ permutations and $k=1$ the value 24 is three times the true 8.",
+  "code": "// Items 1..N, conditions \"divisible by d[i]\". For each j, atLeast[j] = sum over all j-element\n// sets S of the number of items divisible by EVERY number in S (that is floor(N / lcm(S))).\n// An item meeting exactly c conditions is counted C(c, j) times in atLeast[j]; signs repair that:\n//   exact[k] = sum over j >= k of (-1)^(j-k) * C(j, k) * atLeast[j].\nvector<long long> exactDivisibleCounts(long long N, const vector<long long>& d) {\n    int m = d.size();\n    vector<long long> atLeast(m + 1, 0);\n    for (int mask = 0; mask < (1 << m); mask++) {\n        long long l = 1; bool tooBig = false;\n        for (int i = 0; i < m; i++) if (mask >> i & 1) {\n            long long g = __gcd(l, d[i]);\n            if (l / g > N / d[i]) { tooBig = true; break; }   // lcm above N: no item qualifies\n            l = l / g * d[i];\n        }\n        if (!tooBig) atLeast[__builtin_popcount(mask)] += N / l;\n    }\n    vector<vector<long long>> C(m + 1, vector<long long>(m + 1, 0));   // Pascal's triangle\n    for (int i = 0; i <= m; i++) { C[i][0] = 1; for (int j = 1; j <= i; j++) C[i][j] = C[i-1][j-1] + (j <= i - 1 ? C[i-1][j] : 0); }\n    vector<long long> exact(m + 1, 0);\n    for (int k = 0; k <= m; k++)\n        for (int j = k; j <= m; j++)\n            exact[k] += ((j - k) % 2 ? -1 : 1) * C[j][k] * atLeast[j];\n    return exact;\n}",
+  "level": "subtle",
+  "mode": "read",
+  "priority": 3
  }
 }

@@ -9114,5 +9114,62 @@
   "level": "medium",
   "mode": "read",
   "priority": 2
+ },
+ "pair-total-constant": {
+  "trigger": [
+   "A sum over a whole range or class of numbers: a run 1..n, numbers coprime to N, all numbers with k digits",
+   "The condition is unchanged when x is replaced by N-x (or by 9-d in each digit)",
+   "Asked for a huge range where a list is impossible but the class size is a known formula"
+  ],
+  "idea": "- Name the partner: $x\\to N+1-x$, $x\\to N-x$, each digit $d\\to9-d$.\n- Check the partner is in the set too (e.g. $\\gcd(N-x,N)=\\gcd(x,N)$).\n- Every pair has the same total, so sum $=$ (number of pairs) $\\times$ (pair total) $=\\frac{\\text{count}}2\\cdot\\text{total}$.\n- Count the set with a known formula (phi, $10^k$).\n- Anything that is its own partner ($x=N-x$) is added by hand, once.",
+  "example": "**Question:** Add up all $x$ from 1 to 30 that share no prime factor with 30.\n\n- If $x$ is in the set, so is $30-x$, and the pair totals 30.\n- $\\varphi(30)=8$ numbers: 1, 7, 11, 13, 17, 19, 23, 29, so 4 pairs.\n- The number $15=30-15$ is not in the set (it shares 3 and 5 with 30), so nothing is its own partner.\n- Sum $=4\\cdot30$.\n\n**Answer:** 120 (checked)",
+  "uses": [
+   "$1+2+\\dots+n$ by pairing the ends: $n(n+1)/2$.",
+   "The sum of the digit sums of all numbers below $10^k$: pair $x$ with $10^k-1-x$, every digit becomes $9-d$.",
+   "$\\sum\\lfloor ak/N\\rfloor$ over $k=1..N-1$: pair $k$ with $N-k$, each pair adds to $a-1$ (with a small correction when $N\\mid ak$)."
+  ],
+  "trap": "Look for the self-paired object: x = N - x (the middle number of an odd run, N/2). It is not in a pair and must be added once. Also check the partner stays in the set: the partner of a prime power in a sum of squares, for instance, does not.",
+  "code": "// 1 + 2 + ... + n: pair x with n+1-x. Every pair totals n+1, and (n even) there are n/2 pairs.\n// For odd n the middle number (n+1)/2 has no other partner: it is added once by hand.\nlong long sumUpTo(long long n) {\n    return n % 2 == 0 ? (n / 2) * (n + 1) : (n / 2) * (n + 1) + (n + 1) / 2;\n}\n\n// Euler's phi: how many x in 1..n share no prime factor with n (trial division up to sqrt n).\nlong long phiOf(long long n) {\n    long long r = n;\n    for (long long p = 2; p * p <= n; p++) {\n        if (n % p == 0) {\n            while (n % p == 0) n /= p;\n            r -= r / p;                       // remove the multiples of p\n        }\n    }\n    if (n > 1) r -= r / n;                    // one prime factor above sqrt is left\n    return r;\n}\n\n// Sum of all x in 1..N with gcd(x, N) = 1. If x is in the set so is N - x, and every pair\n// totals N. So the sum is N * phi(N) / 2. N = 1 is the one special case: the set is just {1}.\nlong long sumCoprime(long long N) {\n    if (N == 1) return 1;\n    return N * phiOf(N) / 2;\n}\n\n// Sum of the digit sums of 0 .. 10^k - 1. Write numbers with k digits; x and 10^k - 1 - x replace\n// every digit d by 9 - d, so a pair totals 9k and nothing is its own partner: 10^k / 2 pairs.\nlong long digitSumTotal(int k) {\n    long long p = 1;\n    for (int i = 0; i < k; i++) p *= 10;\n    return p / 2 * 9 * k;\n}",
+  "level": "easy",
+  "mode": "read",
+  "priority": 3
+ },
+ "flip-one-halves": {
+  "trigger": [
+   "Count subsets, strings or orders with an even sum, an odd size, a before b, heavier than the rest",
+   "Asked for a count that looks like exactly half of $2^n$ or $n!$ (modulo 998244353 with large $n$)",
+   "A flip of one element (add / remove, swap two people, complement) visibly changes the property"
+  ],
+  "idea": "- Name the flip: toggle one odd element, swap two named people, replace a subset by its leftover.\n- Check it is undone by doing it twice, so objects pair up with no leftovers.\n- Check that the flip ALWAYS changes the property. If not (all numbers even), the idea does not apply.\n- Half of all objects have the property: $2^{n-1}$ or $n!/2$.\n- A tie (equal totals) is its own partner: count the ties with a small table, then answer $(\\text{all}-\\text{ties})/2$.",
+  "example": "**Question:** How many subsets of $\\{3,5,8,2\\}$ have an even sum (the empty set counts)?\n\n- The number 3 is odd. Flip it in or out of a subset: the sum changes by 3, so its parity changes.\n- This matches the 16 subsets into 8 groups, one even and one odd in each.\n- So 8 subsets have an even sum.\n\n**Answer:** 8 (checked)",
+  "uses": [
+   "Orders of $n$ people where Asha is ahead of Bilal: swap them, so $n!/2$; two independent conditions give $n!/4$.",
+   "Subsets heavier than their leftover: $(2^n-\\text{ties})/2$, ties counted with a knapsack table.",
+   "Sum of xors over all subsets: each bit that appears is set in half the subsets, so $2^{n-1}$ times the OR."
+  ],
+  "trap": "The flip must change the property every time. All even numbers: no flip changes the parity. Three classes (sum divisible by 3) are not two, so there is no simple half: use a table of remainders. Always brute force $n\\le10$ before trusting.",
+  "code": "const long long MODP = 998244353;\nlong long powMod(long long b, long long e) {          // b^e mod p by repeated squaring\n    long long r = 1; b %= MODP;\n    while (e > 0) { if (e & 1) r = r * b % MODP; b = b * b % MODP; e >>= 1; }\n    return r;\n}\n\n// Subsets with an even sum (empty set counts). If some number is odd, flipping it in and out of\n// a subset swaps even and odd sums, so exactly half of the 2^n subsets are even.\n// If every number is even there is nothing to flip: all 2^n subsets count.\nlong long evenSumSubsets(const vector<long long>& a) {\n    bool anyOdd = false;\n    for (long long x : a) if (x % 2 != 0) anyOdd = true;\n    return anyOdd ? powMod(2, (long long)a.size() - 1) : powMod(2, (long long)a.size());\n}\n\n// Subsets whose sum is strictly more than the sum of the cards left out. A subset and its leftover\n// are partners: exactly one is heavier unless the totals are equal. Ties are counted by a table\n// \"ways[s] = subsets with sum s\". Exact answer, so n <= 62 and a small total.\nlong long heavierThanRest(const vector<int>& a) {\n    int total = 0;\n    for (int x : a) total += x;\n    vector<long long> ways(total + 1, 0);\n    ways[0] = 1;\n    for (int x : a)\n        for (int s = total; s >= x; s--) ways[s] += ways[s - x];     // each number: in or out\n    long long ties = (total % 2 == 0) ? ways[total / 2] : 0;\n    return ((1LL << a.size()) - ties) / 2;\n}\n\n// Sum over all subsets of the xor of the subset, modulo p. A bit that some number has is set in\n// the xor of exactly half of the subsets (flip that number), a bit nobody has never is.\n// So the sum is 2^(n-1) times the OR of all numbers.\nlong long xorSumOverSubsets(const vector<long long>& a) {\n    long long orAll = 0;\n    for (long long x : a) orAll |= x;\n    return (orAll % MODP) * powMod(2, (long long)a.size() - 1) % MODP;\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 3
+ },
+ "self-paired-fix": {
+  "trigger": [
+   "A string and its reverse (or a bracelet and its mirror image) count as the same",
+   "Divisors d and N/d: the root is alone when N is a square; a game where the second player copies the first and the middle cell is its own copy",
+   "The answer by pairing is off by one or by a small term in tiny cases such as n = 1, a tie, N a square"
+  ],
+  "idea": "- Write the partner rule and ask: when is $x$ its own partner? (reversal: palindromes; $d=N/d$: $d=\\sqrt N$; complement: ties; inverse: $x^2=1$.)\n- Count the self-paired objects $F$ with a separate, simpler argument.\n- Groups of two: $(\\text{all}-F)/2$. Groups in all: $(\\text{all}+F)/2$.\n- For a product over divisors: $N^{(\\tau-1)/2}\\cdot\\sqrt N$ when $N$ is a square, else $N^{\\tau/2}$.\n- Test the formula on tiny $n$ with a brute force: the fixed objects hide in the first few cases.",
+  "example": "**Question:** A binary string of length 5 and its reverse count as the same string. How many different strings are there?\n\n- All strings: $2^5=32$.\n- A string equal to its reverse is fixed by its first 3 letters: $2^3=8$ palindromes.\n- The other 24 strings form 12 pairs.\n- Different strings $=12+8$.\n\n**Answer:** 20 (checked)",
+  "uses": [
+   "The product of all divisors of $N$: $N^{\\tau/2}$, with the root $\\sqrt N$ for a square.",
+   "Bracelets: count what each symmetry keeps fixed, add them, divide by the number of symmetries.",
+   "$\\sum_{k<n/2}\\binom nk=(2^n-\\binom n{n/2})/2$: the middle term is its own partner."
+  ],
+  "trap": "Do not divide by 2 before removing the fixed objects. And do not assume that there are few of them: for $x^2\\equiv1\\pmod N$ there can be many self-inverse numbers, so check the count, not just the pair rule.",
+  "code": "const long long MODQ = 998244353;\nlong long powQ(long long b, long long e, long long m) {        // b^e mod m by repeated squaring\n    long long r = 1; b %= m;\n    while (e > 0) { if (e & 1) r = r * b % m; b = b * b % m; e >>= 1; }\n    return r;\n}\n\n// Words of length n over k letters, where a word and its reverse count as one word.\n// Partner = reverse. A group of size 2 holds two different words; a group of size 1 is one\n// palindrome (a self-paired word). So all = 2 * (size-2 groups) + palindromes, and the number\n// of groups is (size-2 groups) + palindromes = (all + palindromes) / 2.\nlong long wordsUpToReversal(long long n, long long k) {\n    long long all = powQ(k, n, MODQ), pal = powQ(k, (n + 1) / 2, MODQ);\n    return (all + pal) % MODQ * ((MODQ + 1) / 2) % MODQ;           // divide by 2 with the inverse of 2\n}\n\n// Product of all positive divisors of N, modulo m (N up to 1e12). Pair d with N/d: every pair\n// multiplies to N. A perfect square has one divisor, sqrt(N), that is its own partner.\nlong long productOfDivisors(long long N, long long m) {\n    long long tau = 1, n = N;\n    for (long long p = 2; p * p <= n; p++) {\n        if (n % p == 0) { int e = 0; while (n % p == 0) { n /= p; e++; } tau *= e + 1; }\n    }\n    if (n > 1) tau *= 2;                                           // a leftover prime\n    long long r = (long long)sqrtl((long double)N);\n    while (r * r > N) r--;\n    while ((r + 1) * (r + 1) <= N) r++;\n    if (r * r == N) return powQ(N, (tau - 1) / 2, m) * (r % m) % m; // pairs, plus the lone root\n    return powQ(N, tau / 2, m);\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 3
  }
 }

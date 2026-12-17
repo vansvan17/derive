@@ -9966,5 +9966,62 @@
   "level": "subtle",
   "mode": "read",
   "priority": 3
+ },
+ "merge-block-ends": {
+  "trigger": [
+   "Two or more numbers divided by the same $k$ at once: $\\lfloor A/k\\rfloor\\cdot\\lfloor B/k\\rfloor$, or \"are these two quotients equal?\"",
+   "A ceiling in a sum over $k$ (boxes, pages, trips needed)",
+   "Several numerators of size $10^{10}$ or more, so a loop over $k$ is out of reach"
+  ],
+  "idea": "- One number: from $l$ the quotient $\\lfloor A/l\\rfloor$ lasts to $\\lfloor A/\\lfloor A/l\\rfloor\\rfloor$.\n- Two numbers: take $r=\\min$ of the two ends. On $l..r$ both quotients are constant, so one product covers the stretch.\n- Steps: at most $2\\sqrt A+2\\sqrt B$ (each end of either number is a place where something changes).\n- A quotient of 0 lasts for ever: use the upper limit as its end.\n- Ceiling: $\\lceil A/k\\rceil=\\lfloor(A-1)/k\\rfloor+1$ for $A\\ge1$. Build the blocks from $A-1$.\n- Use it to count a yes/no test too (equal quotients, a condition on the pair): add the stretch length when the test holds.",
+  "example": "**Question:** Add up $\\lfloor20/k\\rfloor\\cdot\\lfloor30/k\\rfloor$ for $k=1..20$.\n\n- Merged blocks $(l..r;\\ q_A,q_B)$: $(1;20,30)$, $(2;10,15)$, $(3;6,10)$, $(4;5,7)$, $(5;4,6)$, $(6;3,5)$, $(7;2,4)$, $(8..10;2,3)$, $(11..15;1,2)$, $(16..20;1,1)$.\n- The block $8..10$ has length 3 and adds $3\\cdot2\\cdot3=18$. The block $11..15$ adds $5\\cdot1\\cdot2=10$. The last adds $5$.\n- All ten blocks add $600+150+60+35+24+15+8+18+10+5=925$.\n- Ten blocks instead of twenty terms; for $10^{10}$ it is a few hundred thousand blocks instead of $10^{10}$ terms.\n\n**Answer:** 925 (checked)",
+  "uses": [
+   "Count the $k$ with $\\lfloor A/k\\rfloor=\\lfloor B/k\\rfloor$: add the block length when the two quotients match.",
+   "Total number of boxes $\\sum_k\\lceil N/k\\rceil$ over all box sizes: the same blocks, built from $N-1$.",
+   "Tiles of side $k$ in a $W\\times H$ floor: $\\sum_k\\lfloor W/k\\rfloor\\lfloor H/k\\rfloor$."
+  ],
+  "trap": "Using the end of only ONE of the numbers (the other quotient then changes inside your block). A quotient of 0 has no finite end: divide by it and the program crashes. Ceiling: build the blocks from $A-1$, not from $A$.",
+  "code": "// Sum of floor(A/k) * floor(B/k) for k = 1..m, modulo p, in about 2*sqrt(A) + 2*sqrt(B) steps.\n// A \"merged block\" is a stretch of k on which BOTH quotients are constant: it ends at the\n// EARLIER of the two individual block ends. One multiplication then covers the whole stretch.\nlong long sumProductOfFloors(long long A, long long B, long long m, long long p) {\n    long long total = 0;\n    for (long long l = 1; l <= m; ) {\n        long long qa = A / l, qb = B / l;                        // both quotients at the block start\n        long long ra = qa ? A / qa : m;                          // last k with the same A-quotient (0 lasts for ever)\n        long long rb = qb ? B / qb : m;                          // last k with the same B-quotient\n        long long r = min({ra, rb, m});                          // the merged block ends at the earlier end\n        total = (total + (r - l + 1) % p * (qa % p) % p * (qb % p)) % p;   // length * qa * qb\n        l = r + 1;                                               // jump to the next block\n    }\n    return total;\n}\n\n// A ceiling is a floor of a shifted number: ceil(A/k) = floor((A-1)/k) + 1 for A >= 1.\n// So \"boxes needed\" sums use the same blocks, built from A - 1.\nlong long ceilDiv(long long A, long long k) { return (A - 1) / k + 1; }",
+  "level": "medium",
+  "mode": "read",
+  "priority": 3
+ },
+ "piecewise-constant-borders": {
+  "trigger": [
+   "For every $k$ (or for the best $k$), add up $\\lfloor a_i/k\\rfloor$ over many numbers $a_i$ that are too big to loop over",
+   "A long sequence defined by $\\lfloor n/i\\rfloor$ and a question about neighbours (changes, runs, thresholds)",
+   "Maximise a product such as (price)$\\cdot$(count) where the count is a step function of the choice"
+  ],
+  "idea": "- For one number $a$: $\\lfloor a/k\\rfloor$ is constant on $2\\sqrt a$ stretches of $k$. Write each stretch down once.\n- All $k$ at once: add $q$ at $l$ and subtract $q$ at $r+1$ in a difference array, then run a prefix sum.\n- Only the best $k$: $\\lfloor a/k\\rfloor$ counts the $j$ with $k\\le\\lfloor a/j\\rfloor$. So make events (end, how many $j$ have that end), sort by end, and a running total is $F(k)$ at each end.\n- Between two neighbouring ends $F$ is flat, so a profit that rises with $k$ is best at an end. Test only the ends.\n- Questions about neighbours in the long string: nothing changes inside a stretch, so only the borders matter.",
+  "example": "**Question:** Two ropes have lengths 10 and 7. Choose a whole $k\\ge1$ and cut every rope into as many pieces of length $k$ as possible. A piece sells for $k$ and costs 1 to handle. Largest profit?\n\n- Ends from rope 10: $10,5,3,2,2,1,1,1,1,1$. From rope 7: $7,3,2,1,1,1,1$.\n- $F(k)$ is the number of ends that are at least $k$: $F(7)=2$, $F(5)=3$, $F(3)=5$.\n- Profits at ends: $k=7$: $2\\cdot6=12$; $k=5$: $3\\cdot4=12$; $k=3$: $5\\cdot2=10$; $k=10$: $1\\cdot9=9$.\n- The best is 12. Nothing between two ends can beat the end on its right.\n\n**Answer:** 12 (checked)",
+  "uses": [
+   "$F(k)=\\sum_i\\lfloor a_i/k\\rfloor$ for every $k\\le K$ with values too big for a count table: per-number blocks into a difference array.",
+   "Count the places where a string defined by the parity of $\\lfloor n/i\\rfloor$ changes: compare the two quotients at each block border.",
+   "Cutting problems: the best piece length is the end of some step, never an interior point."
+  ],
+  "trap": "Using ternary or binary search on $k$: the profit is a saw (rises inside each step, drops at its end), so it is not unimodal. And a profit that FALLS with $k$ on a flat piece is best at the left end, not the right: look at the direction.",
+  "code": "// F(k) = floor(a_1/k) + ... + floor(a_n/k) is a step function of k. For rope lengths a_i,\n// find the largest value of F(k) * (k - c) over whole numbers k >= 1.\n// Idea: floor(a/k) = number of j >= 1 with k <= floor(a/j). So F(k) = number of pairs (i, j)\n// whose \"end\" floor(a_i/j) is at least k. Equal ends come in blocks of j, so there are only\n// about 2*sqrt(a_i) different ends per rope. Between two neighbouring ends F is flat and the\n// profit rises with k, so only the ends can be the best k.\nlong long bestProfit(const vector<long long>& a, long long c) {\n    vector<pair<long long, long long>> ev;                       // (end, how many pairs have that end)\n    for (long long x : a)\n        for (long long l = 1; l <= x; ) {\n            long long q = x / l, r = x / q;                      // j in l..r all have end q\n            ev.push_back({q, r - l + 1});\n            l = r + 1;\n        }\n    sort(ev.rbegin(), ev.rend());                                // largest end first\n    long long best = 0, cum = 0;                                 // a huge k gives no pieces: profit 0\n    for (size_t i = 0; i < ev.size(); ) {\n        long long e = ev[i].first;\n        while (i < ev.size() && ev[i].first == e) cum += ev[i++].second;   // now cum = F(e)\n        best = max(best, (e - c) * cum);                         // try k = e (a step end)\n    }\n    return best;\n}",
+  "level": "subtle",
+  "mode": "read",
+  "priority": 2
+ },
+ "block-closed-form": {
+  "trigger": [
+   "A sum over $i\\le n$ of $n\\bmod i$, $(n\\bmod i)^2$, $i\\cdot\\lfloor n/i\\rfloor$ or a similar mix of $i$ and $\\lfloor n/i\\rfloor$ with $n$ up to $10^{12}$",
+   "XOR, product or count over $i$ of a function of $\\lfloor n/i\\rfloor$ (\"how many $i$ satisfy ...\")",
+   "Weights per position (an array or a pattern) multiplied by $\\lfloor n/i\\rfloor$"
+  ],
+  "idea": "- Fix a block $l..r$ with quotient $q$ and length $c=r-l+1$.\n- Sum of a function of $q$ only: $c\\cdot f(q)$. Sum with $i$ in it: use $\\sum i=\\frac{(l+r)c}2$ and $\\sum i^2=\\frac{r(r+1)(2r+1)-(l-1)l(2l-1)}6$.\n- $n\\bmod i=n-qi$: expand the polynomial in $i$.\n- XOR: $c$ equal copies give $q$ if $c$ is odd, 0 if even. Product: $q^c$ by fast power.\n- Weights $w_i$: the block adds $q\\cdot(P(r)-P(l-1))$ with $P$ the prefix sum of weights.\n- A threshold on $i$ ($qi\\le$ something): it cuts the block at one solved point.\n- Big numbers: use `__int128`, or reduce with inverses of 2 and 6.",
+  "example": "**Question:** Find $\\sum_{i=1}^{5}(5\\bmod i)^2$ by blocks.\n\n- Blocks of $5$: $i=1$ ($q=5$), $i=2$ ($q=2$), $i=3..5$ ($q=1$).\n- Block $i=1$: $5-5\\cdot1=0$, square 0.\n- Block $i=2$: $5-2\\cdot2=1$, square 1.\n- Block $i=3..5$: remainders $2,1,0$. By formula: $n^2c-2nq\\sum i+q^2\\sum i^2=25\\cdot3-2\\cdot5\\cdot1\\cdot12+1\\cdot50=75-120+50=5$.\n- Total $0+1+5=6$.\n\n**Answer:** 6 (checked)",
+  "uses": [
+   "XOR of $\\lfloor N/i\\rfloor$ over all $i$: only blocks of odd length contribute.",
+   "$\\sum_{d\\le N}d\\lfloor N/d\\rfloor$ (sum of the divisor sums of $1..N$): an arithmetic series per block, then binary search for the smallest $N$ with a given total.",
+   "Counting $k$ with $ck-N\\le W$ (waste at most $W$): cut each block of constant $c$ at $\\lfloor(N+W)/c\\rfloor$."
+  ],
+  "trap": "Forgetting that the numbers outgrow 64 bits ($n^2\\cdot c$ for $n=10^{10}$): reduce each block, use `__int128`, or halve BEFORE reducing in the arithmetic series. And remember that the idea needs $i$ in the denominator; with $i$ in the numerator the values do not collapse.",
+  "code": "// On a block of i with the same q = floor(n/i), the thing you add is a simple formula in i,\n// so a whole block is added in O(1). Two examples.\n\n// (1) sum of (n mod i)^2 for i = 1..n, modulo p. On a block l..r:  n mod i = n - q*i,\n//     so (n mod i)^2 = n^2 - 2*n*q*i + q^2*i^2, and we need the sum of i and of i^2.\nlong long sumRemSquares(long long n, long long p) {\n    typedef __int128 L;\n    auto s1 = [](L l, L r) { return (l + r) * (r - l + 1) / 2; };                          // l + ... + r\n    auto s2 = [](L x) { return x * (x + 1) * (2 * x + 1) / 6; };                           // 1^2 + ... + x^2\n    L total = 0;\n    for (long long l = 1; l <= n; ) {\n        long long q = n / l, r = n / q;                                                    // block l..r, quotient q\n        L len = r - l + 1;\n        L block = (L)n * n * len - (L)2 * n * q * s1(l, r) + (L)q * q * (s2(r) - s2(l - 1));\n        total = (total + block) % p;                                                       // reduce once per block\n        l = r + 1;\n    }\n    return (long long)total;\n}\n\n// (2) XOR of floor(n/i) for i = 1..n. A block holds len equal numbers q; they cancel in pairs,\n//     so the block contributes q if len is odd and nothing if len is even.\nlong long xorOfFloors(long long n) {\n    long long x = 0;\n    for (long long l = 1; l <= n; ) {\n        long long q = n / l, r = n / q;\n        if ((r - l + 1) & 1) x ^= q;\n        l = r + 1;\n    }\n    return x;\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 3
  }
 }

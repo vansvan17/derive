@@ -9339,5 +9339,62 @@
   "level": "medium",
   "mode": "read",
   "priority": 2
+ },
+ "smaller-unknown-root": {
+  "trigger": [
+   "Two or three unknowns with a product at most N (or exactly N), or a sum, and N is far too big to loop over every value of each unknown",
+   "A pair a <= b, a triple a <= b <= c, or a count that can be at most its own square root",
+   "A formula would need a double loop of N steps, but an unknown appears squared or cubed in the condition"
+  ],
+  "idea": "- Sort the unknowns so that $a\\le b\\le c$.\n- Then $a\\cdot a\\le ab\\le N$ gives $a\\le\\sqrt N$ for two unknowns, and $a^3\\le N$ gives $a\\le\\sqrt[3]{N}$ for three.\n- Loop only the smallest unknown. For the next one the bound shrinks: $ab^2\\le N$ gives $b\\le\\sqrt{N/a}$.\n- The last unknown is never looped: its number of choices is one division, one integer square root, or a lookup.\n- A shared total also bounds the smallest: $x+y+z=n$ gives $x\\le n/3$. This is a weaker bound (linear, not a root), so check how large the smaller unknown can really be before you commit.",
+  "example": "**Question:** Count the ordered pairs $(a,b)$ of positive whole numbers with $a\\cdot b\\le100$.\n\n- If $a\\le b$ then $a\\le10$. Loop $a=1,\\dots,10$.\n- For each $a$, $b$ runs from $a$ to $\\lfloor100/a\\rfloor$: $\\lfloor100/a\\rfloor-a+1$ choices. The ten values are 100, 49, 31, 22, 16, 11, 8, 5, 3, 1, adding to 246.\n- Pairs with $a>b$ mirror those with $a<b$, and the 10 pairs with $a=b$ are shared: $2\\cdot246-10$.\n- Check: $\\sum_{a=1}^{100}\\lfloor100/a\\rfloor$ gives the same.\n\n**Answer:** 482 (checked)",
+  "uses": [
+   "Divisors of $n$ in pairs: loop $d\\le\\sqrt n$, take $d$ and $n/d$.",
+   "$a^2+b^2=n$: loop $a\\le\\sqrt n$ and test whether $n-a^2$ is a perfect square.",
+   "Triangles with perimeter $n$: the smallest side is at most $n/3$; for each, the middle side is an interval."
+  ],
+  "trap": "Counting twice: pairs with both unknowns small are found from both sides, and the diagonal is shared. Also the bound needs a PRODUCT or a power; for a plain sum $a+b=n$ the smaller number can be $n/2$ and the idea gives nothing.",
+  "code": "// Integer square root, exact for every n up to about 4e18 (no floating point surprises).\nlong long isqrtLL(long long n) {\n    long long r = (long long)sqrtl((long double)n);   // first guess from floating point\n    while (r * r > n) r--;                            // guess too big: step down\n    while ((r + 1) * (r + 1) <= n) r++;               // guess too small: step up\n    return r;\n}\n\n// Ordered pairs (a, b), a >= 1, b >= 1, with a * b <= N.\n// The smaller of a, b is at most sqrt(N): loop only that one, the other is a division.\nlong long pairsProductAtMost(long long N) {\n    long long s = isqrtLL(N), U = 0;                  // U counts the pairs with a <= b\n    for (long long a = 1; a <= s; a++)\n        U += N / a - a + 1;                           // b runs from a to N / a: no inner loop\n    return 2 * U - s;                                 // mirror images; the diagonal a = b is counted once\n}\n\n// Triples a <= b <= c of positive numbers with a * b * c <= N.\nlong long triplesProductAtMost(long long N) {\n    long long total = 0;\n    for (long long a = 1; a * a * a <= N; a++)        // the smallest is at most the cube root of N\n        for (long long b = a; a * b * b <= N; b++)    // the middle one is at most sqrt(N / a)\n            total += N / (a * b) - b + 1;             // every c from b to N / (a b) works\n    return total;\n}\n",
+  "level": "medium",
+  "mode": "read",
+  "priority": 2
+ },
+ "walk-the-shorter-side": {
+  "trigger": [
+   "Questions about two values or two groups where one of them is often rare, or a table where one dimension is much shorter than the other",
+   "Merge two groups many times and report something after each merge",
+   "A count of pairs that needs both lists, but each question only touches two of many lists"
+  ],
+  "idea": "- Cost of walking a list is its length. Walk the SHORTER one: $\\min(|X|,|Y|)$ instead of $|X|+|Y|$.\n- For each item of the short list, the other list answers with one binary search, one table lookup, or one label.\n- Repeated questions: remember the answer. The number of different heavy pairs is small (values with at least $T$ items are at most $n/T$).\n- Merging groups: move the smaller into the bigger. An item moves only into a group at least twice as big, so at most $\\log_2n$ times in total.\n- Tables: pair up the lines of the shorter dimension, and count along the longer one.",
+  "example": "**Question:** In the array 3 1 3 1 3 1 1 (positions from 0), how many pairs of positions $i<j$ have $a_i=1$ and $a_j=3$?\n\n- Positions of 1: 1, 3, 5, 6. Positions of 3: 0, 2, 4. The list of 3s is shorter.\n- For each 3 count the 1s before it: position 0 has 0, position 2 has 1 (at 1), position 4 has 2 (at 1 and 3).\n- Total $0+1+2=3$.\n- Check: the pairs are (1,2), (1,4), (3,4).\n\n**Answer:** 3 (checked)",
+  "uses": [
+   "Many queries on two values: walk the rarer value and binary search the other, memoising repeated pairs.",
+   "Relabel colours: merge the smaller list of positions into the bigger one and correct the count of unequal neighbours while walking the smaller list.",
+   "A $25\\times40000$ table of 0 and 1: pair the 25 columns, not the 40000 rows."
+  ],
+  "trap": "Without remembering answers, one heavy pair asked many times costs its full length each time. And when you merge, decide by SIZE, not by which colour is mentioned first: keep a table from colour to list so the roles can swap.",
+  "code": "// Number of pairs of positions i < j with a_i = x and a_j = y.\n// X and Y are the sorted position lists of x and of y. Walk the SHORTER list and\n// binary search the longer one: cost is min(|X|, |Y|) * log, not |X| + |Y|.\nlong long pairsInOrder(const vector<int>& X, const vector<int>& Y) {\n    long long total = 0;\n    if (X.size() <= Y.size()) {\n        for (int p : X)                                              // each x at position p ...\n            total += Y.end() - upper_bound(Y.begin(), Y.end(), p);   // ... pairs with the y's after it\n    } else {\n        for (int q : Y)                                              // each y at position q ...\n            total += lower_bound(X.begin(), X.end(), q) - X.begin(); // ... pairs with the x's before it\n    }\n    return total;\n}\n\n// Good rectangles in a 0/1 table: two rows and two columns, all four crossing cells are 1.\n// Pair up the lines of the SHORTER dimension and count along the longer one.\nlong long goodRectangles(const vector<vector<int>>& g) {\n    int R = g.size(), C = g[0].size();\n    bool pairRows = R <= C;                              // which dimension is shorter?\n    int S = pairRows ? R : C, L = pairRows ? C : R;      // S = number of lines we pair up, L = their length\n    auto cell = [&](int line, int k) { return pairRows ? g[line][k] : g[k][line]; };\n    long long total = 0;\n    for (int p = 0; p < S; p++)\n        for (int q = p + 1; q < S; q++) {\n            long long t = 0;                             // positions where both lines have a 1\n            for (int k = 0; k < L; k++) t += cell(p, k) && cell(q, k);\n            total += t * (t - 1) / 2;                    // any two of them make a rectangle\n        }\n    return total;\n}\n",
+  "level": "medium",
+  "mode": "read",
+  "priority": 2
+ },
+ "rewrite-to-a-product": {
+  "trigger": [
+   "A difference of squares, or something like $xy+x+y=n$ that is one step from a product",
+   "Quotient and remainder of a division are tied together, or a count of terms and a first term are tied by a sum",
+   "You can see two unknowns but nothing that limits either of them"
+  ],
+  "idea": "- Look for a factorisation: $x^2-y^2=(x-y)(x+y)$, $xy+x+y=n$ becomes $(x+1)(y+1)=n+1$, $a=(k+1)b+k$ becomes $a+1=(k+1)(b+1)$.\n- Name the factors $d\\le e$. Their product is known, so $d\\le\\sqrt{\\text{product}}$.\n- Loop $d$ only. $e$ comes from one division, and the original unknowns come back from $d$ and $e$ (for $x^2-y^2$: $x=(d+e)/2$, $y=(e-d)/2$, so $d,e$ need the same parity).\n- The original limits become limits on $d$ or $e$: write them down before you loop, and take the minimum of two upper limits.\n- A sum of $k$ consecutive numbers is at least $k(k+1)/2$, so the number of terms is a square-root-sized unknown too.",
+  "example": "**Question:** Count the pairs of whole numbers $x>y\\ge0$ with $x^2-y^2=45$.\n\n- $(x-y)(x+y)=45$. Let $d=x-y\\le e=x+y$, so $d\\le\\sqrt{45}$, that is $d\\le6$.\n- $d=1$: $e=45$, both odd, so $x=23,y=22$. $d=3$: $e=15$, $x=9,y=6$. $d=5$: $e=9$, $x=7,y=2$.\n- $d=2,4,6$ do not divide 45.\n- Three pairs.\n\n**Answer:** 3 (checked)",
+  "uses": [
+   "Pairs $x,y$ with $xy+x+y=n$: loop the smaller of $x+1$, $y+1$ among the divisors of $n+1$.",
+   "Ways to write $n$ as consecutive numbers: $k$ terms and first term $a$ give $n=ka+k(k-1)/2$; $k$ runs up to $\\sqrt{2n}$.",
+   "Pairs with quotient $=$ remainder: $a=k(b+1)$ with $k<b$, so $k\\le\\sqrt a$."
+  ],
+  "trap": "Forgetting the side conditions that the rewrite creates: parity, the original upper limits on $a$ and $b$, and the order $d\\le e$ (so that a pair is not counted twice, and a perfect square counted once).",
+  "code": "// Pairs x > y >= 0 with x^2 - y^2 = n.\n// Rewrite: (x - y)(x + y) = n. Let d = x - y <= e = x + y. Then d * d <= n: loop only d.\nlong long diffOfSquares(long long n) {\n    long long count = 0;\n    for (long long d = 1; d <= n / d; d++)              // d is the smaller factor, so d * d <= n\n        if (n % d == 0 && (d + n / d) % 2 == 0)         // x = (d+e)/2 and y = (e-d)/2 must be whole numbers\n            count++;\n    return count;\n}\n\n// Pairs (a, b), 1 <= a <= X, 1 <= b <= Y, where the quotient of a / b is one more than the remainder.\n// Quotient k+1 and remainder k < b give a = (k+1) b + k, so a + 1 = (k+1)(b+1).\n// Put p = k+1 and q = b+1: p < q, p * q <= X + 1, q <= Y + 1. The smaller factor p is at most sqrt(X+1).\nlong long quotientRemainder(long long X, long long Y) {\n    long long S = X + 1, Y1 = Y + 1, total = 0;\n    for (long long p = 1; p * (p + 1) <= S; p++) {      // p < q and p * q <= S force p * (p + 1) <= S\n        long long m = min(Y1, S / p);                   // largest q allowed by both limits\n        if (m > p) total += m - p;                      // q runs from p + 1 to m\n    }\n    return total;\n}\n",
+  "level": "medium",
+  "mode": "read",
+  "priority": 2
  }
 }

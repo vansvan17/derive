@@ -9909,5 +9909,62 @@
   "level": "medium",
   "mode": "read",
   "priority": 2
+ },
+ "group-ends-are-intervals": {
+  "trigger": [
+   "A condition on a stretch that mixes its gcd/OR/AND with something else about it (its length, its position, a weight)",
+   "The longest or the shortest stretch with a given aggregate, or the largest (aggregate times length)",
+   "A DP over a right end where the allowed left ends are \"all starts with gcd above 1\" (a sum over blocks of starts)"
+  ],
+  "idea": "- For the stretches ending at $r$, group the left ends by the aggregate value. Equal values are neighbours, so a group is a block of starts $[lo,hi]$.\n- Size of the block: how many stretches have this value (counting).\n- Lengths of the block: $r-hi+1$ to $r-lo+1$, all different (test 'length equals the value' with one range check).\n- Leftmost start $lo$: the LONGEST stretch with this value. Highest start $hi$: the SHORTEST.\n- Sum of something over the starts of a block: a difference of two prefix sums, for example $dp[l-1]$.\n- When two groups join after a new number, keep the smaller $lo$ and the larger $hi$ of the pair, that is, the outer ends.",
+  "example": "**Question:** In the array $2,4,6,3,12,6$ (places from 1), how many stretches have a gcd equal to their number of places?\n\n- Place 2: groups $(4,\\text{starts }2..2)$ and $(2,\\text{starts }1..1)$. The second group has length 2 and value 2: a match, the stretch $2,4$.\n- Place 3: groups $(6,3..3),(2,1..2)$. The block of starts $1..2$ has lengths $2..3$, and the value 2 is in the range: one match, the stretch $4,6$.\n- Place 5: the group $(3,\\text{starts }3..4)$ has lengths $2..3$ and value 3: a match, the stretch $6,3,12$.\n- Place 6: the group $(3,\\text{starts }3..4)$ has lengths $3..4$ and value 3: a match, $3,12,6$.\n- No other place has a match.\n\n**Answer:** 4 (checked)",
+  "uses": [
+   "Count the stretches whose gcd divides their length, or whose OR equals their length: one range test per group.",
+   "Largest (gcd times length): only the leftmost start of each group can be the best.",
+   "Count the ways to cut the array into pieces with gcd above 1: for each end, add $dp$ over the block of good starts using prefix sums."
+  ],
+  "trap": "Joining two groups needs care: the joined group has the smaller lo and keeps the hi of the shorter-stretch side, or your lengths are wrong by one. Also: this only works because equal values are neighbours, which is true for gcd, OR, AND, lcm, but not for XOR or sum.",
+  "code": "// A \"group\" is a block of left ends l in [lo, hi] whose stretch l..r has the same value.\n// For every right end r this calls visit(r, value, lo, hi) once per group (at most about 30 groups).\ntemplate <class Op, class Visit>\nvoid groups_per_end(const vector<long long>& a, Op op, Visit visit) {\n    struct G { long long v; int lo, hi; };\n    vector<G> cur, nxt;\n    for (int r = 0; r < (int)a.size(); r++) {\n        nxt.clear();\n        nxt.push_back({a[r], r, r});                       // the stretch that is only a[r]\n        for (auto& g : cur) {                              // every old group takes the new number\n            long long w = op(g.v, a[r]);\n            if (nxt.back().v == w) nxt.back().lo = g.lo;   // equal neighbour: join, reach further left\n            else nxt.push_back({w, g.lo, g.hi});           // a new value: a new group\n        }\n        swap(cur, nxt);\n        for (auto& g : cur) visit(r, g.v, g.lo, g.hi);     // read counts, lengths or starts here\n    }\n}\n\n// Example use: count stretches whose gcd equals their number of places.\nlong long count_gcd_equals_length(const vector<long long>& a) {\n    long long res = 0;\n    groups_per_end(a, [](long long x, long long y) { return std::gcd(x, y); },\n        [&](int r, long long v, int lo, int hi) {\n            // the starts lo..hi give lengths r-hi+1 .. r-lo+1: all different, so at most one hits v\n            if (r - hi + 1 <= v && v <= r - lo + 1) res++;\n        });\n    return res;\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 3
+ },
+ "bit-last-place": {
+  "trigger": [
+   "OR (or AND) of stretches compared with a limit, for every right end, with values below $2^{30}$",
+   "The number of letters (or bits) in a stretch, shortest stretch with all of a few required bits",
+   "You want the OR of a stretch ending at $r$ for ALL starts at once, but do not want to join lists"
+  ],
+  "idea": "- Keep `last[b]` for each of the 30 bits: the last place up to $r$ whose number has bit $b$ (or $-1$).\n- The OR of $l..r$ has bit $b$ exactly when `last[b] >= l`.\n- Sort the bits by `last`, highest first. Starts between two neighbouring last places all give the same OR.\n- Walk down, collecting bits into a value. As soon as the value passes your test, all starts at or below that place are good (the OR only grows as $l$ drops).\n- For AND, keep the last place of a number that does NOT have the bit: bit $b$ is in the AND of $l..r$ exactly when that place is before $l$.\n- Cost $O(30\\log 30)$ per place; the list of (OR, count) does the same job in about 30 steps.",
+  "example": "**Question:** For $1,2,4,1,8$ (places from 1), how many stretches have OR at least 6?\n\n- Place 3 (value 4): last of bit 0 is place 1, of bit 1 is place 2, of bit 2 is place 3. Starts 3: OR 4; start 2: OR 6; start 1: OR 7. Starts 2 and 1 are good: 2 stretches.\n- Place 4 (value 1): last of bit 0 is now 4, of bit 1 is 2, of bit 2 is 3. Start 4: OR 1; start 3: 5; start 2: 7; start 1: 7. Good starts 1, 2: 2 stretches.\n- Place 5 (value 8): start 5: OR 8, start 4: 9, ... every start gives at least 8: 5 stretches.\n- Place 1 and 2: ORs are at most 3, no stretch. Place 3 gave 2, place 4 gave 2, place 5 gave 5.\n- Total: $2+2+5=9$.\n\n**Answer:** 9 (checked)",
+  "uses": [
+   "Number of substrings with exactly $k$ different letters: sort the last places of the letters.",
+   "Shortest stretch whose OR contains all bits of a mask: the smallest `last[b]` over the needed bits.",
+   "Stretches with AND equal to 0: the last place of a zero for every bit; AND is 0 for a start exactly when every bit has a zero at or after it."
+  ],
+  "trap": "Mixing up OR and AND: for OR the last place of a ONE matters, for AND the last place of a ZERO. Also remember to count starts $0..p$, that is $p+1$ of them, not $p$.",
+  "code": "// Count stretches whose OR is at least T (values below 2^30), with no list at all.\n// last[b] = the last place (up to r) whose number has bit b. The OR of l..r has bit b exactly when last[b] >= l.\nlong long count_or_at_least(const vector<int>& a, int T) {\n    int n = a.size();\n    long long total = 0;\n    vector<int> last(30, -1);\n    for (int r = 0; r < n; r++) {\n        for (int b = 0; b < 30; b++) if (a[r] >> b & 1) last[b] = r;   // this number is the newest holder of its bits\n        vector<int> order(30);\n        iota(order.begin(), order.end(), 0);\n        sort(order.begin(), order.end(), [&](int x, int y) { return last[x] > last[y]; });   // highest place first\n        int cur = 0, i = 0;\n        while (i < 30 && last[order[i]] >= 0) {\n            int p = last[order[i]];\n            while (i < 30 && last[order[i]] == p) cur |= 1 << order[i++];   // all bits that stop at p\n            if (cur >= T) { total += p + 1; break; }     // every start 0..p has an OR of at least cur\n        }\n    }\n    return total;\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 2
+ },
+ "one-way-and-halving": {
+  "trigger": [
+   "A question about ALL stretches with an aggregate you have not seen, and $n$ around $10^5$ so $n^2$ is too slow",
+   "The aggregate can go up and then down as the stretch grows (a sum with negatives, XOR), or it only grows in tiny steps (a sum of positives, max minus min)",
+   "A process on one number where each step \"reduces\" it, and you must decide whether the number of steps is about 30 or about the value"
+  ],
+  "idea": "- Ask first: if I add one more number, can the value go up AND down over different additions? If yes, there is no list of 30.\n- Then ask: how much does it change at each move? 'At least halves' or 'loses a bit' gives about 30 moves. 'Goes down by at least 1' gives nothing.\n- gcd, lcm, AND, OR, mod: yes (one way, big moves). XOR and sums with negatives go up and down: no. Sums of positives and max minus min grow in tiny steps: no.\n- When it fails: a stretch has XOR $T$ exactly when two prefix XORs differ by $T$; keep a table of earlier prefixes. A sum target with positive numbers: prefix sums and two pointers. Max minus min at most $K$: two pointers with monotone queues.\n- Test cheaply: run the list on random data and print the longest list. If it is far above 30, drop the idea.",
+  "example": "**Question:** How many stretches of $3,5,6,1,7,2$ have XOR exactly 2?\n\n- Prefix XORs: $0,3,6,0,1,6,4$ (a stretch $i+1..j$ has XOR $P_i\\oplus P_j$). It has XOR 2 exactly when $P_i=P_j\\oplus2$.\n- Walk $j=1..6$ and count earlier prefixes equal to $P_j\\oplus2$. For $j=1,2,3$ the wanted values are $1,4,2$: none seen.\n- $j=4$: $P_4=1$ wants 3, which is $P_1$: one stretch (places 2 to 4).\n- $j=5$: $P_5=6$ wants 4: none. $j=6$: $P_6=4$ wants 6, seen as $P_2$ and $P_5$: two stretches (places 3 to 6, and place 6 alone).\n- Total 3.\n\n**Answer:** 3 (checked)",
+  "uses": [
+   "Count stretches with sum divisible by $k$: equal prefix remainders in a table (the remainders are few, not the sums).",
+   "Repeated $x\\bmod a_i$ along a list: at most about 30 effective steps, because mod at least halves; repeated subtract would not.",
+   "Pair state (gcd, AND): works because BOTH parts move one way; add XOR to the pair and it breaks."
+  ],
+  "trap": "Believing a list is short because the first test looked short. Random data collapses a gcd to 1 in two steps and makes every list look tiny. Test with numbers built from a few primes, or with long chains such as $1,2,4,\\dots$, and print the longest list.",
+  "code": "// The test before you keep a list: does the value move ONE way, and does each move at least halve / lose a bit?\n// gcd, AND, OR, lcm: yes. XOR, sum with negatives, max - min: no, so there is no short list.\n// Counting stretches with XOR equal to T instead uses prefix XORs and a table of earlier prefixes.\nlong long count_xor_equals(const vector<int>& a, int T) {\n    unordered_map<int, long long> seen;\n    seen[0] = 1;                       // the empty prefix\n    int p = 0;\n    long long total = 0;\n    for (int x : a) {\n        p ^= x;                        // prefix XOR up to this place\n        auto it = seen.find(p ^ T);    // an earlier prefix p' with p' ^ p == T\n        if (it != seen.end()) total += it->second;\n        seen[p]++;\n    }\n    return total;\n}",
+  "level": "subtle",
+  "mode": "read",
+  "priority": 3
  }
 }

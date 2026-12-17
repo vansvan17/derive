@@ -9057,5 +9057,62 @@
   "level": "subtle",
   "mode": "read",
   "priority": 3
+ },
+ "two-ends-drop-failed": {
+  "trigger": [
+   "Pairs (or two items) from one list with a sum or product limit, and the list can be sorted",
+   "A choice of people for boats, teams or seats where \"the heaviest cannot go with the lightest\" settles someone",
+   "Counting pairs with a bound, with n around 2*10^5 so n^2 is too slow"
+  ],
+  "idea": "- Sort. Put one finger at each end.\n- Test (smallest, largest). If it passes the limit, the smallest passes with EVERY number up to the largest: count them in one step (`r - l`) and drop the smallest.\n- If it fails, the largest is too big even for the smallest: drop the largest.\n- Each test drops one item for good, so there are at most $n-1$ tests instead of $n^2$ pairs.\n- It needs a reason that covers the whole group: a sorted order and an operation that grows with the partner (sum, product of positive numbers).",
+  "example": "**Question:** Seven numbers 2, 5, 9, 4, 7, 3, 8. How many pairs of different places have sum at most 10?\n\n- Sort: 2, 3, 4, 5, 7, 8, 9.\n- $2+9=11>10$: drop 9. $2+8=10$ fits: 2 goes with 3, 4, 5, 7, 8 (5 pairs); drop 2.\n- $3+8=11>10$: drop 8. $3+7=10$ fits: 3 goes with 4, 5, 7 (3 pairs); drop 3.\n- $4+7=11>10$: drop 7. $4+5=9$ fits: 1 pair. Then one number is left.\n- Total $5+3+1=9$.\n\n**Answer:** 9 (checked)",
+  "uses": [
+   "Fewest boats with at most two people per boat: the heaviest rides alone when the lightest does not fit with him.",
+   "Teams of two with total skill at least L: the weakest who cannot reach L even with the strongest is dropped.",
+   "Triples with sum at most T: fix the smallest, run the two-ends loop on the rest."
+  ],
+  "trap": "Needs the list sorted and positive numbers for products. If the test can pass or fail in a pattern that is not monotone (negative numbers in a product, an unsorted list), dropping an item is wrong. Count with 64-bit numbers.",
+  "code": "// Pairs and boats on a list: the test is \"smallest + largest\", and a failed test drops one item for good.\n// Count pairs of different places with a[i] + a[j] <= L. Sorts a copy first (the loop needs the order).\nlong long countPairsAtMost(vector<long long> a, long long L) {\n    sort(a.begin(), a.end());                       // order makes \"largest\" the best-or-worst partner\n    long long cnt = 0;\n    int l = 0, r = (int)a.size() - 1;               // two fingers: smallest and largest still in play\n    while (l < r) {\n        if (a[l] + a[r] <= L) { cnt += r - l; l++; }   // smallest fits with EVERY number up to r: count them all\n        else r--;                                       // largest is too big even for the smallest: drop it\n    }\n    return cnt;\n}\n// Fewest boats when a boat holds at most two people with total weight <= L (each weight <= L).\nint minBoats(vector<int> w, int L) {\n    sort(w.begin(), w.end());\n    int l = 0, r = (int)w.size() - 1, boats = 0;\n    while (l <= r) {\n        if (l < r && w[l] + w[r] <= L) l++;         // lightest fits with the heaviest: they share a boat\n        r--;                                        // the heaviest leaves in any case (shared or alone)\n        boats++;\n    }\n    return boats;\n}",
+  "level": "easy",
+  "mode": "read",
+  "priority": 3
+ },
+ "failed-middle-halves": {
+  "trigger": [
+   "\"Smallest x such that\" or \"largest x such that\" with a yes/no check that stays yes once it is yes",
+   "A hill: a function that rises then falls, over a huge range, where you can evaluate one point at a time",
+   "Each check is itself cheap-ish but the range is up to 10^9 or 10^18"
+  ],
+  "idea": "- Write ONLY the yes/no check for one value.\n- Check that it is steady: once yes, always yes for larger values (or the mirror).\n- Test the middle. If the test says no, the middle and everything on its side are dead; keep the other half.\n- For a hill, compare the middle with its right neighbour: rising means the top is right of it, otherwise at or left of it.\n- About 30 checks for $10^9$ and about 60 for $10^{18}$.",
+  "example": "**Question:** What is the smallest whole number $k$ with $k(k+1)/2\\ge 1000000$?\n\n- The check \"$k(k+1)/2\\ge 10^6$\" is no for small $k$ and yes from some point on, so it is steady.\n- Search between 1 and $2\\cdot10^6$: test the middle, keep the half that contains the flip.\n- About 21 tests end at the first yes.\n- The first $k$ is 1414: $1413\\cdot1414/2=998991$ and $1414\\cdot1415/2=1000405$.\n\n**Answer:** 1414 (checked)",
+  "uses": [
+   "Guessing a number from 1 to 1000 with too small / too big answers: 10 guesses.",
+   "Smallest k such that a counting function reaches N (the count itself uses floor-division blocks).",
+   "Top of a min of straight lines: compare f(x) and f(x+1)."
+  ],
+  "trap": "The check must be steady. A rule like \"sum divisible by 3\" is not: a yes can be followed by a no. With a hill, a flat piece in the MIDDLE (not at the top) breaks the neighbour comparison.",
+  "code": "// Halving on a monotone test. A failed middle kills the whole half it belongs to.\n// ok(x) must be false ... false true ... true on lo..hi. Returns the first true x, or hi+1 if none.\ntemplate <class F> long long firstTrue(long long lo, long long hi, F ok) {\n    long long L = lo, R = hi + 1;                   // the answer lies in [L, R]; R means \"none\"\n    while (L < R) {\n        long long m = L + (R - L) / 2;              // middle (written to avoid overflow)\n        if (ok(m)) R = m;                           // true: the answer is m or to its left\n        else L = m + 1;                             // false: m and everything left of it is dead\n    }\n    return L;\n}\n// Top of a hill: f goes up, may stay flat at the very top, then goes down. Compare two NEIGHBOURS.\ntemplate <class F> long long hillTop(long long lo, long long hi, F f) {\n    while (lo < hi) {\n        long long m = lo + (hi - lo) / 2;\n        if (f(m) < f(m + 1)) lo = m + 1;            // still rising at m: everything up to m is dead\n        else hi = m;                                // not rising: the top is at m or to its left\n    }\n    return lo;\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 3
+ },
+ "restart-after-failure": {
+  "trigger": [
+   "A circle or line where you want a good START and a failure happens at a definite place",
+   "A running total that must never go below 0 from the start",
+   "Matching a word in a long text where a mismatch happens after some matched letters"
+  ],
+  "idea": "- Walk once with the state of the current start (a running tank, a match length).\n- At a failure place $i$, ask: why does every start between the old start and $i$ also fail? (A start in the middle has at most what the old start had.) If yes, restart at $i+1$ with a fresh state.\n- With a circle whose total is 0, the last restart is a good start (the first lowest point of the prefix sums).\n- For a word with no repeated letter, a mismatch after $k\\ge1$ matches kills the starts inside the matched part: jump to the mismatch.\n- Total work is one pass.",
+  "example": "**Question:** Five stations on a circle with gain minus cost 2, -3, 1, -4, 4 (total 0). Which is the smallest start from which the running total never goes below 0?\n\n- Start at 0 with 0. After 0: 2. After 1: -1: fail. So starts 0 and 1 are dead; restart at 2 with 0.\n- After 2: 1. After 3: -3: fail at 3. Starts 2 and 3 are dead; restart at 4 with 0.\n- After 4: 4. The end of the line: the start is 4. (Check going round: 4, then 2, -3, 1, -4 gives 4, 6, 3, 4, 0, never below 0.)\n\n**Answer:** 4 (checked)",
+  "uses": [
+   "Gas stations on a ring: one pass finds a start, instead of trying each of n starts.",
+   "Longest stretch with all running balances non-negative from its start.",
+   "Word search with distinct letters in a 10^6 letter text: read each letter at most twice."
+  ],
+  "trap": "Check the claim \"a start in the middle is no better\" for your problem. It is true for a running total of gains and costs, but not when the middle start can have more than the old start (for example when gains are skipped).",
+  "code": "// When a stretch fails at place i, every start from the old start to i fails: restart at i + 1.\n// d[i] = gain - cost at place i around a circle, with sum(d) == 0. Returns the smallest start\n// from which the running total never goes below 0 during one full round.\nint circleStart(const vector<long long>& d) {\n    long long cur = 0;                              // running total since the current start\n    int start = 0;\n    for (int i = 0; i < (int)d.size(); i++) {\n        cur += d[i];\n        if (cur < 0) { start = i + 1; cur = 0; }    // failed at i: no start in [start, i] works\n    }\n    return start;\n}\n// Occurrences of word p in text t when no letter of p repeats. After k >= 1 matches and a mismatch,\n// the starts inside the matched part are dead (they would need an 'a' where the text has b, c, ...),\n// so the finger jumps to the mismatch itself. Every text letter is read at most twice.\nint countDistinctWord(const string& t, const string& p) {\n    int n = t.size(), m = p.size(), i = 0, cnt = 0;\n    while (i + m <= n) {\n        int k = 0;\n        while (k < m && t[i + k] == p[k]) k++;      // how many letters match from here\n        if (k == m) { cnt++; i += m; }              // a full match: no overlap is possible\n        else i += max(1, k);                        // skip the dead starts\n    }\n    return cnt;\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 2
  }
 }

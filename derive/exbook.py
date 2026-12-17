@@ -105,7 +105,7 @@ def overview(service, store):
                     'tasks': [{'id': t, 'title': content.tasks[t]['title']} for t in f.get('tasks', []) if t in content.tasks]})
     # the content lists families most important first (common at 1600-2000 and weak for her); finished ones move to the end
     out.sort(key=lambda f: f['practice_left'] == 0)
-    return {'families': out, 'review_due': len(review_pool(service, store)), 'cut': BEFORE_REGIONAL, 'order': reading_order(service.content), 'carry_on': _carry_on(service, store), 'doses': doses(service, store),
+    return {'families': out, 'review_due': len(review_pool(service, store)), 'cut': BEFORE_REGIONAL, 'order': reading_order(service.content), 'carry_on': _carry_on(service, store), 'doses': None if service.content.exercises.get('doses_off') else doses(service, store),
             'chapters': service.content.exercises.get('chapters', [])}
 
 

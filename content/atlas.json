@@ -8886,5 +8886,62 @@
   "level": "subtle",
   "mode": "read",
   "priority": 3
+ },
+ "slope-flip-search": {
+  "trigger": [
+   "A cost that first falls and then rises when one number grows (more workers: faster but dearer; a speed that trades two costs; a meeting point)",
+   "An array that rises and then falls, and the question asks for its top, or asks whether a value is in it, with n up to $10^6$ or more",
+   "A sum of V shapes, a max of V shapes, or $ax+b/x$: pieces you know are convex"
+  ],
+  "idea": "- Facts: a sum of convex pieces is convex; a max of convex pieces is convex; $ax+b/x$ ($a,b>0$) is convex; $\\sum|x-a_i|$ is convex (its bottom is the median).\n- Convex means: the step $f(m+1)-f(m)$ only grows. So it is negative, then zero or positive, and never negative again.\n- Search: $lo,hi$; $m$ in the middle; if $f(m)\\le f(m+1)$ then $hi=m$ else $lo=m+1$. This is the integer ternary search, written as a binary search on the slope (safer than cutting in thirds).\n- Real numbers: cut in thirds a FIXED number of rounds (100), then read the answer as $\\lfloor1000x\\rfloor$ so that it is exact.\n- Cost: about $\\log_2$(range) evaluations. For a maximum, search $-f$.\n- Other ways to the same bottom: the median for $\\sum|x-a_i|$, the breakpoints of a piecewise straight cost, the root of the slope, or a plain scan to check.",
+  "example": "**Question:** A company sends $k$ guards, $1\\le k\\le1000$, and pays $4k+\\frac{1000}{k}$ coins. Which $k$ is cheapest?\n\n- The cost $4k$ rises with $k$ and the overtime $1000/k$ falls, so the sum is one valley.\n- Compare the neighbours: $f(15)=126.67$, $f(16)=126.5$, $f(17)=126.8$.\n- Search: $f(m)\\le f(m+1)$ means go left, else right. About 10 steps for 1000 values.\n- Check: a scan of all $k$ finds the same place.\n\n**Answer:** 16 (checked)",
+  "uses": [
+   "Top of an array that rises and then falls: compare $a[m]$ with $a[m+1]$ and keep one half.",
+   "Smallest radius, time or cost where the check \"is it enough?\" is monotone: the same flip, on the answer instead of the place.",
+   "Best number of items to take when each extra item adds a smaller gain: take while the gain is positive (the flip of the gain)."
+  ],
+  "trap": "The search only works if the function is STRICTLY falling and then STRICTLY rising (a flat piece may sit only at the very bottom). Always print $f$ for small inputs first. Compare exact values: for $a x+b/x$ compare $(ax^2+b)/x$ by cross-multiplying, not rounded decimals.",
+  "code": "using ll = long long;\n\n// Smallest-cost place of a function that first goes down and then goes up (one valley).\n// Compare f(m) with f(m + 1): if the cost is not going down at m, the best place is m or to its left.\n// Returns the first place where the cost stops going down. About log2(hi - lo) steps.\n// For the MAXIMUM of a hill pass -f. Needs: strictly down, then strictly up; a flat piece only at the bottom.\ntemplate <class F> ll ternaryMinInt(ll lo, ll hi, F f) {\n    while (lo < hi) {\n        ll m = lo + (hi - lo) / 2;          // middle place (written so it cannot overflow)\n        if (f(m) <= f(m + 1)) hi = m;       // not going down at m: the bottom is at m or left of it\n        else lo = m + 1;                    // still going down at m: the bottom is right of m\n    }\n    return lo;\n}\n\n// The top of an array that rises strictly and then falls strictly: the same flip, read on a[m] and a[m + 1].\n// Reads only about 2 log2(n) numbers.\nll peakIndex(const vector<ll>& a) {\n    int lo = 0, hi = (int)a.size() - 1;\n    while (lo < hi) {\n        int m = (lo + hi) / 2;\n        if (a[m] < a[m + 1]) lo = m + 1;    // still rising: the top is to the right\n        else hi = m;                        // falling (or at the top): the top is at m or left\n    }\n    return lo;\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 3
+ },
+ "ternary-needs-one-valley": {
+  "trigger": [
+   "The cost has a floor or a ceiling in it ($\\lceil N/x\\rceil$, $\\lfloor x/Q\\rfloor$): it is a saw, not a valley",
+   "\"Pay the cheaper of two plans\" (a min of convex functions): up to two valleys",
+   "The array or cost can stay equal for a stretch before the top; or it only goes one way (then it is a plain binary search, not a valley search)"
+  ],
+  "idea": "- Before any search, print $f$ for the first 20-50 inputs and look at it. One valley? Flat pieces only at the bottom?\n- Min of several convex functions: search each alone, then take the smallest of the bottoms.\n- Floors and ceilings: $\\lceil N/x\\rceil$ takes only about $2\\sqrt N$ values. Group the $x$ with the same value; inside a group the best $x$ is an end.\n- A function that only rises or only falls: binary search for the place where a yes/no flips, never a valley search.\n- Flat piece before the top (equal neighbours): the compare says nothing there, so the search can turn the wrong way. Only a scan is safe for an unstructured array.\n- When in doubt, write the slow scan, then compare it with the fast search on all small inputs. The code below checks the shape.",
+  "example": "**Question:** With $x$ vans a depot needs $\\lceil N/x\\rceil$ hours; vans cost 10 each, hours cost 20 each: $f(x)=10x+20\\lceil N/x\\rceil$ for $1\\le x\\le N$. For which smallest $N\\ge2$ does the slope search (compare $f(m)$ and $f(m+1)$) end at a place that is not the cheapest?\n\n- Print $f$ for $N=7$: $150,100,90,80,90,100,90$. It goes down to 80, up to 100, down to 90 again: a saw.\n- For small $N$ the search still finds the bottom by luck. Run it for $N=2,3,\\dots$ and compare with the scan.\n- The first failing $N$ is the answer; the code prints it and also shows that the shape check says \"not one valley\".\n\n**Answer:** 49 (checked)",
+  "uses": [
+   "A min of two cost plans: search each plan alone (\"pay the cheaper of the two\").",
+   "A price where every unit gets cheaper after each full block: the income is a saw, only the block ends matter.",
+   "An array that is non-decreasing then non-increasing with equal neighbours: a halving search can fail; check the small cases."
+  ],
+  "trap": "Believing \"it looks like a bowl\". The cost $x+\\lceil N/x\\rceil$ looks like a bowl and fools a slope search already for $N=97$ (stops at 21, best is 20). Also: integer nesting (a search inside a search) can fail even for convex squares, because the best integer $y$ rounds. See the third card.",
+  "code": "using ll = long long;\n\n// Is f(lo..hi) one valley? Going down (never up), then going up (never down), and a flat piece is\n// allowed ONLY at the very bottom. Only then does the \"compare f(m) and f(m + 1)\" search find the best place.\n// Run it on small inputs before you trust a search; for a big input you cannot, so argue the shape on paper.\ntemplate <class F> bool oneValley(ll lo, ll hi, F f) {\n    ll best = f(lo);\n    for (ll x = lo; x <= hi; x++) best = min(best, f(x));   // the lowest value of all\n    int phase = 0;                                          // 0 = going down, 1 = going up\n    for (ll x = lo; x < hi; x++) {\n        ll a = f(x), b = f(x + 1);\n        if (phase == 0) {\n            if (b > a) phase = 1;                           // started to rise\n            else if (b == a && a != best) return false;     // flat piece, but not at the bottom\n        } else {\n            if (b < a) return false;                        // went down again: a second valley\n            if (b == a && a != best) return false;          // flat piece on the way up\n        }\n    }\n    return true;\n}\n\n// The same slope search as the other card, copied here so the card runs alone.\ntemplate <class F> ll slopeMin(ll lo, ll hi, F f) {\n    while (lo < hi) {\n        ll m = lo + (hi - lo) / 2;\n        if (f(m) <= f(m + 1)) hi = m; else lo = m + 1;\n    }\n    return lo;\n}",
+  "level": "subtle",
+  "mode": "read",
+  "priority": 3
+ },
+ "nested-convex-search": {
+  "trigger": [
+   "Choose a point $(x,y)$ (a station, a post, a meeting place) to minimise a sum or a largest distance to given points",
+   "Two numbers to choose together (two speeds, a split time and a split place) and the cost is a sum or max of smooth or V-shaped pieces",
+   "Each variable alone is a valley, and you wonder whether searching both together is allowed"
+  ],
+  "idea": "- Why it is allowed: if $F(x,y)$ is convex in $(x,y)$ TOGETHER, then $g(x)=\\min_yF(x,y)$ is convex. (Take the best $y$ for two values of $x$: the average point is at least as good as the average of the two.)\n- Not enough: convex in $x$ alone and in $y$ alone. $F=(xy-500)^2$ is convex along both axes but has many valleys in $x$ after minimising over $y$.\n- Run: outer search on $x$; to get $g(x)$ run the inner search on $y$. Cost: steps$_x\\cdot$steps$_y$ evaluations.\n- Real numbers: fixed 60 rounds each. Integers: use pieces whose corners are integers (sums of Manhattan or Chebyshev distances). Squares can fail over integers, because rounding $y$ breaks the convexity of $g$.\n- Faster alternatives: separable pieces split by axis (Manhattan: two medians); turn by 45 degrees for Chebyshev; if one variable is forced by the other (a shared budget), search one variable only.",
+  "example": "**Question:** Five crates stand at $(1,1),(9,2),(4,8),(7,7),(2,5)$. A robot moves like a king, so the distance from $(x,y)$ to $(a,b)$ is $\\max(|x-a|,|y-b|)$. A post is put at an integer point with $0\\le x,y\\le10$. What is the smallest total distance?\n\n- The total is a sum of maxima of V shapes, so it is convex in $(x,y)$ together.\n- Outer search on $x$; inner search on $y$ for each $x$.\n- The checked search and a scan of all 121 points agree.\n\n**Answer:** 16 (checked)",
+  "uses": [
+   "Smallest circle holding all points: nested search on the centre (real numbers), or a one-pass construction.",
+   "Two legs of a trip sharing one time budget: the second speed is forced by the first, so one search is enough.",
+   "Chebyshev total distance: the same nesting, or turn the floor by 45 degrees and take two medians."
+  ],
+  "trap": "Nesting over a function that is not jointly convex (a product like $xy$, a min of plans, a floor). And over integers with squared distances: the nested search can end at a worse point (we found 50 against the true 45 on a small case). When unsure, compare with a scan of a small box.",
+  "code": "using ll = long long;\n\n// Smallest value of F(x, y) over integers xl..xh and yl..yh, when F is convex in (x, y) TOGETHER\n// (sums and maxima of distances are). Fix x: the best y is a one-valley search. The best value for that x,\n// g(x) = min over y of F(x, y), is again one valley in x, so a second search runs on x.\n// Cost: (steps for x) * (steps for y) evaluations of F.\ntemplate <class F> ll nestedMinInt(ll xl, ll xh, ll yl, ll yh, F F2) {\n    // g(x): inner search on y with x fixed (compare F(x, m) with F(x, m + 1))\n    auto g = [&](ll x) {\n        ll lo = yl, hi = yh;\n        while (lo < hi) {\n            ll m = lo + (hi - lo) / 2;\n            if (F2(x, m) <= F2(x, m + 1)) hi = m; else lo = m + 1;\n        }\n        return F2(x, lo);\n    };\n    // outer search on x: compare g(m) with g(m + 1)\n    ll lo = xl, hi = xh;\n    while (lo < hi) {\n        ll m = lo + (hi - lo) / 2;\n        if (g(m) <= g(m + 1)) hi = m; else lo = m + 1;\n    }\n    return g(lo);\n}\n\n// The real-number version: fixed number of rounds, the same nesting with thirds.\ntemplate <class F> double nestedMinReal(double xl, double xh, double yl, double yh, F F2, int rounds = 60) {\n    auto g = [&](double x) {\n        double lo = yl, hi = yh;\n        for (int i = 0; i < rounds; i++) {\n            double a = lo + (hi - lo) / 3, b = hi - (hi - lo) / 3;\n            if (F2(x, a) < F2(x, b)) hi = b; else lo = a;\n        }\n        return F2(x, (lo + hi) / 2);\n    };\n    double lo = xl, hi = xh;\n    for (int i = 0; i < rounds; i++) {\n        double a = lo + (hi - lo) / 3, b = hi - (hi - lo) / 3;\n        if (g(a) < g(b)) hi = b; else lo = a;\n    }\n    return g((lo + hi) / 2);\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 3
  }
 }

@@ -10023,5 +10023,62 @@
   "level": "medium",
   "mode": "read",
   "priority": 3
+ },
+ "stride-k-tables": {
+  "trigger": [
+   "\"For every block size k\" (cut the array from the left into blocks of k) and a question about each block, with n up to $10^5$ or $10^6$",
+   "\"For every k\" the total of floor(a_i / k) over the whole array (pieces, trips, groups), where k itself runs over all values up to the maximum",
+   "The places $k, 2k, 3k, \\dots$ of a string or an array, asked for every $k$"
+  ],
+  "idea": "- Floor is a count: $\\lfloor v/k \\rfloor$ is the number of $j \\ge 1$ with $jk \\le v$.\n- So with `ge[x]` = how many values are at least $x$, the total $T(k) = \\sum_v \\lfloor v/k \\rfloor = \\mathrm{ge}[k] + \\mathrm{ge}[2k] + \\mathrm{ge}[3k] + \\dots$. That is $V/k$ steps, whatever $n$ is.\n- Blocks of size $k$ cut from the left end at $k, 2k, 3k, \\dots$. With prefix sums (or prefix parities) block $j$ is `P[jk] - P[(j-1)k]`: again $n/k$ steps per $k$.\n- All $k$ together: $n(1 + 1/2 + 1/3 + \\dots) \\approx n \\ln n$.",
+  "example": "**Question:** Ropes have lengths 5, 7 and 12. How many pieces of length 3 can be cut in all (leftovers thrown away)?\n- `ge[3]` = 3 ropes are at least 3, `ge[6]` = 2 (7 and 12), `ge[9]` = 1, `ge[12]` = 1.\n- $T(3) = 3 + 2 + 1 + 1 = 7$.\n- Check by hand: $\\lfloor 5/3 \\rfloor + \\lfloor 7/3 \\rfloor + \\lfloor 12/3 \\rfloor = 1 + 2 + 4 = 7$.\n\n**Answer:** 7 (checked)",
+  "uses": [
+   "Best piece length: maximise $k^2 \\cdot T(k)$ over all $k$ (not monotone, so no binary search).",
+   "Trips for capacity $k$: $\\sum \\lceil v/k \\rceil = \\sum (\\lfloor (v-1)/k \\rfloor + 1)$ for every $k$ at once.",
+   "Number of odd-sum blocks (or blocks with sum divisible by 3) for every block size."
+  ],
+  "trap": "Blocks must be cut from the left in exact pieces of k. Windows that may start anywhere cost n per k, not n/k. Also use 64-bit sums: T(k) can be about n times V.",
+  "code": "// T[k] = sum over all values v of floor(v / k), for EVERY k from 1 to V.\n// A value v is counted once for each j >= 1 with j*k <= v, so T[k] = ge[k] + ge[2k] + ge[3k] + ...\n// where ge[x] = how many values are at least x. Total work: V/1 + V/2 + ... = about V ln V.\nvector<long long> floorSumsForAllK(const vector<int>& a, int V) {\n    vector<long long> ge(V + 2, 0);\n    for (int v : a) ge[v]++;                            // first: how many values equal v\n    for (int x = V - 1; x >= 0; x--) ge[x] += ge[x + 1];  // then a running sum from the top: how many are >= x\n    vector<long long> T(V + 1, 0);\n    for (int k = 1; k <= V; k++)\n        for (int m = k; m <= V; m += k)                 // the thresholds k, 2k, 3k, ... (the walk)\n            T[k] += ge[m];\n    return T;\n}\n\n// c[k] = how many blocks of size k, cut from the left, have an odd sum. Blocks end at k, 2k, 3k, ...\n// and block j is odd exactly when the prefix parities at its two ends differ. Total about n ln n.\nvector<long long> oddBlocksForAllK(const vector<int>& a) {   // a is 0-indexed, n = a.size()\n    int n = a.size();\n    vector<int> par(n + 1, 0);                          // par[i] = parity of a[0] + ... + a[i-1]\n    for (int i = 1; i <= n; i++) par[i] = par[i - 1] ^ (a[i - 1] & 1);\n    vector<long long> c(n + 1, 0);\n    for (int k = 1; k <= n; k++)\n        for (int e = k; e <= n; e += k)                 // block ends: k, 2k, 3k, ...\n            c[k] += par[e] ^ par[e - k];                // 1 when the block sum is odd\n    return c;\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 2
+ },
+ "push-along-divisibility": {
+  "trigger": [
+   "A value for every $m \\le V$ that depends on the values at the divisors of $m$ (longest chain, number of chains, a sum over divisors)",
+   "A function defined by \"its values over all divisors of $m$ add up to something simple\" (such as $\\mu$ or $\\varphi$): you want the function itself without factoring",
+   "Many updates of the form \"add $x$ to every multiple of $d$\" followed by questions about places"
+  ],
+  "idea": "- Process $d = 1, 2, 3, \\dots$ in order. At $d$ the cell already holds everything that its smaller divisors pushed.\n- Finish the cell (add 1 for a chain, subtract nothing, take a maximum), then push into $2d, 3d, \\dots$.\n- Identities turn into builders: $\\sum_{d \\mid m} \\mu(d) = 0$ gives $\\mu(m) = -\\sum_{d \\mid m, d < m} \\mu(d)$, which is what the push computes.\n- Many updates \"add $x$ to all multiples of $d$\" can be merged: `lazy[d] += x` for each, then ONE push at the end. The cost does not depend on the number of updates.\n- Total cost $V \\ln V$.",
+  "example": "**Question:** What is $\\mu(1) + \\mu(2) + \\dots + \\mu(20)$, computed without factoring any number?\n- Start with $\\mu(1) = 1$ and push it: every cell $m \\ge 2$ becomes $-1$.\n- Reach $d = 2$: the cell holds $-1$, so $\\mu(2) = -1$. Push it: add 1 to $4, 6, 8, \\dots$. Now 4 holds $0$, so $\\mu(4) = 0$ (a repeated prime).\n- Reach $d = 3$: holds $-1$, so $\\mu(3) = -1$. Push into 6: $0 + 1 = 1$, so $\\mu(6) = 1$. And so on up to 20 (the code does this).\n- The values $\\mu(1..20)$ add up to $-3$.\n\n**Answer:** -3 (checked)",
+  "uses": [
+   "Longest chain of numbers where each divides the next, from a list of values up to $10^6$ (push the best length).",
+   "Number of ordered ways to write $m$ as a product of $k$ numbers, by pushing $k$ times.",
+   "Offline \"add to all multiples\" updates followed by range sums over the places (merge, push once, prefix sums)."
+  ],
+  "trap": "A cell is final only when the walk reaches it: never read or use mu[d] (or best[d]) before every smaller divisor has pushed. Skip d with a zero value to save time, but never skip the push of a non-zero one.",
+  "code": "// mu[m] for every m up to V, built by the rule \"the values mu(d) over all divisors d of m add to 0 for m > 1\".\n// When the walk reaches d, every smaller divisor has already pushed its value into mu[d], so mu[d] is final.\nvector<int> mobiusByPush(int V) {\n    vector<int> mu(V + 1, 0);\n    mu[1] = 1;\n    for (int d = 1; d <= V; d++) {\n        if (mu[d] == 0) continue;                       // pushing 0 changes nothing\n        for (int m = 2 * d; m <= V; m += d)             // every proper multiple of d\n            mu[m] -= mu[d];\n    }\n    return mu;\n}\n\n// Longest chain of DIFFERENT present values where each divides the next (increasing order).\n// best[m] = longest chain among present proper divisors of m, pushed from the smaller numbers.\nint longestDivisibleChain(const vector<int>& a, int V) {\n    vector<char> present(V + 1, 0);\n    for (int v : a) present[v] = 1;\n    vector<int> best(V + 1, 0);\n    int ans = 0;\n    for (int d = 1; d <= V; d++) {\n        if (!present[d]) continue;\n        int len = best[d] + 1;                          // chain that ends at d\n        ans = max(ans, len);\n        for (int m = 2 * d; m <= V; m += d)             // push the chain to every multiple\n            best[m] = max(best[m], len);\n    }\n    return ans;\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 2
+ },
+ "multiples-cost-check": {
+  "trigger": [
+   "A statement with many equal numbers (small value range, big $n$), where each element would walk its own multiples",
+   "Values up to $10^9$ or $10^{12}$ and a question about divisors or common divisors, with $n$ only a few thousand",
+   "A \"for every $d$\" walk where the work per multiple is more than a table lookup"
+  ],
+  "idea": "- Cost of the walk from a set of values $S$: $\\sum_{v \\in S} \\lfloor V/v \\rfloor$.\n- For DIFFERENT values this is at most $V(1 + 1/2 + \\dots) = V \\ln V$. For each ELEMENT with repeats it can be $n \\cdot V$ (many ones, twos).\n- So count the elements first, walk once per distinct value, and use the count as a weight.\n- If $V$ is too big for a table, flip the loop: for each element list its divisors (about $\\sqrt v$ steps, fewer with the primes up to $\\sqrt v$) and tally them in a map. This wins when $n \\sqrt V < V \\ln V$.",
+  "example": "**Question:** The list is 2, 2, 2, 3, 6 and $V = 10$. How many steps does the walk take if each DIFFERENT value walks its multiples $v, 2v, \\dots \\le 10$ once?\n- Value 2: 2, 4, 6, 8, 10 is 5 steps.\n- Value 3: 3, 6, 9 is 3 steps.\n- Value 6: 6 is 1 step.\n- Letting each of the five elements walk would cost $5 + 5 + 5 + 3 + 1 = 19$ steps.\n\n**Answer:** 9 (checked)",
+  "uses": [
+   "Clocks or events with periods that repeat many times: one walk per distinct period with the count as weight (or its parity).",
+   "Numbers up to $10^9$ with only a few thousand elements: how many $d \\ge 2$ divide at least two of them (divisors of each, tallied).",
+   "Deciding before coding whether the table walk, per-element divisors or an all-pairs gcd loop is cheapest."
+  ],
+  "trap": "The saving needs the values to be distinct before walking: forgetting to remove repeats gives $n \\cdot V$. And a table of size $V$ needs $V$ of about $10^7$ or less; check the memory and $V \\ln V$ before choosing it.",
+  "code": "// Steps of \"for each DISTINCT value v, walk v, 2v, 3v, ... up to V\": floor(V / v) for each different v.\n// Letting every element walk (repeats included) would cost floor(V / v) for each element instead.\nlong long walkStepsDistinct(vector<int> a, int V) {\n    sort(a.begin(), a.end());\n    a.erase(unique(a.begin(), a.end()), a.end());       // keep each value once\n    long long steps = 0;\n    for (int v : a) steps += V / v;\n    return steps;                                       // never more than V * (1 + 1/2 + ... + 1/V)\n}\n\n// All divisors of x by trial division up to sqrt(x): about sqrt(x) steps, no table of size x needed.\n// Use this when the values are far too big to index a table (x up to 1e12 or so) and there are few numbers.\nvector<long long> divisorsOf(long long x) {\n    vector<long long> ds;\n    for (long long d = 1; d * d <= x; d++) {\n        if (x % d != 0) continue;\n        ds.push_back(d);                                // the small divisor\n        if (d != x / d) ds.push_back(x / d);            // its partner, unless it is the same number\n    }\n    sort(ds.begin(), ds.end());\n    return ds;\n}",
+  "level": "easy",
+  "mode": "read",
+  "priority": 2
  }
 }

@@ -8487,5 +8487,62 @@
   "level": "medium",
   "mode": "read",
   "priority": 3
+ },
+ "after-i-suffix": {
+  "trigger": [
+   "\"For every pair i<j ...\" or \"each item pays for all later items\", and n is 200000 so a double loop is far too slow",
+   "Deleting, moving or cutting at a place changes only what lies AFTER it (everything shifts one place, or the right part is summarised by a sum, a minimum or a count)",
+   "The statement looks like a plain sum over places, but the term for place i needs a total over the places to its right"
+  ],
+  "idea": "- Walk from the right end to the left. Keep one variable: the sum (or count, or minimum) of the numbers already passed. That is exactly the part after the current place.\n- Pairs: add $a_i\\cdot S_i$, where $S_i$ is the sum after $i$.\n- Delete one place $k$ when the score counts places: the score is the total score minus $k\\cdot a_k$ minus $S_k$ (everything after moves one place left).\n- A cut: build the table for the right part from the right, the one for the left part from the left, and combine them at each cut.\n- Counts after $i$ work the same way as sums (for example: how many 3s come after).",
+  "example": "**Question:** The numbers are $2\\ 3\\ 4$. For every pair of positions $i<j$ write $a_i\\cdot a_j$. What is the sum of all these products?\n\n- Walk from the right with `suf = 0`.\n- Number 4: add $4\\cdot0=0$, then `suf = 4`.\n- Number 3: add $3\\cdot4=12$, then `suf = 7`.\n- Number 2: add $2\\cdot7=14$, then `suf = 9`.\n- Total $0+12+14=26$. By hand: $6+8+12=26$.\n\n**Answer:** 26 (checked)",
+  "uses": [
+   "Delete one number so the place-weighted score is largest: total minus $k\\cdot a_k$ minus the sum after $k$.",
+   "Cut a row of 0/1 digits so the left is all 0 and the right all 1: ones on the left plus zeros on the right, one table from each end.",
+   "Count triples $1<2<3$ in a list of three kinds: for each 2, (ones before) times (threes after)."
+  ],
+  "trap": "Doing the pass from the left and forgetting that the sum must exclude the current number (add to the total BEFORE adding the number to the running sum). Also: the tempting shortcut \"the biggest or the smallest element decides\" is usually wrong when places matter.",
+  "code": "// Sum of a[i]*a[j] over all pairs i<j: every a[i] is multiplied by the sum of what comes after it.\nlong long pairProductSum(const vector<long long>& a) {\n    long long suf = 0, total = 0;          // suf = sum of the numbers already passed (they are the ones after i)\n    for (int i = (int)a.size() - 1; i >= 0; i--) {   // walk from the right end\n        total += a[i] * suf;               // a[i] meets every number after it exactly once\n        suf += a[i];                       // now a[i] is \"after\" for the numbers further left\n    }\n    return total;\n}\n\n// Largest score sum(place * value) after deleting exactly one element (places count from 1).\nlong long bestAfterDelete(const vector<long long>& a) {\n    int n = a.size();\n    long long T = 0;                       // score of the whole list\n    for (int i = 0; i < n; i++) T += (long long)(i + 1) * a[i];\n    long long suf = 0, best = LLONG_MIN;   // suf = sum of the numbers after the deleted place\n    for (int k = n - 1; k >= 0; k--) {\n        // the deleted number leaves, and every number after it moves one place left (loses its value once)\n        best = max(best, T - (long long)(k + 1) * a[k] - suf);\n        suf += a[k];\n    }\n    return best;\n}",
+  "level": "easy",
+  "mode": "read",
+  "priority": 3
+ },
+ "counted-how-many-times": {
+  "trigger": [
+   "\"Add up over ALL stretches (or subsets, or pairs)\": the objects number $n^2$ or $2^n$, so listing them is hopeless",
+   "Many operations \"add v to cells l..r\", and the question asks about the final cells",
+   "A bitwise question over all pairs (XOR, AND, OR): each binary digit can be counted on its own"
+  ],
+  "idea": "- Do not list the objects. Ask: for ONE number, how many objects contain it?\n- Stretches: number $i$ (from 1) is in $i\\cdot(n-i+1)$ stretches. Subsets: in $2^{n-1}$. Pairs: in $n-1$.\n- Answer = sum of (number) times (that count). Look for sorting or a previous-equal place when the count depends on the order.\n- Range changes: put $+v$ at $l$ and $-v$ at $r+1$ in a helper row; the running sum is the real value.\n- Bits: for digit $b$ with $c$ ones among $n$ numbers, $c(n-c)$ pairs differ there, each worth $2^b$.",
+  "example": "**Question:** The numbers are $1\\ 2\\ 3$. Add up the sums of ALL stretches (runs of neighbouring numbers).\n\n- Number 1 (place 1): left ends 1 choice, right ends 3 choices: in 3 stretches.\n- Number 2: $2\\cdot2=4$ stretches. Number 3: $3\\cdot1=3$ stretches.\n- Total $1\\cdot3+2\\cdot4+3\\cdot3=3+8+9=20$.\n- By hand: $1+2+3+3+5+6=20$.\n\n**Answer:** 20 (checked)",
+  "uses": [
+   "Sum of $a_i\\oplus a_j$ over all pairs: count the ones in each binary digit, $c(n-c)\\cdot2^b$.",
+   "Sum over all stretches of the number of different values: each number counts for stretches that start after its previous equal number.",
+   "Many \"add 1 to cells $l..r$\" operations, then ask how many cells equal 12: write at the two ends, one running sum."
+  ],
+  "trap": "Counting stretches from the wrong end: the left end has $i$ choices and the right end has $n-i+1$ choices, not both $i$. Another trap is to apply a range change to every cell: with $2\\cdot10^5$ operations that is far too slow.",
+  "code": "// Sum of the sums of ALL stretches: number i (from 1) is in i*(n-i+1) stretches.\nlong long allStretchSums(const vector<long long>& a) {\n    long long n = a.size(), total = 0;\n    for (long long i = 1; i <= n; i++)\n        total += a[i - 1] * i * (n - i + 1);   // left end: i choices, right end: n-i+1 choices\n    return total;\n}\n\n// Final array after \"add v to cells l..r\" operations (cells 1..n): write the change at the two ends only.\nvector<long long> applyRanges(int n, const vector<array<long long,3>>& ops) {\n    vector<long long> d(n + 2, 0), cell(n + 1, 0);\n    for (auto& o : ops) {                  // o = {l, r, v}\n        d[o[0]] += o[2];                   // the change starts here\n        d[o[1] + 1] -= o[2];               // and stops just after r\n    }\n    long long run = 0;\n    for (int i = 1; i <= n; i++) { run += d[i]; cell[i] = run; }   // running sum = real value of the cell\n    return cell;\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 3
+ },
+ "sort-then-look-middle": {
+  "trigger": [
+   "One point $x$ must be close to ALL the numbers (total distance), or a list must be made equal or consecutive with +1/-1 moves",
+   "Pair up all numbers and make the largest (or smallest) pair sum as good as possible",
+   "The original order does not matter for the question: only the values do"
+  ],
+  "idea": "- Sort. The order in the input is noise.\n- Total distance $\\sum|a_i-x|$: the best $x$ is a middle value. With weights, the middle of the total weight.\n- Make $a_i$ consecutive numbers: subtract the place ($b_i=a_i-i$), then it is the same middle problem.\n- Pairs with the smallest possible largest sum: smallest with largest, second smallest with second largest, ...\n- Closest two numbers: sorted neighbours. All pairwise differences: each gap between neighbours is crossed $k(n-k)$ times.",
+  "example": "**Question:** Three shops stand at positions $1$, $2$ and $10$ on a road. You pick a whole number $x$ for a warehouse and pay the sum of the distances $|a_i-x|$. What is the smallest cost?\n\n- Sort: $1\\ 2\\ 10$. The middle one is 2.\n- Cost at $x=2$: $1+0+8=9$.\n- Cost at $x=4$ (the average is not even a whole number): $3+2+6=11$.\n\n**Answer:** 9 (checked)",
+  "uses": [
+   "Make a list into consecutive numbers with +1/-1 moves: subtract the place and take the median.",
+   "Sum of $|a_i-a_j|$ over all pairs: sorted, number $i$ adds $i\\cdot s_i$ minus the sum before it.",
+   "Fewest +1 moves to make all numbers different: sorted, push each to at least one more than the previous."
+  ],
+  "trap": "Using the average instead of the middle, or comparing neighbours in the ORIGINAL order. The average is wrong because one far-away number pulls it; the middle ignores how far.",
+  "code": "// Smallest total distance from one point x to all numbers: x = a middle value of the sorted list.\nlong long costToMiddle(vector<long long> a) {\n    sort(a.begin(), a.end());              // sorting shows which number is in the middle\n    long long m = a[a.size() / 2], total = 0;\n    for (long long v : a) total += llabs(v - m);   // add the distance of every number to the middle\n    return total;\n}\n\n// Split an even list into pairs; smallest possible value of the largest pair sum.\nlong long smallestLargestPair(vector<long long> a) {\n    sort(a.begin(), a.end());\n    long long best = 0;\n    int n = a.size();\n    for (int i = 0; i < n / 2; i++)        // pair the i-th smallest with the i-th largest\n        best = max(best, a[i] + a[n - 1 - i]);\n    return best;\n}",
+  "level": "easy",
+  "mode": "read",
+  "priority": 3
  }
 }

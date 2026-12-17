@@ -99,6 +99,28 @@ async function codeBox(ctx, host, owner) {
   return {destroy: () => { clearTimeout(timer); try { files.main = editor.getValue(); save(); editor.destroy(); } catch { /* gone */ } }};
 }
 
+/* She talks to ChatGPT while solving: ready prompts she can copy, built from the question on screen.
+   Before it is answered they must not give the solution away; afterwards they dig into other ways and transfers. */
+function gptPrompts(item, after) {
+  const q = 'The problem:\n"""\n' + item.prompt + '\n"""\n';
+  const me = 'I am about 1600 on Codeforces, training for an ICPC regional. Use short sentences and tiny worked examples.\n\n';
+  if (!after) return [
+    ['Lead me with questions', me + q + '\nDo NOT give the solution or name the technique. Ask me ONE short question at a time that leads me to the key observation. Wait for my answer each time. If I am stuck twice on the same question, give a smaller question, not the answer.'],
+    ['Which tools could hide here?', me + q + '\nDo not solve it. List 6 standard tools that could plausibly hide in this statement (for example a heap, binary search on the answer, a difference array, prefix sums, two pointers, a stack, sorting by a key, counting by contribution, ternary search, a bitmask, gcd grouping). For each give the ONE sign in a statement that would make it the right tool. Do not tell me which one is right here.'],
+    ['Check my idea', me + q + '\nMy idea: [WRITE YOUR IDEA HERE]\n\nTell me only: is it correct, and is it fast enough? If it is wrong, give the smallest input where it breaks and nothing else. Do not give the right approach.'],
+    ['Break my code', me + q + '\nMy code:\n```cpp\n[PASTE YOUR CODE HERE]\n```\nFind a small input where this code gives a wrong answer or is too slow, and show what it prints against what it should print. Do not fix the code and do not explain the right approach.'],
+    ['Try small cases with me', me + q + '\nDo not solve it. Give me 4 tiny inputs to work out by hand, from easiest to hardest, chosen so that the pattern becomes visible. After I answer each one, say right or wrong, then give the next.'],
+  ];
+  const sol = '\nThe solution I was given:\n"""\n' + after.solution + '\n"""\n';
+  return [
+    ['4 other ways', me + q + sol + '\nGive me 4 genuinely different ways to solve this (different tools or ideas, not the same idea reworded), each with its complexity and the one sentence that unlocks it. Mark the one most people would never think of. For each way give a 10-line C++ sketch.'],
+    ['Same idea, new costumes', me + q + sol + '\nName the core move of this solution in one plain sentence with no story in it. Then give me 5 new problems that use the SAME move in very different settings (strings, counting, number theory, a game, queries). Give them one at a time, without saying how the move applies, and wait for my attempt before the next.'],
+    ['Why did I miss it?', me + q + sol + '\nWhat I tried first: [WRITE WHAT YOU TRIED]\n\nTell me which words or numbers in the statement were the sign for the right tool, why my first idea was tempting, and one rule of thumb I can reuse. Keep it under 150 words.'],
+    ['Make it harder', me + q + sol + '\nChange ONE condition of this problem so that the same solution no longer works and a different tool is needed. Give me 3 such variants, one at a time, and let me say which tool fits before you confirm.'],
+    ['Quiz me on it', me + q + sol + '\nAsk me 5 short questions that test whether I really understood this solution (edge cases, why each step is needed, what breaks if a condition changes). One at a time, and correct me briefly.'],
+  ];
+}
+
 let liveBox = null;                 // the editor of the exercise on screen; closed (and saved) when the next one is drawn
 
 /* One exercise on screen: the prompt, an answer box (or options), check, a hint if there is one, and the solution. */
@@ -125,7 +147,8 @@ function exercise(ctx, host, item, mode, onNext) {
       ${hintText ? `<p class="muted">${inline(hintText)}</p>` : ''}
       ${after ? `<div class="exbook-after"><p class="badge ${after.right ? 'badge-success' : ''}">${after.right ? 'Right' : 'The answer'}: ${e(Array.isArray(after.answer) ? after.answer.join(' ') : String(after.answer))}</p>
         ${after.family || item.reveal ? `<p class="muted small">This one was: <strong>${e(after.family || item.reveal)}</strong>.</p>` : ''}<div class="prose">${markdown(after.solution)}</div>
-        <p class="step-actions"><button class="btn btn-primary" type="button" data-next>Next</button><button class="btn btn-ghost btn-sm" type="button" data-tutor>Have a tutor explain it</button></p></div>` : ''}</section>`;
+        <p class="step-actions"><button class="btn btn-primary" type="button" data-next>Next</button><button class="btn btn-ghost btn-sm" type="button" data-tutor>Have a tutor explain it</button></p></div>` : ''}
+      <details class="after-set"><summary class="small muted">Prompts to copy into ChatGPT${after ? ' · other ways, same idea elsewhere' : ' · none of them gives the answer away'}</summary><p class="step-actions">${gptPrompts(item, after).map((p, k) => `<button class="btn btn-ghost btn-sm" type="button" data-gpt="${k}">${e(p[0])}</button>`).join('')}</p></details></section>`;
     const $ = s => qHost.querySelector(s);
     if ($('[data-answer]') && !after) { $('[data-answer]').value = typed; if (typed) $('[data-answer]').focus(); }
     $('[data-check]')?.addEventListener('click', async () => {
@@ -139,6 +162,15 @@ function exercise(ctx, host, item, mode, onNext) {
     $('[data-hint]')?.addEventListener('click', async () => { try { hintText = (await post('/exbook/hint', {id: item.id, mode})).hint; paint(); } catch (error) { toast(error.message, 'error'); } });
     $('[data-show]')?.addEventListener('click', async () => { try { after = await post('/exbook/show', {id: item.id, mode}); message = ''; paint(); } catch (error) { toast(error.message, 'error'); } });
     $('[data-next]')?.addEventListener('click', onNext);
+    qHost.querySelectorAll('[data-gpt]').forEach(b => b.addEventListener('click', async () => {
+      const p = gptPrompts(item, after)[Number(b.dataset.gpt)];
+      try { await navigator.clipboard.writeText(p[1]); toast('Copied: ' + p[0] + '. Paste it into ChatGPT.'); }
+      catch (error) {               // no clipboard on plain http from another device: show the text, selected, to copy by hand
+        let box = qHost.querySelector('[data-gpt-text]');
+        if (!box) { box = document.createElement('textarea'); box.dataset.gptText = ''; box.rows = 8; box.style.width = '100%'; b.closest('details').append(box); }
+        box.value = p[1]; box.focus(); box.select();
+      }
+    }));
     // before it is answered the tutor only asks questions; afterwards it explains the solution in full
     $('[data-tutor]')?.addEventListener('click', () => askTutor(ctx, {scope: 'exercise', id: item.id, mode}, {unfinished: !after}));
     $('[data-answer]')?.addEventListener('keydown', ev => { if (ev.key === 'Enter') $('[data-check]')?.click(); });

@@ -8829,5 +8829,62 @@
   "level": "medium",
   "mode": "read",
   "priority": 3
+ },
+ "choose-places-signs": {
+  "trigger": [
+   "\"How many ways to choose / place / walk\" and the items are identical or the order inside is forced",
+   "A rule like \"no two next to each other\", \"all a before all b\", \"a gate the path must visit\"",
+   "The size is $10^5$ or more and the answer is asked modulo 998244353"
+  ],
+  "idea": "- Say what is being chosen: a set of places.\n- Make the rule disappear: unchosen items make gaps (no neighbours), add $i-1$ to the $i$-th entry (non-decreasing becomes strictly increasing), a forced order means only the places are chosen.\n- Independent parts multiply (a path through a gate is two paths).\n- Compute $\\binom nk$ with factorial tables modulo 998244353 (one fast power for the inverse, built once).\n- Always test small cases by brute force; circles and $n=1,2$ need their own check.",
+  "example": "**Question:** 12 chairs stand in a row. Choose 4 of them so that no two chosen chairs are neighbours. How many ways?\n\n- The 8 chairs not chosen make 9 gaps (before, between, after).\n- Each chosen chair goes into its own gap, so two of them are never neighbours.\n- Choose 4 gaps out of 9: $\\binom94$.\n\n**Answer:** 126 (checked)",
+  "uses": [
+   "Paths from corner to corner that must visit one cell: two binomials multiplied.",
+   "Strings of a, b, c with all a before all b: choose the places of the a/b letters, the rest is forced.",
+   "Non-decreasing sequences of length $k$ with values $1..m$: $\\binom{m+k-1}{k}$."
+  ],
+  "trap": "The circle is not the line: cut the circle at one place and use two cases. Also check the edges: $k=0$, $k$ too big, and tiny $n$ where first and last chair are the same neighbours.",
+  "code": "// Factorial tables modulo 998244353 and the binomial C(n, k). Out-of-range asks give 0.\nconst long long MODP = 998244353;\nlong long power(long long b, long long e) {        // b^e mod p by repeated squaring\n    long long r = 1; b %= MODP;\n    while (e > 0) { if (e & 1) r = r * b % MODP; b = b * b % MODP; e >>= 1; }\n    return r;\n}\nstruct Binom {\n    vector<long long> f, inv;                      // f[i] = i!, inv[i] = 1 / i!\n    Binom(int N) : f(N + 1, 1), inv(N + 1, 1) {\n        for (int i = 1; i <= N; i++) f[i] = f[i - 1] * i % MODP;\n        inv[N] = power(f[N], MODP - 2);            // one fast power, then walk down\n        for (int i = N; i >= 1; i--) inv[i - 1] = inv[i] * i % MODP;\n    }\n    long long C(int n, int k) const {              // choose k of n\n        if (n < 0 || k < 0 || k > n) return 0;\n        return f[n] * inv[k] % MODP * inv[n - k] % MODP;\n    }\n};\n\n// k chosen places out of n in a LINE, no two next to each other: the n-k unchosen places\n// make n-k+1 gaps and each chosen place takes a different gap.\nlong long lineNoNeighbours(const Binom& B, int n, int k) { return B.C(n - k + 1, k); }\n\n// The same on a CIRCLE: cut at place 1. Place 1 unused: a line of n-1 places.\n// Place 1 used: places 2 and n are out, a line of n-3 places with k-1 left to choose.\nlong long circleNoNeighbours(const Binom& B, int n, int k) {\n    return (B.C(n - k, k) + B.C(n - k - 1, k - 1)) % MODP;\n}\n\n// Sequences a1 <= a2 <= ... <= a_len with every value in 1..m: add i-1 to the i-th entry,\n// the entries become len different numbers out of m+len-1.\nlong long nonDecreasing(const Binom& B, int len, int m) { return B.C(m + len - 1, len); }",
+  "level": "medium",
+  "mode": "read",
+  "priority": 3
+ },
+ "piece-by-piece-signs": {
+  "trigger": [
+   "\"Add up (something) over all blocks / subsets / orders / numbers up to $N$\"",
+   "\"At least one of each kind\", \"not next to each other\" (the complement has a clean description)",
+   "An expected value of a count, answered as a fraction modulo 998244353"
+  ],
+  "idea": "- Pick the small piece (an item, a divisor $d$, a place $i$, a box).\n- Count how many objects contain it: item $i$ is in $i(n+1-i)$ blocks; $d$ divides $\\lfloor N/d\\rfloor$ numbers.\n- Or count all objects and subtract the bad ones, which have one simple description.\n- Or for an average: the chance of each 0-or-1 event, added (even when events depend on each other).\n- If a sum has $\\lfloor N/d\\rfloor$ terms, group equal values: only about $2\\sqrt N$ differ.",
+  "example": "**Question:** The array is 3 1 4 2. For every non-empty block of consecutive numbers take its sum. What is the total of all block sums?\n\n- Item 1 (the 3) is in $1\\cdot4$ blocks, item 2 in $2\\cdot3$, item 3 in $3\\cdot2$, item 4 in $4\\cdot1$.\n- Contribution: $3\\cdot4+1\\cdot6+4\\cdot6+2\\cdot4=12+6+24+8$.\n\n**Answer:** 50 (checked)",
+  "uses": [
+   "Sum of the sums of all subsets of size $k$: each number is in $\\binom{n-1}{k-1}$ of them.",
+   "Expected number of empty boxes after $n$ balls into $m$ boxes: $m(1-1/m)^n$.",
+   "Number of divisors summed over $1..N$: $\\sum\\lfloor N/d\\rfloor$ in $O(\\sqrt N)$."
+  ],
+  "trap": "Check ties and the empty case: a subset or block that has no piece breaks the count. When you subtract the bad ones, remember the objects that are bad in two ways were subtracted twice.",
+  "code": "// Sum over all blocks a[l..r] of the block sum, modulo p. Item i (1-based) is in i*(n+1-i) blocks.\nconst long long MODP2 = 998244353;\nlong long sumOfBlockSums(const vector<long long>& a) {\n    long long n = a.size(), total = 0;\n    for (long long i = 1; i <= n; i++) {\n        long long blocks = i * (n + 1 - i) % MODP2;        // left end up to i, right end from i\n        total = (total + a[i - 1] % MODP2 * blocks) % MODP2;\n    }\n    return total;\n}\n\n// d(1) + d(2) + ... + d(N) = sum over d of floor(N / d): each d divides floor(N/d) numbers.\n// floor(N/d) is constant on stretches of d, so jump from one stretch to the next.\nlong long sumFloorDiv(long long N) {\n    long long total = 0;\n    for (long long l = 1; l <= N;) {\n        long long q = N / l;\n        long long r = N / q;                               // last d with the same quotient\n        total += q * (r - l + 1);\n        l = r + 1;\n    }\n    return total;\n}\n\n// Expected number of records in a random order of n numbers: the place i is a record with\n// chance 1/i, so the answer is 1 + 1/2 + ... + 1/n, taken modulo p (n below p).\nlong long harmonicMod(int n) {\n    vector<long long> inv(n + 2, 1);\n    long long total = 0;\n    for (int i = 1; i <= n; i++) {\n        if (i >= 2) inv[i] = (MODP2 - (MODP2 / i) * inv[MODP2 % i] % MODP2) % MODP2;\n        total = (total + inv[i]) % MODP2;\n    }\n    return total;\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 3
+ },
+ "one-fact-decides-signs": {
+  "trigger": [
+   "A move can be repeated many times and the question is what can be reached or who wins",
+   "Half of all objects have a property (flip one thing and it changes), or objects pair up with partners",
+   "The range is $10^{12}$ or more, but small cases show a pattern in $n\\bmod k$, a power of 2 or a perfect square"
+  ],
+  "idea": "- Run the brute force for $n=1..20$ and print the answers.\n- Look for the one number that explains them: the gcd of the step sizes, the parity of the sum, $n\\bmod 3$, the highest bit of $n$, the number of squares up to $n$.\n- Give the reason in one sentence: what never changes, which partner each object has, why every value is reachable.\n- Compute the answer directly (a gcd, a fast power, one integer division).\n- A loop that looks long may stop early because lcm, products or sums grow fast: ask how many steps there can be.",
+  "example": "**Question:** A dial shows 60 positions (0 to 59) and starts at 0. Button A adds 18 (wrapping round), button B adds 24. How many positions can be reached?\n\n- Every press adds a multiple of $\\gcd(18,24,60)=6$ (the 60 wrap-around changes by 60, also a multiple of 6), so only multiples of 6 can show.\n- And $24\\cdot 1-18\\cdot1=6$: some mix of presses reaches 6, so all multiples of 6 are reachable.\n- Multiples of 6 from 0 to 54: 10.\n\n**Answer:** 10 (checked)",
+  "uses": [
+   "Which amounts can be made from jumps $a$ and $b$ in both directions: the multiples of $\\gcd(a,b)$.",
+   "Subsets with even sum: half of all if some number is odd.",
+   "Count of switches left on after the divisor game: the number of perfect squares up to $N$."
+  ],
+  "trap": "Check the special cases: when all numbers are even the halving fails, when the jumps go only one way small multiples may be missing, and the pattern from small cases can change at a threshold (the first few values are not enough).",
+  "code": "// Survivor when the 1st, 3rd, 5th ... place of the row leave each round: the largest power of 2 <= n.\nlong long survivorOfHalving(long long n) {\n    long long p = 1;\n    while (p * 2 <= n) p *= 2;\n    return p;\n}\n\n// A dial with m positions, start at 0, buttons +a and +b (mod m): the reachable positions are\n// exactly the multiples of gcd(a, b, m), so there are m / gcd(a, b, m) of them.\nlong long dialReachable(long long m, long long a, long long b) {\n    return m / __gcd(__gcd(a, b), m);\n}\n\n// Subsets of a list with an even sum (empty set included). If some number is odd, flipping\n// that number pairs even sums with odd sums: exactly half. If all are even, all 2^n count.\nlong long evenSumSubsets(const vector<long long>& a) {      // exact, n at most 62\n    bool anyOdd = false;\n    for (long long x : a) if (x % 2 != 0) anyOdd = true;\n    long long total = 1LL << a.size();\n    return anyOdd ? total / 2 : total;\n}\n\n// Smallest positive integer that does not divide N. lcm(1..k) grows so fast that the loop\n// stops after about 40 steps for any N below 2^62.\nlong long smallestNonDivisor(long long N) {\n    long long k = 1;\n    while (N % k == 0) k++;\n    return k;\n}",
+  "level": "subtle",
+  "mode": "read",
+  "priority": 3
  }
 }

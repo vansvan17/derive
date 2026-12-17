@@ -9396,5 +9396,62 @@
   "level": "medium",
   "mode": "read",
   "priority": 2
+ },
+ "same-future-table": {
+  "trigger": [
+   "\"How many sequences / strings / walks of length $n$ ...\" with $n$ up to $10^5$ or more and a rule that only looks at a remainder, a position, the previous item or a short pattern",
+   "A brute force over all histories shows that many of them lead to exactly the same continuations",
+   "The answer is asked modulo 998244353, or $n$ is so large that listing is impossible"
+  ],
+  "idea": "- Ask: after reading a prefix, what exactly does the rest of the rule need to know? Write it down as the STATE (digit sum mod 3, cell on a ring, how many characters of the pattern match, last number and a counter).\n- Two prefixes with the same state have the same future, so keep only HOW MANY prefixes are in each state: a table $f[\\text{state}]$.\n- One new item: for every state $s$ and every item $c$ add $f[s]$ to $f[\\text{step}(s,c)]$ in a new table. Forbidden moves simply add nothing.\n- Cost: (items) x (states) x (choices per item). The number of states is small by assumption.\n- Check: sum of the table must equal the total number of histories (when nothing is forbidden), and a brute force for tiny $n$ must agree.\n- If one state needs to know more (the used set, the last move), add that to the state or the merge is wrong.",
+  "example": "**Question:** Strings of length 10 are written with the digits 1, 2 and 4. How many of them have a digit sum divisible by 3?\n\n- State: the digit sum modulo 3 (3 states). Start: the empty string has state 0.\n- Step: reading digit $d$ takes state $r$ to $(r+d) \\bmod 3$. For length 2 the table is 4, 1, 4.\n- For length 3 it becomes 9, 12, 6 (sum 27). Repeat up to length 10.\n- The answer is the entry for state 0. Checked against listing all $3^{10}=59049$ strings.\n\n**Answer:** 19764 (checked)",
+  "uses": [
+   "Codes of $10^5$ digits that read as a number divisible by 7: the state is the remainder of the number so far, and the step is $r\\to(10r+d) \\bmod 7$.",
+   "Binary strings with no forbidden block such as 10110: the state is how many characters of the block are currently matched.",
+   "Walks on a ring of cells with a hole: the state is the cell, and the hole receives nothing."
+  ],
+  "trap": "Merging states that look alike but are not: if the future also depends on something you dropped (the numbers already used, the previous move), the table gives a wrong count. Compare with a brute force for $n\\le8$ before trusting a table.",
+  "code": "// Count strings of length n over the symbols 0..k-1, grouped by the state they end in.\n// A state is the only thing the future needs to know (a remainder, a position, how much\n// of a pattern is matched). step(state, symbol) says which state comes next.\n// Strings with the same state are never told apart: we keep ONE count per state.\nvector<long long> countByState(int n, int numStates, int k, int startState,\n                               const function<int(int, int)>& step) {\n    const long long MOD = 998244353;\n    vector<long long> f(numStates, 0);\n    f[startState] = 1;                          // the empty string is in the start state\n    for (int pos = 0; pos < n; pos++) {         // add one symbol at a time\n        vector<long long> g(numStates, 0);      // counts after the new symbol\n        for (int s = 0; s < numStates; s++) {\n            if (f[s] == 0) continue;            // nothing to move from this state\n            for (int c = 0; c < k; c++) {       // try every symbol\n                int t = step(s, c);             // the state after reading the symbol\n                if (t < 0) continue;            // -1 means \"forbidden\": drop these strings\n                g[t] = (g[t] + f[s]) % MOD;     // all strings in state s move to state t\n            }\n        }\n        f = g;                                  // the new table replaces the old one\n    }\n    return f;                                   // f[s] = number of strings that end in state s\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 3
+ },
+ "reachable-totals-bitset": {
+  "trigger": [
+   "\"Can some set of these weights make exactly $T$?\" or \"how many different totals can occur?\" with small totals (up to about $10^6$)",
+   "The values are small but the number of sets is $2^n$; many sets obviously share a total",
+   "A subset XOR, subset OR or remainder: the set of possible values is bounded by the number of possible values"
+  ],
+  "idea": "- The state is the total. Two sets with the same total behave identically for every later item.\n- Keep $\\text{ok}[t]$ = can total $t$ be made. Start: $\\text{ok}[0]$ true.\n- Item of weight $x$: new $\\text{ok}$ = old $\\text{ok}$ OR (old $\\text{ok}$ shifted by $x$). Items are used once or not at all, so the new table is built from the old one.\n- With a bit set (`bitset` in C++, a big integer in Python) one item costs about $S/64$ steps for totals up to $S$.\n- To count how many sets reach each total, keep numbers instead of flags (that is the count table of the card before).\n- Totals up to $10^9$ are too many for a table: that is the sign the idea does not apply, or that the values must repeat (few different denominations).",
+  "example": "**Question:** Stones weigh 3, 5, 8, 13 and 21 grams. For how many totals $T$ from 1 to 40 can some set of stones weigh exactly $T$?\n\n- Start: totals $\\{0\\}$.\n- Stone 3: $\\{0,3\\}$. Stone 5: $\\{0,3,5,8\\}$. Stone 8: $\\{0,3,5,8,11,13,16\\}$.\n- Continue with 13 and 21 and count the totals between 1 and 40.\n- Checked by listing all 32 sets.\n\n**Answer:** 15 (checked)",
+  "uses": [
+   "How many different values can the XOR of a subset take? The set of values is closed under XOR and has at most $2^b$ members.",
+   "Which remainders mod $m$ can a subset sum reach: a table of $m$ flags, shifted cyclically.",
+   "Can a pile of coins pay a bill exactly, with each coin used once: the same table, answered for many bills at once by lookup."
+  ],
+  "trap": "Using the same item twice by updating the table in place from small totals up. With the shifted-OR on a copy this cannot happen; with a loop over totals go from large to small. Also: a table of size $S$ needs $S$ to be small; huge weights need another idea.",
+  "code": "// Which totals can a set of weights make? Bit t of the result is 1 exactly when some set of the\n// weights adds to t. Sets with the same total are the same state, so one bit per total is enough.\n// MAXS must be larger than the biggest total you ask about.\ntemplate <int MAXS>\nbitset<MAXS> reachableTotals(const vector<int>& w) {\n    bitset<MAXS> ok;\n    ok[0] = 1;                       // the empty set makes total 0\n    for (int x : w)                  // each weight is used once or not at all\n        ok |= ok << x;               // old totals, plus old totals shifted up by x\n    return ok;\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 2
+ },
+ "equal-key-pairs": {
+  "trigger": [
+   "\"Count the stretches (or pairs) where something is balanced, divisible or equal\", with $n$ up to $10^6$",
+   "The condition on a stretch is a difference of two prefix quantities, and \"zero\" or \"equal\" is what you ask for",
+   "The raw prefix quantity is huge, but only a small summary of it matters"
+  ],
+  "idea": "- Find the summary of a prefix so that stretch $(l,r]$ is good exactly when $\\text{key}_l=\\text{key}_r$. Examples: prefix sum mod $m$; (count a $-$ count b, count b $-$ count c); a bit mask of parities; for 'product is a square' the square-free part of each number.\n- Prefixes with the same key are interchangeable left ends, so only their number matters.\n- Count: put all $n+1$ keys (include the empty prefix) in a table or sort them. A group of $c$ equal keys gives $c(c-1)/2$ pairs.\n- If 'good' means 'keys differ in at most one bit', look up the key and its 10-26 neighbours at each step.\n- 'At most' or 'at least' conditions do NOT reduce to equal keys; they need two pointers or a sorted structure.",
+  "example": "**Question:** The array is 3, 2, 5, 1, 4, 6, 2, 7. How many stretches (one or more neighbours) have a sum divisible by 5?\n\n- Key of a prefix: its sum modulo 5. Prefix sums: 0, 3, 5, 10, 11, 15, 21, 23, 30.\n- Keys: 0, 3, 0, 0, 1, 0, 1, 3, 0.\n- Key 0 occurs 5 times: 10 pairs. Key 3 occurs twice: 1 pair. Key 1 occurs twice: 1 pair.\n- Total $10+1+1=12$ stretches. Checked by trying every stretch.\n\n**Answer:** 12 (checked)",
+  "uses": [
+   "Strings over a, b, c: stretches with equally many of each letter use the key (count a - count b, count b - count c).",
+   "Stretches that can be rearranged to a palindrome: the key is the parity mask, partners are equal or one bit apart.",
+   "Pairs of numbers whose product is a perfect square: the key of a number is its square-free part."
+  ],
+  "trap": "Forgetting the empty prefix (stretches that start at the first position are lost), and trying to use the table for a condition with an inequality.",
+  "code": "// Count the pairs i < j with key[i] == key[j]. Items with equal keys are interchangeable,\n// so after sorting a run of c equal keys contributes c*(c-1)/2 pairs.\nlong long equalKeyPairs(vector<long long> key) {\n    sort(key.begin(), key.end());                    // equal keys become neighbours\n    long long pairs = 0;\n    for (size_t i = 0; i < key.size();) {\n        size_t j = i;\n        while (j < key.size() && key[j] == key[i]) j++;   // [i, j) is one run of equal keys\n        long long c = j - i;\n        pairs += c * (c - 1) / 2;                    // every two members of the run form a pair\n        i = j;\n    }\n    return pairs;\n}\n\n// Example use: stretches of a whose sum is divisible by m.\n// The key of a prefix is its sum modulo m (the empty prefix has key 0).\n// A stretch is the difference of two prefixes, so it works when the two keys are equal.\nlong long stretchesDivisibleBy(const vector<long long>& a, long long m) {\n    vector<long long> key = {0};                     // the empty prefix\n    long long sum = 0;\n    for (long long x : a) {\n        sum = ((sum + x) % m + m) % m;               // keep the remainder in 0..m-1\n        key.push_back(sum);\n    }\n    return equalKeyPairs(key);\n}",
+  "level": "easy",
+  "mode": "read",
+  "priority": 3
  }
 }

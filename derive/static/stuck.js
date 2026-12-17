@@ -1,0 +1,28 @@
+/* Questions to ask when stuck on a problem that looks simple. Not a fixed list: add a line when a new idea family lands.
+   Each question points at the idea family that practises it (the family id in the exercise book). */
+export const STUCK = [
+  ['What is there too many of (pairs, stretches, divisors, states, steps)? How many operations is the plain loop?', null],
+  ['Can I ask each item how many groups it is counted in, instead of walking the groups?', 'ex-idea-who-pays'],
+  ['Can I move everything about i to one side and everything about j to the other, then look j up in a table?', 'ex-idea-separate-variables'],
+  ['Does each item go in once and come out once (a window, a stack, a queue)?', 'ex-idea-in-and-out-once'],
+  ['If I fix one end, is the other end just a bound that only moves one way?', 'ex-idea-fix-one-end'],
+  ['Is "exactly k" easier as "up to k" minus "up to k-1"?', 'ex-idea-exact-as-difference'],
+  ['Does the best choice sit only where something changes (an end point, a value from the input)?', 'ex-idea-breakpoints'],
+  ['As the stretch grows, does its gcd / or / and / min change only a few times?', 'ex-idea-few-values'],
+  ['Is there a floor(n/i) in it? It takes only about 2*sqrt(n) values.', 'ex-idea-floor-blocks'],
+  ['Can I loop over every d and its multiples? That is only n log n.', 'ex-idea-multiples-loop'],
+  ['Does the value at least halve each time it changes, so brute force stops early?', 'ex-idea-shrinks-fast'],
+  ['Do the sizes add up to something small, so only few things can be big?', 'ex-idea-bounded-total'],
+  ['One item may change many times, but is the total number of changes bounded?', 'ex-idea-total-budget'],
+  ['Is one of the unknowns always small (at most a root)? Loop over that one.', 'ex-idea-smaller-side'],
+  ['Does one step depend only on where I am? Then jump 2^k steps at a time.', 'ex-idea-doubling'],
+  ['Are there long stretches where nothing changes? Walk the changes, not the objects.', 'ex-idea-enumerate-changes'],
+  ['If I sort by one property, is the rest a question about one number?', 'ex-idea-sort-to-1d'],
+  ['When one candidate fails, does the reason throw out many others too?', 'ex-idea-failed-comparison'],
+  ['Does every object have a partner, so the pair is easy even if one alone is not?', 'ex-idea-pair-up'],
+  ['What stays the same after every move (a sum, a parity, a gcd, a count)?', 'ex-idea-never-changes'],
+  ['Do two different pasts lead to the same future? Then they are one state.', 'ex-idea-merge-states'],
+  ['Would it be easy backwards, or with the questions sorted first?', 'ex-idea-offline-reverse'],
+  ['Does bit b of the answer depend only on bit b of the inputs? Solve one bit at a time.', 'ex-idea-bits-apart'],
+  ['Still stuck: does it need two of these, one to make things few and one to count what is left?', 'ex-idea-cross'],
+];

@@ -1,6 +1,12 @@
 import {makeEditor} from './problem.js';
 import {blocks} from './atlas.js';
 import {askTutor} from './tutor.js';
+import {STUCK} from './stuck.js';
+
+/* The stuck list as a fold: each question links to the idea family that practises it. */
+function stuckBlock(e) {
+  return `<details class="after-set"><summary class="small muted">Stuck? Questions to ask yourself</summary><ol class="small">${STUCK.map(([q, fam]) => `<li>${e(q)}${fam ? ` <a href="#/exbook/${e(fam)}">practise it</a>` : ''}</li>`).join('')}</ol></details>`;
+}
 /* The exercise book: families of short checked exercises, practised in order (with a cue, no cue, find it yourself,
    with another move), and a mixed review on later days where no family is named. Solutions are always one click away. */
 const pct = m => m.of ? `${m.right} of ${m.of}` : '–';
@@ -33,6 +39,7 @@ export async function renderExbook(ctx) {
         ${done ? `<details><summary class="small muted">Earlier doses · ${done}</summary><ul class="plain-list">${d.done.map(r => `<li><a href="#/exbook/${e(r.id)}">${e(r.title)}</a></li>`).join('')}</ul></details>` : ''}</section>`; })()}
     <details class="surface" open><summary><strong>Your order: best payoff at the regional first</strong> <span class="muted small">· ${ordered.length} families</span></summary>
       <ol class="exbook-order">${ordered.map(f => `<li class="${f.practice_left === 0 && !f.real.some(r => r.state === 'open') ? 'is-done' : ''} ${here && f.id === here.id ? 'is-current' : ''}"><a href="#/exbook/${e(f.id)}">${e(f.title)}</a> <span class="muted small">· ${f.practice_left} left</span></li>`).join('')}</ol></details>
+    <section class="surface">${stuckBlock(e)}</section>
     <h2 class="small muted">By chapter</h2>
     ${page.chapters.map(c => { const rows = ordered.filter(f => f.chapter === c.id); return rows.length ? `<details class="surface" ><summary><strong>${e(c.title)}</strong> <span class="muted small">· ${rows.length} famil${rows.length === 1 ? 'y' : 'ies'} · ${rows.reduce((n, f) => n + f.practice_left, 0)} left</span></summary>${c.about ? `<p class="muted small">${inline(c.about)}</p>` : ''}${table(rows)}</details>` : ''; }).join('')}
     ${page.families.some(f => f.puzzle) ? `<p class="muted small">The "Which tool?" recognition drill is in <a href="#/puzzles">Puzzles</a>.</p>` : ''}
@@ -148,6 +155,7 @@ function exercise(ctx, host, item, mode, onNext) {
       ${after ? `<div class="exbook-after"><p class="badge ${after.right ? 'badge-success' : ''}">${after.right ? 'Right' : 'The answer'}: ${e(Array.isArray(after.answer) ? after.answer.join(' ') : String(after.answer))}</p>
         ${after.family || item.reveal ? `<p class="muted small">This one was: <strong>${e(after.family || item.reveal)}</strong>.</p>` : ''}<div class="prose">${markdown(after.solution)}</div>
         <p class="step-actions"><button class="btn btn-primary" type="button" data-next>Next</button><button class="btn btn-ghost btn-sm" type="button" data-tutor>Have a tutor explain it</button></p></div>` : ''}
+      ${after ? '' : stuckBlock(e)}
       <details class="after-set"><summary class="small muted">Prompts to copy into ChatGPT${after ? ' · other ways, same idea elsewhere' : ' · none of them gives the answer away'}</summary><p class="step-actions">${gptPrompts(item, after).map((p, k) => `<button class="btn btn-ghost btn-sm" type="button" data-gpt="${k}">${e(p[0])}</button>`).join('')}</p></details></section>`;
     const $ = s => qHost.querySelector(s);
     if ($('[data-answer]') && !after) { $('[data-answer]').value = typed; if (typed) $('[data-answer]').focus(); }

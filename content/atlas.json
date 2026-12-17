@@ -9624,5 +9624,62 @@
   "level": "easy",
   "mode": "read",
   "priority": 3
+ },
+ "place-pair-counts": {
+  "trigger": [
+   "A total of xor, and or or over ALL pairs (or subsets, or all numbers up to 10^18) with too many objects to list",
+   "An operation whose cost splits by binary place (flip one digit, count digits, a place-wise move)",
+   "Numbers up to 10^18 written in binary, asked how many ones in total"
+  ],
+  "idea": "- No carries in xor, and, or: place $b$ of the result needs only place $b$ of the inputs.\n- So for each place $b$ (30 or 60 of them) solve the problem on 0s and 1s, then add the answers times $2^b$.\n- Let $c$ = numbers with a 1 in place $b$, and $z=n-c$. Pairs with a 1 in the result: xor $c\\,z$, and $\\binom c2$, or $\\binom n2-\\binom z2$.\n- Subsets: or is 1 unless the subset avoids all $c$ numbers: $2^n-2^z$ subsets. xor is 1 in half of the subsets as soon as $c\\ge1$.\n- Numbers $0..N$: in place $b$ the digits repeat in blocks of $2^{b+1}$ ($2^b$ zeros then $2^b$ ones): $\\lfloor M/2^{b+1}\\rfloor2^b+\\max(0,\\,M \\bmod 2^{b+1}-2^b)$ with $M=N+1$.\n- Choosing a free $x$ to minimise a sum of $a_i\\oplus x$: take the majority in each place.",
+  "example": "**Question:** The numbers are $5, 3, 6, 12$. Add up $a\\ \\&\\ b$ over all 6 pairs.\n\n- In binary: $0101,\\ 0011,\\ 0110,\\ 1100$.\n- Place worth 1: ones in 5 and 3, so $\\binom22=1$ pair, adds 1.\n- Place worth 2: ones in 3 and 6, $1$ pair, adds 2.\n- Place worth 4: ones in 5, 6, 12, so $\\binom32=3$ pairs, adds 12.\n- Place worth 8: only 12 has it, 0 pairs.\n- Total $1+2+12+0=15$. Checked by listing the 6 pairs.\n\n**Answer:** 15 (checked)",
+  "uses": [
+   "Sum of xor over all pairs of $10^5$ numbers: ones times zeros per place, 30 places, 64-bit total.",
+   "Largest total saving: the best $x$ for $\\sum(a_i\\oplus x)$ takes the majority digit in every place.",
+   "Count of ones written by the numbers $1..10^{18}$: a formula per place, no loop over the numbers."
+  ],
+  "trap": "The sum of ANDs or XORs over pairs can pass $2^{63}$: check the size, or use a modulus. And only use this when the quantity is a sum over places. 'And equal to 0' (all places at once) and 'the maximum' are not.",
+  "code": "// ones = how many of the numbers have a 1 in place b. Then one pair adds 2^b in place b when\n//   xor: the two digits differ        -> ones * zeros pairs\n//   and: both digits are 1            -> ones choose 2 pairs\n//   or : the digits are not both 0    -> all pairs minus (zeros choose 2)\nlong long sumOverPairs(const vector<long long>& a, int P, char op) {\n    long long n = a.size(), total = 0;\n    for (int b = 0; b < P; b++) {\n        long long ones = 0;\n        for (long long v : a) ones += (v >> b) & 1;                  // count the ones in this place\n        long long zeros = n - ones, pairs = 0;\n        if (op == 'x') pairs = ones * zeros;                         // one number from each side\n        if (op == 'a') pairs = ones * (ones - 1) / 2;                // both numbers from the ones\n        if (op == 'o') pairs = n * (n - 1) / 2 - zeros * (zeros - 1) / 2;   // not both from the zeros\n        total += pairs << b;                                         // weight 2^b\n    }\n    return total;\n}\n\n// How many integers k with 0 <= k <= N have a 1 in place b?  (N up to 1e18, no loop over k)\n// In place b the digits repeat in blocks of 2^(b+1): 2^b zeros, then 2^b ones.\nlong long onesUpTo(long long N, int b) {\n    unsigned long long M = N + 1, block = 1ULL << (b + 1);\n    unsigned long long full = M / block, rest = M % block;           // whole blocks, and a partial one\n    unsigned long long half = 1ULL << b;\n    return (long long)(full * half + (rest > half ? rest - half : 0));\n}\n",
+  "level": "medium",
+  "mode": "read",
+  "priority": 3
+ },
+ "place-stretches": {
+  "trigger": [
+   "The xor, and or or of EVERY stretch (every subarray) is added up, $n$ about $10^5$",
+   "A stretch counts only if it has a 1 (or a 0) in every needed place",
+   "The or of the whole array must be reached by a stretch (count the stretches)"
+  ],
+  "idea": "- Look at one place $b$ as a 0/1 array.\n- xor: a stretch has a 1 when its two prefix parities differ: (prefixes with parity 0) $\\times$ (prefixes with parity 1), counting the empty prefix.\n- and: a stretch has a 1 only inside a run of ones. A run of length $L$ holds $L(L+1)/2$ stretches.\n- or: a stretch has a 1 unless it lies inside a run of zeros: all stretches minus those.\n- Add count $\\times\\,2^b$. One scan per place, $O(30\\,n)$.\n- Count of stretches whose or equals the or of everything: for each right end keep the last position of each needed place, and add $\\min(last)+1$.",
+  "example": "**Question:** The array is $6, 7, 5, 3, 6$. Add up the and of all 15 stretches.\n\n- In binary: $110,\\ 111,\\ 101,\\ 011,\\ 110$.\n- Place worth 1: digits $0,1,1,1,0$. One run of ones of length 3: $3\\cdot4/2=6$ stretches, adds 6.\n- Place worth 2: digits $1,1,0,1,1$. Runs 2 and 2: $3+3=6$ stretches, adds 12.\n- Place worth 4: digits $1,1,1,0,1$. Runs 3 and 1: $6+1=7$ stretches, adds 28.\n- Total $6+12+28=46$. Checked by listing all 15 stretches.\n\n**Answer:** 46 (checked)",
+  "uses": [
+   "Sum of the or of all stretches: total stretches minus stretches inside runs of zeros, per place.",
+   "The or of a range after range updates: a difference array per place says which positions have the place.",
+   "Shortest or longest stretch whose or has all needed places: the last position of each place gives the answer for every right end."
+  ],
+  "trap": "A run of zeros for or and a run of ones for and: do not mix them up. For xor do not forget the empty prefix (parity 0), or stretches starting at the first number are missed.",
+  "code": "// Sum over ALL stretches [l..r] of the xor / and / or of the stretch, one place at a time.\n// For each place count the stretches whose result has a 1 there, then add count * 2^b.\n//   xor: a stretch has a 1 iff its two prefix parities differ -> (prefixes with parity 0) * (with parity 1)\n//   and: a stretch has a 1 iff it lies inside a run of ones   -> add the run length for every right end\n//   or : a stretch has a 1 unless it lies inside a run of zeros -> all stretches minus those\nlong long sumOverStretches(const vector<long long>& a, int P, char op) {\n    long long n = a.size(), total = 0, all = n * (n + 1) / 2;       // all = number of stretches\n    for (int b = 0; b < P; b++) {\n        long long count = 0;\n        if (op == 'x') {\n            long long c[2] = {1, 0};                                // the empty prefix has parity 0\n            int p = 0;\n            for (long long v : a) { p ^= (v >> b) & 1; c[p]++; }    // parity of the prefix ending here\n            count = c[0] * c[1];\n        } else {\n            int want = (op == 'a') ? 1 : 0;                         // and: runs of ones, or: runs of zeros\n            long long run = 0, inside = 0;\n            for (long long v : a) {\n                if (((v >> b) & 1) == want) run++; else run = 0;    // length of the run ending here\n                inside += run;                                      // stretches ending here that lie in the run\n            }\n            count = (op == 'a') ? inside : all - inside;\n        }\n        total += count << b;                                        // weight 2^b\n    }\n    return total;\n}\n",
+  "level": "medium",
+  "mode": "read",
+  "priority": 3
+ },
+ "top-place-first": {
+  "trigger": [
+   "The LARGEST and of $k$ numbers, or the largest or smallest value of some bit trick",
+   "Choose $x$ to minimise the MAXIMUM of $a_i\\oplus x$ (not the sum)",
+   "Compare two bit tricks of the same pair (and against xor, $a<b$): the top place where they differ decides"
+  ],
+  "idea": "- A place is worth more than all lower places together: $2^b>2^{b-1}+\\dots+1$. So decide places from the top.\n- Largest and of $k$ numbers: try to keep place $b$ in the target; keep it if at least $k$ numbers contain target + $b$. Then keep only those numbers.\n- Minimise the largest $a_i\\oplus x$: sort, look at the top place. All digits equal: make it 0 in the xor. Both digits: the answer is $2^b$ plus the better of the two groups.\n- Comparing and with xor of a pair: the top place of each number decides. Same top place: and is bigger. Different: xor is bigger.\n- A SUM of $a_i\\oplus x$ is different: there the places are independent (majority per place).",
+  "example": "**Question:** Of the numbers $12, 10, 15, 9, 13$ choose three so that their and is as large as possible. Find that and.\n\n- In binary: $1100,\\ 1010,\\ 1111,\\ 1001,\\ 1101$.\n- Target 0. Try place 8: all 5 numbers have it, keep. Target 8.\n- Try place 4 (target 12): 12, 15, 13 contain it, that is 3 numbers, keep. Target 12.\n- Try place 2 (target 14): only 15, skip. Try place 1 (target 13): 15 and 13, only 2, skip.\n- Answer: $12\\ \\&\\ 15\\ \\&\\ 13=12$. Checked over all 10 triples.\n\n**Answer:** 12 (checked)",
+  "uses": [
+   "Smallest largest value of $a_i\\oplus x$: split by the top place and take the better side.",
+   "The or of a block cut into pieces, maximise the and of the pieces: try each target place from the top and check by one greedy pass.",
+   "Count pairs with $a_i\\ \\&\\ a_j\\ge a_i\\oplus a_j$: group the numbers by their top place."
+  ],
+  "trap": "Do not clear a place you already kept. And check that the quantity really is a maximum or a comparison: for sums (and counts) the place-by-place method is simpler and correct.",
+  "code": "// Largest AND of any k of the numbers: decide the places from the top.\n// A place is worth more than all lower places together, so keep it whenever at least k numbers\n// still contain the target built so far plus this place.\nlong long largestAndOfK(const vector<long long>& a, int P, int k) {\n    long long target = 0;\n    vector<long long> cur = a;                          // numbers that contain the target\n    for (int b = P - 1; b >= 0; b--) {\n        long long tryT = target | (1LL << b);\n        vector<long long> keep;\n        for (long long v : cur) if ((v & tryT) == tryT) keep.push_back(v);   // numbers that also have this place\n        if ((int)keep.size() >= k) { target = tryT; cur = keep; }            // keep the place\n    }\n    return target;\n}\n\n// Smallest possible largest value of (a_i xor x) over all x.  s must be sorted; call minMaxXor(s, 0, n, P - 1).\n// Look at place b of the numbers in s[lo..hi): if they all agree, choose x to make this place 0 for everyone.\n// If both digits occur, ONE group gets a 1 here whatever x is, so the answer is 2^b plus the better group.\nlong long minMaxXor(const vector<long long>& s, int lo, int hi, int b) {\n    if (hi - lo <= 1 || b < 0) return 0;                // one number: choose x equal to it\n    long long base = (s[lo] >> (b + 1)) << (b + 1);     // the shared higher places\n    int mid = lower_bound(s.begin() + lo, s.begin() + hi, base | (1LL << b)) - s.begin();   // first number with a 1 here\n    if (mid == lo || mid == hi) return minMaxXor(s, lo, hi, b - 1);       // everyone agrees at this place\n    return (1LL << b) + min(minMaxXor(s, lo, mid, b - 1), minMaxXor(s, mid, hi, b - 1));\n}\n",
+  "level": "subtle",
+  "mode": "read",
+  "priority": 3
  }
 }

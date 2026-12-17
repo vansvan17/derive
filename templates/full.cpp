@@ -5,7 +5,7 @@
 //           5 big primes  6 bits  7 prefix sums  8 binary search
 //           9 sparse table  10 Fenwick  11 Mo's order  12 strings
 //           13 matrix power  14 hashing and random
-//           14b graphs  14c trees and LCA  14d segment trees  15 main
+//           14b graphs  14c trees and LCA  14d segment trees  14e max flow  15 main
 // =====================================================================
 #include <bits/stdc++.h>
 using namespace std;
@@ -559,6 +559,59 @@ struct Lazy {
         push(x, l, r); int m = (l + r) / 2;
         auto a = query(ql, qr, 2 * x, l, m), b = query(ql, qr, 2 * x + 1, m + 1, r);
         return {a.first + b.first, min(a.second, b.second)};
+    }
+};
+
+// ---------------- 14e. max flow (Dinic) and min cut ------------------
+// Max flow = min cut: the most you can push from s to t equals the cheapest
+// set of edges whose removal cuts every s->t path. After flow(), the cut is
+// every edge from a node with seen[v] (still reachable in the leftover graph)
+// to a node without it.
+// Typical uses:
+//   bipartite matching: s->each left (cap 1), left->right (cap 1), right->t (cap 1)
+//   min vertex cover in a bipartite graph = max matching (Konig)
+//   a node with capacity c: split it into v_in -> v_out with cap c
+//   "pick items, each gives profit, some need others" (closure):
+//     answer = sum of positive profits - min cut
+// Dinic is O(V^2 E) in theory and much faster in practice; unit
+// capacities (matching) run in O(E sqrt V).
+struct Flow {
+    struct E { int to; ll cap; };
+    vector<E> e; vector<vector<int>> g; vector<int> lvl, it;
+    Flow(int n) : g(n), lvl(n), it(n) {}
+    int add(int a, int b, ll c) {            // returns the edge id; e[id].cap is what is left
+        g[a].push_back(e.size()); e.push_back({b, c});
+        g[b].push_back(e.size()); e.push_back({a, 0});
+        return (int)e.size() - 2;
+    }
+    bool bfs(int s, int t) {
+        fill(lvl.begin(), lvl.end(), -1); lvl[s] = 0;
+        queue<int> q; q.push(s);
+        while (!q.empty()) { int v = q.front(); q.pop();
+            for (int id : g[v]) if (e[id].cap > 0 && lvl[e[id].to] < 0) { lvl[e[id].to] = lvl[v] + 1; q.push(e[id].to); } }
+        return lvl[t] >= 0;
+    }
+    ll dfs(int v, int t, ll f) {
+        if (v == t) return f;
+        for (int &i = it[v]; i < (int)g[v].size(); i++) {
+            int id = g[v][i], u = e[id].to;
+            if (e[id].cap > 0 && lvl[u] == lvl[v] + 1) {
+                ll d = dfs(u, t, min(f, e[id].cap));
+                if (d > 0) { e[id].cap -= d; e[id ^ 1].cap += d; return d; }
+            }
+        }
+        return 0;
+    }
+    ll flow(int s, int t) {
+        ll total = 0;
+        while (bfs(s, t)) { fill(it.begin(), it.end(), 0); while (ll f = dfs(s, t, INF)) total += f; }
+        return total;
+    }
+    vector<bool> cutSide(int s) {             // after flow(): true = on s's side of the min cut
+        vector<bool> seen(g.size()); seen[s] = true; vector<int> st = {s};
+        while (!st.empty()) { int v = st.back(); st.pop_back();
+            for (int id : g[v]) if (e[id].cap > 0 && !seen[e[id].to]) { seen[e[id].to] = true; st.push_back(e[id].to); } }
+        return seen;
     }
 };
 

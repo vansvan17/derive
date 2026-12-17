@@ -9510,5 +9510,62 @@
   "level": "subtle",
   "mode": "read",
   "priority": 3
+ },
+ "ends-hold-the-run": {
+  "trigger": [
+   "Places are removed one by one and after each removal you must report the heaviest or longest block of the places that remain",
+   "Items switch on in some order and you need the length or sum of the run of neighbouring items that are on",
+   "Read the other way round, the answer only grows (blocks only merge, never split)"
+  ],
+  "idea": "- If the story REMOVES places, read it from the last removal: removing becomes filling.\n- Filling one place glues at most two blocks: the one that ends just left of it and the one that starts just right of it.\n- Store each block's weight and length at BOTH of its ends. Places inside a block are never read again.\n- Fill place $q$: $l$ = `len[q-1]`, $r$ = `len[q+1]`, new weight = `sum[q-1] + a[q] + sum[q+1]`. Write weight and length at `q-l` and `q+r`.\n- The heaviest block never shrinks: keep a running maximum, and store it BEFORE each fill (that is the answer after that removal).\n- Over the whole process there are only $n-1$ joins, so the cost is $O(n)$.",
+  "example": "**Question:** The row is `5 3 8 2 6 4 1`. Places are removed in the order 4, 2, 6, 1, 7, 3, 5. After each removal write the weight of the heaviest block of neighbouring places still there (0 if nothing is left). What is the sum of the 7 numbers?\n\n- Read the removals from the end: fill the places in the order 5, 3, 7, 1, 6, 2, 4.\n- Heaviest block after each fill: 6, 8, 8, 8, 11, 16, 29.\n- The answer after $k$ removals is the heaviest block after $7-k$ fills: 16, 11, 8, 8, 8, 6, 0.\n- Sum: 57.\n\n**Answer:** 57 (checked)",
+  "uses": [
+   "Longest stretch of lamps still on, after each lamp goes out: store the length at the two ends instead of the weight.",
+   "How many blocks have weight at least $S$ after each removal: take the two old blocks' votes out of the count and put the new block's vote in.",
+   "For every window length $k$ at once: switch numbers on from the largest, and write the smallest number of each new run into `best[length]`."
+  ],
+  "trap": "Read `len[q-1]` and `len[q+1]` only as the neighbours of a place that is empty now: an empty place must give 0. Places inside a block keep old numbers, so never read them. And do not use this when the questions depend on earlier answers: you cannot start from the last removal then.",
+  "code": "// Heaviest block of filled places after each removal.\n// a[1..n] are the numbers (a[0] is unused); order[0..n-1] lists the places removed, in order (1-based).\nvector<long long> heaviestAfterEachRemoval(const vector<long long>& a, const vector<int>& order) {\n    int n = order.size();\n    vector<long long> sum(n + 2, 0);   // sum[e] = weight of the block that has an end at place e\n    vector<int> len(n + 2, 0);         // len[e] = length of that block (0 if place e is empty)\n    vector<long long> ans(n, 0);\n    long long best = 0;                // heaviest block built so far\n    // read the removals from the last to the first: every removal becomes an insertion\n    for (int i = n - 1; i >= 0; i--) {\n        ans[i] = best;                 // the places order[i+1..] are filled now: this is the answer after removal i\n        int q = order[i];\n        int l = len[q - 1], r = len[q + 1];                          // block lengths just left and right (0 if empty)\n        long long t = sum[q - 1] + a[q] + sum[q + 1];                // weight of the glued block (sum is 0 where empty)\n        sum[q - l] = sum[q + r] = t;                                 // write the weight at both new ends\n        len[q - l] = len[q + r] = l + r + 1;                         // and the length\n        best = max(best, t);                                         // blocks only grow, so a running maximum\n    }\n    return ans;\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 2
+ },
+ "first-undecided-pointer": {
+  "trigger": [
+   "Many ranges are written on a long row, a later write replaces an earlier one, and only the final content is asked",
+   "Each range is long, so writing every cell of every range costs far more than the number of cells plus the number of ranges",
+   "Each cell takes the strongest (largest) of the requests that cover it: the strongest request decides first"
+  ],
+  "idea": "- The final content of a cell is the LAST write that covers it. So go through the writes from the last to the first.\n- A write only touches cells that no later write has decided.\n- `nxt[b]` = the first undecided cell at or after $b$ (at the start `nxt[b] = b`).\n- For a write $[l, r]$: $x$ = `find(l)`; while $x \\le r$: decide $x$, set `nxt[x] = x+1`, $x$ = `find(x+1)`.\n- `find` follows `nxt` to a cell that points at itself, and points the cells on the way straight at it. Every cell is decided once, so the loop runs about $n + m$ times.\n- For ties by PRIORITY instead of time (each cell takes the maximum), sort the writes by decreasing value and run the same loop.\n- For coordinates up to $10^9$: cut the line at the ends of the ranges first, run the loop on the pieces, and add piece LENGTHS.",
+  "example": "**Question:** A fence has 10 boards, all unpainted. Three painters come in turn: painter 1 paints boards 2 to 6 with colour 1, painter 2 paints boards 5 to 9 with colour 2, painter 3 paints boards 1 to 3 with colour 3. A coat hides what was under it. What is the sum of the final colour numbers of the 10 boards (unpainted = 0)?\n\n- From the last painter: painter 3 decides boards 1, 2, 3: colour 3 each (9).\n- Painter 2 decides boards 5 to 9: colour 2 each (10).\n- Painter 1 covers 2 to 6: boards 2, 3, 5, 6 are decided, only board 4 is new: colour 1 (1).\n- Board 10 is never painted: 0. Sum $9 + 10 + 1 = 20$.\n\n**Answer:** 20 (checked)",
+  "uses": [
+   "Each house takes the largest gift of the shops covering it: sort the shops by gift, biggest first, same pointer.",
+   "A scheduler gives each job the latest free day at or before its deadline: the pointer points left instead of right.",
+   "A fence of $10^9$ boards: cut it at the ends of the ranges, run the loop on at most $2m$ pieces, add the length of each decided piece."
+  ],
+  "trap": "The pointer is correct only because a decided cell never becomes free again. If a coat can be removed, or the writes ADD up instead of replacing, it is wrong (use a difference array for adding). Process the writes in the order that makes the FIRST writer win: last in time, or biggest in value. Mixing the two gives a wrong colour.",
+  "code": "// Final colour of each board when painter k paints boards L[k]..R[k] (1-based) with colour k+1 and the LAST painter on a board wins.\nvector<int> finalColours(int n, const vector<int>& L, const vector<int>& R) {\n    vector<int> nxt(n + 2), colour(n + 2, 0);\n    iota(nxt.begin(), nxt.end(), 0);                 // nxt[b] = first undecided board at or after b (all undecided at the start)\n    // find: walk to the first undecided board, then point every board on the way straight at it\n    auto find = [&](int x) {\n        int r = x;\n        while (nxt[r] != r) r = nxt[r];              // walk to a board that points at itself\n        while (nxt[x] != r) { int up = nxt[x]; nxt[x] = r; x = up; }   // shorten the path for next time\n        return r;\n    };\n    // painters from the last to the first: a painter only colours boards that nobody later has covered\n    for (int k = (int)L.size() - 1; k >= 0; k--)\n        for (int x = find(L[k]); x <= R[k]; x = find(x + 1)) {\n            colour[x] = k + 1;                       // decided for good\n            nxt[x] = x + 1;                          // skip this board from now on\n        }\n    return colour;\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 2
+ },
+ "table-from-the-end": {
+  "trigger": [
+   "Edits \"every $x$ becomes $y$\" are made one after another and only the final list is asked",
+   "A deck, shelf or list is rearranged by many steps, only a few places are asked at the end, and the size is so large (up to $10^{18}$) that the whole thing can never be built",
+   "Each step has a clear undo when you look at one item, and the steps are all known in advance"
+  ],
+  "idea": "- Table `f`: `f[v]` = what a number that is $v$ ends as. Start with `f[v] = v`.\n- Take the edits from the last to the first. Edit \"every $X$ becomes $Y$\": `f[X] = f[Y]`. The list itself is never touched; the answer is $\\sum f[b_i]$.\n- One place $k$: `pos = k`; apply the UNDO of each step to `pos`, from the last step to the first.\n- Undo of \"pull the card at place $a$ to the top\": if `pos == 1` then `pos = a`; else if `pos <= a` then `pos -= 1`; else nothing.\n- Move-to-front requests: read them from the end; the order in which books appear for the first time IS the final shelf.\n- This answers ONE question per pass over the steps, which is why the size can be huge. For every place you would be building the result.",
+  "example": "**Question:** The list is `1 2 3`. Three edits are made in order: every 1 becomes 2, then every 2 becomes 3, then every 3 becomes 1. What is the sum of the list at the end?\n\n- Start: `f[1] = 1`, `f[2] = 2`, `f[3] = 3`.\n- Last edit (3 to 1): `f[3] = f[1] = 1`.\n- Middle edit (2 to 3): `f[2] = f[3] = 1`.\n- First edit (1 to 2): `f[1] = f[2] = 1`.\n- Every number of the list ends as 1: sum $1+1+1 = 3$. (Check: 1 2 3 becomes 2 2 3, then 3 3 3, then 1 1 1.)\n\n**Answer:** 3 (checked)",
+  "uses": [
+   "Which person is in place $k$ of a line of $10^{18}$ people after many \"person at place $a$ steps to the front\" calls: `pos` followed backwards.",
+   "A text with letter replacements \"every a becomes c\" and so on: the final letter of each starting letter in one table.",
+   "The gcd or OR of the numbers that remain after each deletion: the answers come from a running value taken from the END of the deletion order."
+  ],
+  "trap": "In `f[X] = f[Y]` the table `f` must already contain the LATER edits: that is why you go from the last edit to the first. If $X = Y$ nothing should change (it does not). The table works only when an edit depends on the VALUE of a number, not on its place.",
+  "code": "// Final value of a number that starts as v, after the edits \"every X[j] becomes Y[j]\" made in the order j = 0, 1, ...\nvector<int> finalValueTable(int V, const vector<int>& X, const vector<int>& Y) {\n    vector<int> f(V + 1);\n    iota(f.begin(), f.end(), 0);                    // before looking at any edit, a number v ends as v\n    for (int j = (int)X.size() - 1; j >= 0; j--)    // from the last edit to the first\n        f[X[j]] = f[Y[j]];                          // X becomes Y, and then follows whatever Y becomes later\n    return f;\n}\n// Number of the card in place k (1 = top) after the steps \"pull the card at place a[j] out and put it on top\"\n// on a deck whose cards are numbered by their starting place. Only one place is followed, so the deck size can be 1e18.\nlong long cardAtPlace(long long k, const vector<long long>& a) {\n    long long pos = k;\n    for (int j = (int)a.size() - 1; j >= 0; j--) {  // undo the steps from the last to the first\n        if (pos == 1) pos = a[j];                   // it was the card just pulled out of place a[j]\n        else if (pos <= a[j]) pos--;                // the card was pushed down by one: it stood one place higher before\n    }\n    return pos;\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 2
  }
 }

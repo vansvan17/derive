@@ -8259,5 +8259,100 @@
   "level": "medium",
   "mode": "read",
   "priority": 3
+ },
+ "reversal-equal-totals": {
+  "trigger": [
+   "Two sides are compared part by part and in total, and the parts have different sizes",
+   "\"Smallest total\", \"largest lead\" or \"how many data sets\" for a table that looks unfair",
+   "Rates are compared as fractions x/a and y/b"
+  ],
+  "idea": "- Compare fractions by cross-multiplying: $x/a>y/b$ means $xb>ya$.\n- Equal totals: the overall comparison is only the total of successes.\n- One part with sizes $a$ (side A) and $b$ (side B), A strictly better: B's best lead is $\\max(-1,\\ b-a-1)$.\n- Parts are independent, so add the leads.\n- Two parts: a reversal needs the sizes to differ by at least 3. In general $\\sum\\max(0,b_j-a_j)\\ge$ parts $+1$.\n- Brute force the tiny sizes to confirm.",
+  "example": "**Question:** Clinics A and B each treat 10 patients in two wards. A has 3 and 7, B has 7 and 3. A's cure share is strictly higher in each ward. At most how many more cures can B have in total?\n\n- Ward 1 ($a=3,b=7$): best lead $7-3-1=3$.\n- Ward 2 ($a=7,b=3$): best lead $-1$.\n- Add: $3-1=2$.\n- Check ward 1: B has 6 of 7, A needs more than $18/7$, so 3 of 3. Lead $6-3=3$.\n\n**Answer:** 2 (checked)",
+  "uses": [
+   "Pass rates by subject can flip in total.",
+   "Batting averages in two seasons with different numbers of games.",
+   "Weighted averages: the weights decide the order."
+  ],
+  "trap": "Forgetting strictness (the -1), or comparing rates when the totals differ: then cross-multiply the totals, a lead in counts is not a lead in rates.",
+  "code": "typedef long long ll;\n\n// Most that side B's successes can exceed side A's inside ONE part, while A's rate is\n// strictly higher (x/a > y/b). a = trials of A in the part, b = trials of B in the part.\n// B takes at most b-1 successes before A needs only a-1 ... the best lead is b-a-1, and\n// it is never worse than -1 (B has 0 successes, A has 1).\nll leadInPart(ll a, ll b) {\n    return max(-1LL, b - a - 1);\n}\n\n// Most that B can lead over the whole data when A wins every part strictly.\n// Parts are independent, so the leads of the parts just add up.\n// A and B have the same total number of trials, so \"overall rate\" is the same as \"total successes\".\nll bestLead(const vector<ll>& A, const vector<ll>& B) {\n    ll total = 0;\n    for (size_t j = 0; j < A.size(); j++) total += leadInPart(A[j], B[j]);   // add the part leads\n    return total;\n}\n\n// A reversal exists (A wins every part, B has more successes overall) exactly when the best lead is above 0.\n// Same thing in words: B must have at least (parts + 1) more trials in the parts where it has more.\nbool reversalPossible(const vector<ll>& A, const vector<ll>& B) {\n    return bestLead(A, B) > 0;\n}\n\n// Brute force for tiny sizes: try every success count of both sides and keep the best lead.\n// Returns a very small number if no data set exists at all.\nll bestLeadBrute(const vector<ll>& A, const vector<ll>& B) {\n    int k = A.size();\n    ll best = -1000000;\n    vector<ll> x(k, 0), y(k, 0);\n    // odometer over all success counts of A and B\n    function<void(int)> rec = [&](int j) {\n        if (j == k) {\n            ll sx = 0, sy = 0;\n            for (int i = 0; i < k; i++) {\n                if (!(x[i] * B[i] > y[i] * A[i])) return;       // A must win part i strictly (cross-multiplied)\n                sx += x[i]; sy += y[i];\n            }\n            best = max(best, sy - sx);\n            return;\n        }\n        for (x[j] = 0; x[j] <= A[j]; x[j]++)\n            for (y[j] = 0; y[j] <= B[j]; y[j]++) rec(j + 1);\n    };\n    rec(0);\n    return best;\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 3
+ },
+ "cooldown-least-used": {
+  "trigger": [
+   "Each step takes one item and the same item must rest for some steps",
+   "\"Make the largest load as small as possible\" or \"how many steps before nobody is free\"",
+   "Number of steps is too large to simulate"
+  ],
+  "idea": "- Keep free items in a heap by (uses, number). Keep a queue of resting items with the step they return.\n- Each step: bring back returned items, pop the best, use it, push it to the queue. Empty heap means stuck.\n- Huge $T$: an item takes at most $q=\\lceil T/p\\rceil$ steps and only $r=((T-1)\\bmod p)+1$ items can reach $q$.\n- Level $L$ works if $\\sum\\min(L-u_i,q-1)+\\min(\\#\\{L-u_i\\ge q\\},r)\\ge T$. Binary search $L$.\n- Equal start and $m\\ge p$: it is plain round robin.",
+  "example": "**Question:** Three guides have led 0, 0 and 4 tours. A guide who leads a tour cannot lead the next 2 tours. For 6 more tours, what is the smallest possible largest total?\n\n- Tour 1: guide 0. Tour 2: guide 1. Tour 3: both rest, so guide 2 (now 5).\n- Tour 4: guide 0. Tour 5: guide 1. Tour 6: guide 2 (now 6).\n- Pouring everything on guides 0 and 1 would give 3 each, but they cannot alternate.\n\n**Answer:** 6 (checked)",
+  "uses": [
+   "Rearranging letters so equal letters are far apart.",
+   "Machines that must cool down between jobs.",
+   "Chores in a team: round robin when everyone starts equal."
+  ],
+  "trap": "Levelling the loads like water and ignoring the rest period. Also: an item used at step t is back at step t+p, not t+p-1.",
+  "code": "typedef long long ll;\n\n// Greedy for \"who takes this step?\": among the items that are FREE now, take the one with the fewest uses\n// (smallest number on ties). An item used at step t is free again at step t + p.\n// Returns the largest use count after T steps, or -1 if at some step nobody is free.\nll simulateLeast(vector<ll> u, int p, int T) {\n    int m = u.size();\n    // free items: smallest (uses, index) on top\n    priority_queue<pair<ll,int>, vector<pair<ll,int>>, greater<pair<ll,int>>> freeNow;\n    for (int i = 0; i < m; i++) freeNow.push({u[i], i});\n    // resting items in the order they return: (step they return, index); returns come in increasing order\n    queue<pair<int,int>> resting;\n    for (int t = 0; t < T; t++) {\n        while (!resting.empty() && resting.front().first <= t) {   // bring back everyone whose rest is over\n            int i = resting.front().second; resting.pop();\n            freeNow.push({u[i], i});\n        }\n        if (freeNow.empty()) return -1;                            // nobody can take this step\n        int i = freeNow.top().second; freeNow.pop();               // the least used free item\n        u[i]++;\n        resting.push({t + p, i});                                  // it rests for p steps\n    }\n    return *max_element(u.begin(), u.end());\n}\n\n// Same question WITHOUT simulating, for huge T: can T steps be done so that nobody ends above L?\n// One item can take at most q = ceil(T/p) steps, and only r = ((T-1) mod p) + 1 items can reach q.\nbool levelOk(const vector<ll>& u, ll p, ll T, ll L) {\n    ll q = (T + p - 1) / p, r = (T - 1) % p + 1;\n    ll sum = 0, reach = 0;\n    for (ll x : u) {\n        ll cap = L - x;\n        if (cap < 0) return false;                  // already above the level\n        sum += min(cap, q - 1);                     // everybody can take q-1 steps if the level allows\n        if (cap >= q) reach++;                      // this one could take the q-th step too\n    }\n    return sum + min(reach, r) >= T;\n}\n\n// Smallest level L that works, or -1. Binary search, because a bigger L never hurts.\nll minLevel(const vector<ll>& u, ll p, ll T) {\n    ll lo = *max_element(u.begin(), u.end()), hi = lo + T;\n    if (!levelOk(u, p, T, hi)) return -1;\n    while (lo < hi) {\n        ll mid = lo + (hi - lo) / 2;\n        if (levelOk(u, p, T, mid)) hi = mid; else lo = mid + 1;\n    }\n    return lo;\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 3
+ },
+ "range-power-sums": {
+  "trigger": [
+   "Many ranges, and the quantity looks like it needs all pairs or a mean",
+   "\"Smallest sum of squares\", \"sum over pairs of squared differences\", \"best straight line\"",
+   "The answer is a fraction asked modulo a prime"
+  ],
+  "idea": "- Pairs: $\\sum_{i<j}(x_i-x_j)^2=k\\sum x^2-(\\sum x)^2$.\n- Best constant for squares: the mean. For a whole number try floor and floor+1.\n- Best line: prefix sums of $y,y^2,iy$; use the centred sums and modular inverses.\n- Use a wide type: $k\\cdot\\sum x^2$ grows fast.\n- A sum over ALL ranges: count in how many ranges each pair appears.",
+  "example": "**Question:** Readings 2, 7, 1, 8, 2, 8. What is the sum over all pairs of days 2 to 5 of (difference)$^2$?\n\n- Days 2-5: 7, 1, 8, 2. $k=4$, sum $18$, sum of squares $118$.\n- $4\\cdot118-18^2=472-324=148$.\n\n**Answer:** 148 (checked)",
+  "uses": [
+   "Variance of a window.",
+   "Cost of moving all points of a range to one place.",
+   "Sum over all subarrays of a polynomial in the window sums."
+  ],
+  "trap": "Overflow in $k\\sum x^2$, and negative numbers in floor division when choosing the whole-number constant.",
+  "code": "typedef long long ll;\ntypedef __int128 lll;\n\n// Prefix sums of x and of x*x, 1-indexed: s1[i] = x_1 + ... + x_i.\nstruct Power {\n    vector<ll> s1, s2;\n    Power(const vector<ll>& x) : s1(x.size() + 1, 0), s2(x.size() + 1, 0) {\n        for (size_t i = 0; i < x.size(); i++) {\n            s1[i + 1] = s1[i] + x[i];                 // running sum\n            s2[i + 1] = s2[i] + x[i] * x[i];          // running sum of squares\n        }\n    }\n    // Sum over all pairs i<j inside [l, r] of (x_i - x_j)^2. Each reading is in k-1 pairs, so\n    // pairs = k * (sum of squares) - (sum)^2.\n    lll spread(int l, int r) const {\n        lll k = r - l + 1, a = s1[r] - s1[l - 1], b = s2[r] - s2[l - 1];\n        return k * b - a * a;\n    }\n    // Smallest possible sum of (x_i - c)^2 over a WHOLE NUMBER c: the best c is next to the mean.\n    lll bestConstant(int l, int r) const {\n        ll k = r - l + 1, a = s1[r] - s1[l - 1], b = s2[r] - s2[l - 1];\n        ll c = a / k;                                  // floor of the mean (use floor division if a can be negative)\n        lll best = (lll)b - 2 * (lll)c * a + (lll)k * c * c;\n        ll c2 = c + 1;                                 // the other neighbour of the mean\n        lll alt = (lll)b - 2 * (lll)c2 * a + (lll)k * c2 * c2;\n        return min(best, alt);\n    }\n};",
+  "level": "medium",
+  "mode": "read",
+  "priority": 3
+ },
+ "plan-one-number": {
+  "trigger": [
+   "\"Choose how many\" (items, machines, days) and the score rises then falls",
+   "Huge n (up to 10^18) and many test cases",
+   "Prices, costs or capacities change at thresholds"
+  ],
+  "idea": "- Write the score as a function of $k$ and find where its slope changes.\n- Between breakpoints it is straight, so the best is at an end: test $0$, $n$ and every breakpoint inside.\n- Jumps (a price that drops for the WHOLE order): test both sides, $K-1$ and $K$.\n- Concave score: ternary search, or binary search on 'does one more help?'.\n- With jumps these searches can fail. Use `__int128` for values.",
+  "example": "**Question:** Make $k$ lanterns, $0\\le k\\le50$. The first 20 sell at 10, later ones at 4. The first 30 cost 3 each, later ones 9. Best profit?\n\n- Breakpoints $0,20,30,50$.\n- Profits: $0,\\ 140,\\ 150,\\ 50$.\n\n**Answer:** 150 (checked)",
+  "uses": [
+   "Renting machines when output is capped by several resources.",
+   "Taking the k best items while the gains fall.",
+   "Choosing a split point where one side rises and the other falls."
+  ],
+  "trap": "Ternary search on a score with jumps or several tops. Reducing modulo before comparing.",
+  "code": "typedef long long ll;\ntypedef __int128 lll;\n\n// A plan is one whole number k in [lo, hi] and score(k) is a broken line:\n// between two breakpoints it is straight, so its best value is at an END of a straight piece.\n// So: list the breakpoints (put both sides of every jump), keep those inside [lo, hi], evaluate, take the best.\ntemplate <class F>\nlll bestAtBreakpoints(vector<ll> points, ll lo, ll hi, F score) {\n    points.push_back(lo); points.push_back(hi);            // the ends of the allowed range\n    lll best = score(lo);\n    for (ll k : points)\n        if (lo <= k && k <= hi) best = max(best, score(k));    // ignore points outside the range\n    return best;\n}\n\n// When the score is concave (its step never rises) you can also search without knowing the breakpoints:\n// binary search for the first k where one more unit does not help.\ntemplate <class F>\nlll bestConcave(ll lo, ll hi, F score) {\n    ll a = lo, b = hi;\n    while (a < b) {\n        ll mid = a + (b - a) / 2;\n        if (score(mid + 1) - score(mid) > 0) a = mid + 1;   // one more still helps: go right\n        else b = mid;                                       // it does not: the top is here or left\n    }\n    return score(a);\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 3
+ },
+ "two-coins-line": {
+  "trigger": [
+   "Pay or fill an exact amount with two sizes, at least zero of each",
+   "Smallest or largest count, cheapest cost, or how many ways, with n up to 10^18",
+   "Largest amount that cannot be made"
+  ],
+  "idea": "- $g=\\gcd(a,b)$ must divide $n$; divide $a,b,n$ by $g$.\n- Smallest $u_0\\equiv n\\cdot a^{-1}\\pmod b$ (extended gcd).\n- Solutions: $u=u_0+tb$, $v=v_0-ta$, $t=0..\\lfloor v_0/a\\rfloor$.\n- Count $=\\lfloor v_0/a\\rfloor+1$. Linear cost: first or last. $\\max(u,v)$: near the crossing.\n- Coprime: largest unpayable $ab-a-b$, number unpayable $(a-1)(b-1)/2$.\n- Use `__int128` when $a\\cdot u$ or costs can pass $9\\cdot10^{18}$.",
+  "example": "**Question:** Containers hold 9 or 14 crates. An order is exactly 1000 crates. Fewest containers?\n\n- $9u\\equiv1000\\equiv6\\pmod{14}$; $9^{-1}=11$, so $u\\equiv66\\equiv10$.\n- $u_0=10$, $v_0=(1000-90)/14=65$: 75 containers.\n- Each step adds 14 of the first and removes 9 of the second: the total grows by 5.\n\n**Answer:** 75 (checked)",
+  "uses": [
+   "Two bus lines meeting at a given minute.",
+   "Counting plans: one floor division.",
+   "Frobenius number for two stamp values."
+  ],
+  "trap": "Taking the remainder before comparing costs, forgetting the case g does not divide n, and a negative inverse.",
+  "code": "typedef long long ll;\ntypedef __int128 lll;\n\n// extended gcd: returns g = gcd(a, b) and sets x, y with a*x + b*y = g\nll exgcd(ll a, ll b, ll &x, ll &y) {\n    if (b == 0) { x = 1; y = 0; return a; }\n    ll x1, y1, g = exgcd(b, a % b, x1, y1);\n    x = y1; y = x1 - (a / b) * y1;\n    return g;\n}\n\n// All solutions of a*u + b*v = n with u, v >= 0, as a line:\n//   u = u0 + t*du,  v = v0 - t*dv,  t = 0 .. cnt-1.   cnt = 0 means there is no solution.\nstruct Line { ll u0, du, v0, dv, cnt; };\nLine solveLine(ll a, ll b, ll n) {\n    ll x, y, g = exgcd(a, b, x, y);\n    if (n % g != 0) return {0, 0, 0, 0, 0};          // g must divide n\n    ll a2 = a / g, b2 = b / g, n2 = n / g;           // now gcd(a2, b2) = 1\n    ll u0 = 0;\n    if (b2 > 1) {\n        ll inv = ((x % b2) + b2) % b2;               // inverse of a2 modulo b2 (x from exgcd(a2,b2) equals the one for a,b)\n        u0 = (ll)((lll)(n2 % b2) * inv % b2);        // smallest u with a2*u = n2 (mod b2)\n    }\n    if ((lll)a2 * u0 > n2) return {0, 0, 0, 0, 0};   // even the smallest u overshoots n\n    ll v0 = (ll)((n2 - (lll)a2 * u0) / b2);          // the matching v\n    ll cnt = v0 / a2 + 1;                            // each step takes a2 away from v\n    return {u0, b2, v0, a2, cnt};\n}\n\n// Any objective that is linear in u (like u+v or c1*u+c2*v) is smallest at the first or last point of the line.\nlll minCost(ll a, ll b, ll n, ll c1, ll c2) {\n    Line L = solveLine(a, b, n);\n    if (L.cnt == 0) return -1;                        // no solution\n    auto cost = [&](ll t) { return (lll)c1 * (L.u0 + (lll)t * L.du) + (lll)c2 * (L.v0 - (lll)t * L.dv); };\n    return min(cost(0), cost(L.cnt - 1));             // check both ends\n}\n\n// Largest amount that cannot be paid with coins a and b when gcd(a,b)=1, and how many amounts cannot be paid.\nlll frobenius(ll a, ll b) { return (lll)a * b - a - b; }\nlll unpayableCount(ll a, ll b) { return (lll)(a - 1) * (b - 1) / 2; }",
+  "level": "medium",
+  "mode": "read",
+  "priority": 3
  }
 }

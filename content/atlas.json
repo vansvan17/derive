@@ -9171,5 +9171,62 @@
   "level": "medium",
   "mode": "read",
   "priority": 3
+ },
+ "good-ends-one-range": {
+  "trigger": [
+   "\"Count the stretches (or substrings, or arrays) with property X\" and X still holds when you shorten the stretch (sum at most S with positive numbers, no repeated value, largest minus smallest at most d, OR at most X)",
+   "Brute force tries all $l$ for every $r$; you notice that for a larger $r$ the good $l$ only move one way",
+   "The numbers are up to $10^5$ or $10^6$ and the answer is a count of stretches (up to $n^2/2$, use 64-bit)"
+  ],
+  "idea": "- Fix the right end $r$. Ask: which left ends $l$ make the stretch $l..r$ good?\n- Test: cut one number off the LEFT end of a good stretch. Still good? If yes for every stretch, the good $l$ are one range $L(r),\\dots,r$.\n- Count for this $r$: $r-L(r)+1$. No listing.\n- Test 2: cut the RIGHT end. Still good? Then $L(r)\\ge L(r-1)$: one pointer that only moves right, each place enters and leaves once, $O(n)$.\n- What you must supply: how to add a place, how to remove the oldest place, and how to tell if the block is bad.\n- \"At least\" conditions turn it round: a longer stretch is better, so good $l$ are $1..L(r)$ and the count is $L(r)$.",
+  "example": "**Question:** Count the stretches of `1 2 1 3 2 3` in which all values are different.\n\n- Right end 1: stretch `1`: left ends {1}, count 1.\n- Right end 2: `1 2`: count 2.\n- Right end 3: the new 1 repeats the first one, so the left end must be at least 2: left ends {2,3}, count 2.\n- Right end 4: `2 1 3`: left ends {2,3,4}, count 3.\n- Right end 5: the new 2 repeats place 2, so left end at least 3: count 3.\n- Right end 6: the new 3 repeats place 4, so left end at least 5: count 2.\n- Total $1+2+2+3+3+2=13$.\n\n**Answer:** 13 (checked)",
+  "uses": [
+   "Longest stretch: take the largest $r-L(r)+1$ instead of adding.",
+   "Pairs of sorted numbers with difference at most $d$: for each $j$ the partners $i<j$ are one range.",
+   "Grid rectangles: fix a top and bottom row, squash into one row, then use this card on the columns."
+  ],
+  "trap": "Check the cut test before coding: \"largest at most the length\" and \"sum divisible by $m$\" fail it, and negative numbers break \"sum at most $S$\". With a bad condition the good left ends have holes and the pointer gives wrong counts.",
+  "code": "// Count the non-empty stretches of neighbouring places that are \"good\", when cutting\n// a place off either end of a good stretch always leaves a good stretch.\n// You give three tiny functions that keep the state of the current block:\n//   add(i)    - put place i into the block (it is the new right end)\n//   remove(i) - take place i out of the block (always the oldest place, the left end)\n//   bad()     - true when the current block is NOT good\ntemplate <class Add, class Remove, class Bad>\nlong long countGoodStretches(int n, Add add, Remove remove, Bad bad) {\n    long long total = 0;\n    int L = 0;                          // smallest good left end for the current right end\n    for (int r = 0; r < n; r++) {\n        add(r);                         // grow the block to the right\n        while (L <= r && bad()) {       // not good yet: cut places off the LEFT side\n            remove(L);\n            L++;\n        }\n        total += r - L + 1;             // every left end from L to r is good: one subtraction\n    }\n    return total;\n}\n\n// Example use: positive numbers, count stretches with sum at most S.\nlong long countSumAtMost(const vector<long long>& a, long long S) {\n    long long sum = 0;                  // sum of the current block\n    int n = a.size();\n    return countGoodStretches(n,\n        [&](int i) { sum += a[i]; },    // add: the sum grows\n        [&](int i) { sum -= a[i]; },    // remove: the sum shrinks\n        [&]() { return sum > S; });     // bad: too heavy\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 3
+ },
+ "bound-from-last-places": {
+  "trigger": [
+   "\"No value appears twice\", \"contains every one of the values 1..K\", \"does not contain a bad item\", \"at least $k$ vowels\"",
+   "The first idea is a set or a count table per stretch, but one number per value would do",
+   "Several requirements at once: the bound is the max (all must be avoided) or the min (all must be present) of the single bounds"
+  ],
+  "idea": "- Walk $r$ from left to right and keep `last[v]` = newest place of each value.\n- **Avoid** something: good left ends are $l\\ge \\text{last}+1$ (a lower bound). Several things to avoid: take the largest of the bounds.\n- **Contain** something: good left ends are $l\\le \\text{last}$ (an upper bound). Several required things: take the smallest of their last places. Count is that number; the shortest stretch has length $r-\\min+1$.\n- \"At least $k$ of them\": keep the last $k$ places of that kind, the $k$-th newest is the bound.\n- Read the old last place before you overwrite it.",
+  "example": "**Question:** In `3 1 3 3 2 2 1 3 3 1 2` find the length of the shortest stretch that contains all of 1, 2 and 3.\n\n- At right end 5 (the first 2): the newest places are 3 at 4, 1 at 2, 2 at 5. The smallest is 2, so the shortest stretch ending here is places 2 to 5: length 4.\n- At right end 8: newest places are 3 at 8, 1 at 7, 2 at 6. The smallest is 6, so places 6 to 8 (`2 1 3`) hold all three: length 3.\n- No stretch of 2 places can hold three values, so 3 is the smallest.\n\n**Answer:** 3 (checked)",
+  "uses": [
+   "Count stretches containing all required values: add $\\min(\\text{last})$ for every right end.",
+   "Stretches without a forbidden item: add $r-\\text{last forbidden}$.",
+   "Counting how many stretches each value is the newest copy in: $(i-\\text{prev}_i)(n-i+1)$."
+  ],
+  "trap": "Decide first: do you need the bound from below (avoid) or above (contain)? And read the old place before you overwrite it, otherwise a value always \"repeats\" with itself.",
+  "code": "// Number of stretches in which all values are different.\n// last[v] = the place where value v was seen most recently (places counted from 1).\nlong long countAllDifferent(const vector<int>& a) {\n    unordered_map<int, int> last;\n    long long total = 0;\n    int L = 1;                                   // smallest good left end for the current right end\n    for (int r = 1; r <= (int)a.size(); r++) {\n        auto it = last.find(a[r - 1]);\n        if (it != last.end()) L = max(L, it->second + 1);   // a repeat: the stretch must start after the old copy\n        last[a[r - 1]] = r;                      // remember the newest place (read the old one BEFORE this line)\n        total += r - L + 1;                      // good left ends: L..r\n    }\n    return total;\n}\n\n// Length of the shortest stretch that contains every value 1..K (all a[i] are in 1..K).\n// Returns -1 if there is none. The good left ends are l <= min(last places): a bound from ABOVE.\nint shortestWithAll(const vector<int>& a, int K) {\n    vector<int> last(K + 1, 0);                  // 0 means \"not seen yet\"\n    int best = INT_MAX;\n    for (int r = 1; r <= (int)a.size(); r++) {\n        last[a[r - 1]] = r;                      // newest place of this value\n        int m = *min_element(last.begin() + 1, last.end());   // the value seen longest ago\n        if (m > 0) best = min(best, r - m + 1);  // the stretch m..r holds all values and is the shortest ending at r\n    }\n    return best == INT_MAX ? -1 : best;\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 3
+ },
+ "prefix-bisect-or-table": {
+  "trigger": [
+   "Sum of a stretch with the condition \"at most\", \"at least\" or \"between\", numbers positive: sorted prefix sums",
+   "\"Sum exactly K\", \"xor is 0\", or the numbers may be negative or zero: good starts are scattered",
+   "You tried the pointer and it gave wrong answers on negative input: the cut test failed"
+  ],
+  "idea": "- $\\text{sum}(l..r)=P_r-P_{l-1}$. The condition becomes a condition on the pair $(P_{l-1},P_r)$.\n- **Positive numbers:** $P$ increases, so $P_r-P_{l-1}\\le S$ means $P_{l-1}\\ge P_r-S$: a range of $l$, found by `lower_bound`. Two limits (between $A$ and $B$): two bisections, subtract.\n- **Negative numbers allowed:** $P$ goes up and down. \"At most $S$\" needs a sorted structure of earlier values (more machinery). \"Exactly $K$\" is simple: count the earlier prefixes equal to $P_r-K$ in a table.\n- Same for xor: $x_r\\oplus x_{l-1}=K$ means $x_{l-1}=x_r\\oplus K$.\n- Insert $P_r$ into the table AFTER looking up, and put the empty prefix 0 in first.",
+  "example": "**Question:** Count the stretches of `2 -2 1 -1 3 -3` whose sum is exactly 0.\n\n- Prefix sums: 0, 2, 0, 1, 0, 3, 0.\n- A stretch has sum 0 exactly when two prefix values are equal.\n- Value 0 appears 4 times: $\\binom42=6$ pairs. Values 2, 1, 3 appear once each: no pairs.\n- Total 6 (the pairs of equal prefixes, not a range).\n\n**Answer:** 6 (checked)",
+  "uses": [
+   "Number of stretches whose sum is divisible by $m$: table indexed by $P \\bmod m$.",
+   "Longest stretch with sum exactly $K$: store the FIRST place of each prefix value instead of a count.",
+   "Stretches with equal numbers of 0s and 1s: turn 0 into $-1$, count equal prefix sums."
+  ],
+  "trap": "Positive numbers can use the pointer and the bisection; the table is for when they cannot. Using bisection on prefix sums that are not sorted gives silent wrong answers.",
+  "code": "// Positive numbers: count stretches with sum at most S. P[0..n] are the prefix sums.\n// They are sorted (increasing), so for each right end r the good starts are one range,\n// found by a binary search for the first P[j] >= P[r] - S.\nlong long countSumAtMostBisect(const vector<long long>& a, long long S) {\n    int n = a.size();\n    vector<long long> P(n + 1, 0);\n    for (int i = 0; i < n; i++) P[i + 1] = P[i] + a[i];\n    long long total = 0;\n    for (int r = 1; r <= n; r++) {\n        int j = lower_bound(P.begin(), P.begin() + r, P[r] - S) - P.begin();   // smallest j < r with P[r]-P[j] <= S\n        total += r - j;                                                        // j = l-1 can be j..r-1\n    }\n    return total;\n}\n\n// Any numbers (negative, zero): the good starts are NOT a range. Sum of l..r equals K\n// exactly when P[l-1] = P[r] - K, so look the value up in a table of earlier prefix sums.\nlong long countSumExactly(const vector<long long>& a, long long K) {\n    unordered_map<long long, long long> seen;\n    seen.reserve(a.size() * 2 + 1);\n    long long P = 0, total = 0;\n    seen[0] = 1;                                 // the empty prefix\n    for (long long x : a) {\n        P += x;                                  // prefix sum up to this right end\n        auto it = seen.find(P - K);              // how many earlier prefixes complete a stretch of sum K\n        if (it != seen.end()) total += it->second;\n        seen[P]++;                               // insert AFTER the lookup\n    }\n    return total;\n}",
+  "level": "subtle",
+  "mode": "read",
+  "priority": 3
  }
 }

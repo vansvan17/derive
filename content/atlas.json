@@ -9795,5 +9795,62 @@
   "level": "medium",
   "mode": "read",
   "priority": 3
+ },
+ "removal-paid-by-insertion": {
+  "trigger": [
+   "A for loop with a while loop inside, where the while loop only removes things from a list, a window or a pointer that never comes back",
+   "\"For each element find the nearest one to the left / right that is ...\", with $n$ up to $10^5$ or $10^6$ (a walk back from every element would be $n^2$)",
+   "You feel the nested loops are $O(n^2)$ but each item seems to be touched only once or twice"
+  ],
+  "idea": "- Count by items, not by loops. Each item is added once. It can be removed at most once. So all removals together are at most $n$.\n- Total work $\\le$ (adds) + (removals) + (one failed check per outer step) $\\le 3n$.\n- An item may be removed only when it can **never** matter again for any later question. Write that sentence for your problem before you code.\n- The usual reason: a newer item is at least as good as the old one for everything that comes later (bigger and nearer, cheaper and younger, or the old one has left the window).\n- Keep the list so that the rule holds at its end (values going down for 'nearest greater'); then the answer for the new item is read at the end after the removals.\n- If you cannot say why an old item is useless for ALL later questions, the argument fails (see the trap).",
+  "example": "**Question:** For the row 5, 3, 8, 2, 6, 9, 1 (places 1 to 7), give for every place the place of the nearest number on its left that is strictly greater (0 if there is none). What is the sum of the seven answers?\n\n- Keep a list of places whose numbers go down. New number: remove from the end every place whose number is not greater, then the end of the list is the answer, then add the new place.\n- Places 1..7 get answers 0, 1, 0, 3, 3, 0, 6.\n- Total comparisons never exceed $2n$: 7 numbers, at most 14 comparisons, however the row looks.\n\n**Answer:** 13 (checked)",
+  "uses": [
+   "Nearest smaller on the left or right, the span of a day in a price list, the number of people who see over a crowd.",
+   "Sum over all stretches of the maximum: for each number the stretch it leads is bounded by two such limits, and the product counts the stretches.",
+   "The same count of work explains why two pointers (each end moves right at most $n$ times) and a pointer that skips used slots are linear."
+  ],
+  "trap": "The list argument needs the removed item to be useless for every later question. If one later question can still want it (a different parity, a gcd condition, a different threshold), nothing may be removed and the nearest answer is not at the end of the list.",
+  "code": "// Nearest strictly greater number to the left of every place (places count from 1, 0 = none).\n// 'steps' counts every comparison, to show that the total stays below 2n.\nvector<int> nearestGreaterLeft(const vector<int>& a, long long& steps) {\n    int n = a.size();\n    vector<int> ans(n, 0);\n    vector<int> st;                          // places of numbers that can still be an answer (values going down)\n    steps = 0;\n    for (int i = 0; i < n; i++) {\n        // Remove every listed number that is not greater than the new one: the new one is nearer and as good.\n        while (!st.empty()) {\n            steps++;                         // one comparison\n            if (a[st.back()] <= a[i]) st.pop_back();   // a removal: paid for by the insertion of that number\n            else break;                      // the first greater one stays: the answer\n        }\n        ans[i] = st.empty() ? 0 : st.back() + 1;\n        st.push_back(i);                     // every number enters the list exactly once\n    }\n    return ans;\n}\n",
+  "level": "medium",
+  "mode": "read",
+  "priority": 3
+ },
+ "drop-dominated-and-old": {
+  "trigger": [
+   "\"The best (largest, smallest, cheapest) among the last $k$ items\" for every position, or for a sliding window of changing length",
+   "A DP where $dp_i$ is a cost plus the minimum of the previous $k$ values of $dp$",
+   "A stretch limit like 'max minus min at most $K$', where the window has two such lists on it"
+  ],
+  "idea": "- A newer item that is at least as good makes an older one useless: it is in every window that holds the older one, from now on.\n- So keep places in order, with values getting worse from front to back (smallest at the front for 'minimum').\n- New item: remove from the back every item that is not better; add the new item at the back.\n- Remove from the front any item whose place is outside the window.\n- The front is the best of the window. Each item enters once and leaves once from one door: $O(n)$.\n- Put dp values in the list to speed up $dp_i=c_i+\\min dp_{i-k..i-1}$; use two lists (largest and smallest) for 'max minus min'.",
+  "example": "**Question:** For the row 4, 2, 12, 3, 8, 6, 1, 7 take every window of 3 consecutive numbers (6 windows) and write down its smallest number. What is the sum?\n\n- Run the list with places growing in value from front to back; the front is the smallest.\n- Windows give 2, 2, 3, 3, 1, 1.\n- Each number enters the list once and leaves once: 8 entries, 8 exits at most.\n\n**Answer:** 12 (checked)",
+  "uses": [
+   "dp[i] = cost[i] + min of the last k dp values: a frog with a jump limit, a path with bounded steps.",
+   "Count stretches with max minus min at most K: two lists on one window plus a left end that only moves right.",
+   "Binary search on the answer where each test is one linear pass of this window."
+  ],
+  "trap": "Equal values: remove from the back items that are NOT better (at least as bad), including equal ones, or the list grows. And expire from the front by place, not by value. For 'median' or 'sum' of the window the argument fails: those are not decided by one dominating item.",
+  "code": "// Sum of the smallest number of every window of k consecutive numbers.\n// The deque keeps places whose numbers grow from front to back: front = minimum of the window.\nlong long windowMinSum(const vector<int>& a, int k) {\n    int n = a.size();\n    deque<int> d;\n    long long total = 0;\n    for (int i = 0; i < n; i++) {\n        // A newer number that is not bigger makes an older bigger one useless: it will leave earlier and never win.\n        while (!d.empty() && a[d.back()] >= a[i]) d.pop_back();\n        d.push_back(i);\n        // Places that have slid out of the window leave at the front.\n        if (d.front() <= i - k) d.pop_front();\n        if (i >= k - 1) total += a[d.front()];     // the window is full: the front is its minimum\n    }\n    return total;\n}\n",
+  "level": "medium",
+  "mode": "read",
+  "priority": 3
+ },
+ "list-entries-carry-a-summary": {
+  "trigger": [
+   "Many equal values, and a pair or a stretch is counted for each of them (the count would be quadratic if you removed them one by one)",
+   "Area of a rectangle under a skyline, or in a grid of ones: a removed bar needs to know where it started",
+   "The question asks for a length (a place minus a place): store places, not values"
+  ],
+  "idea": "- Decide what an entry must remember so that its removal gives the answer: how many items it stands for, the leftmost place its height reaches, or its own place.\n- Equal values: merge them into one block (value, count). A block is added to the answer in one step.\n- Skyline: when a bar is removed by a shorter bar at place $j$, its width is $j$ minus the start place stored in the entry below it; the new bar inherits the start of everything it removed.\n- Brackets: store places; a match gives a length (place now minus place at the top).\n- The cost argument is unchanged: one entry per input item at most, so $O(n)$.",
+  "example": "**Question:** Six people have heights 3, 1, 2, 2, 3, 1. Two people see each other if nobody between them is taller than the shorter of the two (equal heights do not block). How many pairs of people see each other?\n\n- List of blocks (height, count) with heights going down.\n- 3: list (3,1). 1: sees the 3 (+1). 2: removes the 1 (+1), sees the 3 (+1). Second 2: sees the equal block (+1) and the 3 (+1); the two 2s form one block (2,2).\n- 3: removes the block (2,2) (+2), meets the equal 3 (+1), merges into (3,2). Last 1: sees the 3 (+1).\n- Total $0+1+2+2+3+1=9$.\n\n**Answer:** 9 (checked)",
+  "uses": [
+   "Largest rectangle in a histogram and, row by row, in a grid of ones.",
+   "Merging equal neighbours into one larger number: each list entry is the current number, and a merged number is pushed again.",
+   "Longest balanced bracket stretch: the list holds places, and a length is a difference of places."
+  ],
+  "trap": "Forgetting to merge equal entries makes the work quadratic on rows of equal numbers. And when a block is merged, the count must be added to the answer BEFORE it is merged (it sees the new person once per member).",
+  "code": "// People in a row see each other if nobody between them is taller than the shorter of the two.\n// The list keeps blocks (height, how many) with heights going down: a block leaves in ONE step.\nlong long visiblePairs(const vector<int>& h) {\n    vector<pair<int, long long>> st;\n    long long ans = 0;\n    for (int x : h) {\n        long long c = 1;                                   // how many people are in the block of the new person\n        while (!st.empty() && st.back().first < x) { ans += st.back().second; st.pop_back(); }  // all of them see x\n        if (!st.empty() && st.back().first == x) { ans += st.back().second; c += st.back().second; st.pop_back(); }\n        if (!st.empty()) ans++;                            // and x sees the nearest taller person\n        st.push_back({x, c});\n    }\n    return ans;\n}\n// Largest rectangle under bars: a list entry carries the place where its bar can start.\nlong long largestRectangle(const vector<int>& h) {\n    int n = h.size();\n    vector<pair<int, int>> st;                             // (height, leftmost place this height reaches)\n    long long best = 0;\n    for (int i = 0; i <= n; i++) {\n        int cur = (i < n) ? h[i] : 0, start = i;\n        while (!st.empty() && st.back().first >= cur) {    // a shorter bar ends the taller ones\n            best = max(best, (long long)st.back().first * (i - st.back().second));\n            start = st.back().second;                      // the new bar can start where the removed one started\n            st.pop_back();\n        }\n        st.push_back({cur, start});\n    }\n    return best;\n}\n",
+  "level": "medium",
+  "mode": "read",
+  "priority": 2
  }
 }

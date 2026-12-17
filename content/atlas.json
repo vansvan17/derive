@@ -8943,5 +8943,62 @@
   "level": "medium",
   "mode": "read",
   "priority": 3
+ },
+ "blocks-from-borders": {
+  "trigger": [
+   "The string or array is huge (up to $10^9$) or described by block lengths, but long equal stretches are likely or promised",
+   "The question counts stretches, pairs or pieces and the rule says something about equal neighbours",
+   "You catch yourself looping over all positions, but every position in a stretch behaves the same"
+  ],
+  "idea": "- A border is a place where a neighbour differs. Blocks = borders + 1.\n- Inside a block everything is the same, so one formula per block replaces one step per letter.\n- A block of length $L$ holds $L(L+1)/2$ substrings of one letter.\n- A substring never crosses a border without having 2 or more different letters.\n- For a pair of blocks that are $k$ apart, a substring starting in the first and ending in the second contributes (partial length) x (partial length).\n- Test first: count the borders. If there are about as many as letters, this idea gains nothing.",
+  "example": "**Question:** For the string `aabbbc`, how many pairs of positions $i\\le j$ have all letters from $i$ to $j$ equal?\n\n- Borders: a|b and b|c, so 3 blocks of lengths 2, 3, 1.\n- A block of length $L$ gives $L(L+1)/2$: $3+6+1$.\n- Nothing crosses a border.\n\n**Answer:** 10 (checked)",
+  "uses": [
+   "Number of substrings with exactly $k$ borders: $\\sum_i L_iL_{i+k}$ over the blocks.",
+   "Sum over all substrings of the number of blocks: $n(n+1)/2+\\sum_{\\text{borders }j}j(n-j)$.",
+   "Same idea for an array of numbers: blocks of equal values, or blocks where a prefix aggregate does not change."
+  ],
+  "trap": "A substring that starts or ends inside a block is only partly covered: use the partial lengths for the two end blocks and the whole lengths only in the middle. Also check when blocks are as many as letters: then you have gained nothing.",
+  "code": "// Cut a string into maximal blocks of equal letters; return the block lengths.\nvector<long long> blockLengths(const string& s) {\n    vector<long long> len;\n    for (size_t i = 0; i < s.size(); i++) {\n        if (i > 0 && s[i] == s[i - 1]) len.back()++;   // same letter as before: the block grows\n        else len.push_back(1);                          // a border here: a new block starts\n    }\n    return len;\n}\n// Number of pairs i <= j such that the letters from i to j are all equal.\nlong long equalSubstrings(const string& s) {\n    long long total = 0;\n    for (long long L : blockLengths(s)) total += L * (L + 1) / 2;   // a block of length L holds L(L+1)/2 such pairs\n    return total;\n}",
+  "level": "easy",
+  "mode": "read",
+  "priority": 3
+ },
+ "jump-event-to-event": {
+  "trigger": [
+   "A quantity grows by an amount that is constant between given moments (settings, prices, speeds), and the time or length is huge",
+   "The question asks the first moment when a total reaches a target, or the total at a given moment",
+   "Simulating one second (one step) at a time is far too slow, but there are few moments at which the rule changes"
+  ],
+  "idea": "- List the moments where the rule changes, sorted. Between two of them the rule is fixed.\n- For each gap: gap length x rate is what it adds, one multiplication.\n- To find when a target is reached: skip every gap whose end is still below the target; in the first gap that would reach it, divide: ceil((still needed) / rate).\n- If the total only grows, you can also binary search the time and compute the total at each tested time with the same gap walk.\n- Cost: the number of changes, not the length of time.",
+  "example": "**Question:** A bath is empty. From second 0 the tap gives 3 litres per second, from second 10 it gives 0, from second 25 it gives 5, from second 40 it gives 2. After how many whole seconds does it first hold at least 200 litres?\n\n- Gaps: 0-9 adds 30; 10-24 adds 0; 25-39 adds 75. Total 105, still below 200.\n- The last setting (rate 2) has to add 95 more: $\\lceil 95/2\\rceil=48$ seconds.\n- $40+48=88$.\n\n**Answer:** 88 (checked)",
+  "uses": [
+   "A taxi fare with a price per km that changes at fixed distances.",
+   "Tax brackets: tax = sum over whole brackets below the income plus one partial bracket.",
+   "A robot that turns at given moments: how often it passes a mark, as floors per straight stretch."
+  ],
+  "trap": "Round up (ceiling), not down, when asking for the first moment the total reaches the target, and do not divide by a rate of 0: skip zero-rate gaps by the multiplication test.",
+  "code": "// S[i] = (second from which setting i applies, litres per second), sorted, S[0].first = 0.\n// Returns after how many whole seconds the total is first at least target (target > 0, last rate > 0).\nlong long firstTime(const vector<pair<long long, long long>>& S, long long target) {\n    long long total = 0;\n    for (size_t i = 0; i < S.size(); i++) {\n        long long start = S[i].first, rate = S[i].second;\n        if (i + 1 < S.size()) {\n            long long gap = S[i + 1].first - start;                 // how many seconds this setting lasts\n            if (total + rate * gap < target) { total += rate * gap; continue; }   // the whole gap fits: jump over it\n        }\n        return start + (target - total + rate - 1) / rate;          // the target is inside this gap: one division\n    }\n    return -1;\n}",
+  "level": "easy",
+  "mode": "read",
+  "priority": 3
+ },
+ "write-two-borders-sweep": {
+  "trigger": [
+   "Many segments or time intervals on a huge line ($10^9$), and the question is about how many cover a place, or how long a place is covered",
+   "Many updates 'add to every element from $l$ to $r$' and only the final array (or a count about it) is needed",
+   "A grid or a line where whole rows, columns or stretches are switched"
+  ],
+  "idea": "- A segment $[l,r]$ becomes two events: at $l$ the count goes up by 1, at $r+1$ it goes down by 1.\n- Sort all events by position.\n- Walk them with a running count. Between two neighbouring events the count is constant, so the gap length (next - current position) times a yes/no about the count is what you add.\n- For 'covered at least once' add the gap when the count is positive; for 'odd' when it is odd.\n- On a small line you can write the events into an array and prefix-sum it (a difference array); on a line of $10^9$ you sort.",
+  "example": "**Question:** Boards $1..100$; coats on $10..40$, $30..60$, $50..90$, $35..55$, $20..25$. How many boards have an odd number of coats?\n\n- Borders: 10, 20, 26, 30, 35, 41, 50, 56, 61, 91 (after sorting the starts $l$ and the ends $r+1$).\n- The parity flips at every border, so the odd stretches are $10..19$, $26..29$, $35..40$, $50..55$, $61..90$.\n- $10+4+6+6+30=56$.\n\n**Answer:** 56 (checked)",
+  "uses": [
+   "Total length covered by at least one of many segments on a line.",
+   "Number of people present at a given second, from a sorted list of arrival times and a sorted list of leaving times.",
+   "Fewest moves to turn an array into zeros when a move adds 1 to a stretch: only the differences between neighbours matter."
+  ],
+  "trap": "The end border is $r+1$, not $r$ (for whole numbers with both ends included). When two events share a position, the order of +1 and -1 there does not matter if you only add gaps of positive length.",
+  "code": "// Total length covered by an odd number of the segments [l, r] (whole numbers, ends included).\nlong long oddCovered(const vector<pair<long long, long long>>& seg) {\n    vector<long long> b;                                   // border positions: l, and r+1 just after the end\n    for (auto& s : seg) { b.push_back(s.first); b.push_back(s.second + 1); }\n    sort(b.begin(), b.end());\n    long long total = 0;\n    for (size_t i = 0; i + 1 < b.size(); i += 2) total += b[i + 1] - b[i];   // parity flips at every border: every second gap is odd\n    return total;\n}\n// Total length covered by at least one segment: walk the sorted borders with a running count.\nlong long coveredLength(const vector<pair<long long, long long>>& seg) {\n    vector<pair<long long, int>> ev;\n    for (auto& s : seg) { ev.push_back({s.first, +1}); ev.push_back({s.second + 1, -1}); }\n    sort(ev.begin(), ev.end());\n    long long total = 0, prev = 0; int depth = 0;\n    for (auto& e : ev) {\n        if (depth > 0) total += e.first - prev;            // the stretch before this border was covered\n        depth += e.second; prev = e.first;                 // the running count changes only at borders\n    }\n    return total;\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 3
  }
 }

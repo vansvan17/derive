@@ -9228,5 +9228,62 @@
   "level": "subtle",
   "mode": "read",
   "priority": 3
+ },
+ "necessary-then-build": {
+  "trigger": [
+   "\"Can the row / string / grid become the target after any number of moves?\" and you can name a number every move keeps",
+   "You have a rule that works for large inputs and no proof that it also works for sizes 1, 2, 3",
+   "A move needs partners or room (two different places, three different places, a place that is not at the end)"
+  ],
+  "idea": "- Step 1: find what every move keeps (a total, its remainder, a parity, a gcd, a multiset).\n- Step 2: the target must have the same value. If not, answer NO.\n- Step 3: if it has, build the target. Use a direct recipe, or a short argument that moves can be undone and chained.\n- Step 4: write a brute force that explores ALL reachable states for every tiny size (this card's code) and compare with your rule.\n- Step 5: every disagreement is a small exception ($n=1,2,3$, a place at the end, a pile that is too big for its partners). Put each in as its own case.\n- Moves that can be undone make \"A to B\" the same as \"B to A\", which halves the work in the proof.",
+  "example": "**Question:** Three places start at $0,0,0$. One move adds 1 to two different places. How many different rows with total 6 can appear?\n\n- The kept quantity: every move adds exactly 2 to the total, so total 6 needs 3 moves. The total does not exclude any row with total 6.\n- But a place gets at most one increase per move, so no entry can exceed 3. The row $(6,0,0)$ has the right total and is impossible.\n- Build: rows with total 6 and every entry at most 3 can be paired off into 3 moves.\n- Count: all rows with total 6 is 28; those with an entry at least 4 are 18; so 10.\n- The brute force in the code lists all reachable rows and finds the same 10.\n\n**Answer:** 10 (checked)",
+  "uses": [
+   "Make all numbers equal by adding 1 to two different places: parity of the total decides for 3 or more places, and rows of 1 or 2 numbers are the exceptions.",
+   "Flip two characters that are not neighbours: the parity of the number of 1s is kept, but for lengths 1, 2, 3 not every even string can be cleared.",
+   "Permutations with 3-rotations: the parity is kept and every even permutation is reachable for $n\\ge3$, which only a brute force over small $n$ makes certain."
+  ],
+  "trap": "A rule that is right for every large input and wrong for $n=1,2,3$ passes the big tests and fails the small ones. The kept quantity alone never proves YES.",
+  "code": "// Breadth-first search over every state you can reach. A state is a small vector of numbers.\n// next(s) returns the states that are one move away from s. cap stops a search that never ends.\nset<vector<int>> reachAll(vector<int> start,\n                          function<vector<vector<int>>(const vector<int>&)> next,\n                          size_t cap = 2000000) {\n    set<vector<int>> seen{start};                 // every state found so far\n    queue<vector<int>> todo;                      // states whose moves we have not tried yet\n    todo.push(start);\n    while (!todo.empty()) {\n        vector<int> s = todo.front(); todo.pop();\n        for (auto& t : next(s)) {\n            if (seen.insert(t).second) {          // a new state: remember it and try its moves later\n                todo.push(t);\n                if (seen.size() > cap) return seen;\n            }\n        }\n    }\n    return seen;\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 2
+ },
+ "range-move-two-points": {
+  "trigger": [
+   "A move adds or subtracts the same number on a whole stretch of places",
+   "The stretch has a fixed length k (3 neighbouring places), or any length",
+   "Question: \"can the array become all zeros / all equal\" or \"which arrays can be turned into this one\""
+  ],
+  "idea": "- Step 1: pad with zeros on both sides and write $d_j=a_j-a_{j-1}$ for $j=0,\\dots,n$.\n- Step 2: a block of exactly $k$ places raised by 1 raises $d$ at its first place by 1 and lowers $d$ at the place after the block by 1. These two places are $k$ apart.\n- Step 3: so the sum of $d_j$ over $j\\equiv r\\pmod k$ is kept, for each $r$. All-zero needs all of them zero.\n- Step 4: it is also enough when you may go up and down: inside one class the moves pass units along a chain.\n- Step 5: for a block of ANY length the two changed places are arbitrary: only $\\sum d_j=0$ (always true), so every array can be cleared and the cost is the sum of the positive $d_j$.\n- Same idea as weighted totals: weights with $w_i+\\dots+w_{i+k-1}=0$ are kept.",
+  "example": "**Question:** How many arrays of 5 numbers, each $-1$, 0 or 1, can be turned into all zeros if a move adds 1 to, or subtracts 1 from, three neighbouring places?\n\n- Differences $d_0,\\dots,d_5$ (with zeros outside).\n- Class sums for $j\\bmod3$: $d_0+d_3$, $d_1+d_4$, $d_2+d_5$. All three must be 0.\n- For $(1,2,3,2,1)$ they are $0,0,0$; for $(1,0,0,0,0)$ the first class gives $1+0=1$.\n- Count the 243 arrays with all three sums 0.\n- The code also runs a slow search for each array and the two agree.\n\n**Answer:** 17 (checked)",
+  "uses": [
+   "Add 1 or subtract 1 on three neighbours to reach zero: the three class sums of the differences must vanish (and a left-to-right greedy agrees).",
+   "The move \"replace $a_i$ by $a_{i-1}+a_{i+1}-a_i$\" swaps two neighbouring differences, so the multiset of differences is kept.",
+   "Adding 1 to a whole stretch of any length: the differences change at two arbitrary places, so the fewest moves is the sum of the positive differences."
+  ],
+  "trap": "Forgetting the zero padding: the first and last differences ($a_0$ and $-a_{n-1}$) belong to the classes too. Also: if only adding is allowed, the class sums must be sign-checked, not just zero.",
+  "code": "// Can the array be made all zero by adding 1 or subtracting 1 on a block of exactly k neighbouring places?\n// Idea: put d[j] = a[j] - a[j-1] for j = 0..n, with a[-1] = 0 and a[n] = 0.\n// A block move changes d at two places that are k apart (one up, one down).\n// So the sum of d[j] over the places with the same j mod k never changes, and all of them must be 0.\nbool canZeroBlocks(const vector<long long>& a, int k) {\n    int n = a.size();\n    vector<long long> cls(k, 0);                      // one running sum for each remainder class\n    for (int j = 0; j <= n; j++) {\n        long long cur = (j < n ? a[j] : 0);           // a[n] = 0\n        long long prev = (j > 0 ? a[j - 1] : 0);      // a[-1] = 0\n        cls[j % k] += cur - prev;                     // add the difference d[j] to its class\n    }\n    for (long long v : cls) if (v != 0) return false; // any class sum that is not 0 makes it impossible\n    return true;\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 2
+ },
+ "surplus-per-border": {
+  "trigger": [
+   "A unit (stone, coin, candy) is passed to a NEIGHBOURING place and the goal is a fixed final row (all equal, or a given row)",
+   "The total is kept, so the target is always reachable and the question is how MANY moves",
+   "The places form a row (or a circle) and each move crosses one border"
+  ],
+  "idea": "- Step 1: the total is kept, so the final value of each place is known (the average, or the given target).\n- Step 2: for each border, the stones to its left must change from $\\sum_{j\\le i}a_j$ to $\\sum_{j\\le i}b_j$. Their difference $P_i$ must cross the border.\n- Step 3: each move crosses one border once, so you need at least $\\sum|P_i|$ moves, and you can do it with exactly that many.\n- Step 4: on a circle every border also gets the same unknown extra $c$ (units going round): cost $\\sum|P_i-c|$, and the best $c$ is the median of the $P_i$.\n- Step 5: if a move may carry a unit any distance, the price per border disappears: count units that change place instead.",
+  "example": "**Question:** Three boxes in a row hold 5, 0, 1 stones. One move takes a stone to a neighbouring box. What is the fewest number of moves to make all boxes hold the same number?\n\n- Total 6, so every box must hold 2.\n- Surplus left of border 1: $5-2=3$ stones must cross to the right.\n- Surplus left of border 2: $(5-2)+(0-2)=1$ stone must cross to the right.\n- Moves: $3+1=4$.\n- The code checks the formula against a breadth-first search on random small rows, for the line and for the circle.\n\n**Answer:** 4 (checked)",
+  "uses": [
+   "Equalise piles in a row with neighbour moves: sum of absolute prefix surpluses.",
+   "Equalise piles on a circle: subtract the median of the prefix surpluses first.",
+   "Turning a row of 0/1 into a target row by adjacent swaps: the k-th one goes to the k-th target place, the cost is the sum of the distances (the same crossing counts)."
+  ],
+  "trap": "On a circle the line formula is wrong (it picks $c=0$). With squares of distances instead of absolute values the best $c$ is the mean, not the median.",
+  "code": "// Boxes in a row (or on a circle) hold a[i] stones. One move takes a stone to a box next to it.\n// Fewest moves until every box holds the average m (the total must be divisible by n).\n// Each border must carry the prefix surplus P[i] = sum over j <= i of (a[j] - m), in stones.\nlong long lineCost(const vector<long long>& a) {\n    long long n = a.size(), s = 0;\n    for (long long v : a) s += v;\n    long long m = s / n, P = 0, cost = 0;\n    for (int i = 0; i + 1 < n; i++) {                 // the last border closes the row: P is 0 there\n        P += a[i] - m;                                // stones that must cross border i\n        cost += llabs(P);                             // each crossing is one move\n    }\n    return cost;\n}\n// On a circle one number c is free (stones that go all the way round): the cost is the sum of |P[i] - c|,\n// smallest when c is the median of the P[i].\nlong long circleCost(const vector<long long>& a) {\n    long long n = a.size(), s = 0;\n    for (long long v : a) s += v;\n    long long m = s / n, P = 0;\n    vector<long long> ps;\n    for (int i = 0; i < n; i++) { P += a[i] - m; ps.push_back(P); }\n    vector<long long> sorted = ps;\n    sort(sorted.begin(), sorted.end());\n    long long med = sorted[n / 2], cost = 0;          // the median minimises the sum of distances\n    for (long long v : ps) cost += llabs(v - med);\n    return cost;\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 2
  }
 }

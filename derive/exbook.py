@@ -327,7 +327,7 @@ def practice_next(service, store, family, error, at=None):
         out['exercise'] = _public(e)
         if solved[k]:                                              # done before: show it with its solution, nothing to answer
             row = store.one("SELECT 1 FROM exercise_tries WHERE ex=? AND mode='practice' AND right=1", (e['id'],))
-            out['exercise']['done'] = {'right': bool(row), **_after(service, e, 'practice')}
+            out['exercise']['done'] = {'right': bool(row), **_after(service, e, 'practice', store)}
     return out
 
 
@@ -392,7 +392,7 @@ def today_next(service, store, at=None):
         item['reveal'] = fams[e['family']]['title']
         if done_row:
             row = store.one("SELECT 1 FROM exercise_tries WHERE ex=? AND mode='practice' AND right=1", (e['id'],))
-            item['done'] = {'right': bool(row), **_after(service, e, 'practice')}
+            item['done'] = {'right': bool(row), **_after(service, e, 'practice', store)}
         return item
 
     for _ in range(3):                                    # at most a couple of extensions per request
@@ -482,7 +482,7 @@ def answer(service, store, data, error):
         _maybe_move_on(service, store, e)
     out = {'right': right, 'message': message}
     if right:
-        out.update(_after(service, e, mode))
+        out.update(_after(service, e, mode, store))
     return out
 
 
@@ -504,7 +504,7 @@ def show(service, store, data, error):
     store.run('INSERT INTO exercise_tries(at, ex, family, mode, right, hinted, shown) VALUES(?,?,?,?,0,0,1)', (now(), e['id'], e['family'], mode))
     _schedule(service, store, e, mode, False, first)
     _transfer(service, store, e)
-    return {'right': False, **_after(service, e, mode)}
+    return {'right': False, **_after(service, e, mode, store)}
 
 
 def _decisive_first(store, ex_id, mode):
@@ -513,10 +513,33 @@ def _decisive_first(store, ex_id, mode):
     return not store.one('SELECT 1 FROM exercise_tries WHERE ex=? AND mode=? AND hinted=0', (ex_id, mode))
 
 
-def _after(service, e, mode):
+def _after(service, e, mode, store=None):
     fam = _fams(service.content)[e['family']]
     shown = e['answer'] if e['kind'] != 'choice' else e['options'][e['answer']]
-    return {'solution': e['solution'], 'answer': shown, 'family': fam['title'] if mode == 'mixed' else None}
+    return {'solution': e['solution'], 'answer': shown, 'family': fam['title'] if mode == 'mixed' else None,
+            'move': _move(service, store, e)}
+
+
+def _move(service, store, e):
+    """The transferable move behind this exercise, shown with its solution: its name, its one sentence, the other
+    families where she has already used it and the ones where it comes back. Reads her tries, records nothing."""
+    moves = getattr(service.content, 'moves', None) or {}
+    mid = moves.get('of', {}).get(e['id'])
+    if not mid or mid not in moves.get('moves', {}):
+        return None
+    fams, by_ex = _fams(service.content), {x['id']: x for x in service.content.exercises['exercises']}
+    tried = {r['ex'] for r in store.all('SELECT DISTINCT ex FROM exercise_tries WHERE right=1 OR shown=1')} if store else set()
+    used, later = [], []
+    for other, m in moves['of'].items():
+        x = by_ex.get(other)
+        if m != mid or not x or x['family'] == e['family'] or x['family'] not in fams:
+            continue
+        row = {'id': x['family'], 'title': fams[x['family']]['title']}
+        side = used if other in tried else later
+        if row not in side:
+            side.append(row)
+    later = [r for r in later if r not in used]
+    return {**moves['moves'][mid], 'used': used[:6], 'later': later[:6]}
 
 
 def _transfer(service, store, e):

@@ -89,6 +89,9 @@ class Content:
         # The exercise book: families of short checked exercises on a cue gradient (derive/exbook.py).
         path = self.root / 'content/exercises.json'
         self.exercises = json.loads(path.read_text()) if path.exists() else {'families': [], 'exercises': []}
+        # The transferable moves: a name and one sentence each, and which exercise uses which move (shown after a solve).
+        path = self.root / 'content/moves.json'
+        self.moves = json.loads(path.read_text()) if path.exists() else {'moves': {}, 'of': {}}
         # Coding chapters: worked examples with dry runs and code, then exercise sets of judged tasks, easy to hard.
         path = self.root / 'content/sections.json'
         self.sections = {s['id']: s for s in json.loads(path.read_text())} if path.exists() else {}

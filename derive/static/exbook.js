@@ -154,6 +154,9 @@ function exercise(ctx, host, item, mode, onNext) {
       ${hintText ? `<p class="muted">${inline(hintText)}</p>` : ''}
       ${after ? `<div class="exbook-after"><p class="badge ${after.right ? 'badge-success' : ''}">${after.right ? 'Right' : 'The answer'}: ${e(Array.isArray(after.answer) ? after.answer.join(' ') : String(after.answer))}</p>
         ${after.family || item.reveal ? `<p class="muted small">This one was: <strong>${e(after.family || item.reveal)}</strong>.</p>` : ''}<div class="prose">${markdown(after.solution)}</div>
+        ${after.move ? `<div class="surface"><p class="eyebrow">The move, without the story</p><p><strong>${e(after.move.name)}</strong></p><p class="muted">${e(after.move.sentence)}</p>
+          ${after.move.used.length ? `<p class="small">You already used it in: ${after.move.used.map(f => `<a href="#/exbook/${e(f.id)}">${e(f.title)}</a>`).join(' · ')}</p>` : ''}
+          ${after.move.later.length ? `<p class="small">It comes back in: ${after.move.later.map(f => `<a href="#/exbook/${e(f.id)}">${e(f.title)}</a>`).join(' · ')}</p>` : ''}</div>` : ''}
         <p class="step-actions"><button class="btn btn-primary" type="button" data-next>Next</button><button class="btn btn-ghost btn-sm" type="button" data-tutor>Have a tutor explain it</button></p></div>` : ''}
       ${after ? '' : stuckBlock(e)}
       <details class="after-set"><summary class="small muted">Prompts to copy into ChatGPT${after ? ' · other ways, same idea elsewhere' : ' · none of them gives the answer away'}</summary><p class="step-actions">${gptPrompts(item, after).map((p, k) => `<button class="btn btn-ghost btn-sm" type="button" data-gpt="${k}">${e(p[0])}</button>`).join('')}</p></details></section>`;

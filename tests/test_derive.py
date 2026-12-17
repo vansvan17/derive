@@ -1245,6 +1245,30 @@ class App(unittest.TestCase):
         self.assertNotEqual(self.get('/exbook')['carry_on'], fam['id'])
         self.assertTrue(all(r['state'] == 'aside' for r in self.get('/exbook/f/' + fam['id'])['real']))
 
+    def test_exbook_solution_names_the_move(self):
+        """After a solve the solution comes with the transferable move: its name, its sentence, and the other families
+        that use it, split into the ones she has already met and the ones still to come. Reading it records nothing."""
+        content = self.service.content
+        moves, by_ex = content.moves, {e['id']: e for e in content.exercises['exercises']}
+        self.assertTrue(moves['of'] and all(m in moves['moves'] for m in moves['of'].values()))
+        self.assertTrue(all(x in by_ex for x in moves['of']))                            # every tag points at a real exercise
+        from derive import exbook
+        mid = moves['of']['wp-6']
+        twin = next(x for x, m in moves['of'].items() if m == mid and by_ex[x]['family'] != by_ex['wp-6']['family'])
+        with self.service.store() as store:
+            before = store.one('SELECT COUNT(*) AS n FROM exercise_tries')['n']
+            got = exbook._move(self.service, store, by_ex['wp-6'])
+            self.assertEqual(got['name'], moves['moves'][mid]['name'])
+            self.assertFalse(got['used'])
+            self.assertIn(by_ex[twin]['family'], [f['id'] for f in got['later']])
+            self.assertNotIn(by_ex['wp-6']['family'], [f['id'] for f in got['later']])
+            self.assertEqual(store.one('SELECT COUNT(*) AS n FROM exercise_tries')['n'], before)
+            store.run("INSERT INTO exercise_tries(at, ex, family, mode, right) VALUES('2026-12-18T10:00:00', ?, ?, 'practice', 1)", (twin, by_ex[twin]['family']))
+            got = exbook._move(self.service, store, by_ex['wp-6'])
+            self.assertIn(by_ex[twin]['family'], [f['id'] for f in got['used']])
+            self.assertNotIn(by_ex[twin]['family'], [f['id'] for f in got['later']])
+        self.assertIsNone(exbook._move(self.service, None, {'id': 'no-such-exercise', 'family': 'x'}))
+
     def test_exercise_book_questions_and_lessons_can_be_starred(self):
         content = self.service.content
         fam = next(f for f in content.exercises['families'] if f.get('lesson'))

@@ -8715,5 +8715,62 @@
   "level": "subtle",
   "mode": "read",
   "priority": 2
+ },
+ "mirror-pairs": {
+  "trigger": [
+   "\"Make the string a palindrome with the fewest changes / exactly k changes / by swaps\" or \"can the letters be rearranged into one\"",
+   "\"How many strings of length n are palindromes with a given count of ones\" or \"the k-th palindrome\", \"palindromes up to N\"",
+   "Any condition that looks at place i and place n+1-i together"
+  ],
+  "idea": "- Look at the pairs $(i,\\ n+1-i)$ for $i\\le n/2$. For odd $n$ the middle place has no partner.\n- A mismatched pair needs exactly one flip. A matched pair needs 0 flips, or 2 flips if you must waste flips. The middle needs 0 or 1.\n- So with $m$ mismatched pairs the cheapest cost is $m$, and exactly $k$ flips need $k=m+2j+t$ ($j$ matched pairs, $t$ middle).\n- Rearranging: at most one letter has an odd count (that letter is the middle).\n- Counting palindromes: only the first half is free, so $2^{\\lceil n/2\\rceil}$ strings; a count of ones becomes a count of ones in the half.\n- Why: the pairs do not touch each other, so you can decide them one by one.",
+  "example": "**Question:** The string `1011001101111000` has 16 characters. You flip some characters (each place at most once) to get a palindrome, and you must flip at least 9. What is the fewest flips?\n\n- 8 pairs, 5 are mismatched, 3 are matched.\n- Flips are $5+2j$, always odd. The smallest odd number $\\ge9$ is 9, so $j=2$ (allowed, since 3 matched pairs exist).\n\n**Answer:** 9 (checked)",
+  "uses": [
+   "Palindromic strings with a letter-count condition: choose which pairs get which letter (binomial of the half).",
+   "Symmetric arrays: the same pairs $(i,n+1-i)$, with a sum or maximum on each pair.",
+   "Number of swaps or flips to make any string symmetric about its middle."
+  ],
+  "trap": "Odd length has a middle that is free (0 or 1 flips); even length has none, so parity of the flip count is fixed. Also a pair of equal characters can never take exactly one flip.",
+  "code": "// number of pairs (i, n-1-i) whose characters differ (0-indexed); each pair is counted once\nint mismatches(const string& s) {\n    int n = s.size(), m = 0;\n    for (int i = 0; i < n / 2; i++)\n        if (s[i] != s[n - 1 - i]) m++;\n    return m;\n}\n// fewest flips that are >= lo (each place flipped at most once) and make s a palindrome; -1 if impossible\nint fewestFlipsAtLeast(const string& s, int lo) {\n    int n = s.size(), m = mismatches(s), p = n / 2 - m, mid = n % 2;\n    // flips = m + 2j + t: j matched pairs flipped on both sides (0..p), t = middle flipped (only if n is odd)\n    for (int k = max(lo, m); k <= m + 2 * p + mid; k++)\n        for (int t = 0; t <= mid; t++) {\n            int r = k - m - t;                       // flips left for matched pairs, must be even and fit\n            if (r >= 0 && r % 2 == 0 && r / 2 <= p) return k;\n        }\n    return -1;\n}\n// can a zeros and b ones be rearranged into a palindrome? at most one odd count\nbool canRearrange(long long a, long long b) { return (a % 2) + (b % 2) <= 1; }\n",
+  "level": "easy",
+  "mode": "read",
+  "priority": 3
+ },
+ "short-palindromes": {
+  "trigger": [
+   "\"No palindromic substring of length 3 (or more)\" or \"no two equal characters at distance 1 or 2\"",
+   "A tiny alphabet (2 or 3 letters) and a forbidden palindrome: the answer is a pattern, or the string cannot be long",
+   "\"Does the string have any palindromic substring\" in a statement with a huge $n$"
+  ],
+  "idea": "- A palindrome of length $\\ge5$ contains a palindrome of length $L-2$ in its centre. So only lengths 2, 3, 4 need checking.\n- Length 2: $s_i=s_{i+1}$. Length 3: $s_i=s_{i+2}$. Length 4: $s_i=s_{i+3}$ and $s_{i+1}=s_{i+2}$.\n- Forbidding length 3 means $s_i\\ne s_{i+2}$: the odd places alternate and the even places alternate, so the string is cut from the pattern `0011 0011 ...` (4 strings of each length).\n- Forbidding lengths 2 and 3 with $c$ letters: all three neighbours differ, so the string repeats with period 3 (3 letters), and no binary string longer than 2 exists.\n- Why: a forbidden pattern that must hold at every place forces the next letter.",
+  "example": "**Question:** A binary string is calm if it has no palindromic substring of length 3 or more. How many calm strings are there of length 1, 2, 3, 4, ... in total?\n\n- Length 3 or 4 palindromes are the only things to avoid.\n- No `x?x` forces period 4; no `abba` kills every string of length 5 or more.\n- Counts for lengths 1 to 4: 2, 4, 4, 2.\n\n**Answer:** 12 (checked)",
+  "uses": [
+   "Strings with no two equal characters at distance 2: split by parity and each half alternates.",
+   "Colouring a row so that any 3 neighbours have different colours: period 3 with 3 colours.",
+   "Deciding whether a long string has ANY palindrome of length 2 or more in $O(n)$ with two comparisons per place."
+  ],
+  "trap": "No palindrome of length 3 is not the same as no palindrome of length 3 or more: `0110` has none of length 3 but is itself a palindrome of length 4. Also length 2 palindromes (`xx`) are separate from the length 3 rule.",
+  "code": "// has a palindromic substring of length >= 2: only length 2 (s[i]==s[i+1]) and length 3 (s[i]==s[i+2]) need checking\nbool hasPal2or3(const string& s) {\n    int n = s.size();\n    for (int i = 0; i + 1 < n; i++) {\n        if (s[i] == s[i + 1]) return true;                 // length 2\n        if (i + 2 < n && s[i] == s[i + 2]) return true;    // length 3\n    }\n    return false;\n}\n// has a palindromic substring of length >= 3: only length 3 and length 4 need checking\nbool hasPal3plus(const string& s) {\n    int n = s.size();\n    for (int i = 0; i + 2 < n; i++) {\n        if (s[i] == s[i + 2]) return true;                                      // length 3\n        if (i + 3 < n && s[i] == s[i + 3] && s[i + 1] == s[i + 2]) return true; // length 4\n    }\n    return false;\n}\n",
+  "level": "medium",
+  "mode": "read",
+  "priority": 3
+ },
+ "centres-and-ends": {
+  "trigger": [
+   "\"Count palindromic substrings / prefixes / distinct palindromes\" in a string made of a few blocks of equal letters",
+   "\"How many palindromic prefixes can a string have\" with given letter counts, and \"how many strings reach the maximum\"",
+   "A condition on $s_j$ and $s_{j+2}$ or on the ends of a triple $x\\,?\\,x$"
+  ],
+  "idea": "- Stretch from each of the $2n-1$ centres (a letter, or the gap between two letters) while the two ends are equal.\n- Inside a block of $L$ equal letters there are $L(L+1)/2$ palindromic substrings. Others must be centred at a place where the neighbours on both sides differ from the block, and then they stretch until a block runs out.\n- A palindromic prefix has the same first and last character, so it ends at a place holding the first letter: the number of palindromic prefixes is at most the count of that letter.\n- For a triple $x\\,?\\,x$ fix the middle and multiply the letters on the left and the right.\n- Why: the centre (or the ends) is the only information a palindrome needs.",
+  "example": "**Question:** Count the palindromic substrings of `00000011100000` (6 zeros, 3 ones, 5 zeros), by position.\n\n- Inside blocks: $21+6+15=42$.\n- Crossing: centred at the middle of the ones, stretch 1 to 5 zeros on each side.\n\n**Answer:** 47 (checked)",
+  "uses": [
+   "Maximising the count of palindromic prefixes with given letter counts, then counting the strings that reach it.",
+   "Counting subsequences $x\\,y\\,x$ by the middle place with prefix counts on both sides.",
+   "Palindromic suffix of a block string: compare run lengths from both ends."
+  ],
+  "trap": "Substrings at different places that read the same are different substrings when counted by position. And the number of palindromic prefixes is bounded by the count of the FIRST letter, not of the most common one.",
+  "code": "// number of palindromic substrings (counted by position), by stretching from every centre: O(n^2) worst case\nlong long expandCount(const string& s) {\n    int n = s.size(); long long total = 0;\n    for (int c = 0; c < 2 * n - 1; c++) {\n        int l = c / 2, r = l + c % 2;          // even c: a letter is the centre, odd c: the gap after it\n        while (l >= 0 && r < n && s[l] == s[r]) { total++; l--; r++; }   // each success is one palindrome\n    }\n    return total;\n}\n// number of prefixes (length >= 1) that are palindromes\nint palPrefixes(const string& s) {\n    int cnt = 0, n = s.size();\n    for (int k = 1; k <= n; k++) {\n        bool ok = true;\n        for (int i = 0; i < k / 2; i++) if (s[i] != s[k - 1 - i]) { ok = false; break; }\n        cnt += ok;\n    }\n    return cnt;\n}\n",
+  "level": "medium",
+  "mode": "read",
+  "priority": 3
  }
 }

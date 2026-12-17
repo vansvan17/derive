@@ -71,8 +71,18 @@ export function inline(source) {
   return s.replace(/\u0000(\d+)\u0000/g, (_, n) => held[n]);
 }
 export function markdown(source) {
-  const blocks = String(source ?? '').replace(/\r\n?/g, '\n').split(/\n{2,}/).filter(b => b.trim());
-  return `<div class="prose">${blocks.map(block => {
+  // Fenced code (``` on its own line, with or without a language) is shown as it is written, line by line; the text
+  // around it is laid out as usual. A fence left open runs to the end.
+  const text = String(source ?? '').replace(/\r\n?/g, '\n');
+  if (/^```/m.test(text)) {
+    return `<div class="prose">${text.split(/^```[^\n]*$/m).map((piece, n) => n % 2 ? `<pre class="card-code">${escape(piece.replace(/^\n|\n$/g, ''))}</pre>` : piece.trim() ? markdownText(piece) : '').join('')}</div>`;
+  }
+  return `<div class="prose">${markdownText(text)}</div>`;
+}
+
+function markdownText(source) {
+  const blocks = String(source).split(/\n{2,}/).filter(b => b.trim());
+  return `${blocks.map(block => {
     const lines = block.split('\n');
     if (lines.every(l => /^\s*[-*]\s+/.test(l))) return `<ul>${lines.map(l => `<li>${inline(l.replace(/^\s*[-*]\s+/, ''))}</li>`).join('')}</ul>`;
     // Numbered steps: "1. ..." on consecutive lines. The first number is kept, so a list can carry on after a paragraph.
@@ -87,7 +97,7 @@ export function markdown(source) {
     if (at > 0 && lines.slice(at).every(l => /^\s*[-*]\s+/.test(l))) return `<p>${inline(lines.slice(0, at).join(' '))}</p><ul>${lines.slice(at).map(l => `<li>${inline(l.replace(/^\s*[-*]\s+/, ''))}</li>`).join('')}</ul>`;
     if (at > 0 && lines.slice(at).every(l => /^\s*\d+[.)]\s+/.test(l))) return `<p>${inline(lines.slice(0, at).join(' '))}</p><ol>${lines.slice(at).map(l => `<li>${inline(l.replace(/^\s*\d+[.)]\s+/, ''))}</li>`).join('')}</ol>`;
     return `<p>${inline(lines.join(' '))}</p>`;
-  }).join('')}</div>`;
+  }).join('')}`;
 }
 
 /* ---------- API ---------- */

@@ -9738,5 +9738,62 @@
   "level": "subtle",
   "mode": "read",
   "priority": 3
+ },
+ "split-pair-keys": {
+  "trigger": [
+   "A condition on pairs $i<j$ that mixes $a_i, a_j, i, j$ by plus, minus or a fixed multiple, and $n$ is $10^5$ or more",
+   "You can move terms across the equals sign until each side only has $i$ or only has $j$",
+   "A pair condition with absolute values or \"at most one of several lines\": it may be an OR of a few such equalities"
+  ],
+  "idea": "- Rewrite the condition until the left side only mentions $i$ and the right side only mentions $j$: $L(i) = R(j)$.\n- Walk $j$ from the left with a table from number to count. FIRST add the table entry for $R(j)$, THEN add $L(j)$ to the table.\n- $L$ and $R$ may be different functions ($a_i + i$ against $j - a_j$). If they are the same function the table counts equal pairs.\n- An absolute value $|dx| = |dy|$ is an OR of two equalities. If they cannot hold together, just add the counts.\n- Some conditions do not split ($a_i a_j = i + j$, $a_i \\oplus a_j < K$). Look for a size bound (all values different) or for a split into disjoint cases that each separate.\n- Cost: $O(n)$ with a hash table or $O(n \\log n)$ with a map, instead of $O(n^2)$.",
+  "example": "**Question:** Positions $1$ to $8$ hold $3, 1, 4, 1, 5, 2, 6, 0$. Count the pairs $i<j$ with $a_i + a_j = j - i$.\n\n- Move $a_j$ and $i$ across: $a_i + i = j - a_j$.\n- Left numbers $L_i = a_i + i$: $4, 3, 7, 5, 10, 8, 13, 8$.\n- Right numbers $R_j = j - a_j$: $-2, 1, -1, 3, 0, 4, 1, 8$.\n- Walk $j$: look up $R_j$ among the earlier $L$ values, then add $L_j$. Hits: $j=4$ ($R=3$ equals $L_2$), $j=6$ ($R=4$ equals $L_1$), $j=8$ ($R=8$ equals $L_6$). No other $j$ finds a match.\n\n**Answer:** 3 (checked)",
+  "uses": [
+   "Pairs with $a_j - a_i = j - i$: the key $a_i - i$ on both sides.",
+   "Pairs of queens that attack along a row, column or diagonal: four keys, added because two different cells never share two lines.",
+   "Sum of $a_i a_j$ over equal-key pairs: the table keeps a SUM of $a$ per key instead of a count."
+  ],
+  "trap": "Look up BEFORE you insert, or a place pairs with itself. Check which side each term moves to: a sign error turns a hit into a miss (print the two key lists for a small input). Use 64-bit counts.",
+  "code": "// Count the pairs i < j with left[i] == right[j].\n// left[i] is everything the condition says about place i, right[j] everything it says about place j.\nlong long countPairsKeyMatch(const vector<long long>& left, const vector<long long>& right) {\n    map<long long, long long> seen;            // key -> how many earlier places had it as their left key\n    long long total = 0;                       // pairs found so far (can pass 32 bits)\n    for (size_t j = 0; j < left.size(); j++) {\n        auto it = seen.find(right[j]);         // FIRST look up the earlier partners of place j ...\n        if (it != seen.end()) total += it->second;\n        seen[left[j]]++;                       // ... and only THEN record place j itself\n    }\n    return total;\n}\n\n// Case 1: a_j - a_i == j - i. Moving things across gives a_i - i == a_j - j, the same key on both sides.\nlong long steadyPairs(const vector<long long>& a) {\n    int n = a.size();\n    vector<long long> key(n);\n    for (int i = 0; i < n; i++) key[i] = a[i] - (i + 1);   // positions numbered from 1\n    return countPairsKeyMatch(key, key);\n}\n\n// Case 2: a_i + a_j == j - i. Moving things across gives a_i + i == j - a_j: two DIFFERENT keys.\nlong long sumEqualsDistance(const vector<long long>& a) {\n    int n = a.size();\n    vector<long long> L(n), R(n);\n    for (int i = 0; i < n; i++) {\n        L[i] = a[i] + (i + 1);                 // what place i offers\n        R[i] = (i + 1) - a[i];                 // what place j asks for\n    }\n    return countPairsKeyMatch(L, R);\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 3
+ },
+ "key-best-so-far": {
+  "trigger": [
+   "The pair score is a sum like $a_i + a_j + (j - i)$ and you want the maximum",
+   "A condition like $P_i \\le P_j$ with the longest $j - i$ wanted",
+   "Absolute values appear in a maximum over pairs"
+  ],
+  "idea": "- Split the score: $f(i) + g(j)$. For a fixed $j$ the best partner maximises $f(i)$ over earlier $i$: keep ONE running number.\n- An absolute value is the best of its signed versions: $|d| = \\max(d, -d)$. Each signed version splits, so the best distance only needs the extremes of two new numbers per point.\n- A longest $j - i$ with $P_i \\le P_j$: a left cut that is not a new record low is never the earliest one that fits. Keep the record lows (their totals fall) and binary search.\n- Counting such pairs, not just the best, needs more: a counting trick when the steps are $\\pm1$, or a Fenwick tree.",
+  "example": "**Question:** Lamps at places $1, \\dots, 10$ have brightness $3, 9, 2, 8, 5, 11, 4, 7, 1, 6$. Choose $i<j$. The score is $a_i + a_j + (j - i)$. What is the largest score?\n\n- Split it: $(a_j + j) + (a_i - i)$.\n- Keep $B$ = best $a_i - i$ over the places already passed. Start with $a_1 - 1 = 2$.\n- At $j = 6$ the earlier values $a_i - i$ are $2, 7, -1, 4, 0$, so $B = 7$ and the score is $11 + 6 + 7 = 24$.\n- No other $j$ does better.\n\n**Answer:** 24 (checked)",
+  "uses": [
+   "Largest Manhattan distance among points: turn the plane so $|dx|+|dy|$ is the best of four signed differences.",
+   "Longest stretch with average at least $x$: record lows of the running total, then a binary search.",
+   "Longest chain with $a_j - a_i \\ge j - i$: the same split makes it a longest non-decreasing subsequence."
+  ],
+  "trap": "Update the running best AFTER you use it. Keep the sentinel for \"no earlier place\" separate from real values. For the staircase, ties matter: the totals must fall STRICTLY, otherwise an equal total stored later is a worse left end.",
+  "code": "// Largest a_i + a_j + (j - i) over places i < j.\n// Split it: (a_j + j) + (a_i - i). For each j only the best earlier (a_i - i) matters, so keep one number.\nlong long bestPairScore(const vector<long long>& a) {\n    long long bestLeft = LLONG_MIN;            // best (a_i - i) over the places already passed\n    long long answer = LLONG_MIN;\n    for (size_t j = 0; j < a.size(); j++) {\n        if (bestLeft != LLONG_MIN)             // there is an earlier place to pair with\n            answer = max(answer, a[j] + (long long)j + bestLeft);\n        bestLeft = max(bestLeft, a[j] - (long long)j);   // update AFTER using it, so no place pairs with itself\n    }\n    return answer;\n}\n\n// Largest j - i over cuts i < j of a list P with P[i] <= P[j].\n// Only the record lows of P can be the best left cut, and their totals fall, so binary search them.\nint longestRise(const vector<long long>& P) {\n    vector<int> pos;                           // places of the record lows, left to right\n    vector<long long> low;                     // their totals, strictly falling\n    int best = 0;\n    for (int j = 0; j < (int)P.size(); j++) {\n        int lo = 0, hi = low.size();           // first record low with total <= P[j]\n        while (lo < hi) {\n            int mid = (lo + hi) / 2;\n            if (low[mid] <= P[j]) hi = mid; else lo = mid + 1;\n        }\n        if (lo < (int)low.size()) best = max(best, j - pos[lo]);\n        if (low.empty() || P[j] < low.back()) { // a new record low: remember it as a future left cut\n            low.push_back(P[j]);\n            pos.push_back(j);\n        }\n    }\n    return best;\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 3
+ },
+ "stretch-is-two-cuts": {
+  "trigger": [
+   "A condition on the sum of a stretch compared with its LENGTH, or an average, or equal counts of two or three kinds",
+   "A sum divisible by $k$ or with a given remainder, possibly with negative numbers",
+   "$n$ is $2\\cdot10^5$ and a stretch is a contiguous piece"
+  ],
+  "idea": "- A stretch of the numbers $l..r$ is the pair of cuts before $l$ and after $r$. Its sum is $P_r - P_{l-1}$.\n- \"Sum equals $x$ times the length\": take $x$ from every number first. Then it is \"new sum is $0$\": two equal running totals.\n- \"Equally many of two kinds\": give one kind $+1$ and the other $-1$. For three kinds use the pair of differences as a key.\n- A remainder: the partner remainder is $(P_j - r) \\bmod k$. Make remainders non-negative before indexing.\n- Count pairs of cuts with equal totals using a table that starts with the empty cut.",
+  "example": "**Question:** The numbers are $2, 0, 1, 3, 0, 1, 1, 2, 0, 1, 4, 0$. How many stretches have a sum equal to their length?\n\n- Take $1$ from each number: $1, -1, 0, 2, -1, 0, 0, 1, -1, 0, 3, -1$.\n- Running totals including the start: $0, 1, 0, 0, 2, 1, 1, 1, 2, 1, 1, 4, 3$.\n- Count pairs of equal totals: the value $0$ appears $3$ times ($3$ pairs), $1$ appears $6$ times ($15$ pairs), $2$ twice ($1$), $4$ and $3$ once.\n- Total $3 + 15 + 1 = 19$.\n\n**Answer:** 19 (checked)",
+  "uses": [
+   "Substrings of a 0/1 string with equally many zeros and ones: $+1$ for a one, $-1$ for a zero.",
+   "Substrings with equally many $a$, $b$ and $c$: key (number of $a$ minus number of $b$, number of $b$ minus number of $c$).",
+   "Stretches with sum divisible by $k$: equal remainders of the running totals."
+  ],
+  "trap": "Start the table with the empty cut (total $0$), or you miss every stretch that starts at the first number. For \"at least\" instead of \"equal\" a table is not enough. In C++ the remainder of a negative number is negative.",
+  "code": "// Number of stretches (one or more neighbours) whose sum equals their length.\n// Take 1 from every number: the sum must be 0, i.e. two running totals (cuts) must be equal.\nlong long stretchSumEqualsLength(const vector<long long>& a) {\n    map<long long, long long> seen;            // running total -> how many cuts had it\n    long long total = 0, run = 0;\n    seen[0] = 1;                               // the cut before the first number has total 0\n    for (long long x : a) {\n        run += x - 1;                          // running total of the shifted numbers\n        total += seen[run];                    // earlier cuts with the same total = stretches ending here\n        seen[run]++;                           // then record this cut\n    }\n    return total;\n}\n\n// Number of stretches whose sum leaves remainder r when divided by k (the sum may be negative).\n// P_j - P_i == r (mod k) means P_i == P_j - r (mod k): the partner key is shifted, not equal.\nlong long stretchRemainder(const vector<long long>& a, long long k, long long r) {\n    vector<long long> cnt(k, 0);               // only k different remainders exist: an array is enough\n    cnt[0] = 1;                                // the cut before the first number\n    long long total = 0, run = 0;\n    for (long long x : a) {\n        run = ((run + x) % k + k) % k;         // keep the running remainder in 0..k-1, also for negative x\n        total += cnt[((run - r) % k + k) % k]; // partner remainder\n        cnt[run]++;\n    }\n    return total;\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 3
  }
 }

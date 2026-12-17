@@ -8658,5 +8658,62 @@
   "level": "medium",
   "mode": "read",
   "priority": 3
+ },
+ "diff-view-prefix-parity": {
+  "trigger": [
+   "A move flips a whole prefix, a whole stretch or a block of fixed length, and you need the fewest moves or the reachable strings.",
+   "The question counts stretches with an even number of ones (or an even xor), or a move acts on neighbours and you suspect it is a swap in disguise.",
+   "A move xors a position into its neighbours: try the prefix parities and see if it only swaps two of them."
+  ],
+  "idea": "- Difference string: $d_i=s_i\\oplus s_{i+1}$ with a 0 after the end. Flipping a prefix changes ONE entry of $d$. Flipping a stretch changes TWO (its ends). Flipping a block of fixed length $K$ changes $d_i$ and $d_{i+K}$.\n- So the fewest prefix flips to reach a target is the number of 1s in $d$ of (start xor target); with stretch flips it is half of that.\n- Prefix parity: $p_i=s_1\\oplus\\dots\\oplus s_i$, $p_0=0$. A stretch $l..r$ has an even number of ones iff $p_{l-1}=p_r$: count pairs inside the two groups.\n- A move can look hard on $s$ and be a plain swap of two entries of $p$. Then the reachable strings are the rearrangements of $p$.\n- Always check by brute force on small lengths.",
+  "example": "**Question:** In `110100101`, how many substrings (counted by position) have an even number of ones?\n\n- Prefix parities $p_0..p_9$: 0,1,0,0,1,1,1,0,0,1.\n- Zeros: 5 prefixes. Ones: 5 prefixes.\n- Equal pairs: $\\binom52+\\binom52=10+10$.\n\n**Answer:** 20 (checked)",
+  "uses": [
+   "Fewest moves to turn one row of switches into another when a move flips the first $k$ switches.",
+   "Count stretches of an array whose xor is 0: equal prefix xors.",
+   "Count stretches with a sum divisible by $m$: equal prefix remainders."
+  ],
+  "trap": "Forgetting the 0 after the end (or before the start): the last or first place is also a place where neighbours can differ. Check a string of all ones.",
+  "code": "// Put 0 after the string and look at the places where neighbours differ (the \"difference string\").\n// A flip of a prefix changes ONE such place; a flip of a stretch changes TWO.\nint prefixFlips(const vector<int>& z) {            // z = where start and target differ (1) or not (0)\n    int cnt = 0;\n    for (size_t i = 0; i < z.size(); i++) {\n        int next = (i + 1 < z.size()) ? z[i + 1] : 0;   // a 0 after the end\n        cnt += (z[i] != next);                           // a place where neighbours differ\n    }\n    return cnt;                                          // one prefix flip removes one such place\n}\nint stretchFlips(const vector<int>& z) {            // any stretch: each move removes two such places\n    int cnt = 0, prev = 0;                          // a 0 before the start too\n    for (int v : z) { cnt += (v != prev); prev = v; }\n    cnt += (prev != 0);\n    return cnt / 2;                                 // there is always an even number of them\n}\n// Prefix parity p_i = xor of the first i characters. A stretch has an even number of ones\n// exactly when its two prefix parities are equal: count equal pairs.\nlong long evenStretches(const vector<int>& s) {\n    long long cnt[2] = {1, 0};                      // p_0 = 0 is one prefix\n    int p = 0;\n    for (int x : s) { p ^= x; cnt[p]++; }\n    return cnt[0] * (cnt[0] - 1) / 2 + cnt[1] * (cnt[1] - 1) / 2;\n}\n",
+  "level": "medium",
+  "mode": "read",
+  "priority": 2
+ },
+ "xor-place-by-place": {
+  "trigger": [
+   "A sum, count or xor over ALL pairs, ALL substrings or ALL prefixes read as numbers, with a big n.",
+   "A question gives the sum and the xor of two numbers and asks for them, or how many pairs.",
+   "Choose a string or number that is closest (most different positions) to many given ones."
+  ],
+  "idea": "- Per place $j$, let $c_j$ be how many of the $n$ numbers have a 1 there.\n- Pairs that differ in place $j$: $c_j(n-c_j)$. Sum of all pairwise xors: $\\sum_j 2^j c_j(n-c_j)$. Total Hamming distance: the same without $2^j$.\n- $a+b=(a\\oplus b)+2(a\\&b)$. So $(a+b)-(a\\oplus b)=2(a\\&b)$, and the pairs with sum $S$ and xor $X$ number $2^{\\text{ones of }X}$ when $c=(S-X)/2$ shares no place with $X$ (otherwise 0).\n- The best string close to many strings takes the more common digit in each place.\n- For xor of all substrings or prefixes as numbers: ask how many times a digit lands in place $b$, and keep the parity.",
+  "example": "**Question:** For the numbers 3, 5, 6, 12, what is the sum of $a_i\\oplus a_j$ over all 6 pairs?\n\n- Place 0: ones in 3, 5: $c=2$, so $2\\cdot2=4$ pairs, worth 1 each: 4.\n- Place 1: ones in 3, 6: $c=2$, $2\\cdot2\\cdot2=8$.\n- Place 2: ones in 5, 6, 12: $c=3$, $3\\cdot1\\cdot4=12$.\n- Place 3: one in 12: $c=1$, $1\\cdot3\\cdot8=24$.\n- $4+8+12+24=48$.\n\n**Answer:** 48 (checked)",
+  "uses": [
+   "Total number of places where two bracelets of beads differ, over all pairs.",
+   "Pairs of an array with a given xor or a given sum minus xor.",
+   "Xor of all windows of a string read as numbers: one prefix parity per place."
+  ],
+  "trap": "This counts ALL pairs. If the pairs must have a given xor value (not a sum over all pairs) the per-place count does not work; use a table of values. Also remember that sums over many pairs overflow 64 bits.",
+  "code": "// xor, and, or have no carries: place j of the result depends only on place j of the inputs.\n// So count, for every place j, how many numbers have a 1 there (c[j]).\nvector<long long> onesPerPlace(const vector<long long>& a, int L) {\n    vector<long long> c(L, 0);\n    for (long long v : a)\n        for (int j = 0; j < L; j++) c[j] += (v >> j) & 1;   // one more number with a 1 at place j\n    return c;\n}\n// Sum over all pairs i<j of (a_i xor a_j): in place j, c*(n-c) pairs differ, each worth 2^j.\nlong long sumXorPairs(const vector<long long>& a, int L) {\n    long long n = a.size(), tot = 0;\n    vector<long long> c = onesPerPlace(a, L);\n    for (int j = 0; j < L; j++) tot += c[j] * (n - c[j]) * (1LL << j);\n    return tot;\n}\n// Sum over all pairs of (a_i + a_j) - (a_i xor a_j) = 2 * (a_i and a_j): both have a 1: C(c,2) pairs.\nlong long sumAndPairsTwice(const vector<long long>& a, int L) {\n    long long tot = 0;\n    vector<long long> c = onesPerPlace(a, L);\n    for (int j = 0; j < L; j++) tot += c[j] * (c[j] - 1) / 2 * (1LL << (j + 1));\n    return tot;\n}\n// Given sum S and xor X, the number of ordered pairs (a,b) of non-negative numbers: a+b = X + 2(a and b).\nlong long pairsWithSumXor(long long S, long long X) {\n    if (S < X || (S - X) % 2) return 0;\n    long long both = (S - X) / 2;          // the places where a and b both have a 1\n    if (both & X) return 0;                // a place cannot be \"both\" and \"different\"\n    return 1LL << __builtin_popcountll(X); // each different place: which of a, b has the 1\n}\n",
+  "level": "medium",
+  "mode": "read",
+  "priority": 2
+ },
+ "xor-span-shift": {
+  "trigger": [
+   "Which patterns can be made by xoring some of the given rows or cards, or how many subsets give a target.",
+   "A move flips exactly k things; the question is which counts are reachable or how many moves are needed.",
+   "A neighbour-xor step is repeated a huge number of times, or $m$ times with $m$ up to $10^{18}$."
+  ],
+  "idea": "- Basis: for each card $v$, replace $v$ by $\\min(v,v\\oplus x)$ for every kept $x$; if it is not 0 keep it. $r$ = number of kept cards. Patterns: $2^r$. A target is reachable iff it reduces to 0. Subsets with xor exactly the target: $2^{n-r}$.\n- Flip exactly $k$ lamps per move, $m$ moves, $w$ lamps on: need $mk\\ge w$, $mk-w$ even, and room (a lit lamp absorbs at most $m$ or $m-1$ flips, an unlit one $m-1$ or $m$, depending on the parity of $m$).\n- $\\binom mj$ is odd iff every digit of $j$ is a digit of $m$. So $m$ steps of neighbour xor = xor of $s_{i+j}$ over those $j$; or one step of gap $2^k$ for each binary digit $k$ of $m$.\n- On a ring take places mod $n$.",
+  "example": "**Question:** Cards 5, 3, 6, 12, 9 (as bit patterns). How many different patterns can be made by xoring some of them (none allowed)?\n\n- Keep 5 (0101). Keep 3 (0011).\n- 6: $\\min(6,6\\oplus5=3)=3$, then $\\min(3,3\\oplus3=0)=0$: useless ($6=5\\oplus3$).\n- 12 is new. 9: reduces to 0 ($9=12\\oplus5$): useless.\n- Rank 3, so $2^3$ patterns.\n\n**Answer:** 8 (checked)",
+  "uses": [
+   "How many subsets of an array have xor equal to a target (mod 998244353).",
+   "Shortest sequence of moves that each flip exactly k coins to reach a head count.",
+   "State of a ring of lamps after $10^{12}$ rounds of \"become the xor with the next lamp\"."
+  ],
+  "trap": "The reduction trick needs the kept cards to be kept in order of insertion exactly as the code does; do not sort them. For Pascal mod 2 note that the string SHRINKS with every step (a line) while a ring keeps its length.",
+  "code": "// A tiny xor basis (numbers up to 2^20). rank = number of useful cards; reachable patterns = 2^rank.\nstruct XorBasis {\n    vector<int> b;                                   // the useful cards, each reduced\n    bool add(int v) {                                // returns true if v was useful (new)\n        for (int x : b) v = min(v, v ^ x);           // remove what the basis can already make\n        if (v == 0) return false;\n        b.push_back(v);\n        return true;\n    }\n    bool reachable(int t) const {                    // can t be made by xoring some cards?\n        for (int x : b) t = min(t, t ^ x);\n        return t == 0;\n    }\n    int rank() const { return (int)b.size(); }\n};\n// Pascal's triangle mod 2: C(m, j) is odd exactly when every binary digit of j is a digit of m.\nbool pascalOdd(long long m, long long j) { return (j & m) == j; }\n// m steps of \"new s_i = s_i xor s_{i+1}\" (string gets m shorter) = xor of s_{i+j} over odd C(m,j).\n// Done one binary digit of m at a time: 2^k steps is one step \"xor with the place 2^k further\".\nvector<int> neighbourXorSteps(vector<int> s, long long m) {\n    for (int k = 0; (1LL << k) <= m; k++) {\n        if (!((m >> k) & 1)) continue;\n        int d = 1 << k;                                  // gap of this step\n        for (size_t i = 0; i + d < s.size(); i++) s[i] ^= s[i + d];   // left to right is safe: s[i+d] not yet changed\n        s.resize(s.size() - d);\n    }\n    return s;\n}\n",
+  "level": "subtle",
+  "mode": "read",
+  "priority": 2
  }
 }

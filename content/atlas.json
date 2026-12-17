@@ -8601,5 +8601,62 @@
   "level": "subtle",
   "mode": "read",
   "priority": 3
+ },
+ "solutions-sit-on-a-line": {
+  "trigger": [
+   "An exact total is made from two sizes (stamps, boxes, notes, steps) and the question asks how many ways, the fewest, the cheapest or the first",
+   "Whole numbers x, y, maybe negative (change given back), and the total is exact",
+   "n up to 10^18 and the sizes are large, so no table and no loop over n"
+  ],
+  "idea": "- $g=\\gcd(a,b)$. If $g\\nmid n$ there is no solution. Else divide $a,b,n$ by $g$.\n- Extended Euclid gives $x_0$ with $ax_0\\equiv n\\pmod b$; then $y_0=(n-ax_0)/b$.\n- All solutions: $x=x_0+bt,\\ y=y_0-at$.\n- $x\\ge0$, $y\\ge0$ (and any upper bounds) give two limits for $t$: count the whole numbers between them.\n- A cost $c_1x+c_2y$ is straight in $t$: check the two ends. $|x|+|y|$ bends only where $x=0$ or $y=0$: check whole $t$ near those.\n- Use `__int128` when $x_0\\cdot n$ or a cost can pass $9\\cdot10^{18}$.",
+  "example": "**Question:** Eggs are packed in boxes of 14 or 20, exactly 1006 eggs. How many different (boxes of 14, boxes of 20) pairs are possible?\n\n- $7a+10b=503$. Mod 10: $7a\\equiv3$, $a\\equiv9$.\n- $a=9+10t$, $b=44-7t$. $b\\ge0$ gives $t\\le6$.\n- $t=0,1,\\dots,6$.\n\n**Answer:** 7 (checked)",
+  "uses": [
+   "Which amounts can be made from two step sizes on a ring: multiples of the gcd.",
+   "Smallest total weight or fewest items for an exact load with two sizes.",
+   "Frobenius: the biggest amount that cannot be paid with two coprime sizes is $ab-a-b$."
+  ],
+  "trap": "Forgetting to divide by $g$ first, or taking the first solution from Euclid as the smallest: it can be negative or huge. Reduce $x_0$ into $[0,b)$ before counting.",
+  "code": "typedef long long ll;\n// Extended Euclid: returns g = gcd(a, b) and sets x, y so that a*x + b*y = g.\nll exgcd(ll a, ll b, ll &x, ll &y) {\n    if (b == 0) { x = 1; y = 0; return a; }\n    ll x1, y1, g = exgcd(b, a % b, x1, y1);\n    x = y1; y = x1 - (a / b) * y1;\n    return g;\n}\n// Count pairs (x, y) with 0 <= x <= X, 0 <= y <= Y and a*x + b*y = n  (a, b >= 1, n >= 0).\n// All solutions are x = x0 + (b/g)*t, y = y0 - (a/g)*t, so they are equally spaced in x.\nll countBox(ll a, ll b, ll n, ll X, ll Y) {\n    ll u, v, g = exgcd(a, b, u, v);\n    if (n % g != 0) return 0;                       // no solution at all\n    a /= g; b /= g; n /= g;                         // now a and b have no common factor\n    // smallest x >= 0 with a*x = n (mod b): x0 = n * a^(-1) mod b  (u is the inverse of a/g mod b/g)\n    ll x0 = 0;\n    if (b > 1) {\n        ll iu, iv; exgcd(a % b, b, iu, iv);         // iu * a = 1 (mod b)\n        x0 = (ll)((__int128)(n % b) * (((iu % b) + b) % b) % b);\n    }\n    // x must keep y = (n - a*x)/b between 0 and Y\n    ll hi = min(X, n / a);                          // y >= 0\n    __int128 t = (__int128)n - (__int128)b * Y;     // y <= Y  means  a*x >= n - b*Y\n    ll lo = 0;\n    if (t > 0) lo = (ll)((t + a - 1) / a);\n    if (lo > hi) return 0;\n    ll first = lo + (((x0 - lo) % b) + b) % b;      // first x >= lo in the class x0 mod b\n    if (first > hi) return 0;\n    return (hi - first) / b + 1;                    // equally spaced by b\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 3
+ },
+ "divide-by-g-then-invert": {
+  "trigger": [
+   "A division in clock arithmetic with a modulus that is NOT prime (10^12, 360, 2^64, a product)",
+   "\"Undo\" a multiply-and-keep-the-remainder step",
+   "Count the x up to N with a*x leaving remainder b when divided by m, for many queries"
+  ],
+  "idea": "- $g=\\gcd(a,m)$. If $g\\nmid b$: no solution.\n- Else $a'x\\equiv b'\\pmod{m'}$ with $a'=a/g$, $b'=b/g$, $m'=m/g$.\n- Now $a'$ and $m'$ share no factor, so $x_0=b'\\cdot a'^{-1}\\bmod m'$ (extended Euclid).\n- Solutions: $x_0+m'k$. There are $g$ of them in $0..m-1$.\n- Count in $1..N$: $\\lfloor(N-x_0)/m'\\rfloor+1$ (use $x_0=m'$ if it is 0).\n- The product $a'^{-1}\\cdot b'$ needs 128 bits when $m'$ is about $10^{12}$ or more.",
+  "example": "**Question:** How many $x$ in $0..14$ have $6x$ leaving remainder 9 when divided by 15?\n\n- $\\gcd(6,15)=3$ divides 9, so there are 3 solutions.\n- Divide by 3: $2x\\equiv3\\pmod5$, $x\\equiv4$.\n- $x=4,9,14$.\n\n**Answer:** 3 (checked)",
+  "uses": [
+   "Last digits: find $n$ with $77n$ ending in 001 (inverse mod 1000).",
+   "Whether two periodic things ever meet: $(v_1-v_2)t\\equiv s_2-s_1\\pmod m$.",
+   "Division in a formula with a composite modulus: work mod $6M$, or divide the exact numbers first."
+  ],
+  "trap": "Inverting $a$ mod $m$ directly when $\\gcd(a,m)>1$ (it does not exist), or inverting $a/g$ modulo $m$ instead of modulo $m/g$.",
+  "code": "typedef long long ll;\n// Extended Euclid: returns g = gcd(a, b) and sets x, y so that a*x + b*y = g.\nll exgcd(ll a, ll b, ll &x, ll &y) {\n    if (b == 0) { x = 1; y = 0; return a; }\n    ll x1, y1, g = exgcd(b, a % b, x1, y1);\n    x = y1; y = x1 - (a / b) * y1;\n    return g;\n}\n// Inverse of a modulo m for ANY m when gcd(a, m) = 1; -1 if there is none.\nll invAny(ll a, ll m) {\n    ll x, y; ll g = exgcd(((a % m) + m) % m, m, x, y);\n    if (g != 1) return -1;\n    return ((x % m) + m) % m;\n}\n// Solve a*x = b (mod m). Returns false if there is no solution.\n// Otherwise x0 is the smallest solution and the solutions are x0, x0+step, x0+2*step, ...\n// (g = gcd(a, m) of them below m, because step = m / g).\nbool solveCong(ll a, ll b, ll m, ll &x0, ll &step) {\n    a = ((a % m) + m) % m; b = ((b % m) + m) % m;\n    ll x, y, g = exgcd(a, m, x, y);\n    if (b % g != 0) return false;                   // g must divide b, else no solution\n    step = m / g;                                   // divide everything by g\n    ll inv = invAny((a / g) % step, step);          // a/g and m/g share no factor\n    x0 = (step == 1) ? 0 : (ll)((__int128)inv * (b / g) % step);\n    return true;\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 3
+ },
+ "glue-congruences": {
+  "trigger": [
+   "Two or three clocks, gears, lamps or calendars that must show their mark at the same moment",
+   "\"Leaves remainder r_i when grouped by m_i\", the smallest such number or how many up to N",
+   "A rule checked separately modulo each prime power (count each piece, multiply)"
+  ],
+  "idea": "- Write each condition as $x\\equiv r_i\\pmod{m_i}$ (a start time $s$ and period $P$ gives $x\\equiv s\\pmod P$).\n- Two conditions agree iff $r_1\\equiv r_2\\pmod{\\gcd(m_1,m_2)}$. If not: never.\n- Glue: $x=r_1+m_1k$, solve $m_1k\\equiv r_2-r_1\\pmod{m_2}$ (divide by $g$ first). New modulus $\\mathrm{lcm}$.\n- Many conditions: fold left to right, stop at the first disagreement.\n- Count in $1..N$: one division by the lcm.\n- Overflow: the lcm can pass $9\\cdot10^{18}$. Test before multiplying, and use 128-bit inside the glue.",
+  "example": "**Question:** Bell A rings at seconds 2, 8, 14, ... (every 6). Bell B at 5, 20, 35, ... (every 15). In how many of the seconds 1..1000 do both ring?\n\n- $x\\equiv2\\pmod6$ and $x\\equiv5\\pmod{15}$: both leave 2 mod 3, so they agree.\n- Glue: $x\\equiv20\\pmod{30}$.\n- $20,50,\\dots,980$: $\\lfloor980/30\\rfloor+1=33$.\n\n**Answer:** 33 (checked)",
+  "uses": [
+   "First time two gears show their marks together.",
+   "Counting $x^2\\equiv1\\pmod n$: solutions mod each prime power, then multiply.",
+   "First hour two buses are at their depots: one congruence each, then glue."
+  ],
+  "trap": "Gluing when the remainders disagree mod the common factor (there is no answer, not a wrong one), or reducing a residue of 0 into 0 when you count from 1.",
+  "code": "typedef long long ll;\ntypedef pair<ll,ll> pll;\n// Extended Euclid: returns g = gcd(a, b) and sets x, y so that a*x + b*y = g.\nll exgcd(ll a, ll b, ll &x, ll &y) {\n    if (b == 0) { x = 1; y = 0; return a; }\n    ll x1, y1, g = exgcd(b, a % b, x1, y1);\n    x = y1; y = x1 - (a / b) * y1;\n    return g;\n}\n// Glue x = r1 (mod m1) and x = r2 (mod m2) into x = r (mod lcm). {-1,-1} if they disagree.\n// They agree exactly when r1 = r2 (mod gcd(m1, m2)).\npll crt(ll r1, ll m1, ll r2, ll m2) {\n    ll x, y; ll g = exgcd(m1, m2, x, y);\n    if ((r2 - r1) % g != 0) return {-1, -1};        // remainders disagree on the common factor\n    ll l = m1 / g * m2;                             // the new modulus (watch the size)\n    __int128 t = (__int128)(r2 - r1) / g * x % (m2 / g);\n    __int128 res = ((__int128)r1 + t * m1) % l;     // 128-bit: t * m1 can pass 9e18\n    if (res < 0) res += l;\n    return {(ll)res, l};\n}\n// Fold many congruences one by one: x = r[i] (mod m[i]) for all i.\npll crtAll(const vector<ll>& r, const vector<ll>& m) {\n    pll cur = {0, 1};                               // \"x = 0 mod 1\" is always true\n    for (size_t i = 0; i < r.size(); i++) {\n        cur = crt(cur.first, cur.second, r[i], m[i]);\n        if (cur.first == -1) return cur;            // stop at the first disagreement\n    }\n    return cur;\n}\n// How many x in 1..N have x = r (mod L)?  (r may be 0: then the first one is L)\nll countUpTo(ll N, ll r, ll L) {\n    if (r == 0) r = L;\n    return N < r ? 0 : (N - r) / L + 1;\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 3
  }
 }

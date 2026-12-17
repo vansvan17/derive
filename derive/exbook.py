@@ -46,7 +46,7 @@ def split(content, family):
     # start at the medium ones); binary search keeps only the hard stages
     fam = _fams(content).get(family, {})
     # the daily graph doses keep their cued questions: graphs are new to her, so she wants the hand-holding there
-    drop = ('cued', 'uncued') if fam.get('hard_only') else () if fam.get('dose') else ('cued',)
+    drop = ('cued', 'uncued') if fam.get('hard_only') else () if fam.get('dose') or fam.get('keep_cued') else ('cued',)
     items = [e for e in items if e['stage'] not in drop]
     return [e for e in items if not e.get('reserve')], [e for e in items if e.get('reserve')]
 

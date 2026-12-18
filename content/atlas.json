@@ -10251,5 +10251,62 @@
   "level": "medium",
   "mode": "read",
   "priority": 3
+ },
+ "cost-first": {
+  "trigger": [
+   "A statement looks simple and you cannot tell which observation it hides",
+   "The limits are small (n up to a few thousand) or a loop is cut short by the rule of the problem",
+   "You are about to start on a clever idea without having counted anything"
+  ],
+  "idea": "- Step 1: write the slow solution as loops (pairs, stretches, divisors, states, steps).\n- Step 2: multiply the sizes of the loops. Two nested loops over $n$ cost $n^2/2$ tests.\n- Step 3: compare with about $10^8$ simple steps for one second.\n- If it fits, write it and stop: nothing is too many.\n- If it does not fit, say WHAT is too many (pairs? stretches? numbers up to $10^{12}$?) and go on to the next card.",
+  "example": "**Question:** The numbers $1,2,\\dots,30$ are in a row. Count the pairs $i<j$ whose sum is a perfect square. What is the cost of the plain double loop for $n=2000$ numbers instead?\n\n- Slow loop: for every pair, take $\\lfloor\\sqrt{a_i+a_j}\\rfloor$ and test it.\n- Cost for $n=2000$: $2000\\cdot1999/2\\approx2\\cdot10^6$ tests. That is far below $10^8$: nothing is too many.\n- (For $n=2\\cdot10^5$ the same loop would be $2\\cdot10^{10}$ tests; then you must find an observation.)\n- Checked: the loop on $1..30$ gives the answer below.\n\n**Answer:** 42 (checked)",
+  "uses": [
+   "A hundred thousand tiny test cases whose sizes add up to 200000: add up the sizes of ALL cases, not the number of cases.",
+   "$n$ up to 5000 and a loop over all pairs: 12.5 million steps, fine.",
+   "A loop whose counter at least halves each time (so it runs at most about 60 times): count the longest it can run before you count the steps."
+  ],
+  "trap": "Counting the wrong thing: the number of loops times the work inside each one, not just the outer loop. Also do not stop counting when a loop is nested only in the worst case: ask whether the worst case can really happen.",
+  "code": "// Count the pairs i<j whose sum is a perfect square, by testing every pair.\n// Cost check first: n(n-1)/2 tests, one integer square root each. For n = 3000 that is 4.5 million tests.\nlong long squareSumPairs(const vector<int>& a) {\n    long long count = 0;\n    int n = a.size();\n    for (int i = 0; i < n; i++)               // first place of the pair\n        for (int j = i + 1; j < n; j++) {     // second place of the pair\n            long long v = (long long)a[i] + a[j];\n            long long s = (long long)sqrtl((long double)v);\n            while (s * s > v) s--;            // repair a rounding error of the square root\n            while ((s + 1) * (s + 1) <= v) s++;\n            if (s * s == v) count++;          // the sum is a perfect square\n        }\n    return count;\n}",
+  "level": "easy",
+  "mode": "read",
+  "priority": 2
+ },
+ "what-is-too-many": {
+  "trigger": [
+   "The slow loop is too long and the statement gives no hint of a tool",
+   "The answer needs a count or a sum over all pairs, all stretches or all numbers up to $10^{12}$",
+   "Two different observations both look possible"
+  ],
+  "idea": "- Step 1: name what is too many. Pairs? Stretches? Divisors? States? Steps? Queries?\n- Step 2: for pairs: can the condition be split so each place has one key? For stretches: fix the right end; does the best left end only move one way? Does a value change only a few times?\n- Step 3: for numbers up to $10^{12}$: many different values of $\\lfloor n/i\\rfloor$, or a square root split. For states: do two histories have the same future?\n- Step 4: for queries: would a different ORDER of the questions, or going backwards, make them easy?\n- Step 5: say the fix in one sentence, then test it against the slow loop.",
+  "example": "**Question:** A string has letters $0,1,0,1$. Count the stretches in which every letter occurs fewer than 2 times.\n\n- Slow: all 10 stretches. Too many of: stretches (for $n=2\\cdot10^5$ there are $2\\cdot10^{10}$).\n- Fix the right end. Cutting letters from the left keeps the stretch fine, so the good left ends are a range that starts at a bound.\n- When the right end moves, the bound only moves right: each letter enters once and leaves once.\n- Run on $0,1,0,1$: right end 1: left end 1 (1 stretch); right end 2: 2; right end 3 (a second 0 arrives): left bound moves to 2, 2 stretches; right end 4: 2 stretches. Total $1+2+2+2=7$ stretches.\n\n**Answer:** 7 (checked)",
+  "uses": [
+   "Pairs with $a_i+i=a_j+j$: one key per place, then count equal keys.",
+   "A sum over $k\\le10^{11}$ whose summand depends on $\\lfloor N/k\\rfloor$: group equal quotients.",
+   "A count over all stretches of a value that changes only rarely as the stretch grows: keep groups (value, count)."
+  ],
+  "trap": "Naming the wrong thing: stretches may be too many when you are looking at them one by one, but the real problem is the numbers up to $10^{18}$ and the stretches are fine. Say it aloud before choosing the tool.",
+  "code": "// Count the stretches of s in which every letter occurs fewer than K times.\n// What is too many: stretches. Fix the right end; the best left end only moves to the right.\nlong long fineStretches(const vector<int>& s, int K, int alphabet) {\n    vector<int> cnt(alphabet, 0);\n    long long total = 0;\n    int left = 0;\n    for (int right = 0; right < (int)s.size(); right++) {\n        cnt[s[right]]++;                      // the new letter enters the stretch\n        while (cnt[s[right]] >= K) {          // one letter is used too often: letters leave on the left\n            cnt[s[left]]--; left++;\n        }\n        total += right - left + 1;            // every left end from 'left' to 'right' gives a fine stretch\n    }\n    return total;\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 3
+ },
+ "test-the-fix-small": {
+  "trigger": [
+   "A greedy or a binary search looks obviously right and you cannot prove it",
+   "You have a fast idea and are about to submit it",
+   "The fast idea relies on \"this can never be better\""
+  ],
+  "idea": "- Step 1: write the slow solution for small inputs, even if it is exponential.\n- Step 2: generate 200 or more random small inputs and compare the answers.\n- Step 3: if they differ, print the smallest failing input. It shows the real rule.\n- Step 4: for the tempting wrong tool, do the same and keep the counterexample: it tells you why the tool fails.\n- Step 5: only then test the fast idea on the real sizes for time.",
+  "example": "**Question:** Coins of value 1, 3 and 4 may be used many times. What is the fewest coins that add up to 6? Is 'always take the biggest coin that fits' right?\n\n- Greedy: 4, then 1, then 1: three coins.\n- A table of the fewest coins for every amount from 0 up to 6 (try each coin as the last one) gives 3 + 3: two coins.\n- So the greedy is wrong, and this small input shows why: the biggest coin leaves a bad rest.\n- Checked: the table against a full recursion on 2000 small random cases, and the greedy fails on many of them.\n\n**Answer:** 2 (checked)",
+  "uses": [
+   "A shortcut formula for a count: test it against the loop for $n$ up to 12 before you believe it.",
+   "A binary search on the answer: check on small inputs that \"yes stays yes\" when the answer grows.",
+   "A greedy that always takes the biggest item: try all orders on 6 items and compare."
+  ],
+  "trap": "Random tests with the same small range of values can miss the counterexample. Vary the sizes, include equal numbers, and print the first failure.",
+  "code": "// Fewest coins that add up to 'amount' (each coin may be used many times): the safe version, a table.\nint fewestCoins(const vector<int>& coins, int amount) {\n    const int INF = 1000000000;\n    vector<int> best(amount + 1, INF);\n    best[0] = 0;\n    for (int v = 1; v <= amount; v++)                 // every amount from small to large\n        for (int c : coins)                           // the last coin used\n            if (c <= v && best[v - c] + 1 < best[v]) best[v] = best[v - c] + 1;\n    return best[amount];\n}\n// The tempting greedy: always take the biggest coin that still fits.\nint greedyCoins(vector<int> coins, int amount) {\n    sort(coins.rbegin(), coins.rend());\n    int used = 0;\n    for (int c : coins) { used += amount / c; amount %= c; }\n    return used;\n}\n// The slow check that goes with it: try every way with a recursion (only for small amounts).\nint fewestCoinsSlow(const vector<int>& coins, int amount) {\n    if (amount == 0) return 0;\n    int best = 1000000000;\n    for (int c : coins) if (c <= amount) best = min(best, 1 + fewestCoinsSlow(coins, amount - c));\n    return best;\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 3
  }
 }

@@ -10308,5 +10308,62 @@
   "level": "medium",
   "mode": "read",
   "priority": 3
+ },
+ "sort-to-see-the-order": {
+  "trigger": [
+   "A circle of numbers with total 0 and a question about all stretches: a stretch is the difference of two prefix sums, whichever way round it goes",
+   "A pair of items has a value like $\\min(x,y)$ or $|x-y|$ and you must split everything into pairs: rewrite it, then sort by the difference",
+   "A move that keeps the parity of each place (reverse three, swap places two apart) and deletes pairs: sort each parity class and pair in order"
+  ],
+  "idea": "- Circle with total 0: cut $i$ has prefix sum $p_i$; the stretch from cut $i$ to cut $j$ is $p_j-p_i$ either way round. Sort the $p$ and count with a pointer.\n- A pair value $\\min(x,y)=(x+y-|x-y|)/2$: the sum is fixed, so only $|x-y|$ matters. With $d=a-b$, pairing the smallest $d$ with the largest keeps every $|d_u+d_v|$ small.\n- Cheapest matching of two equal-size groups on a line: sort both and pair in order (or sweep the merged list with a balance).\n- Biggest number from pieces, or any order with a pair rule: find the key so that the sorted order is the answer.\n- Say how you know sorted is best: an exchange argument, or a brute force on tiny cases.",
+  "example": "**Question:** Five numbers stand in a circle: 3, -1, -4, 2, 0 (total 0). A stretch is 1 to 4 numbers in a row along the circle (it may wrap). How many stretches have total at least 2?\n\n- Prefix sums at the 5 cuts: 0, 3, 2, -2, 0. Sorted: -2, 0, 0, 2, 3.\n- A stretch is $p_j-p_i$ for an ordered pair of different cuts.\n- Pairs with difference at least 2: $(-2,0)$ twice, $(-2,2)$, $(-2,3)$, $(0,2)$ twice, $(0,3)$ twice.\n- That is 8 pairs, so 8 stretches.\n\n**Answer:** 8 (checked)",
+  "uses": [
+   "Erase neighbouring pairs at the cost of their difference when three-in-a-row reversals are free: sort the odd-place and even-place numbers and pair in order.",
+   "Students in pairs, each pair earns the smaller of its two test totals: sort by $a-b$ and pair the ends.",
+   "Longest stretch whose total is not negative: sort the prefix sums with their places and keep the smallest place so far."
+  ],
+  "trap": "Sorting when the order does matter: on a straight row a stretch needs $i<j$, so the circle trick needs total 0. Also: the sorted pairing should be justified (exchange argument or brute force); and ties in the sort key must not change the answer.",
+  "code": "// Circle of numbers with total 0: a stretch from cut i to cut j has total p[j] - p[i],\n// so only the SORTED prefix sums matter. Count stretches with total >= D (D > 0).\nlong long countRingStretches(const vector<long long>& a, long long D) {\n    int n = a.size();\n    vector<long long> p(n, 0);                 // p[i] = total of the first i numbers, i = 0..n-1\n    for (int i = 1; i < n; i++) p[i] = p[i - 1] + a[i - 1];\n    sort(p.begin(), p.end());                  // the order of the cuts no longer matters\n    long long ans = 0; int lo = 0;\n    for (int j = 0; j < n; j++) {\n        while (lo < n && p[lo] <= p[j] - D) lo++;   // cuts i with p[j] - p[i] >= D\n        ans += lo;\n    }\n    return ans;\n}\n\n// Pairs of students: a pair earns min(a_u + a_v, b_u + b_v). Sort by d = a - b and\n// pair the k-th smallest with the k-th largest (checked by brute force, not proved).\nlong long bestPairing(const vector<int>& a, const vector<int>& b) {\n    int n = a.size();\n    vector<int> id(n);\n    iota(id.begin(), id.end(), 0);\n    sort(id.begin(), id.end(), [&](int u, int v) { return a[u] - b[u] < a[v] - b[v]; });\n    long long total = 0;\n    for (int k = 0; k < n / 2; k++) {\n        int u = id[k], v = id[n - 1 - k];      // smallest d with largest d\n        total += min(a[u] + a[v], b[u] + b[v]);\n    }\n    return total;\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 3
+ },
+ "prefix-or-difference-table": {
+  "trigger": [
+   "Many ranges, pulses or stickers each change a whole stretch or rectangle by 1: only the ends matter",
+   "Count stretches whose total, mix, or arrangement returns to the start: look for equal prefix patterns, possibly with the pattern flipped",
+   "A rule on neighbours at distance 2 or K (classes of places mod K): split by class and treat each class on its own"
+  ],
+  "idea": "- Difference table: add $+1$ at $l$ and $-1$ at $r+1$; running totals give the value at every place. In 2D write four corner marks and take running totals in both directions.\n- Circular ranges: split a range that wraps into two ranges.\n- Stretch is good iff its prefix patterns match: equal patterns for 'back to the start', a pattern or its flip for 'all class mixes equal'.\n- Pulses of even length put their two marks on places of the same parity: odd and even places separate.\n- The pattern may be a mix of $K$ bits (place mod $K$), an arrangement of 4 threads, or three parity bits.",
+  "example": "**Question:** The string 1 1 0 1 1 0 has places 0..5. One move flips 2 neighbouring characters inside the chosen substring. How many substrings can be turned into all 0?\n\n- A move flips one place of each of the 2 classes (place mod 2), so the substring is clearable when the class mixes are equal.\n- Prefix patterns (2 bits): 00, 01, 10, 11, 01, 00, 00 after 0 to 6 characters.\n- For each end, count earlier equal patterns and earlier patterns with both bits flipped.\n- The total is 11.\n\n**Answer:** 11 (checked)",
+  "uses": [
+   "Best rotation of a wheel where every peg is lit on an arc of turns: one difference table, split the arcs that wrap.",
+   "Fewest pulses of even length to build a skyline: split the steps by parity of the place and test the running totals.",
+   "Stretches of a four-thread machine that restore the order: equal prefix arrangements (or parities of the three kinds)."
+  ],
+  "trap": "Forgetting the empty prefix, forgetting a range that wraps, or counting a stretch twice when the pattern equals its own flip (then both table entries are the same). On a difference table, remember the cell after the end of the range.",
+  "code": "// Count substrings of a 0/1 string that can be cleared by moves \"flip K neighbours\".\n// Every move flips one place of each class (place mod K), so a substring is clearable\n// exactly when the K class mixes (xors) are all equal: all 0 or all 1.\nlong long countClearable(const vector<int>& s, int K) {\n    int full = (1 << K) - 1;\n    unordered_map<int, long long> seen;        // how many times each prefix pattern appeared\n    seen[0] = 1;\n    int v = 0; long long ans = 0;\n    for (size_t i = 0; i < s.size(); i++) {\n        v ^= s[i] << (i % K);                  // K bits: the class mixes of the prefix\n        ans += seen[v];                        // substring pattern 0...0\n        ans += seen[v ^ full];                 // substring pattern 1...1\n        seen[v]++;\n    }\n    return ans;\n}\n\n// Largest number of ranges [l, r] (0-based, inclusive) that cover one place:\n// write +1 at l and -1 at r+1 in a difference table, then take running totals.\nint maxCoverage(int n, const vector<pair<int,int>>& ranges) {\n    vector<int> d(n + 1, 0);\n    for (auto [l, r] : ranges) { d[l]++; d[r + 1]--; }   // two writes per range\n    int cur = 0, best = 0;\n    for (int i = 0; i < n; i++) { cur += d[i]; best = max(best, cur); }\n    return best;\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 3
+ },
+ "plain-rule-rare-tool": {
+  "trigger": [
+   "A reading must stay below a limit each hour and each fix costs something: when it goes over, a heap gives the cheapest earlier choice to cancel",
+   "The same plain step is repeated $10^{10}$ times (take from the fullest bag, add one marble): the state after $k$ steps is a level; binary search the level",
+   "Jumps on a ring or a line of a fixed length: the reachable places are the multiples of a gcd, so group by gcd"
+  ],
+  "idea": "- Regret heap: push every cost; when a limit is broken, pop the cheapest and pay it. The popped hour may be the current one.\n- Level search: if each step lowers the biggest thing, after $k$ steps everything is cut to a level $x$; $f(x)=\\sum\\max(0,a_i-x)$ only goes down as $x$ grows, so search $x$, then handle the $r$ extra steps.\n- Gcd: a step $s$ on a ring of $M$ places reaches exactly the multiples of $\\gcd(s,M)$; two such sets are nested when one gcd divides the other.\n- Digits and factors: the smallest number with a given product of digits uses the biggest digits first, sorted.\n- Theorem-sized answers (at most 4 squares): test the small cases in order.",
+  "example": "**Question:** Three bags hold 5, 3, 3 marbles. Six times in a row, take one marble out of a fullest bag. What is the sum of the squares of the three bag sizes after that?\n\n- To cut every bag to level 2 costs $3+1+1=5$ marbles; to level 1 costs 8, which is more than 6.\n- So the level is 2, and one more marble (6 minus 5) leaves one of the bags at 2.\n- Bag sizes 2, 2, 1: squares $4+4+1=9$.\n\n**Answer:** 9 (checked)",
+  "uses": [
+   "Fewest cost to keep a reading under a limit when each hour can be vented once: a min-heap with the cancel-the-cheapest step.",
+   "Share $S$ litres among families with one common cap $x$: the biggest $x$ with $\\sum\\min(a_i,x)\\le S$ is found by binary search.",
+   "Ordered pairs of pawls on a ring where one visits all the teeth of the other: group by gcd with the ring size."
+  ],
+  "trap": "Using the heap without allowing the current hour to be chosen, searching a quantity that is not one-way (check that yes stays yes), and forgetting the extra $r$ steps at the final level. For gcd: the step may be 0 modulo $M$ (then it stays on tooth 0).",
+  "code": "// Cheapest vents: the reading goes up 1 per hour, a vent (cost c[i]) makes it go down 1;\n// it may never exceed T. When it passes T, open the cheapest hour not yet vented.\nlong long cheapestVents(const vector<int>& c, int T) {\n    priority_queue<int, vector<int>, greater<int>> h;     // costs of hours not vented yet\n    long long cost = 0; int v = 0;\n    for (int x : c) {\n        h.push(x); v++;                        // the hour passes: reading +1\n        if (v > T) { cost += h.top(); h.pop(); v -= 2; }   // vent the cheapest hour so far\n    }\n    return cost;\n}\n\n// Bags of marbles: k times take one marble from a fullest bag. Sum of squares left (k <= total).\n// Binary search the level x that every bag has been cut down to.\nlong long sumSquaresAfter(const vector<long long>& a, long long k) {\n    long long lo = 0, hi = *max_element(a.begin(), a.end());\n    auto need = [&](long long x) { long long s = 0; for (long long v : a) s += max(0LL, v - x); return s; };\n    while (lo < hi) { long long mid = (lo + hi) / 2; if (need(mid) <= k) hi = mid; else lo = mid + 1; }\n    long long x = lo, r = k - need(x), tot = 0;\n    for (long long v : a) tot += min(v, x) * min(v, x);\n    if (x > 0) tot -= r * (2 * x - 1);         // r bags at level x lose one more marble\n    return tot;\n}\n\n// Grid corners on a straight line from (0,0) to (a,b): the slope in lowest terms decides.\nlong long cornersOnLine(long long a, long long b) { return __gcd(a, b) + 1; }",
+  "level": "medium",
+  "mode": "read",
+  "priority": 3
  }
 }

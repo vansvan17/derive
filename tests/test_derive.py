@@ -21,6 +21,7 @@ import unittest
 
 from derive import checks, content as content_module, evidence, grader, sync
 from derive.web import LocalServer, Service
+from derive.store import Store
 from derive import web as web_module
 
 REPO = Path(__file__).resolve().parents[1]
@@ -470,6 +471,33 @@ class App(unittest.TestCase):
         self.assertEqual(self.judged({'id': 'drill-window-longest-sum', 'language': 'cpp', 'main': wrong})['verdict'], 'WA')
         right = (self.root / 'content/drills/window-longest-sum/ref.cpp').read_text()
         self.assertEqual(self.judged({'id': 'drill-window-longest-sum', 'language': 'cpp', 'main': right})['verdict'], 'AC')
+
+    def test_a_drill_keeps_its_time_names_the_next_one_and_comes_back_until_it_is_learnt(self):
+        first = self.get('/drills')
+        self.assertEqual((first['next']['id'], first['next']['state']), ('drill-window-longest-sum', 'new'))
+        right = (self.root / 'content/drills/window-longest-sum/ref.cpp').read_text()
+        body = {'id': 'drill-window-longest-sum', 'language': 'cpp'}
+        self.judged({**body, 'main': '#include <cstdio>\nint main() { std::puts("0"); }\n', 'seconds': 50})
+        page = self.get('/drills')                                                                       # a wrong answer keeps no time
+        self.assertEqual((page['drills'][body['id']], page['next']['id']), ({'state': 'tried', 'times': [], 'days': 0, 'need': 3}, body['id']))
+        self.assertEqual(self.judged({**body, 'main': right, 'seconds': 90})['verdict'], 'AC')
+        page = self.get('/drills')
+        self.assertEqual(page['drills'][body['id']], {'state': 'later', 'times': [90], 'days': 1, 'need': 3})
+        self.assertNotEqual(page['next']['id'], body['id'])
+        with Store(self.data) as store:                                                                # the same run, but days ago
+            store.run("UPDATE drill_runs SET at='2026-01-05T12:00:00+00:00'")
+        self.assertEqual(self.get('/drills')['next'], {**first['next'], 'state': 'again'})
+        self.assertTrue(self.post('/drill/again', {'id': body['id']})[1]['emptied'])
+        code = self.get('/code/' + body['id'] + '?language=cpp')
+        self.assertEqual(code['files']['main'], code['template'])
+        self.post('/code', {**body, 'file': 'main', 'code': 'half done'})
+        self.assertFalse(self.post('/drill/again', {'id': body['id']})[1]['emptied'])                    # a new draft is never emptied
+        self.assertEqual(self.get('/code/' + body['id'] + '?language=cpp')['files']['main'], 'half done')
+        with Store(self.data) as store:
+            store.run('DELETE FROM drill_runs')
+            for day, seconds in (('03', 999), ('05', 90), ('06', 999), ('07', 90), ('09', 90), ('09', 999), ('11', 90)):
+                store.run('INSERT INTO drill_runs(at,task,seconds) VALUES(?,?,?)', (f'2026-01-{day}T12:00:00+00:00', body['id'], seconds))
+        self.assertEqual(self.get('/drills')['drills'][body['id']]['state'], 'learnt')                   # 7, 9 and 11 January; the first run of a day counts
 
     def test_a_task_points_at_what_it_rests_on_until_she_has_it(self):
         basis = lambda tid: self.get('/task/' + tid)['basis']

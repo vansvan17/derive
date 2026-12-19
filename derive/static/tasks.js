@@ -51,22 +51,39 @@ export async function renderTasks(ctx) {
 
 const OWN_PAGE = ['predictions', 'ladder', 'transfer', 'twist'];
 const isDrill = track => String(track).startsWith('drill-');
-/* Drill times live in this browser only: the time from opening a drill to its first accept, per drill. */
 const clockText = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
-const drillTimes = id => { try { return JSON.parse(localStorage.getItem('drill-times:' + id) || '[]'); } catch { return []; } };
+/* Times are kept in the record (drill_runs). Those of before that were kept in this browser only; they are still shown until a new one exists. */
+const oldDrillTimes = id => { try { return JSON.parse(localStorage.getItem('drill-times:' + id) || '[]'); } catch { return []; } };
+const DRILL_STATE = {tried: ['badge-warning', 'Not accepted yet'], again: ['badge-primary', 'Write it again'], later: ['', 'Again another day'], learnt: ['badge-success', 'Learnt']};
+const DRILL_WHY = {tried: 'You started this one and it is not accepted yet.', again: 'Accepted before, not learnt yet: write it once more from an empty editor.', new: 'A new one.'};
+/* A link to a drill; a repeat is marked so that the click empties the editor first (the accepted program is kept on the server). */
+const drillLink = (d, label, cls) => `<a class="btn ${cls}" href="#/task/${d.id}" ${d.state === 'again' ? `data-again="${d.id}"` : ''}>${label}</a>`;
+function wireAgain(ctx, host) {
+  host.querySelectorAll('[data-again]').forEach(a => a.addEventListener('click', async event => {
+    event.preventDefault();
+    try { await ctx.post('/drill/again', {id: a.dataset.again}); location.hash = '#/task/' + a.dataset.again; } catch (error) { ctx.toast(error.message, 'error'); }
+  }));
+}
 
-/* Implementation drills: the idea is given, only the code is trained. Topic by topic, with the target and her own times. */
+/* Implementation drills: the idea is given, only the code is trained. What to do next, then every drill topic by topic. */
 export async function renderDrills(ctx) {
   const {api, escape: e} = ctx;
   const root = ctx.root;
-  const page = await api('/tasks');
+  const [page, progress] = await Promise.all([api('/tasks'), api('/drills')]);
   if (ctx.root !== root) return;
-  const mine = page.tasks.filter(t => isDrill(t.track));
-  const done = mine.filter(t => t.solved).length;
-  const note = t => { const times = drillTimes(t.id); return `${e(t.level || '')} · target ${t.target} min${times.length ? ' · yours ' + times.slice(-3).map(clockText).join(', ') : ''}`; };
-  root.innerHTML = `<header class="page-head"><div><p class="eyebrow">Type it fast and right</p><h1>Implementation</h1><p class="muted">The idea is written in each statement. The job is only the code: a clock starts when you open a drill and stops at the first accept. Pattern drills are the standard pieces to know by heart; handovers are whole tasks with the logic handed to you. Redo any drill that took longer than its target. ${done} of ${mine.length} accepted.</p></div></header>
+  const mine = page.tasks.filter(t => isDrill(t.track)), of = t => progress.drills[t.id];
+  const count = state => mine.filter(t => of(t).state === state).length;
+  const next = progress.next;
+  const note = t => {
+    const d = of(t), times = d.times.length ? d.times : oldDrillTimes(t.id).slice(-3), [cls, label] = DRILL_STATE[d.state] || [];
+    return `${e(t.level || '')} · target ${t.target} min${times.length ? ' · yours ' + times.map(clockText).join(', ') : ''}${t.level === 'pattern' && d.days && d.state !== 'learnt' ? ` · ${d.days} of ${d.need} days` : ''}${label ? ` <span class="badge ${cls}">${label}</span>` : ''}`;
+  };
+  root.innerHTML = `<header class="page-head"><div><p class="eyebrow">Type it fast and right</p><h1>Implementation</h1><p class="muted">The idea is written in each statement. The job is only the code: a clock starts when you open a drill and stops at the first accept. A pattern is learnt when you are under its target on three practice days in a row, a handover when you are under it once; until then it comes back on another day.</p></div></header>
+    <section class="surface"><div class="group-head"><div><h2>${next ? `Next: ${e(next.title)}` : 'Nothing left for today'}</h2><p class="muted small">${next ? `${DRILL_WHY[next.state]} ${e(next.level)} · target ${next.target} min` : 'The repeats come back tomorrow.'}</p></div>${next ? drillLink(next, 'Start', 'btn-primary') : ''}</div>
+      <p class="muted small">${mine.filter(t => t.solved).length} of ${mine.length} accepted · ${count('learnt')} learnt · ${count('again')} to write again · ${count('tried')} not accepted yet</p></section>
     ${page.tracks.filter(t => isDrill(t.id)).map(track => { const here = mine.filter(t => t.track === track.id); return here.length ? `<section class="surface">${groupHead(track.title.replace(/^Drills: /, '').replace(/^./, c => c.toUpperCase()), track.about, here, e)}
       <ol class="rows">${here.map((t, k) => taskRow(t, k + 1, e, note(t))).join('')}</ol></section>` : ''; }).join('')}`;
+  wireAgain(ctx, root);
 }
 const RUNGS = ['', 'One observation', 'Look twice', 'Find the pattern, then explain it', 'Two steps', 'Genuinely hard'];
 
@@ -211,6 +228,14 @@ export async function mountTask(ctx, host, id, {onAccepted = null, heading = tru
     files = (await api(`/code/${encodeURIComponent(id)}?language=${language}`)).files;
     editor.setLanguage(language); editor.setValue(files.main);
   });
+  // an accepted drill: her time against the target, and the next drill
+  async function afterDrill(results, took) {
+    const {drills, next} = await api('/drills');
+    if (!alive()) return;
+    const mine = drills[id], fast = took <= task.target * 60;
+    results.insertAdjacentHTML('beforeend', `<p><strong>${clockText(took)}</strong>, target ${task.target} min. ${mine.state === 'learnt' ? 'Learnt.' : fast ? `Under the target: ${mine.days} of ${mine.need} days. It comes back on another day.` : 'Over the target. Compare with the reference; it comes back on another day.'}</p>${next ? `<div class="step-actions">${drillLink(next, `Next: ${e(next.title)}`, 'btn-primary')}<a class="btn btn-ghost" href="#/drills">All drills</a></div>` : ''}`);
+    wireAgain(ctx, results);
+  }
   async function go(kind) {
     if (busy) return;
     busy = true; files.main = editor.getValue();
@@ -218,8 +243,9 @@ export async function mountTask(ctx, host, id, {onAccepted = null, heading = tru
     const results = $('[data-results]');
     results.innerHTML = `<h3>Results</h3><p><span class="spinner"></span> ${kind === 'judge' ? 'Judging…' : 'Running…'}</p>`;
     let accepted = false;
+    const took = kind === 'judge' && drillStart ? Math.round((Date.now() - drillStart) / 1000) : null;      // a drill's time ends when she presses Judge
     try {
-      const queued = kind === 'judge' ? await post('/task/judge', {id, language, main: files.main}) : await post('/run', {kind: 'run', id, language, main: files.main, input: $('[data-input]').value});
+      const queued = kind === 'judge' ? await post('/task/judge', {id, language, main: files.main, ...(took == null ? {} : {seconds: took})}) : await post('/run', {kind: 'run', id, language, main: files.main, input: $('[data-input]').value});
       const job = await waitFor(queued.job, alive);
       if (!job || !alive()) return;
       const r = job.result || {};
@@ -227,7 +253,7 @@ export async function mountTask(ctx, host, id, {onAccepted = null, heading = tru
       const good = r.verdict === 'AC' || r.verdict === 'OK';
       results.innerHTML = `<h3>${kind === 'judge' ? 'Verdict' : 'Run'}</h3><div class="result-head"><span class="verdict ${good ? 'verdict-ok' : 'verdict-bad'}">${e(r.verdict)}</span>${kind === 'judge' ? `<strong>${r.passed} of ${r.of} tests passed</strong>` : `<span class="muted">${r.seconds != null ? Number(r.seconds).toFixed(2) + ' s' : ''}</span>`}</div>
         ${r.detail ? `<p class="result-detail">${e(r.detail)}</p>` : ''}<div class="io-grid">${r.input != null ? box(task.interactive ? 'Hidden input of the test' : 'The test', r.input) : ''}${r.expected != null && !task.interactive ? box('Expected', r.expected) : ''}${r.output != null && (kind === 'run' || r.verdict !== 'AC') ? box(task.interactive ? 'The exchange (you > marks your lines)' : 'Your output', r.output) : ''}</div>`;
-      if (kind === 'judge') { task = await api('/task/' + encodeURIComponent(id)); status(); paintHints(); paintFound(); ctx.sync(); accepted = r.verdict === 'AC'; if (accepted && drillStart) { const took = (Date.now() - drillStart) / 1000; drillStart = 0; try { localStorage.setItem('drill-times:' + id, JSON.stringify([...drillTimes(id), Math.round(took)].slice(-10))); } catch { /* private mode */ } } }
+      if (kind === 'judge') { task = await api('/task/' + encodeURIComponent(id)); status(); paintHints(); paintFound(); ctx.sync(); accepted = r.verdict === 'AC'; if (accepted && took != null) { drillStart = 0; if (drillClock) drillClock.textContent = clockText(took); await afterDrill(results, took); } }
     } catch (error) { toast(error.message, 'error'); results.innerHTML = '<h3>Results</h3><p class="results-empty">Nothing was run.</p>'; }
     finally { busy = false; if (alive()) host.querySelectorAll('[data-run],[data-judge]').forEach(b => { b.disabled = false; }); }
     if (accepted && onAccepted) onAccepted();

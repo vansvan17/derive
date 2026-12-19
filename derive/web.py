@@ -25,7 +25,7 @@ import uuid
 import webbrowser
 
 from datetime import datetime, timezone
-from . import bio, breaks, contest, discover, exbook, sprint, evidence, grader, recognise, session, stars, study, sync, tasks, training, tutor
+from . import bio, breaks, contest, discover, drills, exbook, sprint, evidence, grader, recognise, session, stars, study, sync, tasks, training, tutor
 from .checks import CheckError, check, plain_dashes
 from .content import Content
 from .runner import Executable, JudgeError, same_output
@@ -913,7 +913,7 @@ class Service:
             raise ApiError('That cannot be judged.')
         source = text(data.get('main'), 'Your code', CODE_LIMIT, required=True)
         self.save_code(store, {'id': task['id'], 'language': language, 'file': 'main', 'code': source})
-        return {'job': self.queue(store, 'judge', {'task': task['id'], 'language': language, 'main': source})}
+        return {'job': self.queue(store, 'judge', {'task': task['id'], 'language': language, 'main': source, 'seconds': data.get('seconds')})}
 
     def work_judge(self, store, payload):
         task = self.content.tasks[payload['task']]
@@ -924,7 +924,14 @@ class Service:
             tries = store.one('SELECT COUNT(*) FROM task_tries WHERE task=?', (task['id'],))[0]
             store.run('INSERT OR IGNORE INTO tasks_done VALUES(?,?,?)', (task['id'], now(), tries))
             store.run('INSERT OR REPLACE INTO accepted_code VALUES(?,?,?,?)', (task['id'], payload['language'], payload['main'], now()))
+            drills.record(store, task, payload.get('seconds'))
         return result
+
+    def drill_again(self, store, data):
+        task = self.content.tasks.get(data.get('id')) if isinstance(data.get('id'), str) else None
+        if not task or not task.get('drill'):
+            raise ApiError('No such drill.', 404)
+        return {'emptied': drills.empty_editor(store, task)}
 
     # ---------- break it ----------
     def break_item(self, data):
@@ -1580,6 +1587,8 @@ class Service:
                 return breaks.page(self.content, store, self.break_item({'id': path[7:]}))
             if path.startswith('/tool/'):
                 return self.tool(store, path[6:])
+            if path == '/drills':
+                return drills.overview(self.content, store)
             if path == '/tasks':
                 derived = self.derived(store)
                 return {'tasks': [{**tasks.public(t, store), 'basis': self.task_basis(store, t['id'], derived)} for t in self.content.tasks.values()], 'tracks': self.content.task_tracks, 'patterns': self.thinking_patterns(store)}
@@ -1607,7 +1616,7 @@ class Service:
                   '/problem/commit': self.commit, '/problem/editorial': self.editorial, '/problem/check': self.check_submissions,
                   '/problem/report': self.report, '/problem/giveup': self.give_up, '/problem/study': self.study_problem, '/task/reference': self.task_reference, '/task/outline': self.task_outline, '/task/gaps': self.task_gaps, '/atlas/open': self.atlas_open, '/atlas/rate': self.atlas_rate, '/problem/cause': self.cause, '/problem/move': self.move,
                   '/code': self.save_code, '/run': self.queue_run,
-                  '/tutor/prompt': self.tutor_prompt, '/tutor/ask': self.tutor_ask, '/puzzle/answer': self.puzzle_answer, '/task/judge': self.task_judge, '/task/hint': self.task_hint,
+                  '/tutor/prompt': self.tutor_prompt, '/tutor/ask': self.tutor_ask, '/puzzle/answer': self.puzzle_answer, '/task/judge': self.task_judge, '/drill/again': self.drill_again, '/task/hint': self.task_hint,
                   '/problem/open': self.open_from_chain, '/break/try': self.break_try, '/break/nudge': self.break_nudge}
         # Sending to CPH needs no learner record, so it waits on no lock.
         if path == '/task/cph':

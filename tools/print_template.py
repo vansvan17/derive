@@ -4,9 +4,10 @@ The onsite rule (Amritapuri, 2026-27): up to 25 single-sided A4 pages per team, 
 margins of at least 2.5 cm on all sides. Print before travelling: there is no printing at the site. This script lays the template out in
 exactly that format, so the page count it prints is the one that matters.
 
-  python3 tools/print_template.py                 # the whole template
-  python3 tools/print_template.py --drop 14h 14g  # leave out sections by their number
-  python3 tools/print_template.py --drop-default  # leave out the sections listed in DEFAULT_DROP below
+  python3 tools/print_template.py                      # the printed copy: BASIC and ADVANCED below are left out
+  python3 tools/print_template.py --keep Flow TwoSat   # put some of them back
+  python3 tools/print_template.py --drop Sparse        # leave out more (names of functions or structs)
+  python3 tools/print_template.py --all                # the whole template
 
 Writes templates/print/notebook.html (open it in Chrome and print, margins "None": the page already has them)
 and, when Google Chrome is installed, templates/print/notebook.pdf.
@@ -16,11 +17,19 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 LIMIT = 25
-# Sections a team aiming at the middle of a regional scoreboard is very unlikely to need on paper.
-DEFAULT_DROP = ['13b', '14e', '14g', '14h']
+# Left out of the printed copy (19 Dec). templates/full.cpp itself keeps everything.
+# Basic: the team types these from memory. All number theory stays, basic or not.
+BASIC = ['prefix', 'firstTrue', 'bfs', 'gridBfs', 'components', 'topo', 'rnd', 'knapsack01', 'slidingWindow']
+# Too advanced for the problems this team is aiming at.
+ADVANCED = ['AhoCorasick', 'suffixArray', 'lcpArray', 'ntt', 'convolve', 'gaussMod', 'gaussDouble', 'Flow', 'MCMF',
+            'HLD', 'Centroid', 'NearestMarked', 'distinctColours', 'TwoSat', 'eulerDirected', 'eulerUndirected',
+            'bellmanFord', 'negativeCycle', 'LiChao', 'Lazy', 'closestPair', 'inPolygon']
+DROP_SECTIONS = ['15']          # the main() skeleton
 CHROME = ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
           r'C:\Program Files\Google\Chrome\Application\chrome.exe', '/usr/bin/google-chrome']
 HEAD = re.compile(r'^// -{10,} (\S+)\. (.+?) -+$')
+# the first line of a top-level function or struct
+ITEM = re.compile(r'^(?:template\s*<[^>]*>\s*)?(?:static |inline |const )*(?:struct\s+(\w+)|[\w:<>,\s\*&]+?\s+\**&?(\w+)\s*\()')
 
 
 def sections(text):
@@ -36,6 +45,31 @@ def sections(text):
     return out
 
 
+def items(lines):
+    """Split one section's lines into (name, lines). An item is a top-level function or struct together with
+    the comment lines directly above it; it runs until the next item's comment starts. Lines before the first
+    item (the section heading, constants) get the name ''."""
+    starts = []
+    for i, line in enumerate(lines):
+        if not line or line[0] in ' /#}' or line.startswith('using ') or line.startswith('const '):
+            continue
+        m = ITEM.match(line)
+        if not m:
+            continue
+        j = i
+        while j > 0 and lines[j - 1].startswith('//') and not HEAD.match(lines[j - 1]):
+            j -= 1
+        # a helper with no comment of its own belongs to the item above it
+        if j == i and starts and i > 0 and lines[i - 1].strip():
+            continue
+        starts.append((j, m.group(1) or m.group(2)))
+    out = [('', lines[:starts[0][0]])] if starts else [('', lines)]
+    for k, (j, name) in enumerate(starts):
+        end = starts[k + 1][0] if k + 1 < len(starts) else len(lines)
+        out.append((name, lines[j:end]))
+    return out
+
+
 def page_count(pdf):
     """Count pages by the page objects in the PDF Chrome wrote."""
     return len(re.findall(rb'/Type\s*/Page[^s]', pdf.read_bytes()))
@@ -43,16 +77,36 @@ def page_count(pdf):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--drop', nargs='*', default=[])
-    ap.add_argument('--drop-default', action='store_true')
+    ap.add_argument('--all', action='store_true', help='print the whole template, nothing left out')
+    ap.add_argument('--keep', nargs='*', default=[], help='names to put back')
+    ap.add_argument('--drop', nargs='*', default=[], help='more names to leave out')
     args = ap.parse_args()
-    drop = set(args.drop) | (set(DEFAULT_DROP) if args.drop_default else set())
+    drop = set() if args.all else (set(BASIC) | set(ADVANCED) | set(args.drop)) - set(args.keep)
+    drop_secs = set() if args.all else set(DROP_SECTIONS)
     secs = sections((ROOT / 'templates' / 'full.cpp').read_text())
-    unknown = drop - {s[0] for s in secs}
-    if unknown:
-        sys.exit('no such section: ' + ' '.join(sorted(unknown)))
-    kept = [s for s in secs if s[0] not in drop]
-    body = '\n'.join('\n'.join(s[2]) for s in kept)
+    kept, found, report = [], set(), []
+    for num, title, lines in secs:
+        if num in drop_secs:
+            report.append(f'  left out section {num} ({title})')
+            continue
+        left = []
+        for name, chunk in items(lines):
+            if name in drop:
+                found.add(name)
+                left.append(name)
+            else:
+                kept.extend(chunk)
+        if left and all(name in drop for name, _ in items(lines) if name):
+            # every function of the section is gone: drop its heading and notes too
+            del kept[len(kept) - sum(len(c) for n, c in items(lines) if n not in drop):]
+        report.append(f'  {num:>4}  {title}' + (('   [left out: ' + ', '.join(left) + ']') if left else ''))
+    if drop - found:
+        sys.exit('not found in the template: ' + ' '.join(sorted(drop - found)))
+    if not args.all:
+        # the long list of sections at the top is for the screen, not for paper
+        first = next(i for i, l in enumerate(kept) if l.startswith('#include'))
+        kept = kept[first:]
+    body = '\n'.join(kept)
     out = ROOT / 'templates' / 'print'
     out.mkdir(exist_ok=True)
     page = ('<!doctype html><meta charset="utf-8"><title>Contest notebook</title><style>'
@@ -60,8 +114,8 @@ def main():
             'pre{font-family:"Times New Roman",Times,serif;font-size:12pt;line-height:1.15;'
             'white-space:pre-wrap;overflow-wrap:anywhere;margin:0}</style><pre>' + html.escape(body) + '</pre>')
     (out / 'notebook.html').write_text(page)
-    for s in secs:
-        print(('  left out ' if s[0] in drop else '  ') + f'{s[0]:>4}  {len(s[2]):4d} lines  {s[1]}')
+    (out / 'notebook.cpp').write_text(body + '\n')    # the same text as plain code, to check it still compiles
+    print('\n'.join(report))
     chrome = next((c for c in CHROME if Path(c).exists()), None)
     if not chrome:
         print('Chrome not found: open templates/print/notebook.html and print it to see the page count.')

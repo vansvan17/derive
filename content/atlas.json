@@ -10365,5 +10365,62 @@
   "level": "medium",
   "mode": "read",
   "priority": 3
+ },
+ "dp-state-from-last-decision": {
+  "trigger": [
+   "\"Count the ways\" or \"find the best\" while going item by item, with a rule that looks back (no two neighbours alike, at most k of a kind, a running total)",
+   "You can write a brute force over all choices, but there are too many, and you cannot say what dp[i] should hold",
+   "A rule mentions \"the previous one\", \"so far\", or \"at most k\""
+  ],
+  "idea": "- Step 1: name the LAST decision: the last item taken or skipped, the last digit, the last cut.\n- Step 2: after that decision, what does the REST of the problem need to know about the past? A rule that compares with the previous item needs that item. A limit needs a counter. Write exactly those facts. That is the state.\n- Step 3: the score so far (the total value, the cost) is not state. It is added at the end and never changes what can happen next.\n- Step 4: say in one sentence what a table entry holds: \"dp[i][j][b] = the number of ways to ... using the first i items with j ... and b ...\".\n- Step 5: count states times choices. If it is too big, look for a smaller summary (see the same-future test).",
+  "example": "**Question:** A street has 7 lamps in a row, each lit or dark. No two neighbouring lamps may both be lit, and at most 3 lamps in all may be lit. How many patterns are there?\n\n- Last decision: the last lamp, lit or dark.\n- The rest needs: whether the last lamp is lit (a lit lamp may not follow a lit lamp), and how many are lit so far (the limit 3). And how many lamps are decided.\n- State: dp[i][j][b] = the number of ways to decide the first i lamps with j lit and b = 1 if the last is lit.\n- Dark lamp: from any state with the same j. Lit lamp: from a state with the last dark, and j goes up by 1.\n- Answer: add all cells with i = 7 and j at most 3.\n\n**Answer:** 33 (checked)",
+  "uses": [
+   "Longest rising subsequence: the last chosen number is needed, so the state is where the subsequence ends.",
+   "Balance scale with weights on two pans: only left minus right matters, so the state is that difference.",
+   "Digit strings below a bound: position, still-equal-to-the-bound flag, and one summary such as a digit count."
+  ],
+  "trap": "Putting the score into the state (too big), or leaving out the one fact a rule looks at (too small, and the dp gives a wrong number that still looks reasonable). Also: never write dp[i] without saying exactly what it holds.",
+  "code": "// Count the patterns of n lamps in a row (lit or dark) with no two neighbouring lamps lit and at most k lamps lit.\n// Method: the last decision is the last lamp. What the rest needs: how many are lit so far (for the limit k)\n// and whether the last lamp is lit (for the neighbour rule). That pair is the state.\nlong long countLamps(int n, int k) {\n    // ways[j][b] = patterns of the lamps decided so far with exactly j lit and the last lamp lit (b = 1) or dark (b = 0)\n    vector<array<long long, 2>> ways(k + 1, array<long long, 2>{0, 0});\n    ways[0][0] = 1;                                    // base: nothing decided yet (no last lamp, counted as dark)\n    for (int i = 1; i <= n; i++) {                     // decide lamp number i\n        vector<array<long long, 2>> next(k + 1, array<long long, 2>{0, 0});\n        for (int j = 0; j <= k; j++) {\n            next[j][0] = ways[j][0] + ways[j][1];      // a dark lamp may follow any state\n            if (j >= 1) next[j][1] = ways[j - 1][0];   // a lit lamp needs a dark lamp before it and uses one lit lamp\n        }\n        ways = next;\n    }\n    long long total = 0;\n    for (int j = 0; j <= k; j++) total += ways[j][0] + ways[j][1];   // answer: all cells with at most k lit\n    return total;\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 3
+ },
+ "dp-state-same-future": {
+  "trigger": [
+   "A dp gives a wrong answer that looks plausible (the state is too small)",
+   "The obvious state is far too big (all chosen numbers, every total so far) and you suspect that only one summary of the past matters (the biggest so far, the parity, the remainder)",
+   "You must decide between two states and want a quick way to check one"
+  ],
+  "idea": "- Test A (is it too small?): try to find two pasts with the same state but different finishes. For example one that has already used up a limit and one that has not. If you find two, the state misses a fact.\n- Test B (is it too big?): take two pasts that your state separates and see whether their finishes are the same. If always, merge them: keep only what differs.\n- Typical summaries: the biggest so far (when later items are compared with it), the parity (when only odd or even matters at the end), the remainder mod m (instead of the sum), the last k items as a small mask (when a rule looks at a window of k+1).\n- Do the test in code for tiny inputs: list all pasts, compute the set of finishes of each, group by your state, and check every group has one finish set.\n- A score so far is never part of the state.",
+  "example": "**Question:** A die with 4 faces is rolled 6 times. A roll is a record if it is bigger than every earlier roll (the first roll is a record). How many sequences of 6 rolls have exactly 3 records?\n\n- The state (rolls made, records so far) is too small: the pasts 1 and 4 both have 1 record, but after 4 no later roll can be a record, and after 1 any bigger roll can.\n- The state \"all rolls so far\" is too big: the pasts 1 3 and 2 3 both have 2 rolls, biggest roll 3 and 2 records, and they have the same finishes.\n- So the state is (biggest roll so far, records so far), with the rolls made as the position.\n- A new roll bigger than the biggest makes a record and becomes the biggest; any other roll changes nothing.\n\n**Answer:** 750 (checked)",
+  "uses": [
+   "Count subsets with a sum divisible by m: the sum itself is too big, only its remainder mod m matters.",
+   "Count strings with an odd number of 1s and an even number of 0s: only the two parities matter, not the counts.",
+   "Strings with no 4 characters in a row containing exactly three 1s: only the last 3 characters matter, a mask of 3 bits."
+  ],
+  "trap": "Trusting a state because the dp \"gives the right answer on the examples\". Examples rarely contain the two pasts that expose a missing fact. Make the brute force produce them.",
+  "code": "// Count the sequences of n rolls of an m-sided die (faces 1..m) with exactly r records.\n// A record is a roll bigger than every earlier roll (the first roll is a record).\n// The exact earlier rolls do not matter: two pasts with the same biggest roll and the same number of records\n// have the same future. So the state is (biggest roll so far, records so far); the whole list would be far too big.\nlong long countRecords(int n, int m, int r) {\n    // ways[mx][rec] = sequences so far whose biggest roll is mx (0 = no roll yet) with rec records\n    vector<vector<long long>> ways(m + 1, vector<long long>(r + 2, 0));\n    ways[0][0] = 1;                                     // base: no roll yet\n    for (int i = 0; i < n; i++) {\n        vector<vector<long long>> next(m + 1, vector<long long>(r + 2, 0));\n        for (int mx = 0; mx <= m; mx++)\n            for (int rec = 0; rec <= r; rec++) {\n                long long v = ways[mx][rec];\n                if (!v) continue;\n                for (int roll = 1; roll <= m; roll++) {\n                    if (roll > mx) { if (rec + 1 <= r) next[roll][rec + 1] += v; }   // a new record\n                    else next[mx][rec] += v;                                          // not a record: same state\n                }\n            }\n        ways = next;\n    }\n    long long total = 0;\n    for (int mx = 0; mx <= m; mx++) total += ways[mx][r];   // answer: every biggest roll, exactly r records\n    return total;\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 3
+ },
+ "dp-transition-base-answer": {
+  "trigger": [
+   "You know what dp[i] holds but not how to compute it from smaller cells",
+   "The answer is \"the best over all ways to end\", not \"the best that uses everything\" (the longest rising subsequence, a path that may stop anywhere)",
+   "The last decision can take a stretch of items at once (the last shelf, the last piece, the last cut)"
+  ],
+  "idea": "- Transition, looking back: write \"the last decision was X\" for each X. The state before it is the cell you read, and the score of X is added.\n- If the last decision takes a stretch (the last shelf holds books j+1 to i), loop over where the stretch starts and read dp[j].\n- Check each transition for the usual mistakes: wrong index (dp[j-1] for dp[j]), a missing condition (the stretch must fit), a double count (dp[i-1] already contains books that are on the last shelf).\n- Base: the state of nothing done yet gets its natural value: 1 for counting, 0 for cost, and a bad value (infinity) for impossible states.\n- Answer: read it from the meaning of the cell. \"All items used\" is dp[n]. \"The best that ends somewhere\" is the maximum over cells. A count with a limit adds the cells for every allowed value.\n- Last, count states times choices.",
+  "example": "**Question:** Books of widths 4 2 3 5 1 4 2 3 go on shelves in this order. A shelf holds books next to each other with total width at most 7 and costs (7 minus the used width) squared. What is the least total cost?\n\n- Last decision: the last shelf, books j+1 to i. Before it the first j books are shelved best: dp[j].\n- dp[i] = the smallest of dp[j] + (7 - width of books j+1 to i) squared, over the j where those books fit in width 7.\n- Base: dp[0] = 0 (no books, no cost).\n- Answer: dp[8], because all books must be shelved.\n- Size: 8 states, at most 8 choices each.\n\n**Answer:** 25 (checked)",
+  "uses": [
+   "Cutting a row into pieces with a cost per piece: the last piece is a stretch, loop over where it starts.",
+   "Longest rising subsequence: dp[i] ends exactly at i, and the answer is the maximum over all i.",
+   "Balance scale: the answer is the cell with difference 0 after all weights, not the sum over all differences."
+  ],
+  "trap": "Reading the answer from the wrong cell (dp[n] when the best may end earlier), forgetting the condition that the last stretch must fit, and using dp[i-1] where the last decision starts a new group (a double count).",
+  "code": "// Books of widths w[0..n-1] go on shelves in this order. A shelf holds books next to each other with total width at most C,\n// and costs (C - used) squared. Return the least total cost (every book must be at most C wide).\n// State: dp[i] = the least cost of shelving the first i books. The last decision is the last shelf: books j..i-1.\nlong long shelfCost(const vector<int>& w, int C) {\n    int n = w.size();\n    const long long INF = LLONG_MAX / 4;\n    vector<long long> dp(n + 1, INF);\n    dp[0] = 0;                                          // base: no books, no shelves, cost 0\n    for (int i = 1; i <= n; i++) {\n        int used = 0;\n        for (int j = i - 1; j >= 0; j--) {              // the last shelf holds books j..i-1; walk j to the left\n            used += w[j];\n            if (used > C) break;                        // the shelf no longer fits: stop (widths are positive)\n            if (dp[j] < INF) dp[i] = min(dp[i], dp[j] + 1LL * (C - used) * (C - used));   // old shelves + this shelf\n        }\n    }\n    return dp[n];                                       // answer: all n books shelved\n}",
+  "level": "medium",
+  "mode": "read",
+  "priority": 3
  }
 }

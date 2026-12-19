@@ -1,0 +1,57 @@
+BANK LOG WITH REFUSED ORDERS AND UNDO   (pattern: Parsing lines of different length, undo stack)
+
+THE TASK
+A small bank reads n orders, one per line. Every account starts with 0.
+  DEPOSIT name x              add x to the account
+  SEND name x to1 to2 ...     name sends x to EACH name in the list (1 to 4
+                              names; a name can repeat and then gets x each
+                              time; name itself can be in the list)
+  UNDO                        cancel the latest order that is still in force
+  BALANCE name                print the balance
+A SEND is refused if the sender does not have x times the length of the list
+before the order; then nothing changes and you print REFUSED. UNDO cancels
+only a DEPOSIT or an accepted SEND; if there is none left, print NOTHING. An
+UNDO cannot itself be undone.
+
+THE IDEA (already derived, your job is the code)
+Read n, then each order with getline and take it apart with a stringstream,
+because a SEND has no fixed length. Keep the balances in an unordered_map or
+map. Turn every accepted order into a list of changes (name, amount), for
+example (sender, -x * count) and (to, +x) for each receiver; apply the list and
+push it on a stack. UNDO pops the top list and subtracts every change again.
+BALANCE and refused orders never touch the stack.
+
+Things that go wrong here: after cin >> n the rest of that line is still
+there, so call cin.ignore() (or getline once) before the first getline; check
+the money for the WHOLE list before changing anything; amounts need long
+long; an UNDO can leave a balance that is fine because it goes back in order;
+"\r" at line ends is swallowed by the stringstream.
+
+INPUT
+Line 1: n.
+Next n lines: an order.
+
+OUTPUT
+One line for each BALANCE, each refused SEND and each useless UNDO.
+
+LIMITS
+1 <= n <= 100000, 1 <= x <= 10^9, names have 1 to 10 small letters.
+The last order is a BALANCE.
+
+SAMPLE
+Input:
+8
+DEPOSIT ann 10
+SEND ann 4 bob cy bob
+SEND ann 3 bob cy bob
+BALANCE bob
+UNDO
+BALANCE ann
+UNDO
+BALANCE ann
+Output:
+REFUSED
+6
+10
+0
+(4 * 3 = 12 is too much, 3 * 3 = 9 is fine)

@@ -86,7 +86,8 @@ class Content:
             ('strings', 'strings and bit masks', 'Count tables, centres, the last group, 1LL << i.'),
             ('structures', 'DSU, Fenwick, segment tree, sparse table', 'Written from memory, 1-based or 0-based on purpose.'),
             ('grid', 'grids, simulation, input and output', 'Rows against columns, resets between tests, cycles.'),
-            ('dp', 'DP as code', 'The recurrence is given: loops, order, base cases, memory.')] if any(t['track'] == 'drill-' + i for t in drills)]
+            ('dp', 'DP as code', 'The recurrence is given: loops, order, base cases, memory.'),
+            ('graph', 'graphs and trees', 'Adjacency lists, what is marked when, children before parents.')] if any(t['track'] == 'drill-' + i for t in drills)]
         self.task_tracks = [{'id': 'core', 'title': 'Arrays and counting', 'about': 'Plain statements, no hint about technique. The obvious loop is too slow.'},
                             {'id': 'standard', 'title': 'Standard moves', 'about': 'Here the technique is named and nothing has to be discovered. The job is to write it quickly and get it accepted on the first submission.'},
                             {'id': 'implement', 'title': 'Implementation: long statements, no trick', 'about': 'Nothing here needs a clever idea. Each statement is long and exact, and the whole job is to turn it into correct code: indices, ties, corner cases, formats. They go from short to the kind you would skip in a contest. Do them in order, and do not skip the long ones.'},

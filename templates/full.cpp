@@ -3,7 +3,8 @@
 // Sections: 1 basics  2 mod maths  3 primes and divisors  4 gcd tools
 //           4b counting (Pascal, big n, Lucas, Catalan, Stirling, IE, ...)
 //           5 big primes  6 bits  7 prefix sums  8 binary search
-//           9 sparse table  10 Fenwick  11 Mo's order  12 strings
+//           9 sparse table  10 Fenwick  11 Mo's order
+//           12 strings (KMP, Z, Manacher, hash, KMP automaton, smallest rotation, 2D hash, 2D matching)
 //           12b suffix array, tries, Aho-Corasick
 //           13 matrix power  13b NTT, Gauss, xor basis  14 hashing and random
 //           14b graphs  14c trees and LCA  14d segment trees  14e max flow
@@ -342,7 +343,8 @@ vector<ll> mo(int n, vector<array<int, 3>> qs, Add add, Rem rem, Ans ans) {
 
 // ---------------- 12. strings --------------------------------------
 // prefix function: pi[i] = longest proper border of s[0..i]
-vector<int> prefixFunction(const string &s) {
+// (works on a string or on a vector<int>: the 2D matcher below needs the vector form)
+template <class S> vector<int> prefixFunction(const S &s) {
     int n = s.size(); vector<int> pi(n, 0);
     for (int i = 1; i < n; i++) {
         int j = pi[i - 1];
@@ -396,6 +398,80 @@ struct Hash {
     }
     ull get(int l, int r) { ull v = h[r + 1] + M - mul(h[l], pw[r - l + 1]); return v >= M ? v - M : v; }
 };
+
+// smallest period of s: p = n - pi[n-1]; s is a whole number of copies of its first p letters iff n % p == 0.
+// KMP automaton: aut[j][c] = how many letters of p are matched after reading letter c with j letters matched.
+// Use it in a dp over "position in the text you build, matched length j" (count strings that avoid / contain p).
+vector<array<int, 26>> kmpAutomaton(const string &p) {
+    int m = p.size(); vector<int> pi = prefixFunction(p); vector<array<int, 26>> aut(m + 1);
+    for (int j = 0; j <= m; j++) for (int c = 0; c < 26; c++) {
+        if (j < m && p[j] - 'a' == c) aut[j][c] = j + 1;
+        else aut[j][c] = j ? aut[pi[j - 1]][c] : 0;
+    }
+    return aut;
+}
+// start index of the smallest rotation of s (two pointers, O(n)); rotate(s.begin(), s.begin() + k, s.end()).
+// Two strings are rotations of each other iff their smallest rotations are equal.
+int minRotation(const string &s) {
+    int n = s.size(), i = 0, j = 1, k = 0;
+    while (i < n && j < n && k < n) {
+        char a = s[(i + k) % n], b = s[(j + k) % n];
+        if (a == b) { k++; continue; }
+        if (a > b) i += k + 1; else j += k + 1;
+        if (i == j) j++;
+        k = 0;
+    }
+    return min(i, j);
+}
+// 2D hash of a grid of characters: get(r1, c1, r2, c2) = hash of the rectangle with those corners (inclusive).
+// Two rectangles of the same size are equal iff their hashes are equal (up to a tiny collision chance).
+// Pick A and B at random, different, below Hash::M (for example rng() % 1000000007 + 1000 each).
+struct Hash2D {
+    vector<vector<ull>> h; vector<ull> pa, pb;
+    Hash2D(const vector<string> &g, ull A, ull B) {
+        int n = g.size(), m = g[0].size();
+        h.assign(n + 1, vector<ull>(m + 1, 0)); pa.assign(n + 1, 1); pb.assign(m + 1, 1);
+        for (int i = 0; i < n; i++) pa[i + 1] = Hash::mul(pa[i], A);
+        for (int j = 0; j < m; j++) pb[j + 1] = Hash::mul(pb[j], B);
+        for (int i = 0; i < n; i++) for (int j = 0; j < m; j++)
+            h[i + 1][j + 1] = (Hash::mul(h[i][j + 1], A) + Hash::mul(h[i + 1][j], B) + Hash::M
+                               - Hash::mul(Hash::mul(h[i][j], A), B) + (unsigned char)g[i][j]) % Hash::M;
+    }
+    ull get(int r1, int c1, int r2, int c2) {
+        ull x = pa[r2 - r1 + 1], y = pb[c2 - c1 + 1];
+        return (h[r2 + 1][c2 + 1] + 2 * Hash::M - Hash::mul(h[r1][c2 + 1], x) - Hash::mul(h[r2 + 1][c1], y)
+                + Hash::mul(Hash::mul(h[r1][c1], x), y)) % Hash::M;
+    }
+};
+// 2D pattern matching ("2D KMP"): every top-left corner (row, column) where the a x b pattern p sits in the n x m text t.
+//  1. give each pattern row a number, equal rows the same number: the pattern becomes a list `pat` of a numbers;
+//  2. for every text row r and column c, cell[r][c] = the number of the pattern row equal to t[r][c..c+b-1], or -1;
+//  3. the pattern sits at (r, c) iff going DOWN column c from row r the cells read `pat`: one KMP per column.
+// Step 2 uses the row hash (base = a random number below Hash::M). O(n * m + a * b) plus a map lookup per cell.
+vector<pii> find2D(const vector<string> &p, const vector<string> &t, ull base) {
+    int a = p.size(), b = p[0].size(), n = t.size(), m = t[0].size(); vector<pii> res;
+    if (a > n || b > m) return res;
+    map<ull, int> id; vector<int> pat;
+    for (const string &row : p) {
+        ull hv = Hash(row, base).get(0, b - 1);
+        if (!id.count(hv)) { int k = id.size(); id[hv] = k; }
+        pat.push_back(id[hv]);
+    }
+    vector<vector<int>> cell(n, vector<int>(m - b + 1, -1));
+    for (int r = 0; r < n; r++) {
+        Hash H(t[r], base);
+        for (int c = 0; c + b <= m; c++) { auto it = id.find(H.get(c, c + b - 1)); if (it != id.end()) cell[r][c] = it->second; }
+    }
+    vector<int> pi = prefixFunction(pat);
+    for (int c = 0; c + b <= m; c++)
+        for (int r = 0, j = 0; r < n; r++) {
+            int x = cell[r][c];
+            while (j > 0 && (j == a || x != pat[j])) j = pi[j - 1];
+            if (x == pat[j]) j++;
+            if (j == a) res.push_back({r - a + 1, c});
+        }
+    return res;
+}
 
 // ---------------- 12b. more strings ---------------------------------
 // Suffix array: sa[i] = start of the i-th smallest suffix. O(n log n), prefix doubling + counting sort.

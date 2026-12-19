@@ -11,7 +11,8 @@
 //           14f SCC, bridges, 2-SAT, MST, Floyd, Bellman-Ford, Euler path
 //           14g Euler tour, small-to-large, centroid, HLD  14h min cost flow
 //           16 geometry  17 dp helpers (window, LIS, Li Chao, digit DP)
-//           18 misc (ternary search, Grundy, ordered set)  15 main (last)
+//           18 misc (ternary search, Grundy, ordered set)
+//           19 debugging and precision (compile lines, stress test, long double, dbg)  15 main (last)
 // =====================================================================
 #include <bits/stdc++.h>
 using namespace std;
@@ -1461,6 +1462,62 @@ template <class T> using OrderedSet = __gnu_pbds::tree<T, __gnu_pbds::null_type,
 // or  cout << q << "\n"; cout.flush();  Without the flush the judge never sees it and you get "idle limit exceeded".
 // Keep ios::sync_with_stdio(false) as usual (flushing still works), never mix scanf/printf with cin/cout,
 // and stop at once if the judge answers -1 (wrong query).
+// ---------------- 19. debugging and precision -----------------------
+// EVERY compile:   g++ -std=c++17 -O2 -Wall -Wextra -Wshadow a.cpp -o a
+// When it is wrong (Linux, Mac):   g++ -std=c++17 -g -fsanitize=address,undefined -D_GLIBCXX_DEBUG a.cpp -o a
+//   Windows g++ (no sanitizers):   g++ -std=c++17 -g -D_GLIBCXX_DEBUG -Wall -Wextra -Wshadow a.cpp -o a
+// Reading a report: first line = the kind (heap-buffer-overflow = outside a vector, heap-use-after-free = a dead
+// reference or iterator, stack-overflow = recursion too deep, "runtime error: signed integer overflow" = int * int),
+// then the first "#" line that names YOUR file gives the line. Fix the first report, run again.
+// Sanitizers are 5x slow: never submit or time with them. They do NOT catch: a variable never set (the warnings
+// do), wrong logic, state not cleared between tests. For those: stress test.
+//
+// Stress test (bash). gen prints one TINY random test from the seed argv[1]; brute is slow and obviously right.
+//   for ((i = 1; ; i++)); do ./gen $i > in; ./sol < in > out; ./brute < in > ok;
+//     if ! cmp -s out ok; then echo "test $i"; cat in; break; fi; done
+// Windows:  for /l %i in (1,1,100000) do (gen %i > in & sol < in > out & brute < in > ok & fc out ok > nul || pause)
+// gen:  int main(int c, char **v) { mt19937 rng(atoi(v[1])); ... rng() % 5 + 1 ... }   n <= 5, values -4..4.
+//
+// Stack for deep recursion: Linux  ulimit -s unlimited ;  Windows  g++ ... -Wl,--stack,268435456
+// Time the worst test:  time ./a < big.txt   (the -O2 build).
+//
+// Verdicts. WA: overflow (read every *), n = 1 / all equal / zero / negative, state between tests, < vs <=.
+//   RE: index outside, array one too small, division by zero, deep recursion, *end(), comparator with <=.
+//   TLE: count operations (1e8 simple per second), endl in a loop, clearing a big array per test.
+//
+// long double: on x86 g++ it keeps 64 bits (every long long exactly); double keeps 53 (exact only to 9e15).
+//   Check the machine: numeric_limits<long double>::digits is 64 (real) or 53 (only a double).
+//   Use sqrtl, fabsl, constants like 0.1L, print with cout << fixed << setprecision(10). Never == on floats.
+//   Never pow / floor / ceil / log for an exact whole number. ceil(a / b) = (a + b - 1) / b.
+//   Compare fractions by cross-multiplying. Exact products above 9e18: (__int128)a * b.
+
+// floor of the square root of x (0 <= x <= about 9e18): float guess, then step to the exact value
+ll isqrt(ll x) {
+    ll s = (ll)sqrtl((long double)x);
+    while (s * s > x) s--;
+    while ((s + 1) * (s + 1) <= x) s++;
+    return s;
+}
+// print a 128-bit number (cout cannot)
+void print128(__int128 x) {
+    if (x < 0) { cout << '-'; x = -x; }
+    string s; do { s += char('0' + (int)(x % 10)); x /= 10; } while (x > 0);
+    reverse(all(s)); cout << s;
+}
+// would a * b go over lim? (a, b, lim >= 0; no overflow inside the test)
+bool mulOver(ll a, ll b, ll lim) { return a != 0 && b > lim / a; }
+// dbg(x, y): prints "line 12: x, y = 3 | [1 2 ]" to cerr, only when compiled with -DLOCAL (nothing on the judge)
+#ifdef LOCAL
+template <class T> void dbgOne(const T &x) { cerr << x; }
+template <class T> void dbgOne(const vector<T> &v) { cerr << "["; for (auto &x : v) { dbgOne(x); cerr << " "; } cerr << "]"; }
+template <class A, class B> void dbgOne(const pair<A, B> &p) { cerr << "("; dbgOne(p.first); cerr << ", "; dbgOne(p.second); cerr << ")"; }
+void dbgAll() { cerr << "\n"; }
+template <class T, class... R> void dbgAll(const T &x, const R &...r) { dbgOne(x); if (sizeof...(r)) cerr << " | "; dbgAll(r...); }
+#define dbg(...) (cerr << "line " << __LINE__ << ": " << #__VA_ARGS__ << " = ", dbgAll(__VA_ARGS__))
+#else
+#define dbg(...) void(0)
+#endif
+
 // ---------------- 15. main -----------------------------------------
 void solve() {
     // read input, solve one test case, print the answer

@@ -1,0 +1,51 @@
+WAREHOUSE CHECKERS: CRATES DIVISIBLE BY D          (pattern: harmonic loop)
+
+THE TASK
+A warehouse holds n crates. Every crate carries a label, a number from 1 to
+1000000; several crates can carry the same label. A checker with step d
+inspects exactly those crates whose label is a multiple of d (so checker 1
+inspects everything, checker 2 the crates with even labels, and so on).
+For each of Q questions, given a step d, print how many crates that checker
+inspects and the total of the labels of those crates.
+
+THE IDEA (already derived, your job is the code)
+Let M = 1000000. First count the crates per label: cnt[v] = how many crates
+carry label v (duplicates add up, they are not a yes/no flag). Then fill two
+tables for every step d from 1 to M, once, before the questions:
+num[d] = the sum of cnt[m] and tot[d] = the sum of cnt[m] * m, over all
+multiples m = d, 2d, 3d, ... up to M. Fill them with a loop over d and an
+inner loop that jumps m by d starting at m = d itself (not at 2d, the label d
+is a multiple of d). The inner loops together run M/1 + M/2 + ... + M/M, which
+is about 14 million steps. Every question is then a table lookup, O(1).
+The totals reach about 2 * 10^11, so tot needs long long; the counts fit in
+int. A step d that no label reaches simply gives 0 0.
+
+Things that go wrong here: cnt as a 0/1 flag instead of a counter; starting
+the inner loop at 2d; tot (and cnt[m] * m) in int; arrays of size M instead
+of M + 1 (label 1000000 exists).
+
+INPUT
+Line 1: n and Q.
+Line 2: the n labels.
+Then Q lines: one step d each.
+
+OUTPUT
+Q lines: the number of inspected crates and their total label sum.
+
+LIMITS
+1 <= n <= 200000, 1 <= Q <= 100000, labels and d are between 1 and 1000000.
+
+SAMPLE
+Input:
+5 4
+6 6 4 9 1000000
+1
+2
+3
+7
+Output:
+5 1000025
+4 1000016
+3 21
+0 0
+(step 2: labels 6 6 4 1000000; step 3: 6 6 9; nothing is divisible by 7)

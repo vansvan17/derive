@@ -1,0 +1,55 @@
+ONE BARBER, SHORTEST HAIRCUT FIRST   (pattern: sort by time + heap)
+
+THE TASK
+A barber has n customers. Customer i comes in at minute r[i] and needs a
+haircut of d[i] minutes. The barber works alone and never interrupts one.
+Whenever he is free, he looks at the customers who have already arrived and
+are not served yet, and takes the one with the SHORTEST haircut (equal
+lengths: smaller customer number). A customer who arrives exactly at the
+minute the barber becomes free counts as already arrived. If nobody is
+waiting, the barber sits idle until the next customer arrives. The first
+possible start is minute 0. A customer's waiting time is (start of his
+haircut) - r[i]. Print the sum of all waiting times and the order in which
+customers are served (their numbers, 1-based).
+
+THE IDEA (already derived, your job is the code)
+Sort the customer numbers by arrival time r. Keep a clock "now" (starts at 0),
+a pointer p into the sorted list, and a min-heap of pairs (d, customer
+number) for the customers who have arrived. Loop while customers are left
+(p < n or the heap is not empty): if the heap is empty and the next customer
+arrives later than now, set now to his arrival time (the idle jump). Then push
+every customer with r <= now into the heap, advancing p. Now the heap is not
+empty: pop its top (d, i). Add now - r[i] to the waiting sum, add d to now,
+and append i to the order. Each customer is pushed and popped once:
+O(n log n).
+
+Things that go wrong here: the clock reaches about 10^11 and the waiting sum
+about 10^16, so both need long long; the test for arrival must be "<=", not
+"<"; after an idle jump the heap must be filled BEFORE you pop; the input is
+not sorted by arrival; the heap pair is (length, number), in this order.
+
+INPUT
+Line 1: n.
+Next n lines: r[i] and d[i].
+
+OUTPUT
+Line 1: the sum of waiting times. Line 2: the n customer numbers in the order
+they are served.
+
+LIMITS
+1 <= n <= 100000, 0 <= r[i] <= 10^9, 1 <= d[i] <= 10^6.
+
+SAMPLE
+Input:
+5
+0 5
+1 9
+2 2
+3 1
+20 4
+Output:
+13
+1 4 3 2 5
+(customer 1 first, free at 5; waiting are 2 (2 min), 3 (1 min), 2 (9 min):
+ serve 4, then 3, then 2; customer 5 comes at 20 and waits 0; waits
+ 0+2+4+7+0 = 13)

@@ -1,0 +1,63 @@
+THE OVEN QUEUE          (pattern: greedy sort by a cross-multiplied ratio)
+
+THE TASK
+A village bakery has one oven and n orders waiting at time 0. Order i needs
+t[i] minutes in the oven and the oven bakes one order at a time, without
+pauses, in an order that you choose. The customer of order i is annoyed by
+w[i] points for every minute that passes until his order is finished, so
+his total annoyance is w[i] times his finishing time. Choose the baking
+order that makes the total annoyance of all customers as small as possible.
+Print that baking order and the smallest total annoyance modulo 1000000007.
+If several orders are equally good, the baking order must be the one
+described in THE IDEA (it is unique).
+
+THE IDEA (already derived, your job is the code)
+Look at two neighbours in the queue, i directly before j. If you swap them,
+only these two finishing times change, and the total changes by
+t[i]*w[j] - t[j]*w[i]. So i must come before j exactly when
+t[i]*w[j] < t[j]*w[i] (in words: the smaller t/w goes first). Compare with
+this cross product, never with a division and never with doubles: the two
+products are up to 10^18 and fit in long long, but not in int. If the two
+products are equal, put the order with the smaller index first; this keeps
+the comparison strict and the answer unique. Sort the order numbers 1..n
+with this comparison, then walk through the sorted list with a clock that
+starts at 0: add t[i] to the clock (that is the finishing time of order i)
+and add w[i] times the clock to the total. The clock can reach 2*10^14, so
+take clock mod 1000000007 before multiplying by w[i] (otherwise the product
+overflows) and keep the total modulo 1000000007. Cost O(n log n) per test.
+
+Things that go wrong here: int overflow in t*w; doubles make two different
+ratios look equal; a comparison with <= (sort may crash when all orders are
+equal); the clock multiplied by w without reducing it first; the tests are
+independent, nothing may be carried over from one to the next.
+
+INPUT
+Line 1: T, the number of tests.
+Each test: a line with n, then n lines with t[i] and w[i] (orders are
+numbered 1..n in the order of the input).
+
+OUTPUT
+For each test two lines: the n order numbers in baking order separated by
+spaces, then the smallest total annoyance modulo 1000000007.
+
+LIMITS
+1 <= T <= 30, 1 <= n, the sum of all n at most 100000,
+1 <= t[i], w[i] <= 10^9.
+
+SAMPLE
+Input:
+2
+3
+4 1
+2 3
+6 2
+2
+5 5
+1 1
+Output:
+2 3 1
+34
+1 2
+31
+(test 1: finishing times 2, 8, 12 give 3*2 + 2*8 + 1*12 = 34; test 2: both
+ratios are 1, so order 1 goes first: 5*5 + 1*6 = 31)

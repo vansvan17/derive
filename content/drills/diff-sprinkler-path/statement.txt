@@ -1,0 +1,56 @@
+SPRINKLERS ON A VERY LONG PATH    (pattern: difference events, sorted sweep)
+
+THE TASK
+A botanical garden has a straight path with L positions, numbered 1..L. The
+gardeners put out n sprinklers. Sprinkler i waters the positions l[i] to r[i]
+(both included) and gives each of them v[i] litres per night. A position
+that is reached by several sprinklers gets the sum. After one night, print
+three numbers: (1) how many positions got fewer than T litres, (2) the
+largest number of litres any position got, and (3) how many positions got
+exactly that largest number. Positions that no sprinkler reaches got 0 litres
+and take part in all three counts.
+
+THE IDEA (already derived, your job is the code)
+L is up to 10^9, so there is no array over the positions. Use events
+instead. Sprinkler i makes two events: at coordinate l[i] the water level
+changes by +v[i], and at coordinate r[i]+1 it changes by -v[i] (the first
+position that is no longer watered). Add two more events with change 0, at
+coordinate 1 and at coordinate L+1, so that the sweep covers the whole path
+from the first to the last position. Sort all events by coordinate. Walk
+through them keeping the current level, which is the sum of all changes seen
+so far. Take events with the same coordinate together: apply all of them
+first, and only then look at the stretch from this coordinate up to the
+NEXT different coordinate. On that stretch every position has the same
+level, the stretch has (next coordinate - this coordinate) positions, and
+you add that length to the right counters: dry positions if the level is
+below T, the count of the best level if it equals the best so far, or a new
+best if it is larger. The last coordinate, L+1, has no stretch after it.
+Cost O(n log n).
+
+Things that go wrong here: the minus event is at r+1, not at r; the
+stretches before the first sprinkler and after the last one (level 0) must
+be counted, which is what the two extra events are for; levels reach
+2 * 10^14, so long long; a NEW best level restarts the count of best
+positions at this stretch's length (it is not added to the old count).
+
+INPUT
+Line 1: n, L and T.
+Then n lines, each with l, r and v.
+
+OUTPUT
+One line: dry positions, the largest level, positions with the largest level.
+
+LIMITS
+1 <= n <= 200000, 1 <= L <= 10^9, 1 <= T <= 10^15, 1 <= l <= r <= L,
+1 <= v <= 10^9.
+
+SAMPLE
+Input:
+3 10 5
+2 5 3
+4 8 4
+9 9 7
+Output:
+7 7 3
+(levels of positions 1..10: 0 3 3 7 7 4 4 4 7 0; seven positions are below 5,
+the largest level is 7 and it is reached at positions 4, 5 and 9)

@@ -1,0 +1,50 @@
+SHORTEST RUN REACHING S WITH LOSSES ALLOWED  (pattern: prefix sums, deque)
+
+THE TASK
+A market stall wrote down its profit for each of n days in a row. A day with a
+loss is a negative number. The owner wants to know: what is the fewest number
+of consecutive days (at least one day) whose profits add up to at least S?
+Print that number, or -1 if no run of days reaches S. S is positive. There are
+several stalls (test cases).
+
+THE IDEA (already derived, your job is the code)
+Negative numbers break the usual two-pointer window, so use prefix sums:
+P[0] = 0, P[j] = a[1] + ... + a[j]. A run of days i+1..j has the sum
+P[j] - P[i] and the length j - i, so we look for i < j with P[j] - P[i] >= S
+and j - i smallest. Walk j from 0 to n and keep a deque of candidate starts i
+(positions in 0..j-1, their P increasing from front to back). For each j:
+1. While the deque is not empty and P[j] - P[front] >= S: this start gives a
+   run ending at j, so update the best length with j - front, and pop the
+   front. (It is useless later: any later end is farther away.)
+2. While the deque is not empty and P[back] >= P[j]: pop the back. (A later
+   start with a smaller or equal P is nearer and at least as good.)
+3. Push j at the back.
+Position 0 is a start too, so j = 0 is pushed before anything else. Each
+position enters and leaves once: O(n).
+
+Things that go wrong here: forgetting the start 0; step 1 is a while, not an
+if; without step 2 a bad old start blocks the front; P needs long long (it
+reaches 10^14); -1 for no answer; start fresh for every stall.
+
+INPUT
+Line 1: t. Then for each stall: a line with n and S, a line with n numbers
+a[1..n].
+
+OUTPUT
+For each stall one line: the shortest length, or -1.
+
+LIMITS
+1 <= t <= 100000, 1 <= n, total of all n <= 100000, -10^9 <= a[i] <= 10^9,
+1 <= S <= 10^14.
+
+SAMPLE
+Input:
+2
+6 7
+1 -2 4 3 -1 2
+3 10
+1 2 3
+Output:
+2
+-1
+(the days 4 and 3 give 7; in the second stall all days give only 6)

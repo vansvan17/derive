@@ -1,0 +1,49 @@
+CUTTING A ROPE   (pattern: interval dp, loops by length)
+
+THE TASK
+A rope of length L lies on a table. There are n marked points on it, at
+distinct positions p[1..n] with 0 < p[i] < L, given in any order. You must cut
+the rope at every mark, one cut at a time, in an order you choose. A cut
+splits one piece in two, and it costs the current length of the piece that you
+cut. Find the smallest total cost. There are several ropes.
+
+THE IDEA (already derived, your job is the code)
+Sort the marks and make a list x of n + 2 positions: x[0] = 0, the sorted
+marks x[1..n], and x[n+1] = L. Let f[i][j] (i < j) be the smallest cost to
+make all the cuts at the marks strictly between x[i] and x[j], when the piece
+runs from x[i] to x[j]. If j = i + 1 there is nothing to cut: f = 0. Otherwise
+think of the FIRST cut of that piece, at some mark x[k] with i < k < j: it
+costs x[j] - x[i], and then the two pieces are independent, so
+f[i][j] = min over k of f[i][k] + f[k][j] + (x[j] - x[i]).
+The answer is f[0][n+1]. f[i][j] needs shorter intervals, so fill by interval
+length: for len = 2, 3, ..., n + 1, for every i with j = i + len <= n + 1.
+Cost O(n^3) per rope.
+
+Things that go wrong here: the loop order (for i then for j reads entries
+that are not computed yet; the outer loop must be the length); the sort; the
+minimum must start from a huge value; the cost uses positions x, not indices;
+totals reach 300 * 10^9, use long long.
+
+INPUT
+Line 1: the number of ropes T.
+For each rope: a line with L and n, then a line with the n marks (this line is
+empty when n = 0).
+
+OUTPUT
+T lines, the smallest total cost of each rope (0 when n = 0).
+
+LIMITS
+1 <= T <= 20, 0 <= n <= 300 and the sum of n over all ropes is at most 600,
+2 <= L <= 10^9.
+
+SAMPLE
+Input:
+2
+10 3
+2 4 7
+5 0
+
+Output:
+20
+0
+(cut at 4 first: 10; then 2 in piece [0,4]: 4; then 7 in piece [4,10]: 6)

@@ -1,0 +1,46 @@
+HIKERS WITH NO SHARED GEAR          (pattern: masks, table over all masks)
+
+THE TASK
+Before a trip, n hikers each list the kinds of gear they will carry. There
+are k kinds of gear, numbered 1..k (k is at most 20). A hiker may carry any
+number of kinds, also none, and never lists a kind twice. Two hikers can
+share one tent when there is no kind of gear that both of them carry. Count
+the pairs of different hikers (i < j) who can share a tent.
+
+THE IDEA (already derived, your job is the code)
+Turn each hiker's list into a mask: kind x sets bit x-1. Make a table f with
+2^k cells. First f[m] = how many hikers have exactly the mask m. Then change
+f so that f[m] = how many hikers have a mask that is a subset of m: for each
+bit b from 0 to k-1 (bit as the outer loop), for each mask m that has bit b,
+do f[m] += f[m without bit b]. Now a hiker with mask a shares no gear with
+exactly those hikers whose mask is a subset of the complement, full xor a,
+where full = 2^k - 1; so he has f[full ^ a] partners. Add that up over all
+hikers. This counts every pair twice (once from each side), and it also
+counts a hiker with an empty mask as his own partner, so subtract the number
+of such hikers first and then divide by 2. The cost is O(n + k * 2^k).
+
+Things that go wrong here: bit x-1, not x; bit as the OUTER loop of the
+table pass; the empty-mask hikers are subtracted before halving; the answer
+reaches about 2 * 10^10 and needs long long (f and the sum).
+
+INPUT
+Line 1: n and k. Then n lines, one per hiker: c (0 <= c <= k), followed by
+the c gear numbers.
+
+OUTPUT
+One number: the number of pairs that can share a tent.
+
+LIMITS
+1 <= n <= 200000, 1 <= k <= 20, the sum of all c is at most 300000.
+
+SAMPLE
+Input:
+5 4
+2 1 2
+1 3
+2 2 4
+0
+1 1
+Output:
+8
+(10 pairs minus 1 and 3 (both carry 2) and 1 and 5 (both carry 1))

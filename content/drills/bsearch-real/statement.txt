@@ -1,0 +1,45 @@
+LONGEST EQUAL CABLE PIECES, REAL LENGTH   (pattern: binary search on a real)
+
+THE TASK
+There are n cables, cable i has length a[i] (a whole number of metres). You
+cut pieces that all have the same length x, where x may be any real number
+> 0. From a cable you cut floor(a[i] / x) pieces (the rest is waste). Find
+the largest x for which you get at least k pieces in total.
+To keep the output exact, print 1000 * x rounded to the nearest integer.
+
+THE IDEA (already derived, your job is the code)
+A longer x never gives more pieces, so "at least k pieces" is true for small
+x and false for large x. Search the border on real numbers: lo = 0 (safe),
+hi = max a (the answer is never above it, because k >= 1). Do a FIXED number
+of rounds, 100: mid = (lo + hi) / 2; count the pieces as the sum of
+floor(a[i] / mid) in double; if the count is >= k then lo = mid, else
+hi = mid. No "while hi - lo > eps": a fixed count always ends. After the
+loop lo is within 10^-15 or so of the answer. Print floor(lo * 1000 + 0.5)
+as a long long. Cost O(100 * n).
+
+Things that go wrong here: lo is the value that passes, so print lo (never a
+value that failed); the output is ROUNDED, so add 0.5 before cutting to an
+integer (floor(lo * 1000) alone is wrong whenever the fraction is .5 or
+more; lo can also sit a hair below an exact answer, which rounding absorbs);
+too few rounds (30) leave an error above 0.0005; the number of pieces may
+exceed 2^31, keep it double.
+
+INPUT
+Line 1: n and k.
+Line 2: n numbers a[1..n].
+
+OUTPUT
+One integer: 1000 * x rounded to the nearest integer.
+
+LIMITS
+1 <= n <= 50000, 1 <= a[i] <= 10^6, 1 <= k <= 10^11.
+(The tests are chosen so that 1000 * x never ends in exactly .5)
+
+SAMPLE
+Input:
+3 7
+9 5 12
+Output:
+3000
+(x = 3 gives 3 + 1 + 4 = 8 >= 7 pieces; x = 3.1 gives 2 + 1 + 3 = 6; the
+border is exactly 3)

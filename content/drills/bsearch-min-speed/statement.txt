@@ -1,0 +1,50 @@
+SLOWEST PRINTER THAT FINISHES IN TIME    (pattern: minimum speed, bsearch)
+
+THE TASK
+A copy shop must print n documents, document i has p[i] pages. The printer
+speed is a whole number v >= 1 of pages per minute. The printer works on one
+document at a time and cannot start the next document in the middle of a
+minute, so document i occupies ceil(p[i] / v) whole minutes (the last minute
+is partly idle when v does not divide p[i]). All documents together must be
+done within M minutes. Find the smallest v that works. M >= n, so some speed
+always works. There are several test cases.
+
+THE IDEA (already derived, your job is the code)
+A faster printer never needs more minutes, so the speeds that work form a
+block at the top: no for small v, yes from some v on. Binary search that
+border. For a speed v the minutes needed are the sum of ceil(p[i] / v), with
+ceil(p / v) = (p + v - 1) / v in integers. Take lo = 1 and hi = the largest
+p[i]: at v = max p every document needs exactly one minute, n minutes in
+total, which fits because M >= n. While lo < hi: mid = lo + (hi - lo) / 2;
+if the minutes for mid are at most M then hi = mid, else lo = mid + 1. Print
+lo. With v = 1 the minutes are the sum of all p[i], so up to 10^14 and the
+sum needs long long. One check is O(n); cost O(n log(max p)) per test.
+
+Things that go wrong here: ceil is (p + v - 1) / v, not p / v + 1 (wrong when
+v divides p) and not p / v (loses the partial minute); the minute count needs
+long long; lo starts at 1 (v = 0 divides by zero); a speed that works must
+be kept (hi = mid, not mid - 1); every test case starts fresh.
+
+INPUT
+Line 1: T, the number of test cases.
+For each test case: a line with n and M, then a line with n numbers p[1..n].
+
+OUTPUT
+For each test case one number: the smallest speed v.
+
+LIMITS
+1 <= T <= 20, the sum of all n is at most 60000, 1 <= p[i] <= 10^9,
+n <= M <= 10^15.
+
+SAMPLE
+Input:
+2
+4 8
+30 11 23 4
+3 3
+5 7 2
+Output:
+11
+7
+(speed 11: 3 + 1 + 3 + 1 = 8 minutes; speed 10 needs 3 + 2 + 3 + 1 = 9; in
+the second case every document must fit in one minute, so v = 7)

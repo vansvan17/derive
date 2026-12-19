@@ -1,0 +1,65 @@
+CLOSEST TWO PARKED CARS ON A STREET     (pattern: set + multiset kept in sync)
+
+THE TASK
+Cars park on a long straight street; a car is described by its position, a
+whole number, and no two cars are at the same position. You get a list of
+events, each "+ x" (a car arrives and parks at the free position x) or "- x"
+(the car at position x leaves; there is one). After EVERY event print the
+smallest distance between two cars that are neighbours (no car between them),
+or -1 if there are fewer than two cars. There are several test cases; the
+street is empty at the start of each.
+
+THE IDEA (already derived, your job is the code)
+Keep two structures: a set pos with the positions of all cars, and a
+multiset gaps with the distance between every pair of neighbouring cars; the
+answer is the smallest gap, *gaps.begin(), or -1 if gaps is empty. When a
+car arrives at x: insert x into pos, look at its left neighbour l and right
+neighbour r (each may not exist). If both exist, the gap r-l no longer
+exists: remove ONE copy of it from gaps. Then insert the new gaps x-l and
+r-x for the neighbours that exist. When the car at x leaves: find x in pos
+and look at l and r; remove one copy of x-l and one of r-x (for those that
+exist), and if both exist insert the new gap r-l; then erase x from pos. Two
+gaps can be equal, so a gap is always removed with gaps.erase(gaps.find(g)),
+never erase(g). Every event is O(log n).
+
+Things that go wrong here: erase(value) deletes every copy of an equal gap;
+on leaving, the bridge gap r-l is easy to forget; look up the neighbours
+only after the insert (arrival) or before the erase (leaving), and handle the
+first and last car (no left or no right neighbour); positions up to 10^9 are
+fine in int but use long long anyway; the structures must be new in each case.
+
+INPUT
+Line 1: t, the number of test cases.
+For each: a line with q, then q lines "+ x" or "- x".
+
+OUTPUT
+For each event one line: the smallest neighbour distance or -1.
+
+LIMITS
+1 <= t, the sum of q <= 100000, 1 <= x <= 10^9.
+A "+" never repeats a position that is occupied; a "-" is only given for an
+occupied position.
+
+SAMPLE
+Input:
+1
+8
++ 10
++ 4
++ 7
++ 13
+- 7
+- 10
+- 4
+- 13
+Output:
+-1
+6
+3
+3
+3
+9
+-1
+-1
+(after the fifth event cars are at 4 10 13: gaps 6 and 3; after the sixth at
+ 4 13: gap 9)

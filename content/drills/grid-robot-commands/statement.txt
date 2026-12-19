@@ -1,0 +1,65 @@
+ROBOT VACUUM IN A WRAP-AROUND HALL          (pattern: grid simulation)
+
+THE TASK
+A robot vacuum cleans a hall with n rows and m columns. A cell is '.'
+(floor), '#' (furniture), 'S' (floor where the robot starts) or '!' (the
+charging dock). The hall is a loop: going up from the top row brings the
+robot to the bottom row, going left from the first column brings it to the
+last column, and the same for down and right. The robot gets a string of
+commands U, D, L, R (up, down, left, right) and does them in order. A step
+into furniture is refused: the robot stays where it is and the command is
+used up. The moment the robot steps onto a dock it stays there for good and
+ignores all remaining commands. Print the final row and column (counted from
+1) and how many different cells the robot has stood on, counting the start
+cell and the dock. There are several test cases.
+
+THE IDEA (already derived, your job is the code)
+Keep the position (x, y) with 0-based x < n, y < m. For a command work out
+the target cell (nx, ny): U gives nx = (x - 1 + n) % n, D gives
+nx = (x + 1) % n, L gives ny = (y - 1 + m) % m, R gives ny = (y + 1) % m
+(the other coordinate stays). Adding n before the remainder matters because
+a remainder of a negative number is negative in C++. If the target is
+furniture, go on to the next command. Otherwise move there; if that cell has
+not been stood on yet, mark it and add 1 to the count of different cells.
+Then, if the new cell is a dock, stop reading commands. The marks live in an
+array of n * m flags (index x * m + y) that is created fresh for every test
+case, and the start cell is marked before the first command. Print x + 1,
+y + 1 and the count. Cost O(n * m + length of the commands) per test case.
+
+Things that go wrong here: the wrap with a negative remainder; counting
+moves instead of different cells; forgetting the start cell; the dock must
+be counted and must stop the robot; a refused step must not change anything;
+marks left over from the previous test case; index x * m + y (not x * n + y);
+printing 0-based numbers.
+
+INPUT
+Line 1: t, the number of test cases. Each test case:
+a line with n and m; n lines of m characters from . # S !; then one line
+with the command string (letters U D L R, no spaces).
+
+OUTPUT
+For each test case one line: final row, final column, number of different
+cells.
+
+LIMITS
+1 <= t <= 10000; the sum of n * m and the sum of the command lengths are each
+at most 200000; every command string has at least 1 letter; each map has
+exactly one S, and any number of docks.
+
+SAMPLE
+Input:
+2
+3 4
+S.#.
+.#..
+...!
+ULDDR
+2 3
+S#.
+...
+RDRR
+Output:
+3 4 3
+2 3 4
+(test 1: up wraps to row 3, left wraps to the dock, the rest is ignored;
+test 2: the first R hits furniture)

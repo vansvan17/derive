@@ -1,0 +1,43 @@
+MANY nCr QUERIES WITH FACTORIAL TABLES      (pattern: factorial tables, nCr)
+
+THE TASK
+Let P = 1000000007. You get Q queries, each with two numbers n and r.
+For each print the number of ways to choose r items out of n, modulo P.
+If r is larger than n the answer is 0.
+
+THE IDEA (already derived, your job is the code)
+Build two tables up to N = 10^6 once, before the queries.
+fact[i] = i! modulo P, filled upwards: fact[i] = fact[i-1] * i.
+inv[i] = the inverse of i! modulo P. Get inv[N] with fast power
+(fact[N] to the power P-2), then fill DOWNWARDS: inv[i-1] = inv[i] * i,
+because 1/(i-1)! = i / i!. No other inverse is needed.
+Then C(n, r) = fact[n] * inv[r] * inv[n-r], reduced modulo P after every
+multiplication. Building costs O(N), every query is O(1).
+
+Things that go wrong here: r > n must print 0 (n - r is negative, never use
+it as an index); the tables need size N+1 (n can be exactly N); reduce after
+each multiplication, three factors together overflow long long.
+
+INPUT
+Line 1: Q.
+Next Q lines: n r.
+
+OUTPUT
+Q lines: C(n, r) modulo P.
+
+LIMITS
+1 <= Q <= 200000, 0 <= n <= 10^6, 0 <= r <= 10^6.
+
+SAMPLE
+Input:
+4
+5 2
+5 0
+3 5
+10 10
+Output:
+10
+1
+0
+1
+(C(5,2) = 10; choosing nothing: 1; 5 > 3: 0; choosing all: 1)

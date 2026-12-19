@@ -1,0 +1,52 @@
+MATCHING TAPE PIECES          (pattern: polynomial rolling hash of prefixes)
+
+THE TASK
+A telegraph office stores a long paper tape with n lowercase letters on it,
+a string s numbered 1..n. The clerk asks q questions. Each gives two start
+positions x and y and a length len (both pieces lie inside the tape): are the
+piece of len letters starting at x and the piece of len letters starting at y
+the same text? Answer YES or NO.
+
+THE IDEA (already derived, your job is the code)
+Use a polynomial hash modulo M = 1000000007 with base B = 131. Let h[i] be
+the hash of the first i letters: h[0] = 0 and h[i+1] = (h[i] * B + value of
+s[i]) mod M, where the value of a letter is its number in the alphabet
+(a = 1, ..., z = 26). Keep a table pw with pw[i] = B^i mod M, also reduced at
+every step. The hash of the piece that starts at (0-based) position st and
+has len letters is h[st+len] - h[st] * pw[len], taken mod M. Because the
+subtraction can go below zero, add M before the last mod. Two pieces are
+reported equal when their hashes are equal. Use unsigned 64-bit numbers
+(unsigned long long): both factors are below M, so a product is below 10^18
+and fits. Each
+question is O(1); building the tables is O(n).
+
+Things that go wrong here: positions in the input are 1-based, the hash
+formula uses 0-based starts; the power is pw[len], not pw[len-1]; add M
+before taking the last % M; reduce pw at every step or it overflows.
+
+INPUT
+Line 1: n and q. Line 2: the string s. Then q lines with x, y and len.
+
+OUTPUT
+q lines: YES or NO.
+
+LIMITS
+1 <= n <= 200000, 1 <= q <= 50000, 1 <= len, x + len - 1 <= n and
+y + len - 1 <= n.
+
+SAMPLE
+Input:
+8 5
+abcabcab
+1 4 3
+1 4 5
+2 5 4
+1 2 1
+3 6 3
+Output:
+YES
+YES
+YES
+NO
+YES
+(question 4 compares a with b)

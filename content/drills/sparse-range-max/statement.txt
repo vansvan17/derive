@@ -1,0 +1,49 @@
+SPARSE TABLE: RANGE MAXIMUM          (pattern: sparse table + log table)
+
+THE TASK
+You get n numbers a[1..n], which never change, and q queries "l r". For each
+query print the largest of a[l], a[l+1], ..., a[r] (1-based, closed, l <= r).
+
+THE IDEA (already derived, your job is the code)
+Work with 0-based positions inside the program. Let st[j][i] be the maximum
+of the 2^j numbers that start at position i, that is of positions
+i .. i + 2^j - 1. Then st[0][i] = a[i], and
+  st[j][i] = max(st[j-1][i], st[j-1][i + 2^(j-1)])
+for all i with i + 2^j <= n (only those starts exist). Level j is built from
+level j-1, so the outer loop is over j. Also build a table lg[1..n] with
+lg[1] = 0 and lg[x] = lg[x / 2] + 1 (the floor of log2). To answer a query
+on 0-based [l, r]: len = r - l + 1, k = lg[len]; the two blocks of length
+2^k, one starting at l and one ending at r, together cover the range (they
+may overlap, which is fine for max):
+  answer = max(st[k][l], st[k][r - 2^k + 1]).
+Memory and build time O(n log n), every query O(1).
+
+Things that go wrong here: the second block starts at r - 2^k + 1 (not at
+r - 2^k); the bound of the build loop is i + 2^j <= n; the table needs
+enough levels for n = 200000 (18 levels, j = 0..17).
+
+INPUT
+Line 1: n and q.
+Line 2: n numbers a[1..n].
+Next q lines: l and r.
+
+OUTPUT
+q lines, one answer per query.
+
+LIMITS
+1 <= n <= 200000, 1 <= q <= 200000, |a[i]| <= 10^9, 1 <= l <= r <= n.
+
+SAMPLE
+Input:
+6 4
+3 9 2 7 7 1
+1 3
+3 6
+4 4
+1 6
+Output:
+9
+7
+7
+9
+(for example 3 6 covers 2 7 7 1)

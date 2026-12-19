@@ -41,8 +41,8 @@ export async function renderTasks(ctx) {
   const root = ctx.root;
   const page = await api('/tasks');
   if (ctx.root !== root) return;
-  page.tasks = page.tasks.filter(t => !OWN_PAGE.includes(t.track));          // those have their own pages
-  page.tracks = page.tracks.filter(t => !OWN_PAGE.includes(t.id));
+  page.tasks = page.tasks.filter(t => !OWN_PAGE.includes(t.track) && !isDrill(t.track));          // those have their own pages
+  page.tracks = page.tracks.filter(t => !OWN_PAGE.includes(t.id) && !isDrill(t.id));
   const done = page.tasks.filter(t => t.solved).length;
   root.innerHTML = `<header class="page-head"><div><p class="eyebrow">Write it</p><h1>Code</h1><p class="muted">Short tasks where you write the program yourself. No topic is given; the tests include inputs large enough that the first loop you think of is too slow. ${done} of ${page.tasks.length} accepted.</p></div></header>
     ${page.tracks.map(track => { const mine = page.tasks.filter(t => t.track === track.id); return mine.length ? `<section class="surface">${groupHead(track.title, track.about, mine, e)}
@@ -50,6 +50,24 @@ export async function renderTasks(ctx) {
 }
 
 const OWN_PAGE = ['predictions', 'ladder', 'transfer', 'twist'];
+const isDrill = track => String(track).startsWith('drill-');
+/* Drill times live in this browser only: the time from opening a drill to its first accept, per drill. */
+const clockText = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+const drillTimes = id => { try { return JSON.parse(localStorage.getItem('drill-times:' + id) || '[]'); } catch { return []; } };
+
+/* Implementation drills: the idea is given, only the code is trained. Topic by topic, with the target and her own times. */
+export async function renderDrills(ctx) {
+  const {api, escape: e} = ctx;
+  const root = ctx.root;
+  const page = await api('/tasks');
+  if (ctx.root !== root) return;
+  const mine = page.tasks.filter(t => isDrill(t.track));
+  const done = mine.filter(t => t.solved).length;
+  const note = t => { const times = drillTimes(t.id); return `${e(t.level || '')} · target ${t.target} min${times.length ? ' · yours ' + times.slice(-3).map(clockText).join(', ') : ''}`; };
+  root.innerHTML = `<header class="page-head"><div><p class="eyebrow">Type it fast and right</p><h1>Implementation</h1><p class="muted">The idea is written in each statement. The job is only the code: a clock starts when you open a drill and stops at the first accept. Pattern drills are the standard pieces to know by heart; handovers are whole tasks with the logic handed to you. Redo any drill that took longer than its target. ${done} of ${mine.length} accepted.</p></div></header>
+    ${page.tracks.filter(t => isDrill(t.id)).map(track => { const here = mine.filter(t => t.track === track.id); return here.length ? `<section class="surface">${groupHead(track.title.replace(/^Drills: /, '').replace(/^./, c => c.toUpperCase()), track.about, here, e)}
+      <ol class="rows">${here.map((t, k) => taskRow(t, k + 1, e, note(t))).join('')}</ol></section>` : ''; }).join('')}`;
+}
 const RUNGS = ['', 'One observation', 'Look twice', 'Find the pattern, then explain it', 'Two steps', 'Genuinely hard'];
 
 /* Think it up: problems that no named technique solves, in rungs from easy to hard. Nothing is locked. */
@@ -97,7 +115,7 @@ export async function mountTask(ctx, host, id, {onAccepted = null, heading = tru
   if (!alive()) return;
   let busy = false, saveTimer = null;
   const box = (title, text) => `<div class="io-box"><h4>${e(title)}</h4><pre>${e(text)}</pre></div>`;
-  host.innerHTML = `${heading ? `<header class="page-head"><div><p class="eyebrow">${task.track === 'predictions' ? '<a href="#/predictions">Predictions</a>' : task.track === 'ladder' ? `<a href="#/think">Think it up</a> · rung ${e(task.rung)}` : task.track === 'transfer' ? '<a href="#/think">Think it up</a> · using a pattern' : task.track === 'twist' ? '<a href="#/think">Think it up</a> · a twist' : task.track === 'section' ? '<a href="#/sections">Coding chapters</a>' : '<a href="#/code">Code</a>'} · time limit ${task.seconds} s (C++)</p><h1>${e(task.title)} ${ctx.star('task', task.id)}</h1></div><div data-status></div></header>${basisNote(task.basis, e)}${behindFold(task.behind, e)}` : `<p class="muted small">Time limit ${task.seconds} s (C++). <span data-status></span></p>`}
+  host.innerHTML = `${heading ? `<header class="page-head"><div><p class="eyebrow">${task.track === 'predictions' ? '<a href="#/predictions">Predictions</a>' : task.track === 'ladder' ? `<a href="#/think">Think it up</a> · rung ${e(task.rung)}` : task.track === 'transfer' ? '<a href="#/think">Think it up</a> · using a pattern' : task.track === 'twist' ? '<a href="#/think">Think it up</a> · a twist' : task.track === 'section' ? '<a href="#/sections">Coding chapters</a>' : isDrill(task.track) ? `<a href="#/drills">Implementation</a> · target ${task.target} min · <span data-drill-clock>0:00</span>` : '<a href="#/code">Code</a>'} · time limit ${task.seconds} s (C++)</p><h1>${e(task.title)} ${ctx.star('task', task.id)}</h1></div><div data-status></div></header>${basisNote(task.basis, e)}${behindFold(task.behind, e)}` : `<p class="muted small">Time limit ${task.seconds} s (C++). <span data-status></span></p>`}
     <div class="split" data-split><div class="split-pane split-text">${before}<section class="surface reading task-statement">${markdown(task.statement)}
       <h3>Example${task.samples.length > 1 ? 's' : ''}</h3>${task.samples.map(s => `<div class="io-grid">${box(task.interactive ? 'Hidden from your program' : 'Input', s[0])}${box(task.interactive ? 'One possible exchange' : 'Output', s[1])}</div>`).join('')}${task.interactive ? '<p class="muted small">This task is interactive: your program and the judge take turns. In the exchange, lines marked <code>you &gt;</code> are printed by your program; the other lines are what the judge sends back. Flush after every line you print.</p>' : '<p class="muted small task-cph"><button class="btn btn-ghost btn-sm" type="button" data-cph title="Needs VS Code open with the Competitive Programming Helper extension">Send to CPH</button> Opens this task in VS Code with the examples as test cases.</p>'}</section>${hints ? '<section class="surface task-hints" data-hints aria-live="polite"></section>' : ''}<div data-found aria-live="polite"></div>${heading && task.has_reference ? '<div data-code-first></div>' : !heading && (task.has_gaps || task.has_outline) ? '<div data-code-steps></div>' : ''}${after}</div>
     <div class="split-pane split-code"><section class="surface editor-card" aria-label="Code"><div class="editor-bar"><span class="muted small" data-save role="status">Saved</span><div class="editor-meta"><button class="btn btn-ghost btn-sm" type="button" data-reset-code title="Put the starting template back">Reset code</button>${sideButton()}<label><span class="sr-only">Language</span><select data-language><option value="cpp" ${language === 'cpp' ? 'selected' : ''}>C++20</option><option value="python" ${language === 'python' ? 'selected' : ''}>Python</option></select></label></div></div>
@@ -105,6 +123,10 @@ export async function mountTask(ctx, host, id, {onAccepted = null, heading = tru
       <label class="field">${task.interactive ? 'Hidden input for a trial run (the judge keeps it; your program does not read it)' : 'Your own input'}<textarea data-input rows="3" spellcheck="false">${e(task.samples[0][0])}</textarea></label>
       <div class="run-bar"><button class="btn btn-secondary btn-sm" type="button" data-run title="Run (${MOD}Enter)">${task.interactive ? 'Trial run: show the exchange' : 'Run on this input'}</button><span class="spacer"></span><button class="btn btn-primary" type="button" data-judge title="Judge (${MOD}Shift+Enter)">Judge</button></div></section>
     <section class="surface results" aria-live="polite" data-results><h3>Results</h3><p class="results-empty">Run it on your own input, or judge it against the hidden tests.</p></section></div></div>`;
+  // an implementation drill is timed from the moment it is opened to the first accept
+  let drillStart = isDrill(task.track) ? Date.now() : 0;
+  const drillClock = host.querySelector('[data-drill-clock]');
+  if (drillClock) { const tick = setInterval(() => { if (!alive()) clearInterval(tick); else if (drillStart) drillClock.textContent = clockText((Date.now() - drillStart) / 1000); }, 1000); }
   wireSplit(host.querySelector('[data-split]'));
   const $ = s => host.querySelector(s);
   const status = () => { $('[data-status]').innerHTML = task.solved ? '<span class="badge badge-success">Accepted</span>' : task.tries ? `<span class="badge">${task.tries} ${task.tries === 1 ? 'try' : 'tries'} so far</span>` : ''; };
@@ -205,7 +227,7 @@ export async function mountTask(ctx, host, id, {onAccepted = null, heading = tru
       const good = r.verdict === 'AC' || r.verdict === 'OK';
       results.innerHTML = `<h3>${kind === 'judge' ? 'Verdict' : 'Run'}</h3><div class="result-head"><span class="verdict ${good ? 'verdict-ok' : 'verdict-bad'}">${e(r.verdict)}</span>${kind === 'judge' ? `<strong>${r.passed} of ${r.of} tests passed</strong>` : `<span class="muted">${r.seconds != null ? Number(r.seconds).toFixed(2) + ' s' : ''}</span>`}</div>
         ${r.detail ? `<p class="result-detail">${e(r.detail)}</p>` : ''}<div class="io-grid">${r.input != null ? box(task.interactive ? 'Hidden input of the test' : 'The test', r.input) : ''}${r.expected != null && !task.interactive ? box('Expected', r.expected) : ''}${r.output != null && (kind === 'run' || r.verdict !== 'AC') ? box(task.interactive ? 'The exchange (you > marks your lines)' : 'Your output', r.output) : ''}</div>`;
-      if (kind === 'judge') { task = await api('/task/' + encodeURIComponent(id)); status(); paintHints(); paintFound(); ctx.sync(); accepted = r.verdict === 'AC'; }
+      if (kind === 'judge') { task = await api('/task/' + encodeURIComponent(id)); status(); paintHints(); paintFound(); ctx.sync(); accepted = r.verdict === 'AC'; if (accepted && drillStart) { const took = (Date.now() - drillStart) / 1000; drillStart = 0; try { localStorage.setItem('drill-times:' + id, JSON.stringify([...drillTimes(id), Math.round(took)].slice(-10))); } catch { /* private mode */ } } }
     } catch (error) { toast(error.message, 'error'); results.innerHTML = '<h3>Results</h3><p class="results-empty">Nothing was run.</p>'; }
     finally { busy = false; if (alive()) host.querySelectorAll('[data-run],[data-judge]').forEach(b => { b.disabled = false; }); }
     if (accepted && onAccepted) onAccepted();

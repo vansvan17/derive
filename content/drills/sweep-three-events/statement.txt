@@ -1,0 +1,66 @@
+STREET LAMPS AND WALKERS          (pattern: sweep with three event kinds)
+
+THE TASK
+A long straight street is a number line. The council has installed n lamps.
+Lamp i lights the whole closed stretch from l[i] to r[i] (the points l[i]
+and r[i] themselves are lit) and has brightness v[i]. In the evening m
+walkers stand at points x[1..m]. For every walker, in the order of the
+input, print how many lamps light his point and the sum of their brightness.
+
+THE IDEA (already derived, your job is the code)
+Sweep along the street from left to right over three kinds of events:
+"lamp on" at l[i], "walker" at x[j], "lamp off" at r[i]. Keep two numbers:
+c, the lamps that are on now, and s, the sum of their brightness. At "lamp on"
+add 1 to c and v[i] to s; at "lamp off" subtract them; at a walker, the
+current c and s are his answer, store them at his input position j. Make
+one vector of events (position, kind, id), with kind 0 = lamp on, 1 =
+walker, 2 = lamp off, and sort it as it is, so that equal positions are
+processed in the order on, walker, off. This tie order is the whole point:
+a lamp that starts exactly at the walker's point already lights him, and a
+lamp that ends exactly there still lights him, so at one position all the
+"on" events come first, then all walkers, and only then the "off" events.
+The id of a lamp is its input number (to find v[i]), the id of a walker is
+his input number (where to store the answer). Cost O((n + m) log(n + m)).
+
+Things that go wrong here: any other tie order loses the lamps that start or
+end exactly at a walker; the brightness sum is up to 5*10^13 and needs long
+long; answers must be printed in the input order of the walkers, not in
+sorted order; coordinates are negative too.
+
+INPUT
+Line 1: T, the number of tests.
+Each test: a line with n and m, then n lines with l[i], r[i], v[i], then a
+line with the m numbers x[1..m].
+
+OUTPUT
+For each test, m lines: the count and the brightness sum for walker 1, then
+walker 2, and so on.
+
+LIMITS
+1 <= T <= 30, the sum of all n at most 50000, the sum of all m at most 50000,
+1 <= n, m in every test, -10^9 <= l[i] <= r[i] <= 10^9, -10^9 <= x[j] <= 10^9,
+1 <= v[i] <= 10^9.
+
+SAMPLE
+Input:
+2
+3 5
+1 4 5
+3 6 2
+8 8 7
+0 3 4 8 9
+1 4
+-5 -1 10
+-1 -5 -6 0
+Output:
+0 0
+2 7
+2 7
+1 7
+0 0
+1 10
+1 10
+0 0
+0 0
+(test 1: at 3 and at 4 both lamps 1 and 2 are on, 5+2 = 7; at 8 the lamp
+[8,8] is on, brightness 7; test 2: the ends -5 and -1 are lit)

@@ -1,0 +1,52 @@
+RAFFLE NUMBERS   (pattern: digit dp, count numbers up to N)
+
+THE TASK
+A school raffle gives out tickets numbered 1, 2, 3, ..., N (written in the
+usual way, no leading zeros). A ticket is LUCKY if no two neighbouring digits
+are equal (17 and 1214 are fine, 1223 and 99 are not; every one digit number
+is fine) and its digit sum is divisible by m. For each of several questions
+(N, m) print how many tickets from 1 to N are lucky.
+
+THE IDEA (already derived, your job is the code)
+Write N as a string of L digits and build the ticket digit by digit from the
+left. A state is (pos, last, sum, tight): pos digits are placed; last is the
+previous digit, or the special value 10 meaning "no digit placed yet" (we are
+still in leading zeros); sum is the digit sum so far modulo m; tight says that
+the digits so far are exactly the first pos digits of N, so the next digit may
+be at most N[pos], otherwise it may be 0..9. Moving on with digit d: if last
+is 10 and d is 0, we are still in leading zeros and the state stays (last =
+10, sum = 0). Otherwise d must differ from last, and the new state has last =
+d and sum = (sum + d) mod m. The new tight is (tight and d equals the limit).
+At pos = L the ticket counts if it started (last is not 10, so the empty
+number 0 is not counted) and sum = 0. Memoise only the states with tight
+false (their value depends on nothing else); the number of tight states is
+just one chain of length L. The memo depends on L and m, so clear it for every
+question. Count at most about 19 * 11 * m * 10 steps per question.
+
+Things that go wrong here: leading zeros must not count as digits equal to
+each other or to the first real digit; the number 0 must not be counted; a
+memo that is also used for tight states; the memo kept from a question with a
+different m or a different length.
+
+INPUT
+Line 1: Q, the number of questions.
+Next Q lines: N and m.
+
+OUTPUT
+Q lines: the count of lucky tickets from 1 to N.
+
+LIMITS
+1 <= Q <= 200, 1 <= N <= 10^18, 1 <= m <= 30.
+
+SAMPLE
+Input:
+3
+30 1
+30 3
+7 2
+Output:
+28
+10
+3
+(m = 1: all of 1..30 except 11 and 22; m = 3: 3 6 9 12 15 18 21 24 27 30;
+ m = 2 up to 7: 2 4 6)

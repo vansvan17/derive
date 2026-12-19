@@ -8,7 +8,7 @@ import {renderMastery, renderSettings} from './record.js';
 import {renderBio} from './bio.js';
 import {renderContest} from './contest.js';
 import {renderPuzzles} from './puzzles.js';
-import {renderTasks, renderTask, renderPredictions, renderLadder} from './tasks.js';
+import {renderTasks, renderTask, renderPredictions, renderLadder, renderDrills} from './tasks.js';
 import {renderTools, renderTool} from './tools.js';
 import {renderCses} from './cses.js';
 import {renderAdvanced} from './advanced.js';
@@ -168,7 +168,7 @@ export function dialog({title, body = '', html = '', confirm = 'Continue', cance
 export const MOD = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl+';
 /* The sidebar, in groups. Each entry: route, icon, label. */
 const NAV = [
-  ['', [['exbook', 'layers', 'Exercise book'], ['solve', 'target', 'Solve'], ['contest', 'clock', 'Contest'], ['tools', 'box', 'Toolbox'], ['atlas', 'layers', 'Idea atlas'], ['bio', 'pulse', 'Bio'], ['settings', 'sliders', 'Settings']]],
+  ['', [['exbook', 'layers', 'Exercise book'], ['drills', 'code', 'Implementation'], ['solve', 'target', 'Solve'], ['contest', 'clock', 'Contest'], ['tools', 'box', 'Toolbox'], ['atlas', 'layers', 'Idea atlas'], ['bio', 'pulse', 'Bio'], ['settings', 'sliders', 'Settings']]],
   // everything else, folded away (she asked for less on screen); nothing is gone, each page is one click away
   ['More', [['today', 'flag', 'Today'], ['map', 'map', 'The map'], ['sprint', 'clock', 'Five-hour session'], ['session', 'person', 'Sit with a tutor'], ['lab', 'sliders', 'Lab'], ['derive', 'chain', 'Derive'], ['cses', 'layers', 'DP sets'], ['advanced', 'peak', 'Advanced'],
     ['sections', 'code', 'Coding chapters'], ['discover', 'compass', 'Discover'], ['code', 'code', 'Code'], ['puzzles', 'question', 'Puzzles'], ['think', 'bulb', 'Think it up'], ['break', 'bolt', 'Break it'], ['recognise', 'eye', 'Recognise'],
@@ -177,7 +177,7 @@ const NAV = [
 /* Which sidebar entry the address belongs to. A task page belongs to the page that lists it. */
 const section = () => {
   const [name = '', id = ''] = location.hash.replace(/^#\/?/, '').split('/');
-  if (name === 'task') return /^(t\d+|tr|tw)-/.test(id) ? 'think' : /^p\d+-/.test(id) ? 'predictions' : 'code';
+  if (name === 'task') return /^(t\d+|tr|tw)-/.test(id) ? 'think' : /^p\d+-/.test(id) ? 'predictions' : /^drill-/.test(id) ? 'drills' : 'code';
   if (name === '') return 'exbook';
   return name === 'chain' ? (id.startsWith('pat-') ? 'think' : 'derive') : name === 'problem' ? 'solve' : name === 'tool' || name === 'notebook' ? 'tools' : name === 'section' ? 'sections' : name;
 };
@@ -335,6 +335,7 @@ async function route() {
     else if (name === 'tool' && rest[0]) await renderTool(ctx, rest[0]);
     else if (name === 'code') await renderTasks(ctx);
     else if (name === 'predictions') await renderPredictions(ctx);
+    else if (name === 'drills') await renderDrills(ctx);
     else if (name === 'think') await renderLadder(ctx);
     else if (name === 'task' && rest[0]) await renderTask(ctx, rest[0]);
     else if (name === 'break') await (rest[0] ? renderBreak(ctx, rest[0]) : renderBreaks(ctx));

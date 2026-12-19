@@ -1,0 +1,54 @@
+SHOP QUERIES: PRICE RANGE AND BUDGET   (pattern: sort + prefix sums + search)
+
+THE TASK
+A small shop sells n different items, item i costs c[i] (several items may
+cost the same). The owner answers q questions, each of one of two kinds:
+  1 L R : the total price of all items whose price is between L and R,
+          both ends included (0 if there is no such item);
+  2 B   : you may spend at most B and always buy the cheapest item left
+          (counting equal prices one by one); how many items can you buy?
+
+THE IDEA (already derived, your job is the code)
+Sort the prices and build prefix sums pre[0] = 0, pre[i] = sum of the i
+smallest prices (long long, up to 10^14). Kind 1: the items with price in
+[L, R] are one block of the sorted array, from lo = lower_bound(L) to
+hi = upper_bound(R) (hi exclusive, both as indices), and the answer is
+pre[hi] - pre[lo]. Kind 2: buying i items costs pre[i], which grows with i,
+so the answer is the largest i with pre[i] <= B. That is upper_bound(pre, B)
+minus one position: upper_bound gives the first i with pre[i] > B, and
+pre[0] = 0 <= B always holds, so the result is at least 0 and at most n. Do
+NOT binary search the unsorted input. Each query costs O(log n), the sorting
+O(n log n).
+
+Things that go wrong here: the prices come unsorted; pre needs long long and
+one extra cell at the front, so the sorted price i is a[i-1] but pre[i] is
+the sum of i prices; "at most B" means pre[i] == B is allowed, so use
+upper_bound and subtract 1 (not lower_bound); for kind 1 use lower_bound at
+the left end and upper_bound at the right end.
+
+INPUT
+Line 1: n and q.
+Line 2: n prices c[1..n].
+Next q lines: either "1 L R" (with L <= R) or "2 B".
+
+OUTPUT
+One number per question, in order, one per line.
+
+LIMITS
+1 <= n, q <= 40000, 1 <= c[i] <= 10^9, 0 <= L <= R <= 10^9, 0 <= B <= 10^14.
+
+SAMPLE
+Input:
+5 4
+4 1 3 1 5
+1 1 3
+1 6 9
+2 5
+2 9
+Output:
+5
+0
+3
+4
+(prices 1 1 3 sum to 5; none costs 6..9; with 5 you buy 1 + 1 + 3 = 5, three
+items; with 9 you buy 1 + 1 + 3 + 4 = 9, four items)

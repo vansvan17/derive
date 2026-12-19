@@ -1,0 +1,47 @@
+COFFEE CART, STRETCHES DIVISIBLE BY M   (pattern: prefix remainders + tables)
+
+THE TASK
+A coffee cart writes down its profit for each of n days: p[1..n], where a
+bad day has a negative number (a loss). The owner pays a bonus pool whenever
+a stretch of consecutive days has a total profit divisible by m (a total of 0
+or a negative total divisible by m counts too). Count how many stretches of
+at least one day have a total divisible by m, and give the length (in days)
+of the longest such stretch, or 0 if there is none. Stretches with different
+first or last day are different, even if their numbers are equal.
+
+THE IDEA (already derived, your job is the code)
+Let s[i] be the total of the first i days (s[0] = 0) and r[i] = s[i] mod m,
+kept in the range 0..m-1. The stretch of days j+1..i has total s[i] - s[j],
+and that is divisible by m exactly when r[i] = r[j]. So walk i from 1 to n
+and keep two tables indexed by remainder: cnt[x] = how many of r[0..i-1]
+equal x, and first[x] = the smallest index j with r[j] = x (or "none").
+Before the loop cnt[0] = 1 and first[0] = 0 (the empty prefix). At day i,
+compute r[i], then add cnt[r[i]] to the count of stretches, and if first[r[i]]
+exists, the stretch first[r[i]]+1..i is the longest one ending at i, so
+compare its length i - first[r[i]] with the best. Only after that do
+cnt[r[i]]++, and set first[r[i]] = i only if it was still "none". Do not
+keep the total itself, keep the remainder: r = ((r + p) % m + m) % m, because
+in C++ the % of a negative number is negative. Cost O(n + m).
+
+Things that go wrong here: negative remainders; the empty prefix (cnt[0] = 1,
+first[0] = 0) before the loop; first[x] must keep the EARLIEST index, never
+be overwritten; the count of stretches needs long long (it can be n(n+1)/2).
+
+INPUT
+Line 1: n and m.
+Line 2: n numbers p[1..n].
+
+OUTPUT
+One line: the number of good stretches and the length of the longest one.
+
+LIMITS
+1 <= n <= 200000, 1 <= m <= 10^6, -10^9 <= p[i] <= 10^9.
+
+SAMPLE
+Input:
+6 5
+3 -1 4 -6 2 5
+Output:
+4 4
+(good stretches: days 1-4 total 0, days 3-5 total 0, days 3-6 total 5, day 6
+total 5; the longest has 4 days)

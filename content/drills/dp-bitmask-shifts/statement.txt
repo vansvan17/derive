@@ -1,0 +1,69 @@
+VOLUNTEERS AND SHIFTS   (pattern: bitmask dp, popcount as the step)
+
+THE TASK
+A village fair has n shifts, numbered 1..n in time order, and n volunteers
+numbered 1..n. Every volunteer works exactly one shift and every shift gets
+exactly one volunteer. Volunteer i working shift t costs the fair
+cost[t][i] coins (for example for materials), but cost -1 means volunteer i
+cannot work shift t at all. Also, some volunteers must be trained by others:
+for a volunteer i you get a list of volunteers who must work an EARLIER shift
+than i (possibly none). Find the smallest total cost of a valid assignment,
+or -1 if no valid assignment exists. There are several fairs, each with its
+own data.
+
+THE IDEA (already derived, your job is the code)
+Fill the shifts in order 1, 2, 3, ... Let dp[mask] be the smallest cost of
+giving the first popcount(mask) shifts to exactly the volunteers in mask (bit
+i - 1 of mask stands for volunteer i). So popcount(mask) tells which shift is
+the next one to fill: if the mask has p bits set, the next shift is p + 1.
+Start with dp[0] = 0 and every other entry set to "impossible" (a big value
+INF). Go through the masks in increasing order; skip a mask whose dp is
+impossible. For every volunteer i who is not in the mask and whose cost for
+shift p + 1 is not -1, and whose trainers are all already in the mask, relax
+dp[mask | bit i] with dp[mask] + cost[p + 1][i] (keep the minimum). Store for
+each volunteer a mask need[i] of its trainers (input is 1-based, bit v - 1);
+the trainers are all in the mask when (need[i] & mask) == need[i]. The answer
+is dp[2^n - 1], or -1 if it is still INF.
+Masks only grow when a bit is added, so increasing numeric order is a valid
+order. Cost O(2^n * n) per fair.
+
+Things that go wrong here: the shift index must match your table (popcount if
+the table is 0-based, popcount + 1 if 1-based); INF must not be added to
+(overflow), so skip impossible masks; reset dp for every fair; the trainer
+check is "all in the mask", not "one of them"; costs total up to 18 * 10^9,
+use long long.
+
+INPUT
+Line 1: the number of fairs T.
+For each fair: a line with n, then n lines with n numbers each (line t holds
+cost[t][1..n]), then n lines: line i starts with q_i, the number of trainers
+of volunteer i, followed by the q_i volunteer numbers.
+
+OUTPUT
+T lines: the smallest total cost of each fair, or -1.
+
+LIMITS
+1 <= T <= 8, 1 <= n <= 18, cost is -1 or between 0 and 10^9. The trainer
+lists never name the volunteer itself (but may form a cycle: then the
+answer is -1).
+
+SAMPLE
+Input:
+2
+3
+4 2 8
+2 6 1
+5 5 9
+0
+1 1
+0
+2
+-1 3
+-1 4
+0
+0
+Output:
+10
+-1
+(fair 1: volunteer 2 must come after volunteer 1; shifts 1, 2, 3 go to
+volunteers 1, 3, 2 = 4 + 1 + 5; fair 2: nobody can work shift 1)

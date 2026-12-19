@@ -127,7 +127,7 @@ def _pick(service, store, kind, state):
         just = [d['id'] for d in state['done'] if d['kind'] == 'chain' and d['outcome'] == 'done'][-3:]
         fits = []
         for t in content.tasks.values():
-            if t.get('track', 'core') in OFF_CODE_PAGE or t['id'] in solved or t['id'] in skipped:
+            if t.get('track', 'core') in OFF_CODE_PAGE or t.get('drill') or t['id'] in solved or t['id'] in skipped:
                 continue
             ideas, _ = content.task_basis(t['id'])
             if all(i in derived for i in ideas):
@@ -542,7 +542,7 @@ def catalogue(service, store):
     lines += [f'{t["id"]} | {t["title"]} | {"done" if t["task"] in solved else "open"}' for t in content.tools.values()]
     lines += ['', 'TASKS (kind "task"): a program she writes and the app judges. Track says what it is: ladder and transfer need an idea of her own, predictions are mock regional problems.']
     for t in content.tasks.values():
-        if t.get('track') == 'toolbox':
+        if t.get('track') == 'toolbox' or t.get('drill'):
             continue
         extra = f' rung {t["rung"]}' if t.get('rung') else f' {t["level"]}' if t.get('level') else ''
         lines.append(f'{t["id"]} | {t.get("track", "core")}{extra} | {t["title"]} | {"done" if t["id"] in solved else "open"}')

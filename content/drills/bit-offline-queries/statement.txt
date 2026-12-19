@@ -1,0 +1,49 @@
+BAKERY DAYS: OFFLINE QUERIES, TWO FENWICK TREES   (pattern: offline + BIT)
+
+THE TASK
+A bakery wrote down its income for each of n days: a[1..n]. The owner asks q
+questions. A question has three numbers l, r and x and means: look only at
+the days l..r, and among them only at the "slow" days, those with income at
+most x. How many slow days are there, and what is their total income? Print
+the two numbers for every question, in the order of the questions.
+
+THE IDEA (already derived, your job is the code)
+Answer the questions in a better order than they came. Make an array of the
+day numbers 1..n sorted by income (a stable sort by a[day] is fine), and an
+array of the question numbers 0..q-1 sorted by x. Keep two Fenwick trees
+over the days 1..n: cnt (how many days are "switched on" at each day, 0 or
+1) and tot (the income of the switched-on days). Keep a pointer p into the
+sorted days. Go through the questions in order of x: while p < n and the
+income of day order[p] is at most x, switch that day on (add 1 to cnt and
+its income to tot at the position of the day) and move p on. Now exactly the
+days with income <= x are on, so the answer is prefix(r) - prefix(l - 1) in
+both trees. Store it at the ORIGINAL index of the question and print all
+answers at the end in input order. Cost O((n + q) log n).
+
+Things that go wrong here: the days are added while income <= x (not <);
+the answer goes to ans[question number], not to ans[k]; prefix(l - 1), not
+prefix(l); the income sums need long long; the pointer p never goes back.
+
+INPUT
+Line 1: n and q.
+Line 2: n numbers a[1..n].
+Next q lines: l, r and x.
+
+OUTPUT
+q lines: the count and the total, separated by a space.
+
+LIMITS
+1 <= n, q <= 100000, 1 <= a[i] <= 10^9, 0 <= x <= 10^9, 1 <= l <= r <= n.
+
+SAMPLE
+Input:
+5 3
+4 9 2 9 5
+1 5 5
+2 4 100
+3 3 1
+Output:
+3 11
+3 20
+0 0
+(question 1: the days with income 4, 2, 5; question 3: day 3 earned 2 > 1)

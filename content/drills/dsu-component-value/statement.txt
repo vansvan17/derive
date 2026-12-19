@@ -1,0 +1,73 @@
+ISLANDS AND BRIDGES: TOTALS PER ISLAND   (pattern: DSU with values, cases)
+
+THE TASK
+There are several independent test cases. In one test case there are n
+villages, numbered 1..n; village i has g[i] sacks of grain in its barn. At
+first every village is an island of its own. Then q events happen, of two
+kinds:
+  1 a b   a bridge is built between villages a and b: their two islands
+          become one island (nothing changes if they are already one island).
+  2 a     print three numbers about the island of village a: the total
+          number of sacks on it, the smallest barn on it (the smallest g
+          among its villages), and the number of villages on it.
+
+THE IDEA (already derived, your job is the code)
+Disjoint set union with parent p, and for every ROOT three values: size,
+sum of g, and minimum of g. At the start of a test case, village i is its
+own root with size 1, sum g[i] and minimum g[i]. To join a and b: find the
+roots ra and rb; if they are equal, do nothing at all (adding the sum a
+second time would be a bug). Otherwise hang the smaller island under the
+bigger one (if the size of ra is smaller, swap ra and rb), and then update
+the three values of the NEW root: size is added, sum is added, minimum is
+the smaller of the two minimums. The values of the old root are never read
+again. A query is find(a) and then printing the three values of that root.
+Because there are many test cases, make the arrays fresh for each case with
+exactly n + 1 entries (for example a vector created inside the loop):
+resetting an array of the maximum size for every case would be too slow when
+there are thousands of small cases. find uses path compression written
+with loops. Total cost O((sum of n + sum of q) * almost 1).
+
+Things that go wrong here: the three values must live at the new root, in
+the right direction after the swap; no double counting when a and b are
+already joined; the sum needs long long; nothing may be left over from the
+previous test case (sizes too); the minimum starts at g[i], not at 0.
+
+INPUT
+Line 1: T, the number of test cases.
+For each test case:
+  a line with n and q;
+  a line with n numbers g[1..n];
+  q lines, each an event as above.
+
+OUTPUT
+For every event of kind 2, one line with three numbers: sum, minimum, size.
+
+LIMITS
+1 <= T <= 10000, the sum of all n and the sum of all q are each at most
+200000, 1 <= g[i] <= 10^9, 1 <= a, b <= n.
+
+SAMPLE
+Input:
+2
+4 7
+5 3 8 6
+1 1 2
+2 1
+1 3 4
+1 4 3
+2 4
+1 2 4
+2 3
+2 3
+7 1
+2 2
+1 1 2
+2 1
+Output:
+8 3 2
+14 6 2
+22 3 4
+1 1 1
+8 1 2
+(case 1: islands {1,2} = 8 sacks, {3,4} = 14, then all four = 22; case 2:
+village 2 is alone at first, then joined with village 1)

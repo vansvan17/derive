@@ -1,0 +1,61 @@
+HOTEL ROOMS: FIRST ROOM WITH ENOUGH BEDS     (pattern: segment tree walk-down)
+
+THE TASK
+A hotel has n rooms in a row, numbered 1..n; room i has c[i] free beds.
+Events come one after another, two kinds:
+  1 x     a group of x people arrives (x >= 1). It goes to the room with the
+          smallest number that has at least x free beds, and takes x beds
+          there. Print that room number. If no room has x free beds, the
+          group goes away, nothing changes, and you print 0.
+  2 i y   the cleaners finish room i and y more beds become free there.
+          Print nothing.
+
+THE IDEA (already derived, your job is the code)
+Use a segment tree whose every node stores the MAXIMUM of c over its range.
+Take the size sz as the smallest power of two that is at least n, put the
+rooms in the leaves sz .. sz + n - 1 (room i at leaf sz + i - 1), fill all
+other leaves with 0, and compute mx[k] = max(mx[2k], mx[2k+1]) for k from
+sz - 1 down to 1. To place a group of x people: if mx[1] < x, print 0. Else
+walk down from the root k = 1: while k < sz, go to the left child 2k if
+mx[2k] >= x, otherwise to the right child 2k + 1 (then the right one must
+have it). Going left whenever possible gives the smallest room number. At
+the leaf, the room is k - sz + 1. Subtract x from the leaf, then walk up
+and recompute every parent as the max of its two children. An event of kind
+2 is the same update with a plus sign. Each event costs O(log n).
+
+Things that go wrong here: the walk must prefer the LEFT child; after
+changing a leaf all the parents above it must be recomputed; the room number
+is k - sz + 1; beds can reach 10^9 + 200000 * 10^9, so use long long; check
+the root before walking down.
+
+INPUT
+Line 1: n and q (the number of events).
+Line 2: n numbers c[1..n].
+Next q lines: an event, as above.
+
+OUTPUT
+One number for every event of kind 1, each on its own line.
+
+LIMITS
+1 <= n, q <= 200000, 0 <= c[i] <= 10^9, 1 <= x <= 10^9, 1 <= y <= 10^9.
+There is at least one event of kind 1.
+
+SAMPLE
+Input:
+4 6
+2 5 1 5
+1 5
+1 4
+1 3
+2 3 4
+1 3
+1 6
+Output:
+2
+4
+0
+3
+0
+(group 1 takes room 2 which has 5 beds and keeps 0; group 2 takes room 4;
+group 3 needs 3 and only room 4 has 1, room 1 has 2: nobody; then room 3
+gets 4 more beds and has 5)

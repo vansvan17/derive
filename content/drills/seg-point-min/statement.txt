@@ -1,0 +1,53 @@
+SEGMENT TREE: SET ONE VALUE, RANGE MINIMUM      (pattern: segment tree)
+
+THE TASK
+You get n numbers a[1..n] and q operations of two kinds:
+  1 i v   set a[i] = v (the old value is replaced, it may go up or down)
+  2 l r   print the smallest of a[l], a[l+1], ..., a[r]   (l <= r)
+
+THE IDEA (already derived, your job is the code)
+Use a bottom-up segment tree stored in an array t[0 .. 2n-1], with the
+leaves at t[n + i] for the 0-based position i, and the node k having the
+children 2k and 2k+1 (so t[k] = min(t[2k], t[2k+1]); t[1] is the root).
+  build:  put a into the leaves, then for k = n-1 down to 1 compute t[k].
+  update: p = i + n, t[p] = v; while p > 1: p = p / 2 and recompute
+          t[p] = min(t[2p], t[2p+1]).
+  query on the HALF-OPEN range [l, r) of 0-based positions: res = INF;
+          l += n, r += n; while l < r: if l is odd, take t[l] and l++;
+          if r is odd, r-- and take t[r]; then l /= 2, r /= 2.
+INF is the neutral value of min: bigger than every possible number. The
+input range is 1-based and closed, so the query is [l - 1, r) in 0-based
+half-open form. Each operation costs O(log n).
+
+Things that go wrong here: the neutral value must be bigger than every
+value (0 is wrong when all numbers are positive); closed versus half-open
+ranges (off by one at r); an update REPLACES the value, it is not "min with
+the old one"; build from n-1 down to 1, not upwards.
+
+INPUT
+Line 1: n and q.
+Line 2: n numbers a[1..n].
+Next q lines: an operation, as above.
+
+OUTPUT
+One number for every operation of kind 2, each on its own line.
+
+LIMITS
+1 <= n, q <= 200000, -10^9 <= a[i], v <= 10^9.
+There is at least one operation of kind 2.
+
+SAMPLE
+Input:
+5 5
+4 7 2 9 5
+2 1 5
+2 3 4
+1 3 8
+2 3 4
+2 1 3
+Output:
+2
+2
+4
+4
+(after the change the array is 4 7 8 9 5)

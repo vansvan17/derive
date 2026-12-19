@@ -1,0 +1,55 @@
+ROBOT ON A LINE: A FORWARD STEP, A TWO-WAY STEP  (pattern: extended Euclid)
+
+THE TASK
+A robot stands at position 0 on a long line. It understands two commands.
+Command A moves it a metres to the right and can only be used, never undone.
+Command B moves it b metres to the right when used forward, and b metres to
+the left when used backwards. The robot should end exactly at position c
+(c may be negative: left of the start). Use command A as FEW times as
+possible: print x, the number of uses of A (0 or more), and y, the net number
+of B moves (forward uses minus backward uses, may be negative or zero), so
+that a * x + b * y = c. When a solution exists, exactly one smallest x >= 0
+exists, and then y is fixed too. If no solution exists, print NO.
+There are several test cases.
+
+THE IDEA (already derived, your job is the code)
+Let g = gcd(a, b). A solution exists exactly when g divides c; otherwise print
+NO. Extended Euclid gives numbers s and t with a*s + b*t = g: define it
+recursively as ext(a, b): if b == 0 then s = 1, t = 0 and g = a; otherwise
+call ext(b, a mod b), which returns s1, t1, and set s = t1 and
+t = s1 - (a / b) * t1. Then x0 = s * (c / g) satisfies the equation for a
+suitable y (c / g is exact). All solutions have x = x0 + k * (b / g) for any
+whole k, so the smallest non-negative x is x0 reduced modulo m = b / g.
+x0 may be negative, and C++ % then gives a negative or zero remainder: after
+x = x0 % m, if x < 0 add m. (Use m = b / g, not b.) Finally
+y = (c - a * x) / b, an exact division. The sizes: |s| is at most b / g
+and |c / g| at most 10^9, so x0 stays within about 10^18; then x < m <= 10^9
+and a * x <= 10^18, so nothing overflows in long long. The recursion is at
+most about 45 levels deep.
+Cost O(log b) per test case.
+
+Things that go wrong here: x0 negative and not brought into 0..m-1; reducing
+by b instead of b / g when g > 1 (then x is not the smallest); the case
+g does not divide c; c = 0 (answer 0 0); a, b, x, y all need long long.
+
+INPUT
+Line 1: T.
+Next T lines: a b c.
+
+OUTPUT
+For each test case: the two numbers x and y separated by a space, or NO.
+
+LIMITS
+1 <= T <= 100000, 1 <= a, b <= 10^9, -10^9 <= c <= 10^9.
+
+SAMPLE
+Input:
+3
+6 4 10
+3 5 1
+4 6 3
+Output:
+1 1
+2 -1
+NO
+(6*1 + 4*1 = 10; 3*2 + 5*(-1) = 1; gcd 2 does not divide 3)

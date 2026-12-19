@@ -1,0 +1,56 @@
+SCHOOL TRIP: WAYS TO PICK STUDENTS IN EVERY CLASS   (pattern: nCr tables)
+
+THE TASK
+A school plans museum trips for several years, one plan per test case. In a
+plan there are g classes. Class j has n_j students and must send exactly k_j
+of them (a class with fewer than k_j students can not do it). The classes
+choose independently. Count the ways to choose the students for the whole
+plan, modulo 998244353. If some class can not send k_j students, the count
+is 0.
+
+THE IDEA (already derived, your job is the code)
+The classes are independent, so the answer is the product over classes of
+C(n_j, k_j), taken modulo p = 998244353 (a prime). C(n, k) is 0 when k > n.
+All plans together use the same numbers, so build the tables ONCE, before
+reading the first plan: fact[i] = i! modulo p for i up to 10^6, and
+invfact[i] = the inverse of i! modulo p. Get invfact[10^6] with fast power
+(fact to the power p - 2), then go downwards: invfact[i-1] = invfact[i] * i.
+Then C(n, k) = fact[n] * invfact[k] % p * invfact[n-k] % p when k <= n.
+For each plan start the product at 1, multiply in every class, reduce after
+every multiplication, print the product. If the product becomes 0 you may
+stop multiplying, but the remaining lines of that plan are still in the input
+and must be read. The tables cost O(10^6) once; each class is O(1).
+
+Things that go wrong here: rebuilding the tables for every plan (there can be
+50000 plans); forgetting to reset the product to 1 for each plan; leaving the
+loop on a zero without reading the rest of the plan, so the next plan reads
+wrong numbers; k > n must give 0, never use n - k as an index then.
+
+INPUT
+Line 1: T, the number of plans.
+For each plan: a line with g, then g lines with n_j and k_j.
+
+OUTPUT
+T lines: the number of ways of each plan modulo 998244353.
+
+LIMITS
+1 <= T <= 50000, the sum of all g is at most 100000, 1 <= g,
+0 <= n_j <= 10^6, 0 <= k_j <= 10^6.
+
+SAMPLE
+Input:
+3
+2
+5 2
+4 1
+1
+3 5
+3
+6 6
+2 0
+10 3
+Output:
+40
+0
+120
+(plan 1: 10 * 4 = 40; plan 2: 3 < 5 gives 0; plan 3: 1 * 1 * 120)

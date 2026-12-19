@@ -83,6 +83,8 @@ def checker(task):
     """The task's own checker, or None when outputs are simply compared with the expected one.
 
     It is wrapped so that output it cannot even read counts as wrong, never as a crash of the judge."""
+    if task.get('drill'):
+        return None
     scope = {}
     exec(task['code'], scope)
     check = scope.get('check')
@@ -102,7 +104,35 @@ def tests(task):
     return _CACHE[task['id']]
 
 
+def drill_cache(task):
+    return Path(task['drill']).resolve().parents[2] / '.cache-drills' / task['id']
+
+
+def drill_tests(task, rebuild=False):
+    """An implementation drill keeps its tests as files: the inputs come from the drill's own gen.py and the expected
+    outputs from its reference program. They are built once on this computer and kept outside git."""
+    cache, folder = drill_cache(task), Path(task['drill'])
+    if rebuild or not (cache / 'done').exists():
+        scope = {}
+        exec((folder / 'gen.py').read_text(), scope)
+        inputs = scope['tests']()
+        cache.mkdir(parents=True, exist_ok=True)
+        slowest = 0.0
+        with Executable(folder / 'ref.cpp', 30, 1024) as program:
+            for n, text in enumerate(inputs, 1):
+                got = program.run(text)
+                if got.verdict != 'OK':
+                    raise JudgeError(f'The reference of {task["id"]} failed on test {n}: {got.verdict}')
+                slowest = max(slowest, got.seconds)
+                (cache / f'{n:02d}.in').write_text(text)
+                (cache / f'{n:02d}.out').write_text(got.output)
+        (cache / 'done').write_text(f'{slowest:.3f}')
+    return [(f.read_text(), f.with_suffix('.out').read_text()) for f in sorted(cache.glob('*.in'))]
+
+
 def _build(task):
+    if task.get('drill'):
+        return drill_tests(task)
     gen, solve, _ = load(task)
     rng = random.Random(SEED)
     talking = task.get('interactive')
@@ -117,7 +147,7 @@ def public(task, store):
     done = store.one('SELECT * FROM tasks_done WHERE task=?', (task['id'],))
     tries = store.one('SELECT COUNT(*) FROM task_tries WHERE task=?', (task['id'],))[0]
     last = store.one('SELECT verdict FROM task_tries WHERE task=? ORDER BY id DESC LIMIT 1', (task['id'],))
-    return {'id': task['id'], 'title': task['title'], 'track': task.get('track', 'core'), 'level': task.get('level'), 'rung': task.get('rung'), 'pattern': task.get('pattern'), 'interactive': bool(task.get('interactive')), 'solved': bool(done), 'tries': tries, 'last': last['verdict'] if last else None}
+    return {'id': task['id'], 'title': task['title'], 'track': task.get('track', 'core'), 'level': task.get('level'), 'rung': task.get('rung'), 'target': task.get('target'), 'pattern': task.get('pattern'), 'interactive': bool(task.get('interactive')), 'solved': bool(done), 'tries': tries, 'last': last['verdict'] if last else None}
 
 
 def judge(task, language, source):

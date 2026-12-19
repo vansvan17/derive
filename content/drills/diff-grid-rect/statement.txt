@@ -1,0 +1,43 @@
+RECTANGLE ADDITIONS IN A GRID              (pattern: difference array, 2D)
+
+THE TASK
+A grid of n rows and m columns starts with all zeros. You get q operations
+(r1, c1, r2, c2, v): add v to every cell in the rectangle from row r1 to row
+r2 and column c1 to column c2 (1-based, borders included; v may be
+negative). After all operations print the grid.
+
+THE IDEA (already derived, your job is the code)
+Keep a 2D difference array d with n + 2 rows and m + 2 columns, all zeros.
+One operation is four O(1) updates at the corners:
+d[r1][c1] += v, d[r1][c2+1] -= v, d[r2+1][c1] -= v, d[r2+1][c2+1] += v.
+(The last one is there because the two minus updates both cancelled the part
+below and to the right of the rectangle: it is cancelled twice.)
+At the end take the ordinary 2D prefix sum of d in place, row by row:
+d[i][j] += d[i-1][j] + d[i][j-1] - d[i-1][j-1]. The result is the grid.
+Cost O(q + nm).
+
+Things that go wrong here: the arrays need row n + 1 and column m + 1; all
+four corner updates, with the right signs; the sweep is a full 2D prefix
+sum (not only along rows); values reach 2 * 10^14, so long long.
+
+INPUT
+Line 1: n, m and q.
+Then q lines, each with r1 c1 r2 c2 v.
+
+OUTPUT
+n lines with m numbers each, separated by spaces.
+
+LIMITS
+1 <= n, m <= 1000, 1 <= q <= 200000, 1 <= r1 <= r2 <= n, 1 <= c1 <= c2 <= m,
+-10^9 <= v <= 10^9.
+
+SAMPLE
+Input:
+3 4 2
+1 1 2 3 5
+2 2 3 4 -1
+Output:
+5 5 5 0
+5 4 4 -1
+0 -1 -1 -1
+(cell (2,2) lies in both rectangles: 5 - 1 = 4)

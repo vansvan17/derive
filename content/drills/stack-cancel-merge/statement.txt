@@ -1,0 +1,59 @@
+TILES THAT VANISH IN GROUPS                 (pattern: stack of (value, count))
+
+THE TASK
+A long corridor is tiled from left to right. Tiles arrive in deliveries: a
+delivery is L tiles of one colour c, laid one by one at the right end of the
+row. The moment k tiles of the same colour lie side by side at the right end
+of the row, those k tiles vanish and the row closes up (so the tile that
+was before them is now at the right end, and the next tile touches it). A
+tile that is laid next to a tile of its own colour joins that group. After all
+deliveries, print how many tiles are left and the row as groups. There are
+several corridors (test cases).
+
+THE IDEA (already derived, your job is the code)
+Keep the row as a stack of groups (colour, count). Neighbouring groups
+always have different colours and every count is between 1 and k - 1.
+Take the next delivery (c, L) and look at the top group. If the top has
+colour c, laying tiles one by one means the count goes up by L and every time
+it reaches k the whole group vanishes, so the new count is (count + L) mod k:
+if that is 0 the group is gone (pop it, and the group under it has another
+colour, so nothing more happens), else keep the group with the new count. If
+the top has another colour (or the stack is empty), the group of the new
+tiles ends up with L mod k tiles: push (c, L mod k) only if that is not 0.
+L may be 10^9, so never lay tile by tile. The total needs long long.
+
+Things that go wrong here: a group with count 0 must never stay on the stack;
+the modulo for a new group as well as for a merged one; the sum of counts
+can be about 10^14, far over int; the stack is new for every corridor.
+
+INPUT
+Line 1: t. Then for each corridor: a line with m and k, then m lines with c
+and L (colour and number of tiles of that delivery).
+
+OUTPUT
+For each corridor: the number of tiles left; the number g of groups; then g
+lines "c cnt", from the left end of the row to the right end.
+
+LIMITS
+1 <= t <= 10000, 2 <= k <= 10^9, 1 <= c <= 10^9, 1 <= L <= 10^9, total of
+all m <= 50000.
+
+SAMPLE
+Input:
+2
+4 3
+1 2
+2 2
+2 1
+1 1
+2 3
+5 7
+4 2
+Output:
+0
+0
+3
+2
+5 1
+4 2
+(first corridor: the three 2-tiles vanish, then the 1-tile makes 1 1 1)

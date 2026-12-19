@@ -8,6 +8,21 @@ STEP_KINDS = ('number', 'list', 'choice', 'formula', 'counterexample', 'build', 
 SITES = ('Codeforces', 'AtCoder', 'CSES')
 
 
+
+def _reflow(text):
+    """A drill statement is typed with lines of at most 78 characters. On screen the pane is narrower, so the lines of a
+    paragraph are joined again (a long line followed by plain prose); the sample and any list or layout stay as typed."""
+    out, sample = [], False
+    for line in text.splitlines():
+        sample = sample or line.strip() == 'SAMPLE'
+        prev = out[-1] if out else ''
+        if (not sample and len(prev) >= 58 and prev == prev.lstrip() and line and line == line.lstrip() and line[0].isalpha()
+                and not line.isupper() and not prev.isupper()):
+            out[-1] = prev.rstrip() + ' ' + line
+        else:
+            out.append(line)
+    return '\n'.join(out)
+
 class Content:
     def __init__(self, root):
         self.root = Path(root)
@@ -50,6 +65,28 @@ class Content:
         # Implement tasks: code written by the learner and judged locally.
         path = self.root / 'content/tasks.json'
         self.tasks = {t['id']: t for t in json.loads(path.read_text())} if path.exists() else {}
+        # Implementation drills: the idea is given in the statement, only the code is trained. Each lives in its own folder
+        # (statement, reference program, test generator); the tests are built on this computer the first time one is judged.
+        drills = []
+        for folder in sorted((self.root / 'content/drills').glob('*/drill.json')):
+            d = json.loads(folder.read_text())
+            drills.append({'id': 'drill-' + d['id'], 'title': d['title'], 'track': 'drill-' + d['topic'], 'order': d['order'], 'seconds': max(2.0, d.get('seconds', 2.0)),
+                           'statement': '```\n' + _reflow((folder.parent / 'statement.txt').read_text().strip()) + '\n```',
+                           'samples': [d['sample']] if d.get('sample') else [], 'hints': [], 'target': d['target_minutes'], 'level': d['kind'], 'code': '# tests come from the drill folder', 'drill': str(folder.parent)})
+        for t in sorted(drills, key=lambda t: t['order']):
+            self.tasks[t['id']] = t
+        self.drill_tracks = [{'id': 'drill-' + i, 'title': 'Drills: ' + title, 'about': about} for i, title, about in [
+            ('window', 'sliding window and two pointers', 'The idea is given. Type it fast and right: who enters, who leaves, when to count.'),
+            ('prefix', 'prefix sums and difference arrays', 'The l-1, the r+1, the empty prefix.'),
+            ('bsearch', 'binary search', 'The two ends, the middle, which half stays.'),
+            ('stack', 'stack and deque', 'Strict or not strict, what is left at the end.'),
+            ('heap', 'heap, set and map', 'Pairs in a heap, erasing one copy, the neighbour in a set.'),
+            ('sort', 'sorting and sweeps', 'The comparator, ties, events in the right order.'),
+            ('numbers', 'number theory and counting code', 'Reduce first, add the modulus before the remainder, tables of the right size.'),
+            ('strings', 'strings and bit masks', 'Count tables, centres, the last group, 1LL << i.'),
+            ('structures', 'DSU, Fenwick, segment tree, sparse table', 'Written from memory, 1-based or 0-based on purpose.'),
+            ('grid', 'grids, simulation, input and output', 'Rows against columns, resets between tests, cycles.'),
+            ('dp', 'DP as code', 'The recurrence is given: loops, order, base cases, memory.')] if any(t['track'] == 'drill-' + i for t in drills)]
         self.task_tracks = [{'id': 'core', 'title': 'Arrays and counting', 'about': 'Plain statements, no hint about technique. The obvious loop is too slow.'},
                             {'id': 'standard', 'title': 'Standard moves', 'about': 'Here the technique is named and nothing has to be discovered. The job is to write it quickly and get it accepted on the first submission.'},
                             {'id': 'implement', 'title': 'Implementation: long statements, no trick', 'about': 'Nothing here needs a clever idea. Each statement is long and exact, and the whole job is to turn it into correct code: indices, ties, corner cases, formats. They go from short to the kind you would skip in a contest. Do them in order, and do not skip the long ones.'},
@@ -63,6 +100,7 @@ class Content:
                             {'id': 'strings', 'title': 'Strings', 'about': 'Matching without comparing letter by letter.'},
                             {'id': 'toolbox', 'title': 'From the toolbox', 'about': 'The tasks that go with the Toolbox pages.'},
                             {'id': 'section', 'title': 'From the coding chapters', 'about': 'The exercises of the coding chapters, in the order the chapters give them.'},
+                            *self.drill_tracks,
                             # Written for this course as a guess at what a regional could ask; shown on its own page, not under Code.
                             {'id': 'predictions', 'title': 'Predictions', 'about': 'Original problems in the style of an ICPC regional.'},
                             # No named technique helps here: each needs an observation found by trying small cases. Own page, easiest rung first.
@@ -80,6 +118,8 @@ class Content:
         self.cf_practice = json.loads(path.read_text()) if path.exists() else []
         path = self.root / 'content/references.json'
         self.references = json.loads(path.read_text()) if path.exists() else {}
+        for t in drills:
+            self.references.setdefault(t['id'], (Path(t['drill']) / 'ref.cpp').read_text())
         # How long each task's own Python solution takes on its hidden tests (tools/python_fit.py): decides whether it opens in Python.
         path = self.root / 'content/python_fit.json'
         self.python_fit = json.loads(path.read_text()) if path.exists() else {}

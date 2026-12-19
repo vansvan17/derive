@@ -154,6 +154,8 @@ def main():
     import random
     from derive import tasks as task_module
     for task in course.tasks.values():
+        if task.get('drill'):
+            continue          # checked by tools/build_drills.py against its own reference
         try:
             if task.get('interactive'):
                 # An interactive task: its own correct player must be accepted on every test, and a program that

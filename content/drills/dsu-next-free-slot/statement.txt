@@ -1,0 +1,52 @@
+PARKING BAYS: FIRST FREE BAY AT OR AFTER         (pattern: DSU next free slot)
+
+THE TASK
+A long car park has n bays in a row, numbered 1 to n. At the start k of the
+bays are closed for repairs (given by number). Then m cars arrive, one after
+the other. Car number i wants bay p[i]. It drives to bay p[i] and, if that
+bay is closed or already taken, keeps driving forward (to higher numbers)
+until it finds the first bay that is free. It parks there, and the bay is
+taken from then on. If every bay from p[i] to n is closed or taken, the car
+leaves and parks nowhere. For each car print the bay it took, or 0.
+
+THE IDEA (already derived, your job is the code)
+Keep for every bay x a pointer nxt[x] with the meaning "the first free bay
+at or after x is found by following the pointers from x". A free bay points
+to itself. A closed or taken bay points to x + 1, which is the same as
+"joining x to its right neighbour" in a disjoint set union. Add one extra
+bay n + 1 that is never taken: it is the sentinel that means "nothing free",
+so the arrays have size n + 2 and nxt[n + 1] stays n + 1. find(x) follows
+the pointers to a bay pointing to itself and flattens the path on the way
+(path compression; write it with loops, a chain can be 200000 long). To
+start, join every closed bay b to b + 1. For a car: x = find(p[i]). If
+x = n + 1 print 0. Otherwise print x and join x to x + 1. Union by size is
+not needed here: the direction is fixed (x always goes to x + 1) and the
+compression alone gives O((n + m) log n) at worst.
+
+Things that go wrong here: the bay you join is the one you found (x), not
+the one the car asked for (p[i]); without the sentinel n + 1 the last bay
+has nowhere to point; without path compression a row of cars that all want
+bay 1 takes quadratic time; closed bays must be joined before the cars come.
+
+INPUT
+Line 1: n, m and k.
+Line 2: k numbers, the closed bays (all different). The line is empty when
+k = 0.
+Line 3: m numbers p[1..m], the wanted bays.
+
+OUTPUT
+m numbers on one line, separated by spaces: the bay taken by each car in
+order, or 0.
+
+LIMITS
+1 <= n, m <= 200000, 0 <= k <= n, 1 <= p[i] <= n.
+
+SAMPLE
+Input:
+5 5 1
+2
+2 2 1 5 5
+Output:
+3 4 1 5 0
+(car 1 wants closed bay 2 and gets 3, car 2 gets 4, car 3 gets 1, car 4 gets
+5, and car 5 finds nothing from 5 on)

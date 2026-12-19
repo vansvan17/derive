@@ -1,0 +1,36 @@
+COUNT A WORD IN A TEXT          (pattern: prefix function, KMP)
+
+THE TASK
+You get a word p and a text t, both lowercase letters. Count how many
+positions i have t[i..i+m-1] equal to p (m = length of p). Copies may
+overlap: aa occurs 3 times in aaaa. If p is longer than t, the answer is 0.
+
+THE IDEA (already derived, your job is the code)
+Glue the strings: s = p + '#' + t, where '#' is a letter that occurs in
+neither. Compute the prefix function pi of s: pi[i] is the length of the
+longest proper prefix of s[0..i] that is also a suffix of it. Do it left to
+right: start with k = pi[i-1]; while k > 0 and s[i] != s[k], set k = pi[k-1];
+then if s[i] == s[k] add 1 to k; store pi[i] = k. Because of '#', pi never
+exceeds m, and pi[i] == m means a whole copy of p ends at position i of s.
+Count those i. Each step is amortised O(1), so the total is O(|p| + |t|).
+
+Things that go wrong here: while instead of if in the fall-back; the
+fall-back goes to pi[k-1] (not pi[k]); without the separator a border can be
+longer than m and k == m is skipped; count overlapping copies too.
+
+INPUT
+Line 1: the word p. Line 2: the text t.
+
+OUTPUT
+One number: the number of occurrences.
+
+LIMITS
+1 <= |p|, |t| <= 200000.
+
+SAMPLE
+Input:
+aba
+ababacababa
+Output:
+4
+(aba starts at 1, 3, 7 and 9, counting from 1)

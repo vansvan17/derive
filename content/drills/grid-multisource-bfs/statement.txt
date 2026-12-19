@@ -1,0 +1,55 @@
+AMBULANCES AND HOUSES          (pattern: multi-source BFS on a grid)
+
+THE TASK
+A town is a map of n rows and m columns. A cell is '.' (road), '#' (blocked),
+'A' (an ambulance station, which is a road cell) or 'H' (a house; ambulances
+may drive through houses like through roads). An ambulance drives one step
+per minute to a neighbouring cell that shares a side with its cell and is not
+blocked. When a house calls, the nearest station sends its ambulance. For
+every house take the number of minutes the nearest ambulance needs to reach
+it; print the largest of these numbers over all houses. If some house cannot
+be reached by any ambulance at all, print -1. There are several test cases,
+and every map has at least one station and at least one house.
+
+THE IDEA (already derived, your job is the code)
+Do not search once per station: that is far too slow when there are many
+stations. Search once, from all stations at the same time. Make dist an
+n x m array filled with -1 (-1 = not reached yet, also the visited mark).
+Before you take anything out of the queue, put EVERY 'A' cell into it with
+dist 0. Then run the usual breadth-first search: take a cell from the front;
+each neighbour inside the map, not blocked and still -1 gets dist + 1 and is
+pushed. Now dist of a cell is the distance to its nearest station. Finally
+scan only the houses: if one of them is still -1 the answer is -1, otherwise
+the answer is the maximum dist over the houses (roads far away from every
+house do not count, even if they are further). The array and the queue are
+new for every test case. Cost O(n * m) per test case.
+
+Things that go wrong here: pushing all stations first (not the first one
+only, and not one search per station); the maximum is over houses only;
+-1 for an unreachable house must win over any maximum; arrays left over from
+the previous test case; rows are n and columns are m.
+
+INPUT
+Line 1: t, the number of test cases. Each test case: a line with n and m,
+then n lines of m characters from . # A H.
+
+OUTPUT
+For each test case one line: the longest wait, or -1.
+
+LIMITS
+1 <= t <= 10000, 1 <= n, m <= 1000, the sum of n * m is at most 200000.
+
+SAMPLE
+Input:
+2
+3 4
+A..H
+.#..
+H..A
+1 5
+AH#H.
+Output:
+2
+-1
+(test 1: both houses are 2 minutes from their nearest station; test 2: the
+second house is behind a blocked cell)

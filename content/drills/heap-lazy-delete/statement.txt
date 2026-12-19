@@ -1,0 +1,60 @@
+TASK BOARD WITH CHANGING PRIORITIES     (pattern: heap with lazy deletion)
+
+THE TASK
+A board holds tasks, each with an id and a cost value (a number from 0 up).
+You get q commands:
+  add id v   put a new task with this id on the board (id is not on it now)
+  set id v   change the value of a task that is on the board
+  pop        remove the task with the smallest value (equal values: smaller
+             id first) and print "id value"; if the board is empty print
+             "empty"
+Ids can be used again after a task was popped.
+
+THE IDEA (already derived, your job is the code)
+A priority_queue cannot change or delete an entry inside it. So do not try.
+Keep an array cur[id] with the true current value (-1 when the id is not on
+the board) and a min-heap of pairs (value, id). Add and set both do the same:
+write cur[id] = v and push a NEW pair; the old pair stays in the heap and is
+now out of date. On pop: while the heap is not empty and the top pair does
+not match the truth (cur[id] != value), throw it away. If the heap is now
+empty print "empty". Otherwise the top is the answer: print it, set
+cur[id] = -1 and pop it. Every pair is pushed once and thrown away once, so
+the cost is O(q log q) in total.
+
+Things that go wrong here: the emptiness check must come AFTER throwing out
+the out-of-date entries (the heap may hold only junk); a popped id must be
+marked gone, or an identical twin entry (from a set to the same value) comes
+out a second time; compare against the truth, not just look at the top.
+
+INPUT
+Line 1: q.
+Next q lines: one command each, as above.
+
+OUTPUT
+One line for every pop command.
+
+LIMITS
+1 <= q <= 100000, ids from 1 to 200000, 0 <= v <= 10^9.
+A set is only given for an id that is on the board; an add only for one that
+is not.
+
+SAMPLE
+Input:
+9
+add 3 50
+add 1 20
+set 3 10
+pop
+add 2 20
+pop
+pop
+pop
+pop
+Output:
+3 10
+1 20
+2 20
+empty
+empty
+(task 3 became 10 and goes first; then 1 and 2 tie at 20, the smaller id
+ wins; its old entry (3, 50) is junk and is skipped in the last two pops)

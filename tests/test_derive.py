@@ -460,6 +460,17 @@ class App(unittest.TestCase):
         after = self.get('/task/equal-pairs')
         self.assertEqual((after['solved'], after['tries']), (True, 3))
 
+    def test_an_implementation_drill_is_listed_on_its_own_track_and_judged_from_its_folder(self):
+        listed = [t for t in self.get('/tasks')['tasks'] if t['track'] == 'drill-window']
+        self.assertTrue(listed and all(t['target'] for t in listed))
+        shown = self.get('/task/drill-window-longest-sum')
+        self.assertIn('THE IDEA', shown['statement'])
+        self.assertTrue(shown['samples'])
+        wrong = '#include <bits/stdc++.h>\nint main() { std::puts("0"); }\n'
+        self.assertEqual(self.judged({'id': 'drill-window-longest-sum', 'language': 'cpp', 'main': wrong})['verdict'], 'WA')
+        right = (self.root / 'content/drills/window-longest-sum/ref.cpp').read_text()
+        self.assertEqual(self.judged({'id': 'drill-window-longest-sum', 'language': 'cpp', 'main': right})['verdict'], 'AC')
+
     def test_a_task_points_at_what_it_rests_on_until_she_has_it(self):
         basis = lambda tid: self.get('/task/' + tid)['basis']
         self.assertEqual(basis('s-ranks'), [])                                                          # rests on nothing

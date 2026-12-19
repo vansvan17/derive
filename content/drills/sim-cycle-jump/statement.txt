@@ -1,0 +1,38 @@
+WHERE IS THE TOKEN AFTER K STEPS          (pattern: cycle, then jump)
+
+THE TASK
+A token sits on a number x between 0 and m-1. One step moves it to
+(x * x + b) mod m. The token starts at x0. Print where it is after exactly k
+steps, where k can be as large as 10^18.
+
+THE IDEA (already derived, your job is the code)
+There are only m possible positions, so the walk must repeat one within m
+steps, and from then on it goes round a cycle forever. Walk step by step and
+record seq[t] = the position at time t, and first[x] = the time x was seen
+first (-1 = never). Stop when you are about to record a position that
+already has a first time: call it mu = first[x]; the time is now T =
+seq.size(), so the cycle length is T - mu. If k < T the answer is just
+seq[k]. Otherwise the answer is seq[mu + (k - mu) mod (T - mu)]: the part
+before the cycle (mu steps) is spent once, then only the offset inside the
+cycle matters. At most m steps are simulated: O(m).
+
+Things that go wrong here: k needs long long; k smaller than the tail must
+not be sent through the cycle formula; subtract mu before taking the
+remainder; x * x needs long long.
+
+INPUT
+One line: m, b, x0, k.
+
+OUTPUT
+One number: the position after k steps.
+
+LIMITS
+1 <= m <= 10^6, 0 <= b < m, 0 <= x0 < m, 0 <= k <= 10^18.
+
+SAMPLE
+Input:
+10 3 1 1000000000000000000
+Output:
+9
+(positions 1, 4, 9, 4, 9, ...: from time 1 on, an even time gives 9,
+an odd time gives 4)

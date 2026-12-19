@@ -1,0 +1,56 @@
+FOOD TRUCK ROUTE   (pattern: dp over positions with a small extra state)
+
+THE TASK
+A food truck plans n days in a row. Every day it parks at exactly one of three
+places, numbered 0, 1 and 2 (place 0 is the harbour). The money made on day i
+at place p is e[i][p]; it can be negative, because a bad day costs fuel and
+the permit. The truck may not park at the same place on two days in a row, and
+it may use the harbour on at most k days in total. There are several plans to
+make, each with its own n, k and table. For each plan print the largest total
+money over all valid schedules (a valid schedule always exists).
+
+THE IDEA (already derived, your job is the code)
+Go through the days in order. The state after some days is (j, last): j = how
+many harbour days were used so far (0..k) and last = where the truck parked on
+the latest day. Let cur[j][last] be the best total money for that state; a
+state that cannot happen holds a very negative number NEG, not 0, because
+totals can be negative. Before day 1 there is a single state: j = 0, with a
+fourth "last" value 3 meaning "no previous day", worth 0. Moving to day i, for
+every state that can happen and every place c different from last, the new
+state is (j + 1 if c is the harbour else j, c) and its value is the old value
+plus e[i][c]; skip it if j + 1 would pass k; keep the maximum if several ways
+reach the same new state. Build all of this into a second array nxt that was
+filled with NEG first, then make nxt the current array (swap) and go on to the
+next day. The answer is the best value over all states with last in 0..2 after
+day n. Cost O(n * k * 9) per plan.
+
+Things that go wrong here: nxt must be refilled with NEG on EVERY day or old
+values leak in; the swap (or copy) after each day; NEG must be far from the
+overflow edge since you add to it, and states holding NEG must be skipped;
+the arrays must be fresh for each plan; sums reach 3 * 10^12, use long long.
+
+INPUT
+Line 1: the number of plans T.
+For each plan: a line with n and k, then n lines with e[i][0] e[i][1] e[i][2].
+
+OUTPUT
+T lines, the best total of each plan.
+
+LIMITS
+1 <= T <= 20, 1 <= n <= 3000, 0 <= k <= 100, |e[i][p]| <= 10^9, and the sum
+of n over all plans is at most 3000.
+
+SAMPLE
+Input:
+2
+3 1
+5 1 -2
+5 4 3
+5 1 9
+2 0
+-5 -1 -7
+-4 -3 -2
+Output:
+18
+-3
+(plan 1: harbour, place 1, place 2 = 5 + 4 + 9; plan 2: places 1, 2 = -1 - 2)

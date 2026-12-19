@@ -1,0 +1,41 @@
+FROG JUMPS WITH PREFIX SUMS   (pattern: dp as a range sum, modulo)
+
+THE TASK
+Stones sit at positions 0, 1, ..., n. A frog starts on stone 0 and wants to
+reach stone n. One jump moves it forward by any length from a to b (both
+included). Some stones are broken and the frog may never land on them (stone
+0 is never broken). Count the different jump sequences from 0 to n, modulo
+1000000007. If n itself is broken the answer is 0.
+
+THE IDEA (already derived, your job is the code)
+Let dp[i] be the number of ways to land on stone i: dp[0] = 1, and for i >= 1
+dp[i] = 0 if stone i is broken, else the sum of dp[j] for every j with
+i - b <= j <= i - a and j >= 0. Summing up to b values per stone is too slow,
+so keep prefix sums P[k] = dp[0] + ... + dp[k-1] (P[0] = 0), filled while you
+go: after dp[i] is known set P[i+1] = P[i] + dp[i]. With hi = i - a and
+lo = max(0, i - b), the range sum is P[hi + 1] - P[lo]; if hi < 0 there are no
+earlier stones in reach and dp[i] = 0. Everything is modulo 1000000007; the
+subtraction can go negative, so add the modulus before the final reduction.
+Cost O(n).
+
+Things that go wrong here: the range ends (hi + 1 and lo, not hi and lo - 1);
+lo must not drop below 0; the negative remainder after subtracting; a broken
+stone has dp 0 but is still part of the prefix sums (as a zero).
+
+INPUT
+Line 1: n, a, b, k.
+Line 2 (only if k > 0): the k broken stones, each between 1 and n.
+
+OUTPUT
+One number: the count modulo 1000000007.
+
+LIMITS
+1 <= n <= 2000000, 1 <= a <= b <= n, 0 <= k <= n.
+
+SAMPLE
+Input:
+5 1 2 1
+3
+Output:
+2
+(the ways are 0-1-2-4-5 and 0-2-4-5; stone 3 is broken)

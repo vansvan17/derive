@@ -1,0 +1,54 @@
+BAKERY LEFTOVERS OVER EVERY BOX SIZE          (pattern: floor(n/i) by blocks)
+
+THE TASK
+A bakery has baked n loaves. The owner is curious about every possible box
+size i from 1 to n: if she packs the loaves into full boxes of exactly i
+loaves, as many boxes as possible, some loaves are left over (fewer than i).
+For one box size that is n mod i. Add up the leftovers over ALL box sizes
+i = 1, 2, ..., n and print the total modulo 1000000007. There are several
+bakeries (test cases), each with its own n.
+
+THE IDEA (already derived, your job is the code)
+Write the leftover as n mod i = n - i * floor(n / i). Summing over all i:
+total = n * n - (sum over i of i * floor(n / i)).
+The value q = floor(n / i) takes only about 2 * sqrt(n) different values, and
+for a fixed q the box sizes form one block [l, r]. Walk the blocks: start at
+l = 1; the quotient is q = n / l; the last i with the same quotient is
+r = n / q; handle the block, then continue with l = r + 1.
+For a block the sum of the i is (l + r) * (r - l + 1) / 2, and it must be
+multiplied by q. These numbers are huge (l + r up to 2 * 10^12, so the
+product up to 2 * 10^24): the product must be taken in pieces. Exactly one of
+(l + r) and (r - l + 1) is even (their sum 2r + 1 is odd): divide THAT one by
+2 first, exactly, with real numbers; only then reduce each factor modulo the
+prime and multiply, reducing after each multiplication. Add q (reduced) times
+that to a running sum modulo the prime. At the end the answer is
+(n mod p) squared minus the running sum, brought back into 0..p-1 (the
+difference may be negative). Cost O(sqrt(n)) per test case.
+
+Things that go wrong here: n * n and (l + r) * (r - l + 1) overflow long
+long; halving AFTER the reduction gives wrong numbers (modulo a prime you
+must multiply by the inverse of 2 instead, so halve before); r must be
+n / (n / l), not l (that is a loop of 10^12 steps); the final subtraction can
+be negative.
+
+INPUT
+Line 1: T, the number of bakeries.
+Next T lines: n.
+
+OUTPUT
+T lines: the total leftover modulo 1000000007.
+
+LIMITS
+1 <= T <= 5, 1 <= n <= 10^12.
+
+SAMPLE
+Input:
+3
+1
+5
+10
+Output:
+0
+4
+13
+(n = 5: box sizes 1..5 leave 0 1 2 1 0 loaves, total 4)

@@ -1,0 +1,51 @@
+STRETCHES WITH A TOTAL OF EXACTLY K    (pattern: atMost(k) - atMost(k-1))
+
+THE TASK
+A shop counts the customers who come in during each hour. Over n hours the
+counts are a[1..n], and an hour can have 0 customers. Given a number K, count
+the stretches of neighbouring hours (at least one hour each) in which the
+total number of customers is EXACTLY K. Stretches that start or end at
+different hours are different, even if they look alike. There are several
+test cases.
+
+THE IDEA (already derived, your job is the code)
+Counting "exactly K" with a window is awkward, because the numbers can be 0
+and a window cannot tell which of several good starts to use. Counting "at
+most K" is easy, so use the difference: stretches with total exactly K =
+stretches with total at most K minus stretches with total at most K - 1.
+Write ONE function atMost(a, K) that returns the number of stretches with
+total at most K, and call it twice. Inside, keep a window [l, r] and its
+sum: move r right and add a[r]; while the sum is over K, subtract a[l] and
+move l right; then add r - l + 1 to the answer (all stretches ending at r that
+start from l to r). That is O(n) per call. Note that K can be 0, and then the
+second call asks for "at most -1": no stretch has a negative total, so that
+call must return 0 and must not run the window loop at all.
+
+Things that go wrong here: the call with -1 (the window would have to remove
+numbers it does not have and run past the array); the counts need long long
+(about n * n / 2); the total of a stretch can pass int; the first call is
+atMost(K) and the second atMost(K - 1), not K + 1; do not mix up the state of
+two calls (each call starts with its own sum and l).
+
+INPUT
+Line 1: t, the number of test cases.
+Each test case: a line with n and K, then a line with n numbers a[1..n].
+
+OUTPUT
+For each test case one line: the number of stretches with total exactly K.
+
+LIMITS
+1 <= t <= 10000, the sum of all n is at most 200000,
+0 <= a[i] <= 10^9, 0 <= K <= 10^15.
+
+SAMPLE
+Input:
+2
+5 3
+1 2 0 1 2
+4 0
+0 5 0 0
+Output:
+5
+4
+(first: 1 2, 1 2 0, 2 0 1, 0 1 2, and the last 1 2; second: 0, 0, 0, 0 0)

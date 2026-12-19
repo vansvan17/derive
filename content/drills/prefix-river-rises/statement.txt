@@ -1,0 +1,52 @@
+RISE DAYS OF THE RIVER GAUGE      (pattern: prefix sums over derived flags)
+
+THE TASK
+A harbour office writes down the water level of the river every morning:
+level[1..n] for n days. A day is a RISE day if its level is strictly higher
+than the level of the day before, and a DROP day if it is strictly lower
+(equal levels are neither). The inspectors ask q questions. A question gives
+two days l and r (l <= r) and wants a report on the period from day l to day
+r only. In that report, a day counts only if the day before it is also inside
+the period, so day l itself is never a rise day or a drop day of the report.
+For each question print three numbers: the number of rise days, the number
+of drop days, and the sum of the levels of the rise days.
+
+THE IDEA (already derived, your job is the code)
+Whether day i is a rise day does not depend on the question, only on days
+i-1 and i. So first turn the levels into flags: up[i] = 1 if i >= 2 and
+level[i] > level[i-1], else 0, and the same for down[i] with "<". Day 1 has
+no day before it, so both flags are 0 there. Then build three prefix arrays
+over days 1..n: cu[i] = up[1] + ... + up[i], cd[i] likewise for down, and
+su[i] = the sum of level[j] over the days j <= i with up[j] = 1. The days
+that count for a question are l+1 .. r, so the answers are cu[r] - cu[l],
+cd[r] - cd[l] and su[r] - su[l]. (Not l-1: the flag of day l looks at day
+l-1, which is outside the period.) Building is O(n), a question is O(1).
+
+Things that go wrong here: the subtraction uses index l, not l - 1; equal
+levels are neither rise nor drop (strict comparisons); the sum of levels
+needs long long; a question with l = r answers 0 0 0.
+
+INPUT
+Line 1: n and q.
+Line 2: n levels.
+Then q lines, each with l and r.
+
+OUTPUT
+q lines, each with three numbers: rises, drops, sum of rise-day levels.
+
+LIMITS
+1 <= n, q <= 200000, 0 <= level <= 10^9, 1 <= l <= r <= n.
+
+SAMPLE
+Input:
+7 3
+4 6 6 3 5 9 2
+1 7
+3 6
+5 5
+Output:
+3 2 20
+1 1 5
+0 0 0
+(days 2, 5, 6 are rises: 6 + 5 + 9 = 20; for days 3..6 only day 5 rises and
+only day 4 drops, since day 3 has no day before it in the period)

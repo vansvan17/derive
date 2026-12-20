@@ -131,6 +131,17 @@ export async function renderBio(ctx) {
           <div><dt>Last watch sync</dt><dd>${sync.last_sync ? fmtDate(sync.last_sync) : '<span class="muted">Never synced yet</span>'}</dd></div>
         </dl>
       </section>
+
+      <section class="surface">
+        <h2>Phone access</h2>
+        ${data.phone && data.phone.enabled
+          ? `<p class="muted small">On a phone joined to the same Wi-Fi or hotspot as this Mac, open the address and type the passcode once.</p>
+        <dl class="bio-sync-meta">
+          <div><dt>Address</dt><dd><code>${e(data.phone.url)}</code></dd></div>
+          <div><dt>Passcode</dt><dd><code>${e(data.phone.code)}</code></dd></div>
+        </dl>`
+          : '<p class="muted small">Off. Start the app with <code>./launch.sh --phone</code> to use it from a phone on the same Wi-Fi.</p>'}
+      </section>
     </div>
 
     <section class="surface" id="bio-replay" hidden></section>

@@ -2131,6 +2131,62 @@ class App(unittest.TestCase):
         self.assertEqual((state['result']['verdict'], state['result']['input'].strip(), state['result']['expected'].strip()), ('DIFF', '7', '49'))
 
 
+    def test_another_device_gets_in_only_with_the_phone_passcode(self):
+        with mock.patch.object(web_module.Handler, 'remote', lambda handler: True):
+            # phone access off: another device is refused even when it names the local address
+            self.assertEqual(self.request('GET', '/api/bootstrap')[0], 403)
+            self.assertEqual(self.post('/bio/token/rotate')[0], 403)
+            self.service.phone = True
+            self.assertEqual(self.request('GET', '/api/bootstrap')[0], 401)
+            self.assertIn(b'passcode', self.request('GET', '/')[1])
+            code, kept = self.service.phone_secrets()
+
+            def login(typed):
+                connection = http.client.HTTPConnection('127.0.0.1', self.port, timeout=30)
+                connection.request('POST', '/phone/login', body=f'code={typed}', headers={'Content-Type': 'application/x-www-form-urlencoded'})
+                reply = connection.getresponse(); reply.read(); connection.close()
+                return reply.status, reply.getheader('Set-Cookie', '')
+            self.assertEqual(login('wrong')[0], 401)
+            status, cookie = login(code)
+            self.assertEqual(status, 303)
+            self.assertIn(kept, cookie)
+            self.assertIn('HttpOnly', cookie)
+            held = {'Cookie': f'derive_phone={kept}'}
+            self.assertEqual(self.request('GET', '/api/bootstrap', headers=held, host='192.168.1.5:8770')[0], 200)
+            self.assertEqual(self.post('/bio/token/rotate', **held)[0], 200)
+            self.assertEqual(self.post('/bio/token/rotate', Origin='http://elsewhere.test', **held)[0], 403)
+            self.assertEqual(self.request('GET', '/api/bootstrap', headers={'Cookie': 'derive_phone=guess'})[0], 401)
+            for _ in range(4):
+                login('wrong')
+            self.assertEqual(login(code)[0], 429)   # five wrong tries lock the door for a while
+
+    def test_another_device_gets_in_only_with_the_phone_passcode(self):
+        with mock.patch.object(web_module.Handler, 'remote', lambda handler: True):
+            # phone access off: another device gets nothing, even when it sends the local Host name
+            self.assertEqual(self.request('GET', '/api/bootstrap')[0], 403)
+            self.service.phone = True
+            self.assertEqual(self.request('GET', '/api/bootstrap')[0], 401)
+            self.assertIn(b'passcode', self.request('GET', '/')[1])
+
+            def login(code):
+                connection = http.client.HTTPConnection('127.0.0.1', self.port, timeout=30)
+                connection.request('POST', '/phone/login', body=f'code={code}', headers={'Content-Type': 'application/x-www-form-urlencoded'})
+                reply = connection.getresponse(); reply.read(); connection.close()
+                return reply.status, (reply.getheader('Set-Cookie') or '').split(';')[0]
+            self.assertEqual(login('wrong')[0], 401)
+            status, cookie = login(self.service.phone_secrets()[0])
+            self.assertEqual(status, 303)
+            host = f'10.0.0.5:{self.port}'
+            self.assertEqual(self.request('GET', '/api/bootstrap', headers={'Cookie': cookie}, host=host)[0], 200)
+            saved = {'Cookie': cookie, 'X-Derive-Token': self.service.csrf}
+            self.assertEqual(self.request('POST', '/api/bio/token/rotate', {}, {**saved, 'Origin': f'http://{host}'}, host=host)[0], 200)
+            self.assertEqual(self.request('POST', '/api/bio/token/rotate', {}, {**saved, 'Origin': 'http://elsewhere.test'}, host=host)[0], 403)
+            self.assertEqual(self.request('POST', '/api/bio/token/rotate', {}, {'X-Derive-Token': self.service.csrf}, host=host)[0], 401)
+            for _ in range(5):
+                login('wrong')
+            self.assertEqual(login(self.service.phone_secrets()[0])[0], 429)      # guessing is cut off
+
+
 class Submissions(unittest.TestCase):
     def test_atcoder_and_missing_handles(self):
         problem = {'site': 'AtCoder', 'index': 'abc100_a'}

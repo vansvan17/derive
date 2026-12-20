@@ -18,6 +18,7 @@ import secrets
 import sys
 import tempfile
 import threading
+import time
 from urllib.parse import parse_qs, unquote, urlparse
 import urllib.error
 import urllib.request
@@ -78,6 +79,8 @@ class Service:
         self.writing = {}                        # job -> what the tutor has written so far, the names to keep out, and what it was about
         self.cf_cache = {}                       # the Codeforces problem list, read once per launch
         self.lan = False                         # set by --lan so the iPhone/Watch Bio companion can sync over Wi-Fi
+        self.phone = False                       # set by --phone: other devices on the network may use the app after typing the passcode
+        self.phone_fails = []                    # times of wrong passcodes, so guessing is cut off
         self.port = 8770
         self.mac_tracker = bio.MacActivityTracker(self)
         with self.store() as store:
@@ -94,6 +97,29 @@ class Service:
         with self.store() as store:
             expected = bio.sync_token(store)
         return secrets.compare_digest(presented, expected)
+
+    def phone_secrets(self):
+        """The passcode typed once on the phone, and the long value its browser keeps afterwards."""
+        with self.store() as store:
+            code, kept = store.get('phone_code'), store.get('phone_session')
+            if not isinstance(code, str) or len(code) < 8 or not isinstance(kept, str) or len(kept) < 32:
+                code = ''.join(secrets.choice('abcdefghjkmnpqrstuvwxyz23456789') for _ in range(10))
+                kept = secrets.token_urlsafe(32)
+                store.set('phone_code', code); store.set('phone_session', kept)
+        return code, kept
+
+    def phone_login(self, typed: str):
+        """The value to keep in the phone's browser if the passcode is right, else None. Five wrong tries lock it for ten minutes."""
+        with self.lock:
+            cutoff = time.time() - 600
+            self.phone_fails = [t for t in self.phone_fails if t > cutoff]
+            if len(self.phone_fails) >= 5:
+                raise ApiError('Too many wrong tries. Wait ten minutes.', 429)
+            code, kept = self.phone_secrets()
+            if secrets.compare_digest(typed.strip().lower().encode(), code.encode()):
+                return kept
+            self.phone_fails.append(time.time())
+            return None
 
     def close(self):
         self.mac_tracker.stop()
@@ -1602,7 +1628,7 @@ class Service:
             if path == '/contests':
                 return contest.overview(store)
             if path == '/bio':
-                return bio.overview(store, port=self.port, lan_enabled=self.lan)
+                return {**bio.overview(store, port=self.port, lan_enabled=self.lan), 'phone': {'enabled': self.phone, 'url': f'http://{bio.lan_ip()}:{self.port}', 'code': self.phone_secrets()[0] if self.phone else ''}}
             if path == '/bio/session':
                 return bio.session_detail(store, query.get('start', [''])[0], query.get('end', [''])[0])
             if path == '/bio/ping':
@@ -1770,6 +1796,71 @@ class Handler(BaseHTTPRequestHandler):
             raise ApiError('This app only answers on its local address.', 403)
         return host
 
+    def remote(self) -> bool:
+        """True when the request comes from another device. Judged by the connection itself, which a caller cannot fake."""
+        return self.client_address[0] not in ('127.0.0.1', '::1', '::ffff:127.0.0.1')
+
+    def phone_authed(self) -> bool:
+        if not self.server.service.phone:
+            return False
+        kept = self.server.service.phone_secrets()[1]
+        for part in self.headers.get('Cookie', '').split(';'):
+            name, _, value = part.strip().partition('=')
+            if name == 'derive_phone' and secrets.compare_digest(value.encode(), kept.encode()):
+                return True
+        return False
+
+    def gate(self, path: str) -> str:
+        """Who is asking: 'bio' (the companion with its token), 'phone' (another device that typed the passcode) or 'local' (this computer).
+        Another device gets nothing else, whatever Host name it sends."""
+        if self.server.service.lan and self.bio_companion_authed(path):
+            return 'bio'
+        if self.remote():
+            if self.phone_authed():
+                return 'phone'
+            if self.server.service.phone:
+                raise ApiError('Type the passcode first.', 401)
+            raise ApiError('This app only answers on its own computer.', 403)
+        self.host()
+        return 'local'
+
+    def page(self, html: str, status=200, headers=()):
+        body = html.encode()
+        self.send_response(status)
+        self.common()
+        for name, value in headers:
+            self.send_header(name, value)
+        self.send_header('Content-Type', 'text/html; charset=utf-8')
+        self.send_header('Cache-Control', 'no-store')
+        self.send_header('Content-Length', str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def phone_door(self, note='', status=200):
+        self.page('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>derive</title>'
+                  '<body style="font:17px system-ui;max-width:22rem;margin:18vh auto;padding:0 1.2rem"><h1 style="font-size:1.4rem">derive</h1>'
+                  f'<p>{note or "Type the passcode shown on the Mac (Bio tab, Phone access)."}</p>'
+                  '<form method="post" action="/phone/login"><input name="code" autocomplete="off" autocapitalize="none" autofocus '
+                  'style="font:inherit;width:100%;padding:.6rem;box-sizing:border-box"><button style="font:inherit;margin-top:.8rem;padding:.6rem 1.2rem">Open</button></form></body></html>', status)
+
+    def phone_login(self):
+        """The passcode form of the door page. A right passcode leaves a long random value in the phone's browser for thirty days."""
+        length = int(self.headers.get('Content-Length', '0'))
+        if not 0 < length <= 400:
+            raise ApiError('The request is empty or too large.', 413)
+        typed = parse_qs(self.rfile.read(length).decode('utf-8', 'replace')).get('code', [''])[0]
+        kept = self.server.service.phone_login(typed)
+        if kept is None:
+            return self.phone_door('That passcode is not right. Try again.', 401)
+        body = b''
+        self.send_response(303)
+        self.common()
+        self.send_header('Location', '/')
+        self.send_header('Set-Cookie', f'derive_phone={kept}; Path=/; Max-Age=2592000; HttpOnly; SameSite=Strict')
+        self.send_header('Content-Length', '0')
+        self.end_headers()
+        self.wfile.write(body)
+
     def bio_companion_authed(self, path: str) -> bool:
         if path not in ('/api/bio/ping', '/api/bio/ingest', '/api/bio/dose'):
             return False
@@ -1779,8 +1870,9 @@ class Handler(BaseHTTPRequestHandler):
         try:
             parsed = urlparse(self.path)
             path = unquote(parsed.path)
-            if not (self.server.service.lan and self.bio_companion_authed(path)):
-                self.host()
+            if self.remote() and self.server.service.phone and not path.startswith('/api/') and not self.phone_authed():
+                return self.phone_door()
+            self.gate(path)
             if path.startswith('/api/'):
                 return self.json(self.server.service.get(path[4:], parse_qs(parsed.query)))
             relative = 'index.html' if path in ('/', '/index.html') else path[8:] if path.startswith('/assets/') else None
@@ -1809,12 +1901,12 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         try:
             path = unquote(urlparse(self.path).path)
-            companion = self.bio_companion_authed(path)
-            if companion:
-                if not self.server.service.lan:
-                    self.host()
-            else:
-                host = self.host()
+            if path == '/phone/login' and self.remote() and self.server.service.phone:
+                return self.phone_login()
+            who = self.gate(path)
+            if who != 'bio':
+                # a phone is known by its passcode, so its own address stands in for the local one
+                host = self.headers.get('Host', '') if who == 'phone' else self.host()
                 origin = self.headers.get('Origin')
                 if origin is not None and origin != f'http://{host}':
                     raise ApiError('Changes from another site are blocked.', 403)
@@ -1850,13 +1942,16 @@ def main(argv=None):
     parser.add_argument('--port', type=int, default=8770)
     parser.add_argument('--lan', action='store_true',
                         help='accept token-authenticated Derive Bio companion sync over local Wi-Fi')
+    parser.add_argument('--phone', action='store_true',
+                        help='let a phone on the same network use the app after typing the passcode (shown in the Bio tab)')
     parser.add_argument('--no-browser', action='store_true')
     args = parser.parse_args(argv)
     service = Service(ROOT, args.data)
     service.lan = args.lan
+    service.phone = args.phone
     service.port = args.port
     service.mac_tracker.start()
-    bind_host = '0.0.0.0' if args.lan else '127.0.0.1'
+    bind_host = '0.0.0.0' if args.lan or args.phone else '127.0.0.1'
     try:
         server = LocalServer((bind_host, args.port), service)
     except OSError as exc:
@@ -1864,6 +1959,8 @@ def main(argv=None):
         return 1
     url = f'http://127.0.0.1:{args.port}'
     extra = f'\nBio companion sync: http://{bio.lan_ip()}:{args.port} (token in Bio tab)' if args.lan else ''
+    if args.phone:
+        extra += f'\nOn your phone (same Wi-Fi): http://{bio.lan_ip()}:{args.port} - passcode in the Bio tab'
     print(f'derive\n{url}{extra}\nYour record: {service.data / "learner.db"}\nPress Ctrl+C to stop.', flush=True)
     if not args.no_browser:
         threading.Timer(.3, lambda: webbrowser.open(url)).start()

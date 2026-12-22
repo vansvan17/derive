@@ -79,6 +79,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--all', action='store_true', help='print the whole template, nothing left out')
     ap.add_argument('--keep', nargs='*', default=[], help='names to put back')
+    ap.add_argument('--columns', type=int, choices=[1, 2], default=1, help='columns per page; the rule allows at most two')
+    ap.add_argument('--mono', action='store_true', help='print the code in a monospace font, which the rule allows at 12 points')
     ap.add_argument('--drop', nargs='*', default=[], help='more names to leave out')
     args = ap.parse_args()
     drop = set() if args.all else (set(BASIC) | set(ADVANCED) | set(args.drop)) - set(args.keep)
@@ -111,8 +113,8 @@ def main():
     out.mkdir(exist_ok=True)
     page = ('<!doctype html><meta charset="utf-8"><title>Contest notebook</title><style>'
             '@page{size:A4;margin:2.5cm}body{margin:0}'
-            'pre{font-family:"Times New Roman",Times,serif;font-size:12pt;line-height:1.15;'
-            'white-space:pre-wrap;overflow-wrap:anywhere;margin:0}</style><pre>' + html.escape(body) + '</pre>')
+            'pre{font-family:' + ('"Courier New",Courier,monospace' if args.mono else '"Times New Roman",Times,serif') + ';font-size:12pt;line-height:1.15;'
+            'white-space:pre-wrap;overflow-wrap:anywhere;margin:0' + (';column-count:2;column-gap:.6cm;column-rule:.5pt solid #000' if args.columns == 2 else '') + '}</style><pre>' + html.escape(body) + '</pre>')
     (out / 'notebook.html').write_text(page)
     (out / 'notebook.cpp').write_text(body + '\n')    # the same text as plain code, to check it still compiles
     print('\n'.join(report))

@@ -1,0 +1,43 @@
+PLUS, MINUS OR GLUE BETWEEN DIGITS     (pattern: where a number ends)
+
+THE TASK
+You get a string s of digits (1 to 10 of them) and a target T. Between every
+two neighbouring digits you write '+', '-' or nothing. Writing nothing glues
+the two digits into one number. The expression is the numbers and signs from
+left to right; the first number has no sign in front of it. A glued number
+may not start with 0, unless it is the single digit 0 (so 05 and 00 are not
+allowed, but 0 is). Count the ways to write the expression so that its value
+is exactly T.
+
+THE IDEA (already derived, your job is the code)
+Write rec(pos, val): the digits s[0..pos-1] are used up and the expression so
+far has value val. One call chooses the next number and its sign:
+  1. if pos == L (the length of s), return 1 if val == T, else 0;
+  2. for end = pos + 1 .. L: the number is s[pos..end-1], whose value you
+     grow as num = num * 10 + digit; if it has two or more digits and
+     s[pos] is '0', stop the loop (longer ones are illegal too);
+  3. add rec(end, val + num) and rec(end, val - num).
+The first number has no sign, so do that part in main: for each end, the
+first number is s[0..end-1] (same leading-zero rule) and you call
+rec(end, first). The answer is the sum of these.
+
+Things that go wrong here: the leading-zero rule applies to the glued
+number only when its length is at least 2, so a single 0 is fine; the first
+number is never negated; a number of 10 digits is up to 9999999999, so use
+long long for val and num; with one digit there are no signs at all.
+
+INPUT
+One line: the digit string s and the number T, separated by a space.
+
+OUTPUT
+One number: how many expressions have value T.
+
+LIMITS
+1 <= length of s <= 10, |T| <= 10^11.
+
+SAMPLE
+Input:
+1203 15
+Output:
+2
+(12+0+3 and 12-0+3; 12+03 is not allowed because 03 starts with 0)

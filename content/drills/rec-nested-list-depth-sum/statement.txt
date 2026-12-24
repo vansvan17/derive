@@ -1,0 +1,47 @@
+DEPTH-WEIGHTED SUM OF A NESTED LIST          (pattern: recursive descent)
+
+THE TASK
+One line holds a nested list of integers, such as [1,[2,-3],[[4]],[]].
+A list is '[', then zero or more items separated by commas, then ']'. An
+item is an integer (it may be negative, it may have many digits) or another
+list. There are no spaces. The outermost list has depth 1, a list inside it
+has depth 2, and so on. A number has the depth of the list it stands
+directly in. Print the sum over all numbers of (number * its depth).
+
+THE IDEA (already derived, your job is the code)
+Keep the line in a global string s and ONE global position pos. Write
+parseList(depth): s[pos] is the '[' that opens a list of this depth. It
+reads the whole list, leaves pos just after the matching ']', and returns
+the sum for that list. Steps:
+  1. skip the '[' (pos++);
+  2. if s[pos] is ']' the list is empty: skip it and return 0;
+  3. loop: if s[pos] is '[', the item is a list, add parseList(depth + 1);
+     otherwise read an optional '-' and then digits into a number x, and add
+     x * depth;
+  4. after an item, if s[pos] is ',' skip it and read the next item;
+     otherwise it must be ']': leave the loop;
+  5. skip the ']' (pos++) and return the sum.
+Start with parseList(1). The recursion depth is at most 1000, which is fine.
+
+Things that go wrong here: the empty list [] has no items, so check for ']'
+right after '['; do not forget to skip the comma (or the next item starts on
+a comma); read the minus sign before the digits; numbers have several digits
+and reach 10^9 in size, so use long long; the sum can be around 10^17.
+
+INPUT
+One line: the nested list (at most 200000 characters, no spaces). The
+outermost thing is always a list.
+
+OUTPUT
+One number: the sum of number * depth.
+
+LIMITS
+Length at most 2 * 10^5, nesting depth at most 1000, every number has
+absolute value at most 10^9.
+
+SAMPLE
+Input:
+[1,[2,-3],[[4]],[]]
+Output:
+11
+(1*1 + 2*2 - 3*2 + 4*3 = 11; the empty list adds nothing)

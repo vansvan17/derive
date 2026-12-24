@@ -1,0 +1,52 @@
+QUEENS ON A BOARD WITH HOLES          (pattern: row by row, three bool arrays)
+
+THE TASK
+An n by n board has some blocked squares. Place n queens, one in every row,
+so that no two queens attack each other (no two in the same column, and no
+two on the same diagonal) and no queen stands on a blocked square. Count
+the ways to do it.
+
+THE IDEA (already derived, your job is the code)
+There is exactly one queen per row, so go row by row. Keep three bool arrays
+col[], d1[], d2[]: col[c] is true if a queen is in column c; d1[r + c] is
+true if a queen is on the diagonal with that r + c; d2[r - c + n - 1] is true
+if a queen is on the diagonal with that r - c (adding n - 1 keeps the index
+at 0 or more). Squares on one diagonal share the same r + c (one direction)
+or the same r - c (the other).
+Write rec(r): rows 0..r-1 have their queens; return the ways to fill rows
+r..n-1. One call decides the queen of row r:
+  1. if r == n, return 1;
+  2. for every column c: skip it if the square (r, c) is blocked, or
+     col[c], d1[r + c] or d2[r - c + n - 1] is already true;
+  3. otherwise set the three arrays to true, add rec(r + 1) to the answer,
+     set the three arrays back to false.
+Start with rec(0). A row with no usable square makes the loop add nothing,
+so that branch returns 0 by itself.
+
+Things that go wrong here: the second diagonal index is r - c + n - 1, not
+r - c (that is negative); you must undo all three arrays after the call;
+the board can be fully blocked in one row, the answer is then 0; the answer
+for the empty 10 by 10 board is 724, so it fits in int but use long long.
+
+INPUT
+Line 1: n.
+Next n lines: a string of n characters, '.' is a free square, '#' is
+blocked.
+
+OUTPUT
+One number: the number of ways.
+
+LIMITS
+1 <= n <= 10.
+
+SAMPLE
+Input:
+5
+.....
+.....
+..#..
+.....
+.....
+Output:
+8
+(without the blocked middle square there would be 10 ways; two of them use it)

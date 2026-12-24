@@ -1,0 +1,57 @@
+SUBTREE SIZES WITHOUT RECURSION     (pattern: explicit stack)
+
+THE TASK
+A rooted tree has n vertices numbered 1..n; vertex 1 is the root. For every
+vertex v from 2 to n you get its parent p[v]. The parent may have a bigger
+number than the child, so you cannot rely on the numbering. The depth of the
+root is 0, the depth of a child is the depth of its parent plus 1. The size
+of the subtree of v is the number of vertices in it, v included. Print the
+size of every subtree and the depth of every vertex.
+
+A recursive depth-first search fails here: on a chain of 200000 vertices it
+goes 200000 calls deep and overflows the stack. Your job is to do the same
+walk with a loop and your own stack. Your program must not call itself.
+
+THE IDEA (already derived, your job is the code)
+Build kids[v], the list of children of v, from the parents. Arrays:
+sz[v] (starts at 1), dep[v] (starts at 0), nxt[v] (starts at 0: the index of
+the next child of v still to visit). Keep a vector st of vertices, the path
+from the root down to where you are. Put 1 in it. Then repeat while st is
+not empty:
+  1. let v be the last element of st (look, do not remove it);
+  2. if nxt[v] < kids[v].size(): take c = kids[v][nxt[v]], add 1 to nxt[v],
+     set dep[c] = dep[v] + 1, push c on st (we go down);
+  3. otherwise all children of v are done: remove v from st (we go up),
+     and if st is still not empty, add sz[v] to sz of the new last element
+     (its parent).
+A vertex is added to its parent only in step 3, so its own size is complete
+by then: it has been processed after all its children.
+(Other way: make the order list by this walk and go over it backwards,
+adding sz[v] to sz[par[v]]. Either is fine.)
+
+Things that go wrong here: build the children lists from ALL parents before
+the walk, and do not assume p[v] < v; add sz[v] to the parent at the moment
+v is removed, not when it is pushed; do not recurse in main either; a chain
+and a star are both in the tests (a chain is the deepest stack, a star is
+the longest children list); print two lines with plain spaces and use fast
+output.
+
+INPUT
+Line 1: n.
+Line 2: n - 1 numbers p[2], p[3], ..., p[n] (empty if n = 1).
+
+OUTPUT
+Line 1: the n subtree sizes of vertices 1..n.
+Line 2: the n depths of vertices 1..n.
+
+LIMITS
+1 <= n <= 2 * 10^5. The input is a valid tree rooted at 1.
+
+SAMPLE
+Input:
+6
+1 1 2 2 3
+Output:
+6 3 2 1 1 1
+0 1 1 2 2 2
+(vertices 2 and 3 are children of 1; 4 and 5 of 2; 6 of 3)

@@ -1,0 +1,47 @@
+REMOVE NEIGHBOURS, THEN ROTATE          (pattern: write pointer + 3 reversals)
+
+THE TASK
+You get an array a[1..n] and a number r. Do two steps in this order:
+1. Remove neighbouring duplicates: in every run of equal numbers that stand
+   next to each other, keep only the first one. (Equal numbers that are not
+   neighbours all stay: 1 2 1 stays 1 2 1.) Let m be the new length.
+2. Rotate the new array LEFT by r positions: the first r numbers move to the
+   end, in the same order. r may be bigger than m; rotating by m changes
+   nothing.
+Print m and the new array. Not allowed: std::unique, std::rotate,
+std::reverse (write your own reverse).
+
+THE IDEA (already derived, your job is the code)
+1. Write pointer: m = 0. For i from 0 to n-1 (0-based): if m = 0 or
+   a[i] != a[m-1], do a[m] = a[i] and m++. Now a[0..m) is the answer to
+   step 1, done in place.
+2. Let s = r % m. Rotate left by s with three reversals of half-open
+   ranges: reverse [0, s), then reverse [s, m), then reverse [0, m).
+   (Example: 1 2 3 4 5 with s = 2: 2 1 | 5 4 3 -> 3 4 5 1 2.)
+   Write reverse(l, r) as a loop with two ends moving towards each other.
+Cost O(n).
+
+Things that go wrong here: take r modulo the NEW length m, not n (and r can
+be 10^9); m is at least 1 because n >= 1, so the modulo is safe; compare
+a[i] with a[m-1] (the last kept number), not with a[i-1], which may already
+have been overwritten; a reverse of a range of length 0 or 1 must do
+nothing; reverse [0, s) first, not [0, r).
+
+INPUT
+Line 1: n and r.
+Line 2: a[1..n].
+
+OUTPUT
+Line 1: m. Line 2: the m numbers of the final array, with single spaces.
+
+LIMITS
+1 <= n <= 200000, 0 <= r <= 10^9, 1 <= a[i] <= 10^9.
+
+SAMPLE
+Input:
+9 2
+4 4 1 2 2 2 3 3 1
+Output:
+5
+2 3 1 4 1
+(after step 1: 4 1 2 3 1; rotating left by 2 gives 2 3 1 4 1)

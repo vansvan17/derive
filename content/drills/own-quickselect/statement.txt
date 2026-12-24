@@ -1,0 +1,55 @@
+K-TH SMALLEST BY QUICKSELECT          (pattern: 3-way partition, random pivot)
+
+THE TASK
+There are t test cases. Each gives n numbers and k. Print the k-th smallest
+number when the numbers are sorted from smallest to largest, counting equal
+numbers separately (so for 2 2 5, the 1st and 2nd smallest are both 2).
+Not allowed: std::sort, std::nth_element, std::partial_sort.
+
+THE IDEA (already derived, your job is the code)
+Keep the part of the array that can still hold the answer as a half-open
+range [lo, hi) of 0-based indices; the target index is k - 1. Repeat:
+1. Pick a random index in [lo, hi) and let p be the number there.
+2. Three-way partition [lo, hi) in place with three borders lt, i, gt:
+   start with lt = lo, i = lo, gt = hi. While i < gt: if a[i] < p, swap
+   a[i] with a[lt] and do lt++, i++; if a[i] > p, do gt-- and swap a[i]
+   with a[gt] (do NOT move i); if equal, do i++.
+   Afterwards [lo, lt) holds smaller numbers, [lt, gt) holds numbers equal
+   to p, and [gt, hi) holds bigger numbers.
+3. If the target index is below lt, set hi = lt. If it is at least gt, set
+   lo = gt. Otherwise the target is in the equal block: the answer is p.
+On average each round throws away a constant fraction, so the total cost is
+O(n) on average.
+
+Things that go wrong here: with a two-way partition an array of all equal
+numbers throws away almost nothing each round and takes O(n^2); the three-way
+split removes the whole equal block at once; a fixed pivot (first or last
+element) makes sorted input quadratic, so use a random one (mt19937 seeded
+with anything); k is 1-based but the index is k - 1; after swapping with
+a[--gt] the new a[i] is unseen, so i must not advance.
+
+INPUT
+Line 1: t.
+For each test: a line with n and k, then a line with the n numbers.
+
+OUTPUT
+For each test one line: the k-th smallest number.
+
+LIMITS
+1 <= t, the sum of all n is at most 200000, 1 <= k <= n,
+1 <= number <= 10^9.
+
+SAMPLE
+Input:
+3
+5 3
+5 2 9 2 7
+3 2
+4 4 4
+2 2
+8 1
+Output:
+5
+4
+8
+(sorted: 2 2 5 7 9, the 3rd is 5; 4 4 4, the 2nd is 4; 1 8, the 2nd is 8)

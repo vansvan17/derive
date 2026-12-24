@@ -1,0 +1,58 @@
+FIRST POSITION AND COUNT BY HAND          (pattern: two binary searches)
+
+THE TASK
+You get a sorted array a[1..n] (non-decreasing, numbers may repeat) and q
+queries. For a query x print two numbers:
+- the first position p (1-based) with a[p] >= x; if no number is >= x, print
+  p = n + 1;
+- how many numbers in the array are equal to x (0 if none).
+Not allowed: std::lower_bound, std::upper_bound, std::equal_range,
+std::binary_search.
+
+THE IDEA (already derived, your job is the code)
+Work with the 0-based array a[0..n-1] and a half-open range [lo, hi) of
+places where the answer can still be. Write two small functions:
+1. firstGE(x): lo = 0, hi = n. While lo < hi: mid = (lo + hi) / 2. If
+   a[mid] >= x then hi = mid, else lo = mid + 1. At the end lo is the first
+   index with a[lo] >= x, or n if none.
+2. firstGT(x): the same search but with the test a[mid] > x. It gives the
+   first index with a number bigger than x, or n.
+Answer for a query: position lo + 1 (from firstGE), and the count is
+firstGT(x) - firstGE(x), because the equal numbers sit exactly between the
+two. Cost O(log n) per query.
+
+Things that go wrong here: hi starts at n (not n - 1), since "none is big
+enough" is a real answer, and then lo = n prints as n + 1; when a[mid]
+fails the test you must move to lo = mid + 1, otherwise the loop never
+ends; in firstGE the test is >=, in firstGT it is >, mixing them up makes
+the counts wrong on equal runs; the output position is 1-based.
+
+INPUT
+Line 1: n.
+Line 2: a[1..n].
+Line 3: q.
+Next q lines: one number x each.
+
+OUTPUT
+For each query one line: the position and the count, separated by a space.
+
+LIMITS
+1 <= n, q <= 200000, 0 <= a[i] <= 10^9, 0 <= x <= 10^9, a is sorted.
+
+SAMPLE
+Input:
+6
+1 3 3 3 7 9
+5
+3
+4
+10
+1
+2
+Output:
+2 3
+5 0
+7 0
+1 1
+2 0
+(x = 3: first at position 2, three of them; x = 10: nothing is >= 10, so 7)

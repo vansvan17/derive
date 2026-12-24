@@ -8,6 +8,7 @@ exactly that format, so the page count it prints is the one that matters.
   python3 tools/print_template.py --keep Flow TwoSat   # put some of them back
   python3 tools/print_template.py --drop Sparse        # leave out more (names of functions or structs)
   python3 tools/print_template.py --all                # the whole template
+  python3 tools/print_template.py --python             # add the Python quick reference at the end
 
 Writes templates/print/notebook.html (open it in Chrome and print, margins "None": the page already has them)
 and, when Google Chrome is installed, templates/print/notebook.pdf.
@@ -82,6 +83,7 @@ def main():
     ap.add_argument('--columns', type=int, choices=[1, 2], default=1, help='columns per page; the rule allows at most two')
     ap.add_argument('--mono', action='store_true', help='print the code in a monospace font, which the rule allows at 12 points')
     ap.add_argument('--drop', nargs='*', default=[], help='more names to leave out')
+    ap.add_argument('--python', action='store_true', help='add the Python quick reference (templates/python.py) at the end')
     args = ap.parse_args()
     drop = set() if args.all else (set(BASIC) | set(ADVANCED) | set(args.drop)) - set(args.keep)
     drop_secs = set() if args.all else set(DROP_SECTIONS)
@@ -111,10 +113,14 @@ def main():
     body = '\n'.join(kept)
     out = ROOT / 'templates' / 'print'
     out.mkdir(exist_ok=True)
+    extra = ''
+    if args.python:
+        # the Python reference goes after the C++; its self-test at the bottom is not printed
+        extra = '\n\n' + (ROOT / 'templates' / 'python.py').read_text().split("\nif __name__")[0].rstrip() + '\n'
     page = ('<!doctype html><meta charset="utf-8"><title>Contest notebook</title><style>'
             '@page{size:A4;margin:2.5cm}body{margin:0}'
             'pre{font-family:' + ('"Courier New",Courier,monospace' if args.mono else '"Times New Roman",Times,serif') + ';font-size:12pt;line-height:1.15;'
-            'white-space:pre-wrap;overflow-wrap:anywhere;margin:0' + (';column-count:2;column-gap:.6cm;column-rule:.5pt solid #000' if args.columns == 2 else '') + '}</style><pre>' + html.escape(body) + '</pre>')
+            'white-space:pre-wrap;overflow-wrap:anywhere;margin:0' + (';column-count:2;column-gap:.6cm;column-rule:.5pt solid #000' if args.columns == 2 else '') + '}</style><pre>' + html.escape(body + extra) + '</pre>')
     (out / 'notebook.html').write_text(page)
     (out / 'notebook.cpp').write_text(body + '\n')    # the same text as plain code, to check it still compiles
     print('\n'.join(report))

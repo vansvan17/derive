@@ -26,7 +26,7 @@ import uuid
 import webbrowser
 
 from datetime import datetime, timezone
-from . import bio, breaks, contest, discover, drills, exbook, sprint, evidence, grader, recognise, session, stars, study, sync, tasks, training, tutor
+from . import bio, breaks, contest, discover, drills, exbook, plan, sprint, evidence, grader, recognise, session, stars, study, sync, tasks, training, tutor
 from .checks import CheckError, check, plain_dashes
 from .content import Content
 from .runner import Executable, JudgeError, same_output
@@ -1549,6 +1549,8 @@ class Service:
             if path == '/training':                          # it can write the day's rollover, so it takes the writer's lock too
                 with self.lock:
                     return training.status(self, store)
+            if path == '/plan':
+                return plan.page(self, store)
             if path == '/advanced':
                 return self.advanced_page(store)
             if path == '/atlas':

@@ -11,6 +11,7 @@ import {renderPuzzles} from './puzzles.js';
 import {renderTasks, renderTask, renderPredictions, renderLadder, renderDrills} from './tasks.js';
 import {renderTools, renderTool} from './tools.js';
 import {renderCses} from './cses.js';
+import {renderPlan} from './plan.js';
 import {renderAdvanced} from './advanced.js';
 import {renderAtlas} from './atlas.js';
 import {renderToday, todayBanner} from './today.js';
@@ -168,17 +169,17 @@ export function dialog({title, body = '', html = '', confirm = 'Continue', cance
 export const MOD = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘' : 'Ctrl+';
 /* The sidebar, in groups. Each entry: route, icon, label. */
 const NAV = [
-  ['', [['exbook', 'layers', 'Exercise book'], ['drills', 'code', 'Implementation'], ['solve', 'target', 'Solve'], ['contest', 'clock', 'Contest'], ['tools', 'box', 'Toolbox'], ['atlas', 'layers', 'Idea atlas'], ['bio', 'pulse', 'Bio'], ['settings', 'sliders', 'Settings']]],
-  // everything else, folded away (she asked for less on screen); nothing is gone, each page is one click away
-  ['More', [['today', 'flag', 'Today'], ['map', 'map', 'The map'], ['sprint', 'clock', 'Five-hour session'], ['session', 'person', 'Sit with a tutor'], ['lab', 'sliders', 'Lab'], ['derive', 'chain', 'Derive'], ['cses', 'layers', 'DP sets'], ['advanced', 'peak', 'Advanced'],
-    ['sections', 'code', 'Coding chapters'], ['discover', 'compass', 'Discover'], ['code', 'code', 'Code'], ['puzzles', 'question', 'Puzzles'], ['think', 'bulb', 'Think it up'], ['break', 'bolt', 'Break it'], ['recognise', 'eye', 'Recognise'],
-    ['predictions', 'compass', 'Predictions'], ['revise', 'star', 'Revise'], ['mastery', 'chart', 'What you can do']], 'fold'],
+  ['', [['today', 'flag', 'Today'], ['', 'map', 'The map'], ['plan', 'chart', 'Year plan'], ['sprint', 'clock', 'Five-hour session'], ['session', 'person', 'Sit with a tutor']]],
+  ['Learn', [['lab', 'sliders', 'Lab'], ['derive', 'chain', 'Derive'], ['tools', 'box', 'Toolbox'], ['cses', 'layers', 'DP sets'], ['advanced', 'peak', 'Advanced'], ['atlas', 'layers', 'Idea atlas']]],
+  ['Practise', [['exbook', 'layers', 'Exercise book'], ['drills', 'code', 'Implementation'], ['sections', 'code', 'Coding chapters'], ['discover', 'compass', 'Discover'], ['solve', 'target', 'Solve'], ['code', 'code', 'Code'], ['puzzles', 'question', 'Puzzles'], ['think', 'bulb', 'Think it up'], ['break', 'bolt', 'Break it'], ['recognise', 'eye', 'Recognise']]],
+  ['Contest', [['contest', 'clock', 'Contest'], ['predictions', 'compass', 'Predictions']]],
+  ['You', [['revise', 'star', 'Revise'], ['mastery', 'chart', 'What you can do'], ['bio', 'pulse', 'Bio'], ['settings', 'sliders', 'Settings']]],
 ];
 /* Which sidebar entry the address belongs to. A task page belongs to the page that lists it. */
 const section = () => {
   const [name = '', id = ''] = location.hash.replace(/^#\/?/, '').split('/');
   if (name === 'task') return /^(t\d+|tr|tw)-/.test(id) ? 'think' : /^p\d+-/.test(id) ? 'predictions' : /^drill-/.test(id) ? 'drills' : 'code';
-  if (name === '') return 'exbook';
+  if (name === 'map') return '';
   return name === 'chain' ? (id.startsWith('pat-') ? 'think' : 'derive') : name === 'problem' ? 'solve' : name === 'tool' || name === 'notebook' ? 'tools' : name === 'section' ? 'sections' : name;
 };
 function paintNav() {
@@ -308,8 +309,7 @@ async function route() {
   try {
     await sync();
     if (token !== state.token) return;
-    if (name === '') await renderExbook(ctx);                    // home: the exercise book, where she works
-    else if (name === 'map') { await renderMap(ctx); todayBanner(ctx, state.boot.training); }
+    if (name === '' || name === 'map') { await renderMap(ctx); todayBanner(ctx, state.boot.training); }   // home: the map
     else if (name === 'today') await renderToday(ctx);
     else if (name === 'derive') {
       // "Derive" goes to the chain in progress, or the next one that is open.
@@ -330,6 +330,7 @@ async function route() {
     else if (name === 'lab') await (rest[0] === 'bench' ? renderBench(ctx, rest[1]) : rest[0] === 'grid' ? renderGrid(ctx, rest[1]) : rest[0] === 'identities' ? renderIdentities(ctx, rest[1]) : renderLabList(ctx));
     else if (name === 'discover') await (rest[0] ? renderDiscover(ctx, rest[0], rest[1] === 's' ? '#/sprint' : null) : renderDiscoverList(ctx));
     else if (name === 'cses') await renderCses(ctx);
+    else if (name === 'plan') await renderPlan(ctx);
     else if (name === 'advanced') await renderAdvanced(ctx);
     else if (name === 'atlas') await renderAtlas(ctx, rest[0] || '');
     else if (name === 'tool' && rest[0]) await renderTool(ctx, rest[0]);
@@ -345,10 +346,10 @@ async function route() {
     else if (name === 'mastery') await renderMastery(ctx);
     else if (name === 'bio') await renderBio(ctx);
     else if (name === 'settings') await renderSettings(ctx);
-    else root.innerHTML = '<section class="surface empty-state"><h1>Nothing lives at this address</h1><a class="btn btn-primary" href="#/">Back to the exercise book</a></section>';
+    else root.innerHTML = '<section class="surface empty-state"><h1>Nothing lives at this address</h1><a class="btn btn-primary" href="#/">Back to the map</a></section>';
   } catch (error) {
     if (token !== state.token) return;
-    root.innerHTML = `<section class="surface"><h1>This page needs another try</h1><p class="inline-error" role="alert">${escape(error.message)}</p><p style="margin-top:1rem"><button class="btn btn-primary" data-retry>Try again</button> <a class="btn btn-secondary" href="#/">The exercise book</a></p></section>`;
+    root.innerHTML = `<section class="surface"><h1>This page needs another try</h1><p class="inline-error" role="alert">${escape(error.message)}</p><p style="margin-top:1rem"><button class="btn btn-primary" data-retry>Try again</button> <a class="btn btn-secondary" href="#/">The map</a></p></section>`;
     root.querySelector('[data-retry]').addEventListener('click', route);
   }
   if (token === state.token) document.title = (root.querySelector('h1')?.textContent?.trim() || 'The map') + ' · derive';

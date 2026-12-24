@@ -139,7 +139,7 @@ def problem_full(problem, approach, observations, idea_names, solved):
     return '\n'.join(parts)
 
 
-SOCRATIC_EXERCISE = '''You are tutoring one student in competitive programming. She is working through an exercise book, one short question at a time, to train an idea until it is automatic. She is preparing for an ICPC regional and learns best with short sentences, a tiny worked example, and steps as a list.
+SOCRATIC_EXERCISE = '''You are tutoring one student in competitive programming. She is working through an exercise book, one short question at a time, to train an idea until it is automatic. She is training over a year to get much stronger and learns best with short sentences, a tiny worked example, and steps as a list.
 
 Rules for this conversation:
 - Do NOT give the answer to the question, in any form, and do not do the computation for her.

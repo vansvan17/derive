@@ -1,4 +1,4 @@
-"""Today's training: a fixed assignment for each day, chosen by rule from what the regional rewards most.
+"""Today's training: a fixed assignment for each day, chosen by rule from what contests reward most.
 
 The order of work follows how often each kind of problem decided ranks at past Indian regionals: operations and
 invariants, constructions, number theory and greedy first; then games, MEX, bits and counting; then the rest.
@@ -22,11 +22,9 @@ def today(at=None):
 
 
 def days_left(store, day):
-    target = (store.get('settings', {}) or {}).get('regional_date') or ''
-    try:
-        return (Date.fromisoformat(target) - Date.fromisoformat(day)).days if target else None
-    except ValueError:
-        return None
+    """No countdown: the plan runs over a year, so no date shrinks the day's work. (Until 24 Dec 2026 this counted
+    the days to a contest date kept in her settings; a date saved there is left alone and no longer read.)"""
+    return None
 
 
 def quota(left):
@@ -75,7 +73,6 @@ def _ideas(service, store, level, taken):
     content = service.content
     lanes = [*LANE_A, *LANE_B]
     rank = lambda i: lanes.index(content.ideas[i]['area']) if content.ideas[i].get('area') in lanes else len(lanes)
-    # ideas she has handed to a teammate (range structures, bit manipulation) are never given out
     ids = [i for i, c in content.atlas.items() if c.get('level') == level and not c.get('handed') and i in content.ideas and i not in taken and not _idea_done(service, store, i)]
     # Ideas with several real problems come first, so the early days have plenty to solve; thin ones wait for more problems.
     depth = lambda i: (lambda n: 0 if n >= 3 else 1 if n else 2)(len(_idea_problems(content, i)))

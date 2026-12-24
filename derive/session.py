@@ -460,7 +460,7 @@ def seen_by_tutor(service, store, at=None):
 
 
 # ---------- the talking tutor ----------
-PLANNER = '''You are a tutor planning one sitting for a student of competitive programming (about 1600 on Codeforces, preparing for an ICPC regional). She has told you what she wants from today. Build the sitting ONLY out of items from the catalogue below; the app can open nothing else.
+PLANNER = '''You are a tutor planning one sitting for a student of competitive programming (about 1600 on Codeforces, training over a year to get much stronger). She has told you what she wants from today. Build the sitting ONLY out of items from the catalogue below; the app can open nothing else.
 
 How to choose:
 - Follow her words first. If she names a topic, find the items that teach and drill it. If she is vague, pick what suits her record.

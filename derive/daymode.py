@@ -51,7 +51,7 @@ def learning_list(service, store, limit=6):
         why = [f'{hard_left} hard question{"s" if hard_left != 1 else ""} left' if hard_left else '',
                f'needed by {unlocks} problem{"s" if unlocks != 1 else ""} near your level' if unlocks else '',
                f'you got stuck on {stuck} problem{"s" if stuck != 1 else ""} that need{"s" if stuck == 1 else ""} it' if stuck else '',
-               {3: 'comes up a lot at regionals', 2: 'comes up often', 1: 'comes up sometimes'}.get(weight, '')]
+               {3: 'comes up a lot', 2: 'comes up often', 1: 'comes up sometimes'}.get(weight, '')]
         # an idea she has not derived is named only by its area, so the name is not given away before the chain
         name = content.ideas[idea]['name'] if card.get('mode') != 'derive' or not chain else None
         area = next((a['title'] for a in content.areas if a['id'] == content.ideas[idea].get('area')), '')

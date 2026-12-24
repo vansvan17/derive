@@ -9,7 +9,7 @@ export async function renderToday(ctx) {
   const root = ctx.root;
   const draw = page => {
     const left = page.total - page.done;
-    const countdown = page.days_left === null ? '' : page.days_left > 0 ? `${page.days_left} day${page.days_left === 1 ? '' : 's'} to the regional.` : page.days_left === 0 ? 'The regional is today.' : '';
+    const countdown = page.days_left === null ? '' : page.days_left > 0 ? `${page.days_left} day${page.days_left === 1 ? '' : 's'} to go.` : '';
     const pstate = t => t.state === 'solved' ? ' <span class="badge badge-success">solved</span>' : t.state === 'open' ? ' <span class="badge badge-primary">open</span>' : t.state === 'gave up' ? ' <span class="badge">given up</span>' : '';
     // One idea of the day: its card, then the Codeforces problems that rest on it, easiest first.
     const idea = t => `<section class="today-idea is-${e(t.level || 'medium')}${t.done ? ' is-done' : ''}">
@@ -56,7 +56,7 @@ export async function renderToday(ctx) {
       return null;
     })();
     root.innerHTML = `<header class="page-head"><div><p class="eyebrow">${e(page.date)}${countdown ? ' · ' + e(countdown) : ''}</p><h1>Today</h1>
-      <p class="muted">Three ideas a day: an easy one, one from the band behind the fifth and sixth problem of a regional, and one that is hard to spot. In the last week one cold problem joins them. Sunday is a full mock.</p></div>
+      <p class="muted">Three ideas a day: an easy one, a medium one, and one that is hard to spot. Sunday is a full mock.</p></div>
       <div>${page.plan.length ? '<button class="btn btn-primary" type="button" data-sit-today>Start a sitting on this</button>' : ''}</div></header>
       <section class="surface today-mode"><p><strong>What kind of day is it?</strong></p><p class="step-actions">
         <button class="btn ${page.mode === 'learn' ? 'btn-primary' : 'btn-secondary'} btn-sm" type="button" data-mode="learn">A learning day</button>
@@ -67,7 +67,7 @@ export async function renderToday(ctx) {
       ${next && !page.contest ? `<section class="surface today-next"><p class="eyebrow">Next</p><p>${e(next.text)}</p><p>${next.href ? `<a class="btn btn-primary" href="${e(next.href)}">${e(next.label)}</a>` : `<button class="btn btn-primary" type="button" data-next-scroll>${e(next.label)}</button>`}</p></section>` : ''}
       <section class="surface ${left ? 'notice' : ''}"><p><strong>${page.done} of ${page.total} done.</strong> ${e(page.say)}</p>
         <p class="muted small">${page.streak ? `${page.streak} full day${page.streak === 1 ? '' : 's'} in a row.` : 'No full day yet. Today can be the first.'}</p></section>
-      ${page.mock_day && !page.contest ? `<section class="surface notice"><p><strong>Sunday is mock day.</strong> Sit a full five-hour set with your team, no help: a set under Predictions here, or a past regional (last year's is CodeChef contest ICPCAMRRP25, the year before is ICPCAMROS24). Then press "Today is a contest day" below and put what you missed on the upsolve list. The mock replaces the ideas for today.</p></section>` : ''}
+      ${page.mock_day && !page.contest ? `<section class="surface notice"><p><strong>Sunday is mock day.</strong> Sit a full set against the clock, no help: a round under Contest, or a set under Predictions. Then press "Today is a contest day" below and put what you missed on the upsolve list. The mock replaces the ideas for today.</p></section>` : ''}
       ${page.contest ? '<p class="muted small">Optional today:</p>' : ''}${page.items.filter(t => t.kind === 'idea').map(idea).join('')}
       <section class="surface">${page.items.some(t => t.kind !== 'idea') ? `<ul class="rows tool-rows">${page.items.map(row).join('')}</ul>` : ''}
         <p class="step-actions"><button class="btn btn-secondary btn-sm" type="button" data-contest="${page.contest ? '' : '1'}">${page.contest ? 'Not a contest day after all' : 'Today is a contest day'}</button>
@@ -92,15 +92,11 @@ export async function renderToday(ctx) {
         <form data-up-add class="step-actions"><label class="muted small">Problem <input type="text" name="title" maxlength="120" placeholder="Contest and letter, or its name" required></label>
           <label class="muted small">Link (optional) <input type="url" name="url" maxlength="300" placeholder="https://"></label><button class="btn btn-secondary btn-sm">Add</button></form>
         ${closed.length ? `<details><summary class="muted small">${closed.length} solved</summary><ul class="rows tool-rows">${closed.slice().reverse().map(up).join('')}</ul></details>` : ''}</section>
-      <section class="surface"><h2>The regional</h2><form data-date class="step-actions"><label class="muted small">Date of the regional <input type="date" name="date" value="${e(page.regional_date)}"></label><button class="btn btn-secondary btn-sm">Save</button></form>
+      <section class="surface">
         ${page.past.length ? `<h2 style="margin-top:1rem">Earlier days</h2><ul class="plain-list">${page.past.map(day).join('')}</ul>` : ''}</section>`;
     root.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', async () => {
       try { draw(await post('/training/mode', {mode: b.dataset.mode || null})); } catch (error) { toast(error.message, 'error'); }
     }));
-    root.querySelector('[data-date]').addEventListener('submit', async event => {
-      event.preventDefault();
-      try { draw(await post('/training/date', {date: new FormData(event.target).get('date')})); toast('Saved.'); } catch (error) { toast(error.message, 'error'); }
-    });
     const send = async (path, body) => { try { draw(await post(path, body)); } catch (error) { toast(error.message, 'error'); } };
     root.querySelector('[data-contest]').addEventListener('click', event => send('/training/contest', {on: !!event.currentTarget.dataset.contest}));
     root.querySelector('[data-contest-yesterday]')?.addEventListener('click', () => send('/training/contest', {on: true, yesterday: true}));
@@ -130,7 +126,7 @@ export function todayBanner(ctx, brief) {
   const left = brief.total - brief.done;
   const box = document.createElement('section');
   box.className = 'surface notice';
-  box.innerHTML = `<p><strong>Today's training: ${left} of ${brief.total} still to do${brief.owed ? `, ${brief.owed} of them owed from an earlier day` : ''}.</strong>${brief.days_left > 0 ? ` ${brief.days_left} days to the regional.` : ''} <a class="btn btn-primary btn-sm" href="#/today">Open today</a></p>`;
+  box.innerHTML = `<p><strong>Today's training: ${left} of ${brief.total} still to do${brief.owed ? `, ${brief.owed} of them owed from an earlier day` : ''}.</strong>${brief.days_left > 0 ? ` ${brief.days_left} days to go.` : ''} <a class="btn btn-primary btn-sm" href="#/today">Open today</a></p>`;
   const head = ctx.root.querySelector('.page-head');
   if (head) head.after(box); else ctx.root.prepend(box);
 }

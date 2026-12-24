@@ -188,7 +188,7 @@ def reading_order(content):
     """Every family she works on, in the order she does them: chapter by chapter (number theory and counting first),
     each chapter from basic to advanced. Families handed to teammates or kept for later are not in it."""
     fams = _fams(content)
-    # her order is by payoff at the regional when the content gives one (families it does not list follow, by chapter)
+    # her order: the content's own list first (families it does not name follow, chapter by chapter)
     out = [i for i in content.exercises.get('roi_order', []) if i in fams and not _aside(fams[i])]
     for ch in content.exercises.get('chapters', []):
         listed = [i for i in ch.get('families', []) if i in fams]
@@ -331,7 +331,7 @@ def practice_next(service, store, family, error, at=None):
     return out
 
 
-BEFORE_REGIONAL = 21      # the families ranked 1..21 for the regional are the ones to finish before it
+BEFORE_REGIONAL = 10 ** 6  # no cut line: every family in the book's run takes part (it was 21 before the regional)
 TODAY_SIZE = 30           # her usual sitting
 TODAY_CHUNK = 2           # questions taken from one family before moving to the next, so each family keeps some flow
 

@@ -896,14 +896,13 @@ class App(unittest.TestCase):
             self.assertNotEqual(ideas(second)[0]['idea'], easy['idea'])                              # a new easy idea, never a repeat
             self.assertEqual((second['past'][0]['date'], second['past'][0]['done'], second['past'][0]['total']), ('2026-12-01', 1, 3))
             self.assertIn('owed', second['say'])
-            store.set('settings', {'regional_date': '2026-12-08'})                                     # the last week: one cold problem joins the day
+            store.set('settings', {'regional_date': '2026-12-08'})                                     # a contest date saved earlier no longer changes the day
             store.run('DELETE FROM settings WHERE key=?', (training.KEY,))
             last = training.status(self.service, store, datetime(2026, 12, 3, 9, 0))
-            self.assertEqual((last['items'][-1]['kind'], '1 real problem from Solve, cold' in last['items'][-1]['title']), ('solve', True))
+            self.assertEqual((last['days_left'], [i['kind'] for i in last['items']].count('solve')), (None, 0))
         self.assertEqual(self.post('/training/date', {'date': 'soon'})[0], 400)
         saved = self.post('/training/date', {'date': '2099-01-01'})[1]
-        self.assertTrue(saved['days_left'] > 0)
-        self.assertEqual(self.get('/training')['regional_date'], '2099-01-01')
+        self.assertIsNone(saved['days_left'])                                                          # the date is kept but no longer counted down to
 
     def test_a_contest_day_is_a_full_day_with_nothing_owed_and_the_upsolve_list_is_never_counted(self):
         from datetime import datetime
@@ -1006,8 +1005,8 @@ class App(unittest.TestCase):
             self.assertIn(task, [r['id'] for r in study.daily_code(self.service, store, '2026-12-03')['tasks']])
             self.assertEqual(store.one('SELECT code FROM code_kept WHERE task=?', (task,))['code'], '// a newer idea, unfinished')
             self.assertEqual(store.one('SELECT code FROM accepted_code WHERE task=?', (task,))['code'], '// accepted')
-            # near the regional new ideas taper: one a day in the last week, none in the last three days
-            for left, want in ((30, 3), (6, 1), (2, 0)):
+            # no countdown: a contest date saved earlier never tapers the day's three ideas
+            for left, want in ((30, 3), (6, 3), (2, 3)):
                 store.run('DELETE FROM settings WHERE key IN (?, ?, ?)', (training.KEY, training.LOG, training.IDEAS))
                 store.set('settings', {'regional_date': f'2026-12-{1 + left:02d}'})
                 got = training.status(self.service, store, datetime(2026, 12, 1, 9, 0))

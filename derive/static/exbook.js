@@ -27,7 +27,7 @@ export async function renderExbook(ctx) {
   const left = ordered.reduce((n, f) => n + f.practice_left, 0);
   const handed = page.families.filter(f => f.handed), later = page.families.filter(f => f.later);
   const draw = () => `<header class="page-head"><div><p class="eyebrow">Train it until it stays</p><h1>Exercise book</h1>
-      <p class="muted">One family at a time, in order. Read its cards first (<a href="#/exbook/read">the book</a>, also <a href="/assets/regional-book.pdf" target="_blank" rel="noopener">as a PDF</a>). A finished family comes back in the review on later days, so it stays.</p></div></header>
+      <p class="muted">One family at a time, in order. Read its cards first (<a href="#/exbook/read">the book</a>). A finished family comes back in the review on later days, so it stays.</p></div></header>
     <section class="surface notice">${here ? `<p><strong>Carry on:</strong> ${e(here.title)} <span class="muted small">· ${here.practice_total - here.practice_left} of ${here.practice_total} done${here.real.filter(r => r.state === 'open').length ? ` · then ${here.real.filter(r => r.state === 'open').length} real problem${here.real.filter(r => r.state === 'open').length === 1 ? '' : 's'} to code` : ''} · ${left} questions left in the book</span></p><p><a class="btn btn-primary" href="#/exbook/${e(here.id)}">${here.practice_left === here.practice_total ? 'Start' : 'Carry on'}</a></p>` : '<p>Every family is done.</p>'}
       ${(() => { const n = Object.keys(ctx.stars).filter(k => k.startsWith('exercise:') || k.startsWith('family:')).length; return n ? `<p class="muted small">${n} starred from the book · <a href="#/revise">see them in Revise</a></p>` : ''; })()}
       ${page.review_due ? `<p>${page.review_due} exercise${page.review_due === 1 ? '' : 's'} due in the review. <a class="btn btn-secondary btn-sm" href="#/exbook/review">Do the review</a></p>` : ''}</section>
@@ -37,7 +37,7 @@ export async function renderExbook(ctx) {
         ${cur ? `<p><strong>Today:</strong> ${e(cur.title)} <span class="muted small">· ${cur.total - cur.left} of ${cur.total} done</span></p><p><a class="btn btn-primary" href="#/exbook/${e(cur.id)}">${cur.left === cur.total ? 'Start today\'s dose' : 'Carry on'}</a></p>`
           : d.tomorrow ? `<p>Today's dose is done. Tomorrow: ${e(d.tomorrow.title)}.</p>` : '<p>All doses are done.</p>'}
         ${done ? `<details><summary class="small muted">Earlier doses · ${done}</summary><ul class="plain-list">${d.done.map(r => `<li><a href="#/exbook/${e(r.id)}">${e(r.title)}</a></li>`).join('')}</ul></details>` : ''}</section>`; })()}
-    <details class="surface" open><summary><strong>Your order: best payoff at the regional first</strong> <span class="muted small">· ${ordered.length} families</span></summary>
+    <details class="surface" open><summary><strong>Your order</strong> <span class="muted small">· ${ordered.length} families</span></summary>
       <ol class="exbook-order">${ordered.map(f => `<li class="${f.practice_left === 0 && !f.real.some(r => r.state === 'open') ? 'is-done' : ''} ${here && f.id === here.id ? 'is-current' : ''}"><a href="#/exbook/${e(f.id)}">${e(f.title)}</a> <span class="muted small">· ${f.practice_left} left</span></li>`).join('')}</ol></details>
     <section class="surface">${stuckBlock(e)}</section>
     <h2 class="small muted">By chapter</h2>
@@ -45,7 +45,7 @@ export async function renderExbook(ctx) {
     ${page.families.some(f => f.puzzle) ? `<p class="muted small">The "Which tool?" recognition drill is in <a href="#/puzzles">Puzzles</a>.</p>` : ''}
     <p class="muted small"><a href="#/exbook/today">Mixed sitting</a>: a couple from each family in turn, if you ever want it.</p>
     ${later.length ? `<details class="surface"><summary><strong>For later</strong> <span class="muted small">· ${later.map(f => e(f.title)).join(' · ')}</span></summary>${table(later)}</details>` : ''}
-    ${handed.length ? `<details class="surface"><summary><strong>Handed to your teammates</strong> <span class="muted small">· ${handed.map(f => e(f.title)).join(' · ')}</span></summary>${table(handed)}</details>` : ''}`;
+    ${handed.length ? `<details class="surface"><summary><strong>Set aside</strong> <span class="muted small">· ${handed.map(f => e(f.title)).join(' · ')}</span></summary>${table(handed)}</details>` : ''}`;
   function table(rows) {
     return `<section class="surface"><table class="prose-table"><thead><tr><th>Family</th><th>Practice</th><th title="right on the first try, no hint, during practice">Right first try in practice</th><th title="right on the first try in the mixed review, with no family named">Right first try in the mixed review</th><th title="judged tasks accepted">Judged tasks accepted</th><th></th></tr></thead><tbody>
       ${rows.map(f => `<tr><td><strong>${e(f.title)}</strong><br><span class="muted small">${inline(f.move)}</span>${whyOf(f) && f.practice_left ? `<br><span class="small"><em>Why here:</em> ${inline(whyOf(f))}</span>` : ''}</td><td>${f.practice_total - f.practice_left} of ${f.practice_total}</td>
@@ -110,7 +110,7 @@ async function codeBox(ctx, host, owner) {
    Before it is answered they must not give the solution away; afterwards they dig into other ways and transfers. */
 function gptPrompts(item, after) {
   const q = 'The problem:\n"""\n' + item.prompt + '\n"""\n';
-  const me = 'I am about 1600 on Codeforces, training for an ICPC regional. Use short sentences and tiny worked examples.\n\n';
+  const me = 'I am about 1600 on Codeforces and training to get much stronger over a year. Use short sentences and tiny worked examples.\n\n';
   if (!after) return [
     ['Lead me with questions', me + q + '\nDo NOT give the solution or name the technique. Ask me ONE short question at a time that leads me to the key observation. Wait for my answer each time. If I am stuck twice on the same question, give a smaller question, not the answer.'],
     ['Which tools could hide here?', me + q + '\nDo not solve it. List 6 standard tools that could plausibly hide in this statement (for example a heap, binary search on the answer, a difference array, prefix sums, two pointers, a stack, sorting by a key, counting by contribution, ternary search, a bitmask, gcd grouping). For each give the ONE sign in a statement that would make it the right tool. Do not tell me which one is right here.'],
@@ -320,7 +320,7 @@ export async function renderExRead(ctx, only = null) {
     return;
   }
   root.innerHTML = `<header class="page-head"><div><p class="eyebrow"><a href="#/exbook">Exercise book</a></p><h1>The book</h1>
-      <p class="muted">The basics, chapter by chapter: read a family's part, then do it. <a href="/assets/regional-book.pdf" target="_blank" rel="noopener">The same as a PDF</a>.</p></div></header>
+      <p class="muted">The basics, chapter by chapter: read a family's part, then do it.</p></div></header>
     <nav class="surface book-toc"><ol>${page.chapters.map(c => `<li><a href="#book-${e(c.id)}" data-jump>${e(c.title)}</a> <span class="muted small">· ${c.families.length} famil${c.families.length === 1 ? 'y' : 'ies'}</span></li>`).join('')}</ol></nav>
     ${page.chapters.map((c, i) => `<section class="book-chapter" id="book-${e(c.id)}"><h2>${i + 1}. ${e(c.title)}</h2>${c.about ? `<p class="muted">${inline(c.about)}</p>` : ''}
       ${c.families.map(family).join('')}</section>`).join('')}`;
@@ -337,7 +337,7 @@ export async function renderExToday(ctx, at = null) {
     if (!alive()) return;
     // no "of N" and no finish line: the sitting keeps adding questions for as long as she works
     root.innerHTML = `<header class="page-head"><div><p class="eyebrow"><a href="#/exbook">Exercise book</a> · mixed sitting · ${page.done} done so far</p><h1>Keep going</h1>
-      <p class="muted">A couple from each family before the regional, in turn, for as long as you like. The family is named after you answer.</p></div></header>
+      <p class="muted">A couple from each family, in turn, for as long as you like. The family is named after you answer.</p></div></header>
       <p class="step-actions exbook-nav">${page.prev ? `<a class="btn btn-ghost btn-sm" href="#/exbook/today/${page.prev}">← Previous</a>` : ''}
         ${page.number ? `<span class="muted small">Question ${page.number}</span>` : ''}
         ${page.next ? `<a class="btn btn-ghost btn-sm" href="#/exbook/today/${page.next}">Next →</a>` : ''}

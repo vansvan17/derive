@@ -250,11 +250,42 @@ bool isPrime(ull n) {                   // exact for every 64-bit n
 }
 
 // ---------------- 6. bits ------------------------------------------
-// popcount: __builtin_popcountll(x); lowest set bit: x & -x;
-// highest set bit index: 63 - __builtin_clzll(x)  (x > 0)
+// Bit i of x, i = 0 is the lowest. Write 1LL << i once i can reach 31.
+//   read:   (x >> i) & 1          set:    x |= 1LL << i
+//   clear:  x &= ~(1LL << i)      toggle: x ^= 1LL << i
+//   force bit i to v (0 or 1):    x = (x & ~(1LL << i)) | ((ll)v << i)
+// low k bits all on: (1LL << k) - 1;  keep only the low k bits: x & ((1LL << k) - 1)
+// lowest set bit as a value: x & -x;  delete it: x &= x - 1
+// power of two: x > 0 && (x & (x - 1)) == 0
+// popcount: __builtin_popcountll(x);  parity of popcount: __builtin_parityll(x)
+// index of lowest set bit: __builtin_ctzll(x)   (x > 0)
+// index of highest set bit = floor(log2 x): 63 - __builtin_clzll(x)  (x > 0)
+// smallest power of two >= x: x <= 1 ? 1 : 1LL << (64 - __builtin_clzll(x - 1))
+// walk the set bits: for (ll t = x; t; t &= t - 1) { int i = __builtin_ctzll(t); ... }
+// Traps: == and < bind tighter than & ^ |, so write (x & 1) == 0.
+//   + and - bind tighter than << and >>: 1 << n - 1 is 1 << (n - 1).
+//   1 << 31 overflows int. __builtin_popcount (no ll) reads only 32 bits.
+// Identities:
+//   a + b = (a ^ b) + 2 * (a & b) = (a | b) + (a & b);  a ^ b = (a | b) - (a & b)
+//   x ^ y = z  <=>  x = y ^ z;  a ^ b <= a + b;  a & b <= min(a, b);  a | b >= max(a, b)
+//   xor of 0..n by n % 4:  0 -> n,  1 -> 1,  2 -> n + 1,  3 -> 0
+//   xor of a[l..r] = p[r+1] ^ p[l] with p[i+1] = p[i] ^ a[i]
+//   fixed left end, growing right end: AND only loses bits, OR only gains,
+//   so each takes at most about 60 different values.
+//   bit by bit: sum of a[i] ^ a[j] over pairs i < j = sum over b of (ones_b * zeros_b) << b
+// Masks as sets: union a | b, common a & b, a without b: a & ~b,
+//   a inside b: (a & b) == a,  all n items: (1 << n) - 1
 // every submask of mask (including mask, excluding 0):
 //   for (int s = mask; s > 0; s = (s - 1) & mask) { ... }
 // every mask's submasks over all masks costs 3^k in total.
+// every supermask of mask inside full = (1 << n) - 1:
+//   for (int s = mask; s <= full; s = (s + 1) | mask) { ... }
+// every mask of n bits with exactly k on (1 <= k <= n), increasing:
+//   for (ll s = (1LL << k) - 1; s < (1LL << n);) {
+//       ...; ll c = s & -s, r = s + c; s = (((r ^ s) >> 2) / c) | r; }
+// Gray code: g(i) = i ^ (i >> 1); g(i) and g(i + 1) differ in exactly one bit.
+// bitset<N> b: b[i], b.set(i), b.reset(i), b.flip(i), b.count(), b.any(), b.none(),
+//   b << k, b >> k, b & c, b | c, b ^ c, b._Find_first(), b._Find_next(i)  (N when none)
 // SOS: f[mask] = sum of a[sub] over all submasks sub of mask, k bits
 vector<ll> sos(vector<ll> a, int k) {
     for (int b = 0; b < k; b++)

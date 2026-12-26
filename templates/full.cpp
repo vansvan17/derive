@@ -267,7 +267,25 @@ bool isPrime(ull n) {                   // exact for every 64-bit n
 //   1 << 31 overflows int. __builtin_popcount (no ll) reads only 32 bits.
 // Identities:
 //   a + b = (a ^ b) + 2 * (a & b) = (a | b) + (a & b);  a ^ b = (a | b) - (a & b)
-//   x ^ y = z  <=>  x = y ^ z;  a ^ b <= a + b;  a & b <= min(a, b);  a | b >= max(a, b)
+//   a + b = 2 * (a | b) - (a ^ b);  a - b = (a & ~b) - (~a & b)
+//   a | b = (a ^ b) ^ (a & b);  a ^ b = (a & ~b) | (~a & b);  (a ^ b) ^ (b ^ c) = a ^ c
+//   ~x = -x - 1;  ~(a & b) = ~a | ~b;  ~(a | b) = ~a & ~b
+//   a & (b ^ c) = (a & b) ^ (a & c);  a & (b | c) = (a & b) | (a & c);  a | (b & c) = (a | b) & (a | c)
+//   x ^ y = z  <=>  x = y ^ z;  a & b <= min(a, b);  a | b >= max(a, b)
+//   |a - b| <= a ^ b <= a | b <= a + b;  gcd(a, b) <= a ^ b when a != b
+//   a & b == 0  <=>  a + b == (a ^ b)  <=>  a + b == (a | b)
+//   x << k = x * 2^k;  x >> k = floor(x / 2^k);  x & (2^k - 1) = x % 2^k   (x >= 0)
+//   (a + b) & 1 = (a ^ b) & 1: sum and xor have the same parity
+//   popcount(a ^ b) = popcount(a) + popcount(b) - 2 * popcount(a & b)
+//   popcount(a | b) = popcount(a) + popcount(b) - popcount(a & b)
+//   x | (x + 1) turns on the lowest 0 bit;  x & (x + 1) turns off the trailing 1s
+//   x ^ (x - 1) = lowest set bit and everything below it;  ~x & (x + 1) = lowest 0 bit as a value
+//   a + b = s and a ^ b = x has a solution (a, b >= 0)  <=>  s >= x, s - x even, ((s - x) / 2 & x) == 0;
+//   then a & b = (s - x) / 2 and there are 2^popcount(x) ordered pairs
+//   AND of l..r = common top bits of l and r, zeros below;  OR of l..r = same top bits, ones below
+//   xor of l..r = f(r) ^ f(l - 1) with f(n) = xor of 0..n
+//   smallest a[i] ^ a[j] over all pairs is between neighbours after sorting
+//   C(n, k) is odd  <=>  (n & k) == k
 //   xor of 0..n by n % 4:  0 -> n,  1 -> 1,  2 -> n + 1,  3 -> 0
 //   xor of a[l..r] = p[r+1] ^ p[l] with p[i+1] = p[i] ^ a[i]
 //   fixed left end, growing right end: AND only loses bits, OR only gains,

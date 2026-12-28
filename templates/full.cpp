@@ -12,7 +12,8 @@
 //           14g Euler tour, small-to-large, centroid, HLD  14h min cost flow
 //           16 geometry  17 dp helpers (window, LIS, Li Chao, digit DP)
 //           18 misc (ternary search, Grundy, ordered set)
-//           19 debugging and precision (compile lines, stress test, long double, dbg)  15 main (last)
+//           19 debugging and precision (compile lines, stress test, long double, dbg)
+//           20 time and memory (what is O(1) / O(log n) / O(n), measured timings, sizes)  15 main (last)
 // =====================================================================
 #include <bits/stdc++.h>
 using namespace std;
@@ -1566,6 +1567,34 @@ template <class T, class... R> void dbgAll(const T &x, const R &...r) { dbgOne(x
 #else
 #define dbg(...) void(0)
 #endif
+
+// ---------------- 20. time and memory (TLE, MLE) -------------------
+// Budget: 1e8 simple steps per second is safe; 1e9 only if the body is one add / compare walking an array in order.
+//   Worst case = (sum of n over all tests) x (work per element). Timings here: our laptop, -O2; assume a judge is 2-3x slower.
+// n -> slowest thing that passes:  10: n! (10! = 3.6e6, 11! = 4e7, 12! = 4.8e8 NO) | 15: 3^n submasks (3^15 = 1.4e7, 3^18 = 3.9e8 NO) |
+//   20: 2^n * n (2e7) | 25: 2^n (3.4e7) | 40: 2^(n/2) meet in the middle | 500: n^3 (1.25e8) | 5000: n^2 (2.5e7) |
+//   2e5: n log n, n log^2 n (6.5e7), n sqrt n (9e7) | 1e6: n log n (2e7) | 1e7-1e8: O(n), few arrays | 1e12-1e14: sqrt n | 1e18: log n, O(1).
+// O(1), harmless in a loop: v[i], size() of anything (set and map too), push_back, pop_back, back(), s += c, queue / deque push pop,
+//   swap(a, b) of two whole containers, unordered_map / unordered_set lookup, __builtin_popcount, min, max, abs.
+// O(log n), fine up to ~1e6 calls: set / map insert, erase, find, count, st.lower_bound(x), m[x], priority_queue push / pop,
+//   lower_bound on a sorted VECTOR, gcd, modpow, modular inverse.
+// O(n), DANGEROUS inside a loop over n: a == b or a < b on vectors / sets / maps / strings; copying one (b = a, pass by value, return by
+//   value from a loop); v.erase(v.begin()), v.insert(v.begin(), x); find / count / max_element / accumulate / reverse over all(v);
+//   s.substr, s = s + c, s.find(t), strlen(s) in a loop condition; memset / fill / vector<int>(MAXN) of a full-size array.
+// Traps: lower_bound(all(st), x) on a SET walks the whole set: 200 calls on 1e6 elements = 16 s, st.lower_bound(x) 1e6 calls = 0.1 s.
+//   distance(st.begin(), it) and advance(it, k) on a set are O(n) too: positions in a set need the ordered set (18).
+//   m[x] CREATES x when it is missing (the map grows): test with m.count(x) or m.find(x). multiset: count(x) is O(log n + copies),
+//   erase(x) removes ALL copies, erase(find(x)) removes one. endl flushes: 2e6 lines = 2.8 s, with '\n' 0.1 s. cin needs the two lines in main.
+// Measured, 1e6 elements: sort 0.02 s (1e7: 0.2 s) | set insert 0.2 s, map 0.25 s, unordered_map 0.1 s | priority_queue push + pop 0.05 s |
+//   sorted vector + lower_bound instead of a set: about 5x faster | 1e8 times "% m": 0.3 s | 1e8 jumps around a 1e7 array: 0.2 s, in
+//   order: ~0 | 1e7 gcd: 0.3 s | v.erase(v.begin()) 1e5 times: 0.3 s | a 1e5 vector passed by value 1e5 times: 0.5 s.
+// Many tests (t up to 1e4, sum of n bounded): NEVER clear a full-size array per test (1e4 x 2e5 = 2e9): clear 0..n only, or use
+//   vector<int>(n + 1) of this test's size. Sieve, factorials, tables: build ONCE before the loop over tests.
+// Memory: int 4 B, ll 8 B, pair<ll,ll> 16 B, bool / char 1 B, bitset 1 bit. 1e6 ints = 4 MB. 256 MB = 6.7e7 ints or 3.3e7 ll.
+//   int a[5000][5000] = 95 MB ok; ll a[10000][10000] = 763 MB NO; bitset of 1e8 = 12 MB. set / map: about 50 B per element.
+//   Big arrays: global or vector, never local (a local int[3000000] crashed here: RE, not MLE). Recursion: 1e5 deep fine, 1e6 see 19.
+// Fixes: const & parameters; map -> array when keys < 1e7, else sort + unique + lower_bound; set -> sorted vector when nothing is
+//   inserted later; "% M" after + or - -> if (x >= M) x -= M; inner loop walks memory in order; unordered_map: m.reserve(2 * n).
 
 // ---------------- 15. main -----------------------------------------
 void solve() {

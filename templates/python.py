@@ -75,6 +75,9 @@ def f(n): return n if n < 2 else f(n - 1) + f(n - 2)   # memo; arguments must be
 # 2. Changing a dict or list while looping over it: loop over list(d) instead.
 # 3. x in list is O(n); x in set / dict is O(1).
 # 4. Python is about 30-50 times slower than C++: over ~10^7 simple steps, switch to C++.
+#    Fast: sum, min, max, sorted, ''.join, x in set / dict, d.get, slicing a short list. Slow: your own loops.
+#    O(n) each, never in a loop: x in list, a.pop(0) (2e5 of them = 2.3 s: use deque.popleft), a.insert(0, x), a.index(x), s += c on a long string.
+#    Read fast: import sys; input = sys.stdin.readline. Print once: print('\n'.join(map(str, out))).
 # 5. Recursion deeper than ~1000 crashes without setrecursionlimit; deep recursion is slow.
 
 if __name__ == '__main__':

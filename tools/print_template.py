@@ -9,6 +9,7 @@ exactly that format, so the page count it prints is the one that matters.
   python3 tools/print_template.py --drop Sparse        # leave out more (names of functions or structs)
   python3 tools/print_template.py --all                # the whole template
   python3 tools/print_template.py --python             # add the Python quick reference at the end
+  python3 tools/print_template.py --compact            # closing braces go on the line above (same code, less paper)
 
 Writes templates/print/notebook.html (open it in Chrome and print, margins "None": the page already has them)
 and, when Google Chrome is installed, templates/print/notebook.pdf.
@@ -84,6 +85,7 @@ def main():
     ap.add_argument('--mono', action='store_true', help='print the code in a monospace font, which the rule allows at 12 points')
     ap.add_argument('--drop', nargs='*', default=[], help='more names to leave out')
     ap.add_argument('--python', action='store_true', help='add the Python quick reference (templates/python.py) at the end')
+    ap.add_argument('--compact', action='store_true', help='put a closing brace on the end of the line above it (saves paper, same code)')
     args = ap.parse_args()
     drop = set() if args.all else (set(BASIC) | set(ADVANCED) | set(args.drop)) - set(args.keep)
     drop_secs = set() if args.all else set(DROP_SECTIONS)
@@ -110,6 +112,18 @@ def main():
         # the long list of sections at the top is for the screen, not for paper
         first = next(i for i, l in enumerate(kept) if l.startswith('#include'))
         kept = kept[first:]
+    if args.compact:
+        # a line that is only "}" or "};" moves up onto the line before it, unless that line ends in a comment,
+        # is a preprocessor line or is empty. The code is the same; only the layout changes.
+        packed = []
+        for line in kept:
+            s = line.strip()
+            prev = packed[-1] if packed else ''
+            if s in ('}', '};') and prev.strip() and '//' not in prev and not prev.lstrip().startswith('#') and not prev.rstrip().endswith('\\'):
+                packed[-1] = prev + ' ' + s
+            else:
+                packed.append(line)
+        kept = packed
     body = '\n'.join(kept)
     out = ROOT / 'templates' / 'print'
     out.mkdir(exist_ok=True)

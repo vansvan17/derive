@@ -1777,6 +1777,16 @@ template <class T, class... R> void dbgAll(const T &x, const R &...r) { dbgOne(x
 //$     t = sp.run(['./gen', str(i)], capture_output=True, text=True).stdout
 //$     a = sp.run(['./sol'], input=t, capture_output=True, text=True); b = sp.run(['./brute'], input=t, capture_output=True, text=True)
 //$     if a.returncode != 0 or a.stdout.split() != b.stdout.split(): print('test', i); print(t); print('sol:', a.stdout); print('brute:', b.stdout); break
+// GENERATOR IN PYTHON (fastest to type; works whatever language sol and brute are in). Save as gen.py:
+//$ import sys, random
+//$ random.seed(int(sys.argv[1]))
+//$ n = random.randint(1, 6)
+//$ a = [random.randint(-3, 3) for _ in range(n)]
+//$ print(1); print(n); print(*a)
+//$ # permutation: p = list(range(1, n + 1)); random.shuffle(p)      string: ''.join(random.choice('ab') for _ in range(n))
+//$ # tree: for v in range(2, n + 1): print(random.randint(1, v - 1), v)
+//   then use  python3 gen.py $i > in  in the bash loop, or ['python3', 'gen.py', str(i)] in s.py. A C++ generator is in 19c.
+//   A Python solution or brute: python3 sol.py < in > out  (bash), ['python3', 'sol.py'] (s.py). Nothing else changes.
 // Windows cmd:
 //$ for /l %i in (1,1,100000) do (gen %i > in & sol < in > out & brute < in > ok & fc out ok > nul || pause)
 // MAKE THE TESTS BITE. n <= 6 and values in -3..3 or 1..4: small numbers give equal values, zeros and ties, which is where bugs live.

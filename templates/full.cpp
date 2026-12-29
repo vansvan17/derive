@@ -3,6 +3,7 @@
 // Sections: 1 basics  2 mod maths  3 primes and divisors  4 gcd tools
 //           4b counting (Pascal, big n, Lucas, Catalan, Stirling, IE, ...)
 //           4c contribution (how often each piece is counted: subarrays, subsets, pairs, permutations, trees)
+//           4d number facts (Fibonacci, primes: counts, gaps, most divisors; coins; sums)
 //           5 big primes  6 bits  7 prefix sums  8 binary search
 //           9 sparse table  10 Fenwick  11 Mo's order
 //           12 strings (KMP, Z, Manacher, hash, KMP automaton, smallest rotation, 2D hash, 2D matching)
@@ -14,7 +15,8 @@
 //           16 geometry  17 dp helpers (window, LIS, Li Chao, digit DP)
 //           18 misc (ternary search, Grundy, ordered set)
 //           19 debugging and precision (compile lines, stress test, long double, dbg)
-//           20 time and memory (what is O(1) / O(log n) / O(n), measured timings, sizes)  15 main (last)
+//           20 time and memory (what is O(1) / O(log n) / O(n), measured timings, sizes)
+//           21 mex, games, invariants, build-it patterns, greedy shapes, when stuck  15 main (last)
 // =====================================================================
 #include <bits/stdc++.h>
 using namespace std;
@@ -263,6 +265,36 @@ ll necklaces(ll n, ll k) {
 // GRIDS. rectangles holding cell (i, j): i(n-i+1) * j(m-j+1) | all rectangles C(n+1, 2) * C(m+1, 2) | squares: sum over k of (n-k+1)(m-k+1).
 // NUMBERS 1..n. d divides floor(n/d) of them: sum of d(k) = sum floor(n/d), sum of sigma(k) = sum d * floor(n/d) |
 //   sum of gcd(i, n) = sum over d | n of d * phi(n/d) | numbers in 0..n with bit b set: ((n+1) >> (b+1) << b) + max(0, (n+1) % 2^(b+1) - 2^b).
+
+// ---------------- 4d. number facts (Fibonacci, primes, coins, sums) ---
+// FIBONACCI (F1 = F2 = 1). F46 = 1836311903 is the last in int, F92 = 7.5e18 the last in ll; first above 1e9 is F45, above 1e18 is F88.
+//   Grows x1.618 a step, so anything Fibonacci-like and <= 1e18 has under 90 steps (worst case of Euclid = two neighbours).
+//   F1 + ... + Fn = F(n+2) - 1 | F1^2 + ... + Fn^2 = Fn * F(n+1) | odd places F1 + F3 + ... + F(2n-1) = F(2n) | F(n-1) F(n+1) - Fn^2 = (-1)^n.
+//   gcd(Fm, Fn) = F(gcd(m, n)) | Fk divides Fn exactly when k divides n (k > 2) | Fn is even exactly when 3 divides n.
+//   fast doubling, O(log n): F(2n) = Fn * (2 F(n+1) - Fn), F(2n+1) = Fn^2 + F(n+1)^2 | F(m+n) = Fm F(n+1) + F(m-1) Fn.
+//   it counts: binary strings of length n with no 11 = F(n+2) | stairs of n with steps 1 or 2 = 2 x n domino tilings = F(n+1).
+//   Zeckendorf: every n >= 1 is a sum of Fibonacci numbers with no two neighbours in exactly one way; greedy (largest first) finds it.
+//   mod m it repeats within 6m steps (mod 10: every 60, mod 1e9+7: every 2e9+16).
+//   No triangle: sorted sticks with a[i] >= a[i-1] + a[i-2] grow like Fibonacci, so among any 45 sticks <= 1e9 three make a triangle
+//     (same trick whenever "no good triple" forces doubling: the answer exists once n is above about 45 or 90, brute force below).
+// PRIMES. how many below 1e3: 168 | 1e4: 1229 | 1e5: 9592 | 1e6: 78498 | 1e7: 664579 | 1e8: 5761455 | 1e9: 50847534.
+//   density: about 1 in ln n: 1 in 14 near 1e6, 1 in 21 near 1e9, 1 in 41 near 1e18. Largest gap between neighbours: 114 below 1e6,
+//   282 below 1e9, about 1500 below 1e18: so "nearest prime to x" by trying x, x+1, ... is fast. Always a prime in (n, 2n].
+//   handy primes: 1e9+7, 1e9+9, 998244353 = 119 * 2^23 + 1, 999999937 (largest below 1e9), 1e6+3, 2^31 - 1, 2^61 - 1, 1e18 - 11, 1e18 + 3.
+//   most distinct primes: 7 up to 1e6 (510510), 9 up to 1e9 (223092870), 15 up to 1e18. Most divisors: 128 up to 1e5 (83160),
+//   240 up to 1e6 (720720), 1344 up to 1e9 (735134400), 6720 up to 1e12, 103680 up to 1e18. Rule of thumb: at most about the cube root of n.
+//   every prime > 3 is 6k - 1 or 6k + 1. Wilson: (p-1)! = -1 mod p. Power of p in n! = n/p + n/p^2 + ... (zeros at the end of n!: p = 5).
+//   fewest primes that add up to n: 1 if n is prime; 2 if n is even (n >= 4) or n - 2 is prime; else 3. (Goldbach, checked up to 4e18.)
+//   squares: x^2 mod 4 is 0 or 1, mod 3 is 0 or 1, mod 8 is 0, 1 or 4. Only squares have an odd number of divisors.
+//   n = a^2 + b^2 exactly when every prime that is 3 mod 4 has an even power in n. Four squares always suffice; three fail only for 4^a (8b + 7).
+//   gcd(a^m - 1, a^n - 1) = a^gcd(m, n) - 1 | lcm(1..22) = 2.3e8 is the last below 1e9, lcm(1..42) = 2.2e17 the last below 1e18:
+//     "divisible by all of 1..k" forces k <= 42. | 12! = 4.8e8 last in int, 20! = 2.4e18 last in ll.
+// COINS (chicken nugget). Two coins a, b with gcd 1: the largest amount you CANNOT pay is ab - a - b; exactly (a-1)(b-1)/2 amounts cannot
+//   be paid; for 0 <= x <= ab - a - b exactly one of x and ab - a - b - x can. gcd g > 1: only multiples of g, divide through first.
+//   ax + by = c with any integers x, y: solvable exactly when gcd(a, b) divides c. Three or more coins: no formula;
+//   dp up to the bound, or shortest path over remainders mod the smallest coin (dist[r] = smallest payable amount that is r mod a).
+// SUMS. 1 + ... + n = n(n+1)/2 | squares n(n+1)(2n+1)/6 | cubes (n(n+1)/2)^2 | first n odd numbers n^2 | sum of i * 2^i (i = 1..n) = (n-1) 2^(n+1) + 2 |
+//   1 + 1/2 + ... + 1/n is about ln n + 0.58 (14.4 at 1e6) | subsets of even size = subsets of odd size = 2^(n-1).
 
 // ---------------- 5. big primes (64-bit Miller-Rabin) -------------
 ull mulmod(ull a, ull b, ull m) { return (unsigned __int128)a * b % m; }
@@ -1631,6 +1663,39 @@ template <class T, class... R> void dbgAll(const T &x, const R &...r) { dbgOne(x
 //   Big arrays: global or vector, never local (a local int[3000000] crashed here: RE, not MLE). Recursion: 1e5 deep fine, 1e6 see 19.
 // Fixes: const & parameters; map -> array when keys < 1e7, else sort + unique + lower_bound; set -> sorted vector when nothing is
 //   inserted later; "% M" after + or - -> if (x >= M) x -= M; inner loop walks memory in order; unordered_map: m.reserve(2 * n).
+
+// ---------------- 21. mex, games, patterns, when stuck ---------------
+// MEX (smallest missing value >= 0). mex of n numbers <= n: values above n never matter, so a count array of size n + 1 is enough.
+//   mex >= k exactly when 0..k-1 are all there; mex = k also needs k missing. Adding elements never lowers it (prefix mex only rises),
+//   removing never raises it. With updates or a sliding window: cnt[] plus a set of the missing values in 0..n; mex = *missing.begin().
+//   permutation of 0..n-1: a subarray has mex >= k exactly when it covers the positions of 0..k-1, i.e. [min pos, max pos]: grow that
+//   interval as k goes up. Two bags, largest mexA + mexB: (first value with count 0) + (first value with count <= 1).
+//   largest sum of prefix mex: put the distinct values in increasing order first, the repeats after.
+//   mex of a[l..r], offline: sweep r, last[v] = last position of v; answer = smallest v with last[v] < l (min segment tree, walk down).
+// GAMES. Not sure? Brute force win/lose for small n, print, read the pattern (period, parity, n mod something).
+//   Nim (take any amount from one pile, last move wins): first player wins exactly when the xor of the piles != 0.
+//   take 1..k from one pile: a pile is worth n mod (k+1); one pile loses exactly when (k+1) divides n. Several games at once: xor the Grundy values.
+//   last move LOSES (misere Nim): same rule as Nim, except when every pile is 0 or 1: then first wins exactly when the number of 1-piles is even.
+//   staircase (move coins one step down, step 0 is the floor): only the odd steps count; xor them.
+//   the number of moves is fixed whatever anyone does: only its parity matters (count the moves, do not play).
+//   mirror: second player copies when the position is symmetric; first player takes the centre, then copies. Also: a move that hands
+//   the opponent the same position (strategy stealing) shows the first player cannot lose.
+// SWAPS AND INVARIANTS. Fewest swaps of any two to sort = n - (number of cycles); fewest swaps of NEIGHBOURS = inversions; both have the
+//   same parity, and every swap flips it: an operation made of an even number of swaps (3-cycle, reverse 4k or 4k+1 long) keeps the parity.
+//   Try in this order: sum, sum mod 2 or mod k, xor, parity of inversions, count of some kind (odd numbers, 1s, breakpoints a[i] != a[i+1]),
+//   max / min, gcd of everything, multiset of values, multiset on even places vs odd places (swaps at distance 2 keep these apart).
+//   "Can A become B?": find what never changes, show it is equal for both, then show everything with the same value is reachable.
+// BUILD IT (print any). Try: identity, reversed, shift by one, odds then evens, low-high-low-high (1, n, 2, n-1, ...), blocks of size sqrt n,
+//   put the extreme first, powers of two, all equal except one. Small n by brute force shows which. Remember n = 1, 2, 3 and the -1 cases.
+// GREEDY SHAPES. Intervals: most disjoint ones = sort by RIGHT end, take whenever it fits. Deadlines: sort by deadline, push each job, if over the
+//   limit pop the worst from a heap (regret). Pairing: smallest with largest (limit on a pair sum) or sorted neighbours (small differences).
+//   Order of jobs: compare two NEIGHBOURS a, b in both orders, sort by that rule (exchange). Cheapest that still works: sweep and keep a heap of
+//   what is available now. Big to small: settle the largest element first, it has the fewest choices. Always test the greedy on a brute force.
+// STUCK? 1 read the limits again (n <= 20 masks, n <= 5000 n^2, sum of values small: dp on the sum, answer <= 60: loop it)  2 solve n = 1, 2, 3
+//   by hand, then brute force and print a table  3 sort it; does order matter at all?  4 parity, sum, xor  5 look at the largest / smallest /
+//   first / last element: what is forced?  6 go backwards (last operation, reverse time)  7 fix one thing (an index, the answer, the max)
+//   and loop over it  8 binary search the answer  9 count the opposite (all minus bad)  10 prefix sums: turn a range into two points
+//   11 one object at a time: who contributes what (4c)  12 bound first (it can never beat X), then try to reach X.
 
 // ---------------- 15. main -----------------------------------------
 void solve() {

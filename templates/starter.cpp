@@ -1,4 +1,4 @@
-// ---------- C++ STARTER (team's own; type this first) ----------
+// ---------- C++ STARTER ----------
 #include<bits/stdc++.h>
 #include <ext/pb_ds/assoc_container.hpp>
 #include <ext/pb_ds/tree_policy.hpp>
@@ -36,7 +36,6 @@ using mci = map<char,int>;
 const int INF = (int)1e18;
 const int MOD = 1e9 + 7;
 
-// first x in [lo, hi] with f(x) true (false..false true..true); hi + 1 if none
 template<class F>
 int ft(int lo, int hi, F f) {
     hi++;
@@ -48,7 +47,6 @@ int ft(int lo, int hi, F f) {
     return hi;
 }
 
-// last x in [lo, hi] with f(x) true (true..true false..false); lo - 1 if none
 template<class F>
 int lt(int lo, int hi, F f) {
     lo--;

@@ -14,7 +14,7 @@
 //           14g Euler tour, small-to-large, centroid, HLD  14h min cost flow
 //           16 geometry  17 dp helpers (window, LIS, Li Chao, digit DP)
 //           18 misc (ternary search, Grundy, ordered set)
-//           19 debugging and precision (compile lines, stress test, long double, dbg)
+//           19 debugging and precision (compile lines, long double, dbg)  19b stress testing  19c generators
 //           20 time and memory (what is O(1) / O(log n) / O(n), measured timings, sizes)
 //           21 mex, games, invariants, build-it patterns, greedy shapes, when stuck  15 main (last)
 // =====================================================================
@@ -1562,9 +1562,7 @@ vector<int> grundySubtraction(int n, const vector<int>& moves) {
     for (int i = 1; i <= n; i++) { vector<int> nxt; for (int m : moves) if (m <= i) nxt.push_back(gr[i - m]); gr[i] = mexOf(nxt); }
     return gr;
 }
-// random number in [lo, hi] using rng from section 14; shuffle a vector with: shuffle(all(a), rng);
-// (never use rand(): it is weak and can be predicted by hack tests)
-ll rnd(ll lo, ll hi) { return uniform_int_distribution<ll>(lo, hi)(rng); }
+// random numbers: rnd(lo, hi) in section 19c; shuffle a vector with shuffle(all(a), rng). Never rand(): weak, and hack tests predict it.
 // Ordered set with order statistics (find_by_order(k) = k-th smallest, order_of_key(x) = how many are < x).
 // Needs GCC's policy-based data structures, so it is wrapped in a guard: it is skipped on Apple clang (so the file
 // still compiles on a Mac) and active on the judge's GCC. Use pair<x, id> as the key for a multiset.
@@ -1590,11 +1588,7 @@ template <class T> using OrderedSet = __gnu_pbds::tree<T, __gnu_pbds::null_type,
 // Sanitizers are 5x slow: never submit or time with them. They do NOT catch: a variable never set (the warnings
 // do), wrong logic, state not cleared between tests. For those: stress test.
 //
-// Stress test (bash). gen prints one TINY random test from the seed argv[1]; brute is slow and obviously right.
-//   for ((i = 1; ; i++)); do ./gen $i > in; ./sol < in > out; ./brute < in > ok;
-//     if ! cmp -s out ok; then echo "test $i"; cat in; break; fi; done
-// Windows:  for /l %i in (1,1,100000) do (gen %i > in & sol < in > out & brute < in > ok & fc out ok > nul || pause)
-// gen:  int main(int c, char **v) { mt19937 rng(atoi(v[1])); ... rng() % 5 + 1 ... }   n <= 5, values -4..4.
+// Stress test: section 19b.
 //
 // Stack for deep recursion: Linux  ulimit -s unlimited ;  Windows  g++ ... -Wl,--stack,268435456
 // Time the worst test:  time ./a < big.txt   (the -O2 build).
@@ -1635,6 +1629,52 @@ template <class T, class... R> void dbgAll(const T &x, const R &...r) { dbgOne(x
 #else
 #define dbg(...) void(0)
 #endif
+
+// ---------------- 19b. stress testing -------------------------------
+// WHEN: wrong answer and 10 minutes of reading found nothing; or before sending a greedy / a formula you did not prove.
+// THREE FILES. sol.cpp = the real solution. brute.cpp = slow and obviously right, written from the STATEMENT, not from sol
+//   (best: another teammate writes it). gen.cpp = prints ONE tiny random test, seed = first argument (code in 19c).
+// RUN (bash, Linux and Mac). Save as s.sh, run: bash s.sh
+//$ g++ -O2 -std=c++17 sol.cpp -o sol && g++ -O2 -std=c++17 brute.cpp -o brute && g++ -O2 -std=c++17 gen.cpp -o gen || exit
+//$ for ((i = 1; ; i++)); do ./gen $i > in; ./sol < in > out || { echo "CRASH on test $i"; break; }; ./brute < in > ok;
+//$ if ! cmp -s out ok; then echo "WRONG on test $i"; cat in; echo "sol:"; cat out; echo "brute:"; cat ok; break; fi; echo "ok $i"; done
+// RUN (Python, any system; works for sol.py too: use ['python3', 'sol.py'] in place of ['./sol']). Save as s.py:
+//$ import subprocess as sp
+//$ for i in range(1, 10 ** 9):
+//$     t = sp.run(['./gen', str(i)], capture_output=True, text=True).stdout
+//$     a = sp.run(['./sol'], input=t, capture_output=True, text=True); b = sp.run(['./brute'], input=t, capture_output=True, text=True)
+//$     if a.returncode != 0 or a.stdout.split() != b.stdout.split(): print('test', i); print(t); print('sol:', a.stdout); print('brute:', b.stdout); break
+// Windows cmd:
+//$ for /l %i in (1,1,100000) do (gen %i > in & sol < in > out & brute < in > ok & fc out ok > nul || pause)
+// MAKE THE TESTS BITE. n <= 6 and values in -3..3 or 1..4: small numbers give equal values, zeros and ties, which is where bugs live.
+//   The input has t tests: print t = 1. Print the failing test and fix THAT one by hand: it is tiny.
+//   Nothing fails after 2000 tests: raise n to 8-10, change the value range, try special shapes (all equal, sorted, a path, a star),
+//   then suspect the statement: brute and sol may share the same wrong reading. Read it again, check the samples by hand.
+// "PRINT ANY" problems: outputs differ, so do not compare files. Compare only the first number (the best value) with the brute, and
+//   write check.cpp that reads in and out and verifies the printed answer is legal (returns 1 if not): add  ./check in out || break
+// TOO SLOW or never ends: make gen print the LARGEST test (worst shapes: all equal, sorted, a path, a star) and run  time ./sol < in
+// Stack crash on a deep path: run  ulimit -s unlimited  in that terminal first.
+
+// ---------------- 19c. generators for gen.cpp ------------------------
+// gen.cpp:  int main(int c, char **v) { rng.seed(atoll(v[1])); int n = rnd(1, 6); cout << 1 << "\n" << n << "\n";
+//   for (ll x : genArray(n, -3, 3)) cout << x << " "; cout << "\n"; }     needs rng (section 14) and the functions below.
+ll rnd(ll lo, ll hi) { return uniform_int_distribution<ll>(lo, hi)(rng); }      // random number in [lo, hi]; never rand()
+vector<ll> genArray(int n, ll lo, ll hi) { vector<ll> a(n); for (ll &x : a) x = rnd(lo, hi); return a; }
+vector<int> genPerm(int n) { vector<int> p(n); iota(all(p), 1); shuffle(all(p), rng); return p; }      // a permutation of 1..n
+string genString(int n, int letters) { string s(n, 'a'); for (char &ch : s) ch = char('a' + rnd(0, letters - 1)); return s; }
+// random tree on 1..n as n - 1 edges. shape 0: random, 1: path, 2: star. Labels are shuffled so node 1 is not special.
+vector<pii> genTree(int n, int shape = 0) {
+    vector<int> id = genPerm(n); vector<pii> e;
+    for (int v = 2; v <= n; v++) { int par = shape == 1 ? v - 1 : shape == 2 ? 1 : rnd(1, v - 1); e.push_back({id[par - 1], id[v - 1]}); }
+    shuffle(all(e), rng); return e;
+}
+// connected simple graph on 1..n with m edges (n - 1 <= m <= n(n-1)/2): a random tree plus random extra edges
+vector<pii> genGraph(int n, int m) {
+    vector<pii> e = genTree(n); set<pii> used;
+    for (auto [a, b] : e) used.insert({min(a, b), max(a, b)});
+    while ((int)e.size() < m) { int a = rnd(1, n), b = rnd(1, n); if (a != b && used.insert({min(a, b), max(a, b)}).second) e.push_back({a, b}); }
+    return e;
+}
 
 // ---------------- 20. time and memory (TLE, MLE) -------------------
 // Budget: 1e8 simple steps per second is safe; 1e9 only if the body is one add / compare walking an array in order.

@@ -21,7 +21,7 @@ ROOT = Path(__file__).resolve().parent.parent
 LIMIT = 25
 # Left out of the printed copy (19 Dec). templates/full.cpp itself keeps everything.
 # Basic: the team types these from memory. All number theory stays, basic or not.
-BASIC = ['prefix', 'firstTrue', 'bfs', 'gridBfs', 'components', 'topo', 'rnd', 'knapsack01', 'slidingWindow']
+BASIC = ['prefix', 'firstTrue', 'bfs', 'gridBfs', 'components', 'topo', 'knapsack01', 'slidingWindow']
 # Too advanced for the problems this team is aiming at.
 ADVANCED = ['AhoCorasick', 'suffixArray', 'lcpArray', 'ntt', 'convolve', 'gaussMod', 'gaussDouble', 'Flow', 'MCMF',
             'HLD', 'Centroid', 'NearestMarked', 'distinctColours', 'TwoSat', 'eulerDirected', 'eulerUndirected',
@@ -100,7 +100,36 @@ def split_comment(line, mark):
     return -1
 
 
-def render(lines, mark):
+KEYWORDS = {'//': set('int long double char bool void auto const static struct class template typename using namespace return if else for while do break continue '
+                      'switch case default true false nullptr sizeof operator signed unsigned inline constexpr this new delete public private typedef float short'.split()),
+            '#': set('def return if elif else for while in not and or is None True False import from as lambda pass break continue class try except finally '
+                     'with yield global nonlocal assert del raise'.split())}
+TOKEN = {'//': re.compile(r'"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])\'|[A-Za-z_]\w*'),
+         '#': re.compile(r'"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'|[A-Za-z_]\w*')}
+
+
+def paint(code, mark, colour):
+    """Code -> HTML; with colour, keywords and strings get a class."""
+    if not colour:
+        return html.escape(code)
+    if mark == '//' and code.lstrip().startswith('#'):
+        return '<span class="p">' + html.escape(code) + '</span>'         # preprocessor line
+    out, at = [], 0
+    for m in TOKEN[mark].finditer(code):
+        out.append(html.escape(code[at:m.start()]))
+        tok = m.group(0)
+        if tok[0] in '"\'':
+            out.append('<span class="s">' + html.escape(tok) + '</span>')
+        elif tok in KEYWORDS[mark]:
+            out.append('<span class="k">' + html.escape(tok) + '</span>')
+        else:
+            out.append(html.escape(tok))
+        at = m.end()
+    out.append(html.escape(code[at:]))
+    return ''.join(out)
+
+
+def render(lines, mark, colour=False):
     """Lines of code -> HTML. Section titles become bold headings with a rule, comments are italic, a section
     that is only notes (no code) is printed as plain text without the comment marks, and a line too long for the
     column wraps with a hanging indent so it cannot be mistaken for a new line."""
@@ -117,7 +146,7 @@ def render(lines, mark):
     for i, line in enumerate(lines):
         if i in notes and i - 1 in notes and joined and line.strip():
             text, prev = line.lstrip()[len(mark):], joined[-1].rstrip()
-            if text.startswith('  ') and prev.strip() and not prev.endswith(('.', '.)')):
+            if not text.startswith('$') and not prev.lstrip().startswith(mark + '$') and text.startswith('  ') and prev.strip() and not prev.endswith(('.', '.)')):
                 joined[-1] = prev + ' ' + text.strip()
                 continue
         if i in notes: notes2.add(len(joined))
@@ -131,6 +160,13 @@ def render(lines, mark):
             continue
         if not line.strip():
             out.append('<div class="g"></div>')
+            continue
+        if i in notes and line.lstrip().startswith(mark + '$'):
+            # a line of a script inside the notes: printed as it must be typed
+            text = line.lstrip()[len(mark) + 2:]
+            lead = len(text) - len(text.lstrip(' '))
+            pad = lead * 0.25 + 2.7
+            out.append(f'<div class="c" style="padding-left:{pad:.2f}em;text-indent:-1.5em">{paint(text, "#", colour)}</div>')
             continue
         if i in notes:
             text = line.lstrip()[len(mark):]
@@ -146,7 +182,7 @@ def render(lines, mark):
         c = split_comment(line, mark)
         # a comment after code was lined up with spaces for the screen: on paper two spaces are enough
         code = line[:c].rstrip() + '  ' if c > 0 and line[:c].strip() else line[:max(c, 0)]
-        body = html.escape(line) if c < 0 else html.escape(code) + '<i>' + html.escape(line[c:]) + '</i>'
+        body = paint(line, mark, colour) if c < 0 else paint(code, mark, colour) + '<i>' + html.escape(line[c:]) + '</i>'
         out.append(f'<div style="padding-left:{pad:.2f}em;text-indent:-{pad:.2f}em">{body}</div>')
     return '\n'.join(out)
 
@@ -160,6 +196,7 @@ def main():
     ap.add_argument('--drop', nargs='*', default=[], help='more names to leave out')
     ap.add_argument('--python', action='store_true', help='add the Python quick reference (templates/python.py) at the end')
     ap.add_argument('--starter', action='store_true', help="put the team's starter files first (templates/starter.cpp, and starter.py with --python)")
+    ap.add_argument('--color', action='store_true', help='coloured headings, comments, keywords and strings')
     ap.add_argument('--compact', action='store_true', help='put a closing brace on the end of the line above it (saves paper, same code)')
     args = ap.parse_args()
     drop = set() if args.all else (set(BASIC) | set(ADVANCED) | set(args.drop)) - set(args.keep)
@@ -223,10 +260,12 @@ def main():
             '@page{size:A4;margin:2.5cm}body{margin:0}'
             f'.b{{font-family:{font};font-size:12pt;line-height:1.15;{cols}}}'
             '.b div{white-space:pre-wrap;overflow-wrap:anywhere}'
-            '.h{font-weight:bold;border-top:1pt solid #000;border-bottom:.5pt solid #000;margin:.45em 0 .2em;padding:.05em 0;break-after:avoid}'
-            '.g{height:.45em}.n{margin-bottom:.12em}'
-            '</style><div class="b">' + (render(front_lines, '//') + '\n' if front_lines else '') + render(cpp_lines, '//')
-            + ('\n' + render(py_lines, '#') if py_lines else '') + '</div>')
+            '.h{font-weight:bold;border-top:1pt solid #000;border-bottom:.5pt solid #000;margin:.3em 0 .1em;padding:0;break-after:avoid}'
+            '.g{height:.2em}.n{margin-bottom:.05em}'
+            + ('.h{color:#0b3d91;border-color:#0b3d91}i{color:#17692e}.n b{color:#a3151f}.k{color:#0033b3}.s{color:#9a4b00}.p{color:#6f2c91}.c{color:#333}'
+               if args.color else '') +
+            '</style><div class="b">' + (render(front_lines, '//', args.color) + '\n' if front_lines else '') + render(cpp_lines, '//', args.color)
+            + ('\n' + render(py_lines, '#', args.color) if py_lines else '') + '</div>')
     (out / 'notebook.html').write_text(page)
     (out / 'notebook.cpp').write_text(body + '\n')    # the same text as plain code, to check it still compiles
     print('\n'.join(report))

@@ -123,7 +123,7 @@ def main():
                 packed[-1] = prev + ' ' + s
             else:
                 packed.append(line)
-        kept = packed
+        kept = [l for l in packed if l.strip()]         # blank lines go too
     body = '\n'.join(kept)
     out = ROOT / 'templates' / 'print'
     out.mkdir(exist_ok=True)
@@ -131,6 +131,8 @@ def main():
     if args.python:
         # the Python reference goes after the C++; its self-test at the bottom is not printed
         extra = '\n\n' + (ROOT / 'templates' / 'python.py').read_text().split("\nif __name__")[0].rstrip() + '\n'
+        if args.compact:
+            extra = '\n' + '\n'.join(l for l in extra.split('\n') if l.strip()) + '\n'
     page = ('<!doctype html><meta charset="utf-8"><title>Contest notebook</title><style>'
             '@page{size:A4;margin:2.5cm}body{margin:0}'
             'pre{font-family:' + ('"Courier New",Courier,monospace' if args.mono else '"Times New Roman",Times,serif') + ';font-size:12pt;line-height:1.15;'

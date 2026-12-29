@@ -2,6 +2,7 @@
 // Contest template, A to Z. Copy the whole file, delete what you don't use.
 // Sections: 1 basics  2 mod maths  3 primes and divisors  4 gcd tools
 //           4b counting (Pascal, big n, Lucas, Catalan, Stirling, IE, ...)
+//           4c contribution (how often each piece is counted: subarrays, subsets, pairs, permutations, trees)
 //           5 big primes  6 bits  7 prefix sums  8 binary search
 //           9 sparse table  10 Fenwick  11 Mo's order
 //           12 strings (KMP, Z, Manacher, hash, KMP automaton, smallest rotation, 2D hash, 2D matching)
@@ -225,8 +226,43 @@ ll necklaces(ll n, ll k) {
     for (ll i = 0; i < n; i++) { ll c = 1; for (ll j = 0; j < __gcd(i, n); j++) c *= k; s += c; }
     return s / n;
 }
-// contribution trick: sum over all subarrays of a[l..r] sum = sum of a[i] * (i+1) * (n-i) (0-indexed)
-// and sum over all pairs i<j of (a[i] xor a[j]): per bit b, ones * zeros * 2^b
+
+// ---------------- 4c. contribution (how often is each piece counted?) ---
+// Move: total over many objects = sum over pieces of (piece value) x (objects holding the piece). Pick the piece: element, pair, gap,
+//   bit, edge, prefix. Works when the value is a SUM of pieces. max - min: do max and min apart. Positions are 1..n unless it says sorted.
+// SUBARRAYS (n(n+1)/2 of them). holding i: i(n-i+1) | of odd length holding i: (i(n-i+1)+1)/2 | of length k holding i: min(i, k, n-i+1, n-k+1) |
+//   holding both i < j: i(n-j+1) | holding the gap between i and i+1: i(n-i).
+//   sum of all subarray sums = sum a[i] * i(n-i+1) = sum over k = 0..n of P[k] * (2k-n), P = prefix sums with P[0] = 0.
+//   sum of (subarray sum)^2 = (n+1) * sum P[k]^2 - (sum P[k])^2, k = 0..n (it is all pairs of prefix sums).
+//   sum of subarray min: a[i] * (i-L)(R-i), L = nearest left index with a[L] <= a[i], R = nearest right with a[R] < a[i] (0 and n+1 if none).
+//     One side strict, the other not, so ties count once. Max: flip the signs. Sum of (max - min) = the two sums subtracted.
+//   sum of number of distinct values = sum (i - prev[i]) * (n-i+1), prev[i] = last earlier index with the same value (0 if none).
+//   sum of number of values seen exactly once = sum (i - prev[i]) * (next[i] - i), next[i] = n+1 if none.
+//   sum of number of runs (blocks of equal neighbours) = n(n+1)/2 + sum over i with a[i] != a[i+1] of i(n-i).
+//   any count of pairs inside (inversions, equal pairs) summed over all subarrays: each good pair i < j counts i(n-j+1) times;
+//     sweep j, keep the sum of i over earlier partners (by value: an array or a Fenwick).
+//   sum of subarray xor: prefix xors X[0..n]; per bit b: ones * zeros * 2^b, counted among the n+1 prefix values.
+//   sum of subarray OR: per bit (n(n+1)/2 - Z) * 2^b, Z = sum over runs of positions without the bit of len(len+1)/2. AND: runs WITH the bit.
+//   sum of subarray products: f = a[i] * (1 + f), answer += f (f = sum of products of subarrays ending at i).
+// SUBSETS (non-empty). holding x: 2^(n-1) | holding x and y: 2^(n-2) | of size k holding x: C(n-1, k-1).
+//   sum of subset sums = S * 2^(n-1) | sum of (subset sum)^2 = 2^(n-2) * (sum a[i]^2 + S^2) | sum of subset products = prod(1 + a[i]) - 1.
+//   sorted, 0-indexed: a[k] is the max of 2^k subsets and the min of 2^(n-1-k); of size-m subsets it is the max of C(k, m-1).
+//   sum of subset xor = (OR of all) * 2^(n-1) | OR: per bit (2^n - 2^zeros) * 2^b | AND: per bit (2^ones - 1) * 2^b.
+//   subsequences: i < j are neighbours in 2^(i-1) * 2^(n-j) of them (nothing in between, anything outside).
+//   layer cake (values >= 1): sum of value = sum over t >= 1 of (objects with value >= t); e.g. max >= t in 2^n - 2^(count below t) subsets.
+// PAIRS i < j. sum (a[i] + a[j]) = (n-1) S | sum a[i] a[j] = (S^2 - sum a[i]^2) / 2 | sum (a[i] - a[j])^2 = n * sum a[i]^2 - S^2.
+//   sorted, 0-indexed: sum |a[i] - a[j]| = sum a[k] * (2k-n+1) = sum over gaps (a[k+1] - a[k]) * (k+1)(n-k-1) | sum max = sum a[k] * k |
+//   sum min = sum a[k] * (n-1-k).   per bit (ones, zeros): xor ones*zeros | AND C(ones, 2) | OR C(n, 2) - C(zeros, 2), each times 2^b.
+//   sum of gcd(a[i], a[j]) = sum over d of phi(d) * C(c[d], 2), c[d] = how many elements d divides (loop over multiples).
+//   triples i < j < k: fix the MIDDLE: (good partners on the left) * (good partners on the right).
+// PERMUTATIONS (all n!). a given pair is inverted in half: total inversions n! * n(n-1)/4 | descents n! * (n-1)/2 | fixed points n! |
+//   position i holds a record (prefix max) in n!/i: total records = total cycles = n! * (1 + 1/2 + ... + 1/n) |
+//   two given values are neighbours in 2 * (n-1)! | sum of i * p[i] over all = n! * (n(n+1)/2)^2 / n.
+// TREES. edge with s vertices below it lies on s(n-s) paths: sum of all pairwise distances = sum w * s(n-s) |
+//   paths through vertex v (ends count) = C(n, 2) - sum of C(c, 2) over the pieces left when v is removed | sum of depths = sum of subtree sizes - n.
+// GRIDS. rectangles holding cell (i, j): i(n-i+1) * j(m-j+1) | all rectangles C(n+1, 2) * C(m+1, 2) | squares: sum over k of (n-k+1)(m-k+1).
+// NUMBERS 1..n. d divides floor(n/d) of them: sum of d(k) = sum floor(n/d), sum of sigma(k) = sum d * floor(n/d) |
+//   sum of gcd(i, n) = sum over d | n of d * phi(n/d) | numbers in 0..n with bit b set: ((n+1) >> (b+1) << b) + max(0, (n+1) % 2^(b+1) - 2^b).
 
 // ---------------- 5. big primes (64-bit Miller-Rabin) -------------
 ull mulmod(ull a, ull b, ull m) { return (unsigned __int128)a * b % m; }

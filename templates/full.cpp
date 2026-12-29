@@ -290,14 +290,16 @@ ll necklaces(ll n, ll k) {
 //   paths through vertex v (ends count) = C(n, 2) - sum of C(c, 2) over the pieces left when v is removed | sum of depths = sum of subtree sizes - n.
 // GRIDS. rectangles holding cell (i, j): i(n-i+1) * j(m-j+1) | all rectangles C(n+1, 2) * C(m+1, 2) | squares: sum over k of (n-k+1)(m-k+1).
 // NUMBERS 1..n. d divides floor(n/d) of them: sum of d(k) = sum floor(n/d), sum of sigma(k) = sum d * floor(n/d) |
-//   sum of gcd(i, n) = sum over d | n of d * phi(n/d) | numbers in 0..n with bit b set: ((n+1) >> (b+1) << b) + max(0, (n+1) % 2^(b+1) - 2^b).
+//   sum of gcd(i, n) for i = 1..n = sum over the divisors d of n of d * phi(n/d) | numbers in 0..n with bit b set: ((n+1) >> (b+1) << b) + max(0, (n+1) % 2^(b+1) - 2^b).
 
 // ---------------- 4d. number facts (Fibonacci, primes, coins, sums) ---
 // FIBONACCI (F1 = F2 = 1). F46 = 1836311903 is the last in int, F92 = 7.5e18 the last in ll; first above 1e9 is F45, above 1e18 is F88.
 //   Grows x1.618 a step, so anything Fibonacci-like and <= 1e18 has under 90 steps (worst case of Euclid = two neighbours).
-//   F1 + ... + Fn = F(n+2) - 1 | F1^2 + ... + Fn^2 = Fn * F(n+1) | odd places F1 + F3 + ... + F(2n-1) = F(2n) | F(n-1) F(n+1) - Fn^2 = (-1)^n.
-//   gcd(Fm, Fn) = F(gcd(m, n)) | Fk divides Fn exactly when k divides n (k > 2) | Fn is even exactly when 3 divides n.
-//   fast doubling, O(log n): F(2n) = Fn * (2 F(n+1) - Fn), F(2n+1) = Fn^2 + F(n+1)^2 | F(m+n) = Fm F(n+1) + F(m-1) Fn.
+//   sum of the first n: F1 + ... + Fn = F(n+2) - 1 (1+1+2+3+5 = 12 = 13 - 1) | sum of their squares: F1^2 + ... + Fn^2 = Fn * F(n+1) (1+1+4+9 = 15 = 3 * 5) |
+//   every second one: F1 + F3 + ... + F(2n-1) = F(2n) (1+2+5 = 8) | neighbours: F(n-1) * F(n+1) - Fn^2 is +1 for even n, -1 for odd n (2 * 5 - 3^2 = 1).
+//   gcd(Fm, Fn) = F(gcd(m, n)) (gcd(F6, F9) = gcd(8, 34) = 2 = F3) | Fk divides Fn exactly when k divides n (k > 2) | Fn is even exactly when 3 divides n.
+//   to get F(n) for n up to 1e18 in O(log n), fast doubling: F(2n) = Fn * (2 F(n+1) - Fn) and F(2n+1) = Fn^2 + F(n+1)^2 |
+//   shifting the index: F(m+n) = Fm F(n+1) + F(m-1) Fn.
 //   it counts: binary strings of length n with no 11 = F(n+2) | stairs of n with steps 1 or 2 = 2 x n domino tilings = F(n+1).
 //   Zeckendorf: every n >= 1 is a sum of Fibonacci numbers with no two neighbours in exactly one way; greedy (largest first) finds it.
 //   mod m it repeats within 6m steps (mod 10: every 60, mod 1e9+7: every 2e9+16).

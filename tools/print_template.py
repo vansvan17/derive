@@ -172,10 +172,18 @@ def render(lines, mark, colour=False):
             text = line.lstrip()[len(mark):]
             text = text[1:] if text.startswith(' ') else text
             lead = len(text) - len(text.lstrip(' '))
-            lm = LABEL.match(text)
-            body = (html.escape(lm.group(1)) + '<b>' + html.escape(lm.group(2)) + '</b>' + html.escape(text[lm.end():])) if lm else html.escape(text)
-            pad = lead * 0.25 + 1.2
-            out.append(f'<div class="n" style="padding-left:{pad:.2f}em;text-indent:-{pad:.2f}em">{body}</div>')
+            # several facts were packed on one line with " | " between them: on paper each gets its own line
+            for k, part in enumerate(text.split(' | ')):
+                part = part.rstrip(' |')
+                if not part.strip():
+                    continue
+                if k:
+                    part = ' ' * max(lead, 2) + part.strip()
+                plead = len(part) - len(part.lstrip(' '))
+                lm = LABEL.match(part)
+                body = (html.escape(lm.group(1)) + '<b>' + html.escape(lm.group(2)) + '</b>' + html.escape(part[lm.end():])) if lm else html.escape(part)
+                pad = plead * 0.25 + 1.2
+                out.append(f'<div class="n" style="padding-left:{pad:.2f}em;text-indent:-{pad:.2f}em">{body}</div>')
             continue
         lead = len(line) - len(line.lstrip(' '))
         pad = lead * 0.25 + 1.5

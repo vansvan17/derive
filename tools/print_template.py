@@ -277,6 +277,24 @@ def main():
     front_lines, py_lines = [], []
     if args.starter:
         front_lines = (ROOT / 'templates' / 'starter.cpp').read_text().rstrip().split('\n')
+        team = ROOT / 'templates' / 'team.cpp'
+        if team.exists():
+            # the team's own routines, as they wrote them. With --compact a line that is only a brace joins the line
+            # above it and blank lines go: same code, far fewer lines
+            tl = team.read_text().rstrip().split('\n')
+            if args.compact:
+                packed = []
+                for line in tl:
+                    st = line.strip()
+                    prev = packed[-1] if packed else ''
+                    if not st:
+                        continue
+                    if st in ('{', '}', '};') and prev.strip() and '//' not in prev and not prev.lstrip().startswith('#'):
+                        packed[-1] = prev + ' ' + st
+                    else:
+                        packed.append(line)
+                tl = packed
+            front_lines += [''] + tl
         # the starter already has the includes and its own INF and MOD: print only what the functions below still need
         first = next(i for i, l in enumerate(cpp_lines) if l.startswith('#include'))
         last = next(i for i, l in enumerate(cpp_lines) if HEAD.match(l))

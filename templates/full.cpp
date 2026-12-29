@@ -167,7 +167,7 @@ ll ballot(int a, int b) { return (C(a + b, a) - C(a + b, a + 1) + MOD) % MOD; } 
 
 // derangements: permutations with no fixed point; D[0]=1, D[1]=0, D[n]=(n-1)(D[n-1]+D[n-2])
 vector<ll> derangements(int n) {
-    vector<ll> d(max(2, n + 1)); d[0] = 1; d[1] = 0;
+    vector<ll> d(max<int>(2, n + 1)); d[0] = 1; d[1] = 0;
     for (int i = 2; i <= n; i++) d[i] = (ll)(i - 1) % MOD * ((d[i - 1] + d[i - 2]) % MOD) % MOD;
     return d;
 }
@@ -443,7 +443,7 @@ struct Fenwick {
 // Total moves about n * sqrt(q).
 template <class Add, class Rem, class Ans>
 vector<ll> mo(int n, vector<array<int, 3>> qs, Add add, Rem rem, Ans ans) {
-    int B = max(1, (int)(n / sqrt(max<size_t>(1, qs.size()))));
+    int B = max<int>(1, n / sqrt(max<size_t>(1, qs.size())));
     sort(all(qs), [&](auto &a, auto &b) {
         if (a[0] / B != b[0] / B) return a[0] < b[0];
         return (a[0] / B) & 1 ? a[1] > b[1] : a[1] < b[1];
@@ -624,7 +624,7 @@ vector<int> suffixArray(string s) {
 // LCP array (Kasai), O(n): lcp[i] = longest common prefix of suffixes sa[i] and sa[i+1] (size n - 1).
 // Distinct substrings of s = n(n+1)/2 - sum(lcp). LCP of two suffixes = min of lcp over the range between them.
 vector<int> lcpArray(const string& s, const vector<int>& sa) {
-    int n = s.size(); vector<int> rk(n), lcp(max(0, n - 1));
+    int n = s.size(); vector<int> rk(n), lcp(max<int>(0, n - 1));
     for (int i = 0; i < n; i++) rk[sa[i]] = i;
     for (int i = 0, k = 0; i < n; i++) {
         if (rk[i] == n - 1) { k = 0; continue; }
@@ -885,10 +885,10 @@ vector<int> bfs01(const vector<vector<pair<int, int>>>& w, int s) {
 }
 // topological order of a directed graph (Kahn); fewer than n nodes returned = there is a cycle
 vector<int> topo(const vector<vector<int>>& g) {
-    int n = g.size() - 1; vector<int> in(n + 1, 0), out; queue<int> q;
-    for (int u = 1; u <= n; u++) for (int v : g[u]) in[v]++;
-    for (int u = 1; u <= n; u++) if (!in[u]) q.push(u);
-    while (!q.empty()) { int u = q.front(); q.pop(); out.push_back(u); for (int v : g[u]) if (--in[v] == 0) q.push(v); }
+    int n = g.size() - 1; vector<int> indeg(n + 1, 0), out; queue<int> q;
+    for (int u = 1; u <= n; u++) for (int v : g[u]) indeg[v]++;
+    for (int u = 1; u <= n; u++) if (!indeg[u]) q.push(u);
+    while (!q.empty()) { int u = q.front(); q.pop(); out.push_back(u); for (int v : g[u]) if (--indeg[v] == 0) q.push(v); }
     return out;
 }
 
@@ -1173,11 +1173,11 @@ vector<int> negativeCycle(int n, const vector<array<ll, 3>>& e) {
 // or an empty vector if there is none. With no edges it returns {1}.
 // Directed: needs out - in = 0 everywhere, or +1 at one start node and -1 at one end node, and all edges connected.
 vector<int> eulerDirected(const vector<vector<int>>& g) {
-    int n = g.size() - 1, m = 0, start = -1, first = -1, plus = 0, minus = 0; vector<int> in(n + 1, 0);
-    for (int u = 1; u <= n; u++) for (int v : g[u]) { in[v]++; m++; }
+    int n = g.size() - 1, m = 0, start = -1, first = -1, plus = 0, minus = 0; vector<int> indeg(n + 1, 0);
+    for (int u = 1; u <= n; u++) for (int v : g[u]) { indeg[v]++; m++; }
     if (m == 0) return {1};
     for (int u = 1; u <= n; u++) {
-        int d = (int)g[u].size() - in[u];
+        int d = (int)g[u].size() - indeg[u];
         if (d == 1) { plus++; start = u; } else if (d == -1) minus++; else if (d != 0) return {};
         if (first < 0 && !g[u].empty()) first = u;
     }
@@ -1422,7 +1422,7 @@ ll closestPair(vector<Pt> p) {
     sort(all(p)); set<pll> s; ll best = INF; int j = 0;     // s holds {y, x} of the points still within reach
     for (int i = 0; i < (int)p.size(); i++) {
         while (j < i && (p[i].x - p[j].x) * (p[i].x - p[j].x) >= best) { s.erase({p[j].y, p[j].x}); j++; }
-        ll d = (ll)sqrtl((long double)best) + 1;
+        ll d = (ll)sqrtl(best) + 1;
         for (auto it = s.lower_bound({p[i].y - d, LLONG_MIN}); it != s.end() && it->first <= p[i].y + d; ++it) {
             ll dx = it->second - p[i].x, dy = it->first - p[i].y; best = min(best, dx * dx + dy * dy);
         }
@@ -1611,7 +1611,7 @@ template <class T> using OrderedSet = __gnu_pbds::tree<T, __gnu_pbds::null_type,
 
 // floor of the square root of x (0 <= x <= about 9e18): float guess, then step to the exact value
 ll isqrt(ll x) {
-    ll s = (ll)sqrtl((long double)x);
+    ll s = (ll)sqrtl(x);
     while (s * s > x) s--;
     while ((s + 1) * (s + 1) <= x) s++;
     return s;

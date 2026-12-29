@@ -85,6 +85,7 @@ def main():
     ap.add_argument('--mono', action='store_true', help='print the code in a monospace font, which the rule allows at 12 points')
     ap.add_argument('--drop', nargs='*', default=[], help='more names to leave out')
     ap.add_argument('--python', action='store_true', help='add the Python quick reference (templates/python.py) at the end')
+    ap.add_argument('--starter', action='store_true', help="put the team's starter files first (templates/starter.cpp, and starter.py with --python)")
     ap.add_argument('--compact', action='store_true', help='put a closing brace on the end of the line above it (saves paper, same code)')
     args = ap.parse_args()
     drop = set() if args.all else (set(BASIC) | set(ADVANCED) | set(args.drop)) - set(args.keep)
@@ -130,13 +131,16 @@ def main():
     extra = ''
     if args.python:
         # the Python reference goes after the C++; its self-test at the bottom is not printed
-        extra = '\n\n' + (ROOT / 'templates' / 'python.py').read_text().split("\nif __name__")[0].rstrip() + '\n'
+        starter_py = ((ROOT / 'templates' / 'starter.py').read_text().rstrip() + '\n\n') if args.starter else ''
+        extra = '\n\n' + starter_py + (ROOT / 'templates' / 'python.py').read_text().split("\nif __name__")[0].rstrip() + '\n'
         if args.compact:
             extra = '\n' + '\n'.join(l for l in extra.split('\n') if l.strip()) + '\n'
+    # the starter is printed first but kept out of notebook.cpp: it has its own main and its own names
+    front = ((ROOT / 'templates' / 'starter.cpp').read_text().rstrip() + '\n\n') if args.starter else ''
     page = ('<!doctype html><meta charset="utf-8"><title>Contest notebook</title><style>'
             '@page{size:A4;margin:2.5cm}body{margin:0}'
             'pre{font-family:' + ('"Courier New",Courier,monospace' if args.mono else '"Times New Roman",Times,serif') + ';font-size:12pt;line-height:1.15;'
-            'white-space:pre-wrap;overflow-wrap:anywhere;margin:0' + (';column-count:2;column-gap:.6cm;column-rule:.5pt solid #000' if args.columns == 2 else '') + '}</style><pre>' + html.escape(body + extra) + '</pre>')
+            'white-space:pre-wrap;overflow-wrap:anywhere;margin:0' + (';column-count:2;column-gap:.6cm;column-rule:.5pt solid #000' if args.columns == 2 else '') + '}</style><pre>' + html.escape(front + body + extra) + '</pre>')
     (out / 'notebook.html').write_text(page)
     (out / 'notebook.cpp').write_text(body + '\n')    # the same text as plain code, to check it still compiles
     print('\n'.join(report))

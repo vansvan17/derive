@@ -152,8 +152,31 @@ def render(lines, mark, colour=False):
         if i in notes: notes2.add(len(joined))
         joined.append(line)
     lines, notes = joined, notes2
+    # a block of 4 or more comment lines inside a code section (the bit tricks, a how-to-use list) is also notes:
+    # printed line for line as plain text, without the comment marks
+    plain, run = set(), []
+    for i, line in enumerate(lines + ['']):
+        full = (i < len(lines) and i not in notes and line.startswith(mark) and not HEAD.match(line) and not SUBHEAD.match(line)
+                and not line.startswith(mark + ' USE WHEN: '))
+        if full:
+            run.append(i)
+        else:
+            if len(run) >= 4: plain.update(run)
+            run = []
     out = []
     for i, line in enumerate(lines):
+        if i in plain:
+            text = line[len(mark):]
+            text = text[1:] if text.startswith(' ') else text
+            if not text.strip():
+                out.append('<div class="g"></div>')
+                continue
+            lead = len(text) - len(text.lstrip(' '))
+            lm = LABEL.match(text)
+            body = (html.escape(lm.group(1)) + '<b>' + html.escape(lm.group(2)) + '</b>' + html.escape(text[lm.end():])) if lm else html.escape(text)
+            pad = lead * 0.25 + 1.2
+            out.append(f'<div class="n" style="padding-left:{pad:.2f}em;text-indent:-{pad:.2f}em">{body}</div>')
+            continue
         m, sm = HEAD.match(line), SUBHEAD.match(line)
         if m or sm:
             out.append('<div class="h">' + html.escape(f'{m.group(1)}. {m.group(2)}' if m else sm.group(1)) + '</div>')

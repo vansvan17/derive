@@ -1,6 +1,6 @@
 // =====================================================================
 // Contest template, A to Z. Copy the whole file, delete what you don't use.
-// Sections: 1 basics  2 mod maths  3 primes and divisors  4 gcd tools
+// Sections: 1 basics  2 mod maths (power, inverse, nCr, mint)  3 primes and divisors  4 gcd tools
 //           4b counting (Pascal, big n, Lucas, Catalan, Stirling, IE, ...)
 //           4c contribution (how often each piece is counted: subarrays, subsets, pairs, permutations, trees)
 //           4d number facts (Fibonacci, primes: counts, gaps, most divisors; coins; sums)
@@ -55,6 +55,45 @@ ll C(int n, int k) {                 // n choose k, 0 if out of range
     return fct[n] * ifct[k] % MOD * ifct[n - k] % MOD;
 }
 ll starsBars(int n, int k) { return C(n + k - 1, k - 1); }  // n identical into k boxes
+
+// mint: a number that keeps itself mod M (same use as AtCoder's modint). Write the formula as if there were no modulus.
+//   mint a = 5, b = -3;       any ll goes in, negatives too (b is M - 3)
+//   a + b, a - b, a * b, a / b, -a, a += b, a *= b ...     a / b needs M prime and b != 0
+//   a.pow(e)  a.inv()  a.val() (back to ll, 0..M-1)  cout << a  cin >> a  a == b
+//   vector<mint> dp(n + 1);  dp[0] = 1;       starts as 0, no "% MOD" anywhere
+//   initMint(n) once, then nCr(n, k) (0 when k < 0 or k > n), fa[n] = n!, ifa[n] = 1 / n!
+// Traps: no < or > on mint (the values are remainders). Reduce exponents as ll, not as mint (e in a.pow(e) is a plain ll).
+//   Keep counts, indices and loop variables as int / ll; only the ANSWER is a mint. Two moduli: modint<1000000007> as well.
+// USE WHEN: the statement says "print the answer modulo 998244353 / 1e9+7" and the formula has many + - * /
+template <ll M> struct modint {
+    ll v;
+    modint(ll x = 0) : v(x % M) { if (v < 0) v += M; }
+    ll val() const { return v; }
+    modint& operator+=(modint o) { if ((v += o.v) >= M) v -= M; return *this; }
+    modint& operator-=(modint o) { if ((v -= o.v) < 0) v += M; return *this; }
+    modint& operator*=(modint o) { v = v * o.v % M; return *this; }
+    modint& operator/=(modint o) { return *this *= o.inv(); }
+    modint pow(ll e) const { modint r = 1, a = *this; while (e > 0) { if (e & 1) r *= a; a *= a; e >>= 1; } return r; }
+    modint inv() const { return pow(M - 2); }
+    modint operator-() const { return modint(-v); }
+    friend modint operator+(modint a, modint b) { return a += b; }
+    friend modint operator-(modint a, modint b) { return a -= b; }
+    friend modint operator*(modint a, modint b) { return a *= b; }
+    friend modint operator/(modint a, modint b) { return a /= b; }
+    friend bool operator==(modint a, modint b) { return a.v == b.v; }
+    friend bool operator!=(modint a, modint b) { return a.v != b.v; }
+    friend ostream& operator<<(ostream& os, modint a) { return os << a.v; }
+    friend istream& operator>>(istream& is, modint& a) { ll x; is >> x; a = modint(x); return is; }
+};
+using mint = modint<MOD>;
+vector<mint> fa, ifa;
+void initMint(int n) {
+    fa.assign(n + 1, 1); ifa.assign(n + 1, 1);
+    for (int i = 1; i <= n; i++) fa[i] = fa[i - 1] * i;
+    ifa[n] = fa[n].inv();
+    for (int i = n; i > 0; i--) ifa[i - 1] = ifa[i] * i;
+}
+mint nCr(int n, int k) { return k < 0 || k > n ? mint(0) : fa[n] * ifa[k] * ifa[n - k]; }
 
 // ---------------- 3. primes and divisors ---------------------------
 // spf[x] = smallest prime factor of x, for x <= n; primes = all primes <= n

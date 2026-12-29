@@ -31,16 +31,19 @@ const ll INF = 4e18;
 const ll MOD = 998244353;   // or 1000000007
 
 // a^e mod m, by squaring
+// USE WHEN: a^b with a huge b, or any answer 'modulo p' that needs a power
 ll power(ll a, ll e, ll m = MOD) {
     ll r = 1; a %= m; if (a < 0) a += m;
     while (e > 0) { if (e & 1) r = r * a % m; a = a * a % m; e >>= 1; }
     return r;
 }
 // inverse mod a PRIME m (Fermat)
+// USE WHEN: you must DIVIDE under a prime modulus (a probability p/q mod M, nCr)
 ll inv(ll a, ll m = MOD) { return power(a, m - 2, m); }
 
 // factorials up to N for nCr; call initFact(n) once
 vector<ll> fct, ifct;
+// USE WHEN: many nCr or n! values mod a prime, n up to about 1e7
 void initFact(int n) {
     fct.assign(n + 1, 1); ifct.assign(n + 1, 1);
     for (int i = 1; i <= n; i++) fct[i] = fct[i - 1] * i % MOD;
@@ -56,6 +59,7 @@ ll starsBars(int n, int k) { return C(n + k - 1, k - 1); }  // n identical into 
 // ---------------- 3. primes and divisors ---------------------------
 // spf[x] = smallest prime factor of x, for x <= n; primes = all primes <= n
 vector<int> spf, primes;
+// USE WHEN: many numbers up to about 1e7 need 'is it prime' or their smallest prime factor
 void sieve(int n) {
     spf.assign(n + 1, 0);
     for (int i = 2; i <= n; i++) {
@@ -67,12 +71,14 @@ void sieve(int n) {
     }
 }
 // prime factorisation of x <= n using spf: {prime, exponent}
+// USE WHEN: factorise MANY numbers, each <= 1e7
 vector<pii> factorSpf(int x) {
     vector<pii> f;
     while (x > 1) { int p = spf[x], e = 0; while (x % p == 0) { x /= p; e++; } f.push_back({p, e}); }
     return f;
 }
 // factorisation of any x up to ~1e12 by trial division to sqrt(x)
+// USE WHEN: factorise ONE or a few numbers up to 1e12
 vector<pll> factorTrial(ll x) {
     vector<pll> f;
     for (ll p = 2; p * p <= x; p++)
@@ -81,18 +87,21 @@ vector<pll> factorTrial(ll x) {
     return f;
 }
 // all divisors of x, unsorted, in O(sqrt x)
+// USE WHEN: loop over the divisors of one number
 vector<ll> divisors(ll x) {
     vector<ll> d;
     for (ll i = 1; i * i <= x; i++) if (x % i == 0) { d.push_back(i); if (i != x / i) d.push_back(x / i); }
     return d;
 }
 // Euler phi of x (how many 1..x are coprime to x)
+// USE WHEN: count the numbers coprime to x, or shrink a huge exponent (a^e mod m with gcd(a, m) = 1: use e mod phi(m))
 ll phi(ll x) {
     ll r = x;
     for (auto [p, e] : factorTrial(x)) r = r / p * (p - 1);
     return r;
 }
 // divisor lists for every number up to n (harmonic loop, n log n)
+// USE WHEN: every number up to n needs its list of divisors (n <= 1e6)
 vector<vector<int>> allDivisors(int n) {
     vector<vector<int>> d(n + 1);
     for (int i = 1; i <= n; i++) for (int j = i; j <= n; j += i) d[j].push_back(i);
@@ -101,6 +110,7 @@ vector<vector<int>> allDivisors(int n) {
 
 // ---------------- 4. gcd tools -------------------------------------
 // extended gcd: returns g = gcd(a, b) and sets x, y with a*x + b*y = g
+// USE WHEN: solve a*x + b*y = c in whole numbers; steps of size a and b that must meet
 ll exgcd(ll a, ll b, ll &x, ll &y) {
     if (b == 0) { x = 1; y = 0; return a; }
     ll x1, y1, g = exgcd(b, a % b, x1, y1);
@@ -108,12 +118,14 @@ ll exgcd(ll a, ll b, ll &x, ll &y) {
     return g;
 }
 // inverse of a mod m for ANY m with gcd(a, m) = 1; -1 if none
+// USE WHEN: divide under a modulus that is NOT prime
 ll invAny(ll a, ll m) {
     ll x, y; ll g = exgcd(((a % m) + m) % m, m, x, y);
     if (g != 1) return -1;
     return ((x % m) + m) % m;
 }
 // CRT: x = r1 mod m1, x = r2 mod m2 -> {x, lcm}, or {-1, -1} if no solution
+// USE WHEN: several 'x leaves r mod m' conditions, or cycles of different lengths that must line up
 pll crt(ll r1, ll m1, ll r2, ll m2) {
     ll x, y; ll g = exgcd(m1, m2, x, y);
     if ((r2 - r1) % g != 0) return {-1, -1};
@@ -129,12 +141,14 @@ ll lcmll(ll a, ll b) { return a / __gcd(a, b) * b; }   // careful: may overflow
 // (uses MOD, power, inv, initFact/C from section 2)
 
 // nCr with any modulus (prime or not) for small n: Pascal's triangle, O(n^2)
+// USE WHEN: nCr with n <= 5000, or the modulus is not prime
 vector<vector<ll>> pascal(int n, ll m = MOD) {
     vector<vector<ll>> c(n + 1, vector<ll>(n + 1, 0));
     for (int i = 0; i <= n; i++) { c[i][0] = 1 % m; for (int j = 1; j <= i; j++) c[i][j] = (c[i - 1][j - 1] + c[i - 1][j]) % m; }
     return c;
 }
 // nCr for huge n (up to 1e18) and small k (up to ~1e6), prime MOD: O(k)
+// USE WHEN: nCr with n up to 1e18 but a small k
 ll Cbig(ll n, ll k) {
     if (k < 0 || k > n) return 0;
     ll num = 1, den = 1;
@@ -142,6 +156,7 @@ ll Cbig(ll n, ll k) {
     return num * inv(den) % MOD;
 }
 // Lucas: nCr mod a SMALL prime p, n and k up to 1e18
+// USE WHEN: nCr mod a SMALL prime with huge n ('is C(n, k) odd' is p = 2)
 ll Lucas(ll n, ll k, ll p) {
     ll r = 1;
     while (n > 0 || k > 0) {
@@ -154,24 +169,29 @@ ll Lucas(ll n, ll k, ll p) {
     return r;
 }
 // multinomial: arrangements of a word with counts cnt = n! / (c1! c2! ...)
+// USE WHEN: count the orders of a word or multiset with repeated items
 ll multinomial(const vector<int>& cnt) {
     int n = 0; ll r = 1;
     for (int c : cnt) { n += c; r = r * ifct[c] % MOD; }
     return r * fct[n] % MOD;
 }
 // Catalan: balanced bracket strings of length 2n, binary trees with n nodes, ...
+// USE WHEN: count bracket strings, things that never cross, paths that never go over a line
 ll catalan(int n) { return C(2 * n, n) * inv(n + 1) % MOD; }
 // paths in a grid from (0,0) to (a,b) moving right/up: C(a+b, a)
 // paths that never go above the diagonal (reflection): C(a+b, a) - C(a+b, a+1)
+// USE WHEN: count grid paths; one side must never fall behind the other
 ll ballot(int a, int b) { return (C(a + b, a) - C(a + b, a + 1) + MOD) % MOD; }  // a rights >= b ups
 
 // derangements: permutations with no fixed point; D[0]=1, D[1]=0, D[n]=(n-1)(D[n-1]+D[n-2])
+// USE WHEN: nobody may get their own item back
 vector<ll> derangements(int n) {
     vector<ll> d(max<int>(2, n + 1)); d[0] = 1; d[1] = 0;
     for (int i = 2; i <= n; i++) d[i] = (ll)(i - 1) % MOD * ((d[i - 1] + d[i - 2]) % MOD) % MOD;
     return d;
 }
 // Stirling 2nd kind S[n][k]: split n labelled items into k non-empty unlabelled groups, O(n^2)
+// USE WHEN: split n different things into k groups, no group empty
 vector<vector<ll>> stirling2(int n) {
     vector<vector<ll>> s(n + 1, vector<ll>(n + 1, 0)); s[0][0] = 1;
     for (int i = 1; i <= n; i++) for (int k = 1; k <= i; k++) s[i][k] = (s[i - 1][k - 1] + (ll)k * s[i - 1][k]) % MOD;
@@ -179,12 +199,14 @@ vector<vector<ll>> stirling2(int n) {
 }
 // onto (surjective) maps from n labelled items onto k labelled boxes, by inclusion-exclusion, O(k log n)
 // = k! * S(n, k). Needs initFact(k).
+// USE WHEN: give n different things to k boxes, every box used
 ll surjections(ll n, int k) {
     ll r = 0;
     for (int j = 0; j <= k; j++) { ll t = C(k, j) * power(k - j, n) % MOD; r = (j & 1) ? (r - t + MOD) % MOD : (r + t) % MOD; }
     return r;
 }
 // partitions of n into positive parts (order does not matter), O(n^2); p[5] = 7
+// USE WHEN: write n as a sum, order ignored
 vector<ll> partitions(int n) {
     vector<ll> p(n + 1, 0); p[0] = 1;
     for (int part = 1; part <= n; part++) for (int s = part; s <= n; s++) p[s] = (p[s] + p[s - part]) % MOD;
@@ -192,6 +214,7 @@ vector<ll> partitions(int n) {
 }
 // how many of 1..n are coprime to x: inclusion-exclusion over the distinct primes of x
 // (pr = distinct primes of x, at most ~15 for x <= 1e18)
+// USE WHEN: count the numbers up to n (or in a range) that share no factor with x
 ll coprimeUpTo(ll n, const vector<ll>& pr) {
     int k = pr.size(); ll r = 0;
     for (int mask = 0; mask < (1 << k); mask++) {
@@ -203,6 +226,7 @@ ll coprimeUpTo(ll n, const vector<ll>& pr) {
 // exact-gcd counting: cnt[g] = number of PAIRS (i<j) in the array with gcd exactly g.
 // first count pairs where g divides both (from multiples), then subtract cnt of 2g, 3g, ...
 // freq[v] = how many times v appears, values up to V. O(V log V).
+// USE WHEN: count or sum pairs by their gcd, values up to about 1e6
 vector<ll> pairsWithGcd(const vector<int>& freq, int V) {
     vector<ll> cnt(V + 1, 0);
     for (int g = V; g >= 1; g--) {
@@ -213,6 +237,7 @@ vector<ll> pairsWithGcd(const vector<int>& freq, int V) {
     return cnt;
 }
 // Mobius mu[1..n] (linear sieve). sum over d | x of mu[d] is 1 if x == 1 else 0.
+// USE WHEN: count pairs or tuples whose gcd is exactly 1, n up to 1e7
 vector<int> mobius(int n) {
     vector<int> mu(n + 1, 0), pr; vector<bool> comp(n + 1, false); mu[1] = 1;
     for (int i = 2; i <= n; i++) {
@@ -223,6 +248,7 @@ vector<int> mobius(int n) {
 }
 // Burnside: necklaces of length n with k colours, rotations counted as the same
 // = (1/n) * sum over d | n of phi(d) * k^(n/d). Small n version (exact, no mod):
+// USE WHEN: count colourings where rotations are the same thing
 ll necklaces(ll n, ll k) {
     ll s = 0;
     for (ll i = 0; i < n; i++) { ll c = 1; for (ll j = 0; j < __gcd(i, n); j++) c *= k; s += c; }
@@ -303,6 +329,7 @@ ull powmod(ull a, ull e, ull m) {
     while (e) { if (e & 1) r = mulmod(r, a, m); a = mulmod(a, a, m); e >>= 1; }
     return r;
 }
+// USE WHEN: is one number up to 1e18 prime
 bool isPrime(ull n) {                   // exact for every 64-bit n
     if (n < 2) return false;
     for (ull p : {2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37}) if (n % p == 0) return n == p;
@@ -374,6 +401,7 @@ bool isPrime(ull n) {                   // exact for every 64-bit n
 // bitset<N> b: b[i], b.set(i), b.reset(i), b.flip(i), b.count(), b.any(), b.none(),
 //   b << k, b >> k, b & c, b | c, b ^ c, b._Find_first(), b._Find_next(i)  (N when none)
 // SOS: f[mask] = sum of a[sub] over all submasks sub of mask, k bits
+// USE WHEN: for every mask you need a total over all its submasks (or supermasks)
 vector<ll> sos(vector<ll> a, int k) {
     for (int b = 0; b < k; b++)
         for (int m = 0; m < (1 << k); m++)
@@ -383,12 +411,14 @@ vector<ll> sos(vector<ll> a, int k) {
 
 // ---------------- 7. prefix sums -----------------------------------
 // 1D: p[i] = a[0] + ... + a[i-1]; sum of a[l..r] (0-indexed, inclusive) = p[r+1] - p[l]
+// USE WHEN: many range sums on an array that does not change
 vector<ll> prefix(const vector<ll> &a) {
     vector<ll> p(a.size() + 1, 0);
     for (size_t i = 0; i < a.size(); i++) p[i + 1] = p[i] + a[i];
     return p;
 }
 // 2D: P[i][j] = sum of the top-left i x j block
+// USE WHEN: many rectangle sums on a grid that does not change
 struct Prefix2D {
     vector<vector<ll>> P;
     Prefix2D(const vector<vector<ll>> &g) {
@@ -404,6 +434,7 @@ struct Prefix2D {
 
 // ---------------- 8. binary search on the answer -------------------
 // smallest x in [lo, hi] with ok(x) true, ok must be false...false true...true; returns hi+1 if none
+// USE WHEN: 'smallest x such that ...' or 'largest x such that ...' where bigger x only makes it easier
 template <class F> ll firstTrue(ll lo, ll hi, F ok) {
     hi++;
     while (lo < hi) { ll mid = lo + (hi - lo) / 2; if (ok(mid)) hi = mid; else lo = mid + 1; }
@@ -412,6 +443,7 @@ template <class F> ll firstTrue(ll lo, ll hi, F ok) {
 // largest x with ok(x) true when ok is true...true false...false: firstTrue(lo, hi, !ok) - 1
 
 // ---------------- 9. sparse table (min, max, gcd: O(1) query) ------
+// USE WHEN: many range min / max / gcd questions, the array never changes
 struct Sparse {
     vector<vector<ll>> t;
     static ll op(ll a, ll b) { return min(a, b); }   // change to max or __gcd
@@ -430,6 +462,7 @@ struct Sparse {
 };
 
 // ---------------- 10. Fenwick tree (point add, prefix sum) ---------
+// USE WHEN: prefix sums while single values change; inversions; 'how many smaller so far'
 struct Fenwick {
     int n; vector<ll> t;
     Fenwick(int n) : n(n), t(n + 1, 0) {}
@@ -441,6 +474,7 @@ struct Fenwick {
 // ---------------- 11. Mo's order (offline range queries) -----------
 // queries {l, r, id}, 0-indexed inclusive. Fill add(i) / remove(i) / answer().
 // Total moves about n * sqrt(q).
+// USE WHEN: offline range questions where adding or removing ONE element is easy (distinct values, most common value)
 template <class Add, class Rem, class Ans>
 vector<ll> mo(int n, vector<array<int, 3>> qs, Add add, Rem rem, Ans ans) {
     int B = max<int>(1, n / sqrt(max<size_t>(1, qs.size())));
@@ -463,6 +497,7 @@ vector<ll> mo(int n, vector<array<int, 3>> qs, Add add, Rem rem, Ans ans) {
 // ---------------- 12. strings --------------------------------------
 // prefix function: pi[i] = longest proper border of s[0..i]
 // (works on a string or on a vector<int>: the 2D matcher below needs the vector form)
+// USE WHEN: borders and periods of a string, the longest prefix that is also a suffix
 template <class S> vector<int> prefixFunction(const S &s) {
     int n = s.size(); vector<int> pi(n, 0);
     for (int i = 1; i < n; i++) {
@@ -474,6 +509,7 @@ template <class S> vector<int> prefixFunction(const S &s) {
     return pi;
 }
 // all start positions of pattern p in text t (KMP via p + '#' + t)
+// USE WHEN: every place a pattern occurs in a text
 vector<int> findAll(const string &p, const string &t) {
     vector<int> pi = prefixFunction(p + '\1' + t), res;
     int m = p.size();
@@ -481,6 +517,7 @@ vector<int> findAll(const string &p, const string &t) {
     return res;
 }
 // Z function: z[i] = longest common prefix of s and s[i..]; z[0] = 0
+// USE WHEN: how far each suffix matches the start of the string
 vector<int> zFunction(const string &s) {
     int n = s.size(); vector<int> z(n, 0);
     for (int i = 1, l = 0, r = 0; i < n; i++) {
@@ -492,6 +529,7 @@ vector<int> zFunction(const string &s) {
 }
 // Manacher: d1[i] = number of odd palindromes centred at i (radius incl. centre),
 //           d2[i] = number of even palindromes centred between i-1 and i
+// USE WHEN: count palindromic substrings or find the longest one
 pair<vector<int>, vector<int>> manacher(const string &s) {
     int n = s.size(); vector<int> d1(n), d2(n);
     for (int i = 0, l = 0, r = -1; i < n; i++) {
@@ -507,6 +545,7 @@ pair<vector<int>, vector<int>> manacher(const string &s) {
     return {d1, d2};
 }
 // polynomial hash mod 2^61 - 1 with a random base: get(l, r) = hash of s[l..r]
+// USE WHEN: compare many substrings for equality in O(1) (also palindrome checks, with a reversed copy)
 struct Hash {
     static const ull M = (1ULL << 61) - 1;
     static ull mul(ull a, ull b) { unsigned __int128 c = (unsigned __int128)a * b; ull r = (ull)(c & M) + (ull)(c >> 61); return r >= M ? r - M : r; }
@@ -521,6 +560,7 @@ struct Hash {
 // smallest period of s: p = n - pi[n-1]; s is a whole number of copies of its first p letters iff n % p == 0.
 // KMP automaton: aut[j][c] = how many letters of p are matched after reading letter c with j letters matched.
 // Use it in a dp over "position in the text you build, matched length j" (count strings that avoid / contain p).
+// USE WHEN: a dp that builds a string letter by letter and must contain or avoid a pattern
 vector<array<int, 26>> kmpAutomaton(const string &p) {
     int m = p.size(); vector<int> pi = prefixFunction(p); vector<array<int, 26>> aut(m + 1);
     for (int j = 0; j <= m; j++) for (int c = 0; c < 26; c++) {
@@ -531,6 +571,7 @@ vector<array<int, 26>> kmpAutomaton(const string &p) {
 }
 // start index of the smallest rotation of s (two pointers, O(n)); rotate(s.begin(), s.begin() + k, s.end()).
 // Two strings are rotations of each other iff their smallest rotations are equal.
+// USE WHEN: strings on a circle: are two equal up to rotation, smallest rotation
 int minRotation(const string &s) {
     int n = s.size(), i = 0, j = 1, k = 0;
     while (i < n && j < n && k < n) {
@@ -545,6 +586,7 @@ int minRotation(const string &s) {
 // 2D hash of a grid of characters: get(r1, c1, r2, c2) = hash of the rectangle with those corners (inclusive).
 // Two rectangles of the same size are equal iff their hashes are equal (up to a tiny collision chance).
 // Pick A and B at random, different, below Hash::M (for example rng() % 1000000007 + 1000 each).
+// USE WHEN: compare rectangles of a grid for equality
 struct Hash2D {
     vector<vector<ull>> h; vector<ull> pa, pb;
     Hash2D(const vector<string> &g, ull A, ull B) {
@@ -567,6 +609,7 @@ struct Hash2D {
 //  2. for every text row r and column c, cell[r][c] = the number of the pattern row equal to t[r][c..c+b-1], or -1;
 //  3. the pattern sits at (r, c) iff going DOWN column c from row r the cells read `pat`: one KMP per column.
 // Step 2 uses the row hash (base = a random number below Hash::M). O(n * m + a * b) plus a map lookup per cell.
+// USE WHEN: find a small grid inside a big grid
 vector<pii> find2D(const vector<string> &p, const vector<string> &t, ull base) {
     int a = p.size(), b = p[0].size(), n = t.size(), m = t[0].size(); vector<pii> res;
     if (a > n || b > m) return res;
@@ -636,6 +679,7 @@ vector<int> lcpArray(const string& s, const vector<int>& sa) {
 }
 // Trie for lowercase words. insert O(len). countPrefix(p) = how many inserted words start with p,
 // countWord(w) = how many times w was inserted. Node 0 is the root.
+// USE WHEN: many words and questions about their prefixes
 struct Trie {
     vector<array<int, 26>> nx; vector<int> pass, endc;
     Trie() { nx.emplace_back(); pass.push_back(0); endc.push_back(0); }
@@ -654,6 +698,7 @@ struct Trie {
 };
 // Binary trie over B-bit numbers: insert x, and for a query x find the stored y that maximises x ^ y.
 // B = 30 for values < 2^30; use B = 60 for long long values. O(B) per operation.
+// USE WHEN: largest (or smallest) xor of x with one of many stored numbers
 struct XorTrie {
     int B; vector<array<int, 2>> nx;
     XorTrie(int B = 30) : B(B), nx(1, array<int, 2>{0, 0}) {}
@@ -675,6 +720,7 @@ struct XorTrie {
     }
 };
 // largest a[i] ^ a[j] over all pairs (i may equal j), values < 2^30. O(n * 30)
+// USE WHEN: largest xor of two elements; with prefix xors: the subarray with the largest xor
 ll maxXorPair(const vector<ll>& a) {
     XorTrie t; ll best = 0;
     for (ll x : a) { t.insert(x); best = max(best, t.maxXor(x)); }
@@ -709,6 +755,7 @@ struct AhoCorasick {
 };
 // ---------------- 13. matrix power (linear recurrences) ------------
 using Mat = vector<vector<ll>>;
+// USE WHEN: a linear recurrence with n up to 1e18; count walks of exactly k steps in a small graph
 Mat mulMat(const Mat &A, const Mat &B) {
     int n = A.size(), m = B[0].size(), k = B.size();
     Mat C(n, vector<ll>(m, 0));
@@ -799,6 +846,7 @@ int gaussDouble(vector<vector<double>> a, vector<double>& x) {
 // XOR basis (linear basis over GF(2)) of numbers < 2^60: insert in O(60).
 // insert returns true if x was NEW (not already a xor of earlier numbers).
 // Uses: max xor of a subset, "can x be made by xoring some of them", number of distinct xors = 2^cnt.
+// USE WHEN: xor of ANY subset: the largest, 'can x be made', how many different values
 struct XorBasis {
     ll b[60] = {}; int cnt = 0;
     bool insert(ll x) {
@@ -818,6 +866,7 @@ struct XorBasis {
 // ---------------- 14. hashing and random ---------------------------
 mt19937_64 rng(chrono::steady_clock::now().time_since_epoch().count());
 // safe hash for unordered_map<ll, int, SafeHash> (stops anti-hash tests)
+// USE WHEN: unordered_map with keys that come from the input
 struct SafeHash {
     static ull splitmix(ull x) { x += 0x9e3779b97f4a7c15ULL; x = (x ^ (x >> 30)) * 0xbf58476d1ce4e5b9ULL; x = (x ^ (x >> 27)) * 0x94d049bb133111ebULL; return x ^ (x >> 31); }
     size_t operator()(ull x) const { static const ull R = chrono::steady_clock::now().time_since_epoch().count(); return splitmix(x + R); }
@@ -828,12 +877,14 @@ struct SafeHash {
 // weighted: vector<vector<pair<int, ll>>> w(n + 1); w[u].push_back({v, c});
 
 // BFS: fewest edges from s to every node; -1 = unreachable. Many starts: push them all with dist 0.
+// USE WHEN: fewest moves when every move costs the same
 vector<int> bfs(const vector<vector<int>>& g, int s) {
     vector<int> d(g.size(), -1); queue<int> q; d[s] = 0; q.push(s);
     while (!q.empty()) { int u = q.front(); q.pop(); for (int v : g[u]) if (d[v] < 0) { d[v] = d[u] + 1; q.push(v); } }
     return d;
 }
 // grid BFS: '#' is a wall; returns dist[r][c], -1 = unreachable
+// USE WHEN: fewest steps in a grid maze
 vector<vector<int>> gridBfs(const vector<string>& a, int sr, int sc) {
     int R = a.size(), Cc = a[0].size(); vector<vector<int>> d(R, vector<int>(Cc, -1));
     int dr[] = {1, -1, 0, 0}, dc[] = {0, 0, 1, -1};
@@ -846,6 +897,7 @@ vector<vector<int>> gridBfs(const vector<string>& a, int sr, int sc) {
     return d;
 }
 // connected components with an explicit stack (no recursion): comp[v] = 0, 1, 2, ...; returns how many
+// USE WHEN: how many separate groups; which group is each node in
 int components(const vector<vector<int>>& g, vector<int>& comp) {
     int n = g.size() - 1, k = 0; comp.assign(n + 1, -1);
     for (int s = 1; s <= n; s++) if (comp[s] < 0) {
@@ -856,6 +908,7 @@ int components(const vector<vector<int>>& g, vector<int>& comp) {
     return k;
 }
 // DSU: unite(a, b) returns false if already together (that edge would close a cycle)
+// USE WHEN: edges are only ADDED: are two nodes joined, how many groups, would this edge close a cycle (deleting edges: go backwards)
 struct DSU {
     vector<int> p, sz;
     DSU(int n) : p(n + 1), sz(n + 1, 1) { iota(p.begin(), p.end(), 0); }
@@ -864,6 +917,7 @@ struct DSU {
     int size(int x) { return sz[find(x)]; }
 };
 // Dijkstra: weights >= 0; INF = unreachable
+// USE WHEN: cheapest route, all costs >= 0
 vector<ll> dijkstra(const vector<vector<pair<int, ll>>>& w, int s) {
     vector<ll> d(w.size(), INF); priority_queue<pair<ll, int>, vector<pair<ll, int>>, greater<>> pq;
     d[s] = 0; pq.push({0, s});
@@ -875,6 +929,7 @@ vector<ll> dijkstra(const vector<vector<pair<int, ll>>>& w, int s) {
     return d;
 }
 // 0-1 BFS: weights only 0 or 1; a deque instead of a heap
+// USE WHEN: every move costs 0 or 1 (free moves and paid moves)
 vector<int> bfs01(const vector<vector<pair<int, int>>>& w, int s) {
     vector<int> d(w.size(), INT_MAX); deque<int> q; d[s] = 0; q.push_back(s);
     while (!q.empty()) {
@@ -884,6 +939,7 @@ vector<int> bfs01(const vector<vector<pair<int, int>>>& w, int s) {
     return d;
 }
 // topological order of a directed graph (Kahn); fewer than n nodes returned = there is a cycle
+// USE WHEN: tasks with 'A before B' rules; dp over a graph with no cycles
 vector<int> topo(const vector<vector<int>>& g) {
     int n = g.size() - 1; vector<int> indeg(n + 1, 0), out; queue<int> q;
     for (int u = 1; u <= n; u++) for (int v : g[u]) indeg[v]++;
@@ -896,6 +952,7 @@ vector<int> topo(const vector<vector<int>>& g) {
 // root the tree at r: par, depth, and an order where every parent comes before its children.
 // children before parents (subtree sums, tree dp): loop the order BACKWARDS.
 // parents before children (rerooting, pushing values down): loop it forwards.
+// USE WHEN: any tree dp, without recursion
 struct Rooted {
     vector<int> par, dep, order;
     Rooted(const vector<vector<int>>& g, int r) : par(g.size(), 0), dep(g.size(), 0) {
@@ -910,6 +967,7 @@ struct Rooted {
 // sum of distances from every node: ans[v] = ans[p] + n - 2 * sz[v]
 
 // LCA by binary lifting: O(n log n) build, O(log n) per query
+// USE WHEN: distance between two tree nodes, the k-th ancestor, where two paths meet
 struct LCA {
     int LOG; vector<vector<int>> up; vector<int> dep;
     LCA(const vector<vector<int>>& g, int r) {
@@ -930,6 +988,7 @@ struct LCA {
 
 // ---------------- 14d. segment trees -------------------------------
 // point set, range query [l, r) 0-indexed. Change op and ID for min / max / gcd.
+// USE WHEN: range questions (sum, min, max, gcd) while single values change
 struct Seg {
     int n; vector<ll> t;
     static ll op(ll a, ll b) { return a + b; }          // min: return min(a, b);
@@ -943,6 +1002,7 @@ struct Seg {
     }
 };
 // lazy: range add, range sum and range min, on [l, r] 0-indexed inclusive
+// USE WHEN: whole ranges get changed AND ranges get asked
 struct Lazy {
     int n; vector<ll> sum, mn, add;
     Lazy(int n) : n(n), sum(4 * n, 0), mn(4 * n, 0), add(4 * n, 0) {}
@@ -982,6 +1042,7 @@ struct Lazy {
 //     answer = sum of positive profits - min cut
 // Dinic is O(V^2 E) in theory and much faster in practice; unit
 // capacities (matching) run in O(E sqrt V).
+// USE WHEN: match or assign things under capacities; cheapest set of edges to cut s from t; bipartite matching
 struct Flow {
     struct E { int to; ll cap; };
     vector<E> e; vector<vector<int>> g; vector<int> lvl, it;
@@ -1029,6 +1090,7 @@ struct Flow {
 // SCC (strongly connected components), Tarjan, O(n + m). Directed graph g.
 // comp[v] = 0..k-1, returns k. The ids come out in REVERSE topological order of the condensation:
 // every edge u -> v between different components has comp[u] > comp[v]. (Sinks get the smallest ids.)
+// USE WHEN: directed graph: groups where everyone reaches everyone; squash cycles to get a DAG
 int scc(const vector<vector<int>>& g, vector<int>& comp) {
     int n = g.size() - 1, timer = 0, k = 0;
     vector<int> tin(n + 1, 0), low(n + 1, 0), it(n + 1, 0), st; vector<bool> on(n + 1, false);
@@ -1055,6 +1117,7 @@ int scc(const vector<vector<int>>& g, vector<int>& comp) {
 }
 // condensation: the DAG whose nodes are the components (node = comp id + 1, so nodes 1..k), no duplicate edges.
 // Every edge goes from a bigger node id to a smaller one, so a DP over the DAG can just loop ids 1, 2, ..., k.
+// USE WHEN: after scc, a dp or reachability count over the resulting DAG
 vector<vector<int>> condense(const vector<vector<int>>& g, const vector<int>& comp, int k) {
     vector<vector<int>> h(k + 1);
     for (int u = 1; u < (int)g.size(); u++) for (int v : g[u]) if (comp[u] != comp[v]) h[comp[u] + 1].push_back(comp[v] + 1);
@@ -1066,6 +1129,7 @@ vector<vector<int>> condense(const vector<vector<int>>& g, const vector<int>& co
 // Parallel edges and self-loops are fine (a doubled edge is never a bridge).
 // bridge = ids of bridge edges, cut[v] = true if removing v splits its component.
 // 2-edge-connected components: delete the bridges, then run components().
+// USE WHEN: which single edge or node disconnects the graph when removed
 struct Bridges {
     vector<int> bridge; vector<bool> cut;
     Bridges(const vector<vector<pii>>& g) {
@@ -1099,6 +1163,7 @@ struct Bridges {
 //   "x must be true"  is force(x, true)
 //   "not both x and y" is either(x, false, y, false)
 // solve(val) returns false if impossible, else fills val[x] with a valid assignment.
+// USE WHEN: every item has 2 choices and the rules forbid some pairs of choices
 struct TwoSat {
     int n; vector<vector<int>> g;
     TwoSat(int n) : n(n), g(2 * n + 1) {}
@@ -1120,6 +1185,7 @@ struct TwoSat {
 // Kruskal minimum spanning tree with the DSU above. edges are {w, u, v}, nodes 1..n.
 // Returns {total weight, whether the graph is connected}. picked (optional) gets the chosen edge indices.
 // For the MAXIMUM spanning tree sort descending. O(m log m).
+// USE WHEN: cheapest way to connect everything; a path whose largest edge is as small as possible
 pair<ll, bool> kruskal(int n, const vector<array<ll, 3>>& e, vector<int>* picked = nullptr) {
     vector<int> idx(e.size()); iota(all(idx), 0);
     sort(all(idx), [&](int a, int b) { return e[a][0] < e[b][0]; });
@@ -1132,6 +1198,7 @@ pair<ll, bool> kruskal(int n, const vector<array<ll, 3>>& e, vector<int>* picked
 // d[i][j] = edge weight or INF, d[i][i] = 0 (set before calling). Works with negative edges.
 // After the call, d[i][i] < 0 for a node means it sits on a negative cycle. d[i][j] = INF means unreachable.
 // (With negative cycles other values are meaningless; they are clamped to -INF so nothing overflows.)
+// USE WHEN: shortest paths between ALL pairs, n <= 400; 'can i reach j' for all pairs
 void floyd(vector<vector<ll>>& d) {
     int n = d.size();
     for (int k = 0; k < n; k++) for (int i = 0; i < n; i++) {
@@ -1145,6 +1212,7 @@ void floyd(vector<vector<ll>>& d) {
 // Bellman-Ford: shortest paths from s with NEGATIVE edges allowed, O(n m).
 // e = {u, v, w} directed edges; nodes are 0..n-1 (for nodes 1..n pass n + 1). d[v] = INF if unreachable.
 // Returns true if a negative cycle is reachable from s (then d is not trustworthy).
+// USE WHEN: negative edge costs, or a route with at most k edges
 bool bellmanFord(int n, const vector<array<ll, 3>>& e, int s, vector<ll>& d) {
     d.assign(n, INF); d[s] = 0;
     for (int it = 0; it < n; it++) {
@@ -1156,6 +1224,7 @@ bool bellmanFord(int n, const vector<array<ll, 3>>& e, int s, vector<ll>& d) {
 }
 // find ANY negative cycle in the whole graph (not just from one source): returns its nodes in edge order
 // (cycle[i] -> cycle[i+1], and the last -> the first), or an empty vector if there is none. O(n m).
+// USE WHEN: can you loop forever and keep gaining (currency exchange)
 vector<int> negativeCycle(int n, const vector<array<ll, 3>>& e) {
     vector<ll> d(n, 0); vector<int> p(n, -1); int x = -1;
     for (int it = 0; it < n; it++) {
@@ -1172,6 +1241,7 @@ vector<int> negativeCycle(int n, const vector<array<ll, 3>>& e) {
 // Returns the nodes of the walk (m + 1 of them; a circuit starts and ends at the same node),
 // or an empty vector if there is none. With no edges it returns {1}.
 // Directed: needs out - in = 0 everywhere, or +1 at one start node and -1 at one end node, and all edges connected.
+// USE WHEN: a walk that uses every EDGE exactly once (word chains, dominoes)
 vector<int> eulerDirected(const vector<vector<int>>& g) {
     int n = g.size() - 1, m = 0, start = -1, first = -1, plus = 0, minus = 0; vector<int> indeg(n + 1, 0);
     for (int u = 1; u <= n; u++) for (int v : g[u]) { indeg[v]++; m++; }
@@ -1219,6 +1289,7 @@ vector<int> eulerUndirected(const vector<vector<pii>>& g, int m) {
 // Euler tour: tin[v] = position of v in a DFS order 0..n-1, tout[v] = last position inside v's subtree.
 // The subtree of v is the CONTIGUOUS range tin[v]..tout[v], so "sum over a subtree" is a Fenwick range query
 // and "add to a subtree" is a range update. isAnc(a, b) = a is an ancestor of b (or a == b). O(n).
+// USE WHEN: subtree questions or updates: a subtree becomes one range of an array
 struct EulerTour {
     vector<int> tin, tout, node;                // node[t] = the vertex at position t
     EulerTour(const vector<vector<int>>& g, int r) : tin(g.size(), -1), tout(g.size(), -1) {
@@ -1239,6 +1310,7 @@ struct EulerTour {
 // O(log n) times, so the whole tree costs O(n log^2 n) with a set.
 // Example: number of distinct colours inside every subtree. Children come after parents in Rooted::order,
 // so looping it backwards means all children are already merged into v when we reach v.
+// USE WHEN: every subtree needs the SET of its values (distinct colours in each subtree)
 vector<int> distinctColours(const vector<vector<int>>& g, const vector<int>& col, int r) {
     int n = g.size() - 1; Rooted T(g, r); vector<set<int>> s(n + 1); vector<int> ans(n + 1, 0);
     for (int i = (int)T.order.size() - 1; i >= 0; i--) {
@@ -1257,6 +1329,7 @@ vector<int> distinctColours(const vector<vector<int>>& g, const vector<int>& col
 // that is the lowest common ancestor of a and b in the centroid tree. O(n log n) to build.
 // cpar[v] = parent in the centroid tree (0 for the top), cdep[v] = its depth (top = 0),
 // dist[v][L] = real distance from v to its centroid ancestor at depth L (v itself is at depth cdep[v]).
+// USE WHEN: count or find paths with a property over the whole tree
 struct Centroid {
     vector<int> cpar, cdep; vector<vector<int>> dist;
     Centroid(const vector<vector<int>>& g) {
@@ -1299,6 +1372,7 @@ struct NearestMarked {
 //                         the LCA's own value is skipped
 // subtree(v)            = op over v's whole subtree (pos is a real DFS order with the heavy child first)
 // setVal(v, x) changes one node's value. val is indexed by node (size n + 1).
+// USE WHEN: questions on tree paths while values change
 struct HLD {
     vector<int> par, dep, sz, heavy, head, pos; Seg seg;
     HLD(const vector<vector<int>>& g, int r, const vector<ll>& val)
@@ -1335,6 +1409,7 @@ struct HLD {
 // there is no negative cycle. Typical: assignment problems (workers -> jobs with costs, cap 1), transport.
 // run(s, t) returns {flow, cost}; run(s, t, k) stops after k units (cheapest k units). About O(flow * V * E) worst case,
 // fast in practice. add() returns the edge id; e[id].cap is what is left, so flow on the edge = e[id ^ 1].cap.
+// USE WHEN: matching or assignment where each pairing has a cost
 struct MCMF {
     struct E { int to; ll cap, cost; };
     vector<E> e; vector<vector<int>> g;
@@ -1379,12 +1454,14 @@ ll cross(Pt a, Pt b) { return a.x * b.y - a.y * b.x; }     // > 0 if b is counte
 ll dot(Pt a, Pt b) { return a.x * b.x + a.y * b.y; }
 ll dist2(Pt a, Pt b) { return dot(a - b, a - b); }          // squared distance (no sqrt, stays exact)
 // orientation of a -> b -> c: +1 left turn (counter-clockwise), -1 right turn, 0 on one line
+// USE WHEN: is c left or right of the line a-b; are three points on one line
 int orient(Pt a, Pt b, Pt c) { ll v = cross(b - a, c - a); return (v > 0) - (v < 0); }
 // is p on the closed segment a-b
 bool onSeg(Pt a, Pt b, Pt p) {
     return cross(b - a, p - a) == 0 && min(a.x, b.x) <= p.x && p.x <= max(a.x, b.x) && min(a.y, b.y) <= p.y && p.y <= max(a.y, b.y);
 }
 // do the closed segments a-b and c-d share at least one point (touching ends and overlaps count)
+// USE WHEN: do two segments touch or cross
 bool segInter(Pt a, Pt b, Pt c, Pt d) {
     int o1 = orient(a, b, c), o2 = orient(a, b, d), o3 = orient(c, d, a), o4 = orient(c, d, b);
     if (o1 != o2 && o3 != o4) return true;
@@ -1392,6 +1469,7 @@ bool segInter(Pt a, Pt b, Pt c, Pt d) {
 }
 // convex hull, Andrew's monotone chain, O(n log n). Counter-clockwise, NO collinear points on the edges,
 // no repeated first point. Fewer than 3 distinct points (or all on a line) gives the 1 or 2 end points.
+// USE WHEN: the outer boundary of points; the farthest pair lies on it
 vector<Pt> convexHull(vector<Pt> p) {
     sort(all(p)); p.erase(unique(all(p)), p.end());
     int n = p.size(); if (n < 3) return p;
@@ -1402,8 +1480,10 @@ vector<Pt> convexHull(vector<Pt> p) {
 }
 // TWICE the signed area of a polygon given in order: positive if counter-clockwise (an integer, so exact).
 // Area = that / 2. For a lattice polygon: boundary points b, inside points i: area = i + b/2 - 1 (Pick).
+// USE WHEN: area of a polygon; lattice points inside (Pick)
 ll area2(const vector<Pt>& p) { ll s = 0; for (size_t i = 0; i < p.size(); i++) s += cross(p[i], p[(i + 1) % p.size()]); return s; }
 // point in a polygon (any simple polygon, either direction): 0 outside, 1 on the boundary, 2 strictly inside. O(n).
+// USE WHEN: is a point inside a polygon
 int inPolygon(const vector<Pt>& poly, Pt p) {
     bool in = false; int n = poly.size();
     for (int i = 0; i < n; i++) {
@@ -1418,6 +1498,7 @@ int inPolygon(const vector<Pt>& poly, Pt p) {
 }
 // closest pair of points: smallest SQUARED distance, O(n log n) sweep line. Needs n >= 2.
 // (For farthest pair: take the convex hull, then the answer is between two hull points; for n small just try all.)
+// USE WHEN: the two nearest points among up to 1e5-1e6 points
 ll closestPair(vector<Pt> p) {
     sort(all(p)); set<pll> s; ll best = INF; int j = 0;     // s holds {y, x} of the points still within reach
     for (int i = 0; i < (int)p.size(); i++) {
@@ -1433,6 +1514,7 @@ ll closestPair(vector<Pt> p) {
 // ---------------- 17. dp helpers ------------------------------------
 // Sliding window best value: res[i] = best of a[i..i+k-1] for every window, O(n) with a monotonic deque.
 // The deque keeps indices whose values are "better" going forward, so the front is always the answer.
+// USE WHEN: max or min of every window of length k
 template <class Better> vector<ll> slidingWindow(const vector<ll>& a, int k, Better better) {
     deque<int> q; vector<ll> res;
     for (int i = 0; i < (int)a.size(); i++) {
@@ -1448,6 +1530,7 @@ vector<ll> slidingMax(const vector<ll>& a, int k) { return slidingWindow(a, k, g
 // Longest increasing subsequence, O(n log n): returns the INDICES of one longest one (its length = size).
 // strict = true: a[i1] < a[i2] < ...; strict = false: non-decreasing (a[i1] <= a[i2] <= ...).
 // Longest decreasing: run it on the negated array.
+// USE WHEN: longest increasing subsequence; after sorting by one coordinate, the longest chain of nested or compatible things
 vector<int> lis(const vector<ll>& a, bool strict = true) {
     vector<ll> tail; vector<int> tailIdx, prv(a.size(), -1);
     for (int i = 0; i < (int)a.size(); i++) {
@@ -1465,6 +1548,7 @@ vector<int> lis(const vector<ll>& a, bool strict = true) {
 // sorted-slopes condition). Maximum: add(-m, -b) and negate the answer. Keep |m * x| + |b| below 4e18.
 // Typical dp: dp[i] = min over j of (dp[j] + cost with a product i * something_j).
 // (If slopes arrive sorted and queries too, a plain deque "monotone convex hull trick" is O(n) but Li Chao is safer.)
+// USE WHEN: dp[i] = min over j of (m[j] * x[i] + b[j])
 struct LiChao {
     struct Ln { ll m, b; ll at(ll x) const { return m * x + b; } };
     struct Node { Ln ln; int l = -1, r = -1; };
@@ -1500,6 +1584,7 @@ struct LiChao {
 // Example property here: no two equal neighbouring digits. To change it: change what `last` remembers
 // (digit sum so far, count of some digit, remainder mod k, ...) and the check inside the loop.
 // For a range [L, R]:  digitDP(R) - digitDP(L - 1).  digitDP(0) = 0.
+// USE WHEN: count numbers in [L, R] by a property of their digits, R up to 1e18
 ll digitDP(ll N) {
     string s = to_string(N); int n = s.size();
     vector<array<array<ll, 2>, 11>> memo(n);
@@ -1520,6 +1605,7 @@ ll digitDP(ll N) {
 }
 // 0/1 knapsack: best total value with total weight <= W, each item once, O(n W). (Loop c DOWNWARDS so an item is used once;
 // loop upwards instead for the unbounded version where items repeat.)
+// USE WHEN: pick items under a weight limit, n * W <= about 1e8
 ll knapsack01(const vector<int>& w, const vector<ll>& v, int W) {
     vector<ll> dp(W + 1, 0);
     for (size_t i = 0; i < w.size(); i++) for (int c = W; c >= w[i]; c--) dp[c] = max(dp[c], dp[c - w[i]] + v[i]);
@@ -1527,6 +1613,7 @@ ll knapsack01(const vector<int>& w, const vector<ll>& v, int W) {
 }
 // bitset subset sum: bit s of the result is set if some subset of a sums to s (s < N). O(n * N / 64).
 // Example: subsetSums<100001>(a)[s]. N is a compile-time constant, so pick it a little above the largest sum you need.
+// USE WHEN: which totals can be made, total sum up to about 1e6
 template <int N> bitset<N> subsetSums(const vector<int>& a) {
     bitset<N> b; b[0] = 1;
     for (int x : a) b |= b << x;
@@ -1536,11 +1623,13 @@ template <int N> bitset<N> subsetSums(const vector<int>& a) {
 // Ternary search on integers for the minimum of a CONVEX function (or any function that strictly falls then
 // strictly rises). Compares f(m) with f(m + 1), so it is just a binary search on the slope. O(log(hi - lo)) calls.
 // Returns an argmin in [lo, hi]. Maximum: pass -f. (Plateaus away from the minimum break it.)
+// USE WHEN: a cost that falls and then rises (one valley), whole-number answer
 template <class F> ll ternaryMinInt(ll lo, ll hi, F f) {
     while (lo < hi) { ll m = lo + (hi - lo) / 2; if (f(m) <= f(m + 1)) hi = m; else lo = m + 1; }
     return lo;
 }
 // Ternary search on doubles for the minimum of a unimodal function on [lo, hi]. 100 rounds is plenty.
+// USE WHEN: a cost with one valley over real numbers (best point, best time, best angle)
 template <class F> double ternaryMinDouble(double lo, double hi, F f) {
     for (int i = 0; i < 100; i++) {
         double a = lo + (hi - lo) / 3, b = hi - (hi - lo) / 3;
@@ -1551,6 +1640,7 @@ template <class F> double ternaryMinDouble(double lo, double hi, F f) {
 // Sprague-Grundy: a game position is a loss for the player to move iff its Grundy value is 0.
 // grundy(state) = mex (smallest non-negative number NOT present) of the Grundy values of the states you can move to.
 // Several independent games played together: xor their Grundy values; non-zero = first player wins.
+// USE WHEN: a game that is a sum of independent piles or parts: xor their Grundy values
 int mexOf(vector<int> v) {
     sort(all(v)); int m = 0;
     for (int x : v) { if (x == m) m++; else if (x > m) break; }
@@ -1604,6 +1694,7 @@ template <class T> using OrderedSet = __gnu_pbds::tree<T, __gnu_pbds::null_type,
 //   Compare fractions by cross-multiplying. Exact products above 9e18: (__int128)a * b.
 
 // floor of the square root of x (0 <= x <= about 9e18): float guess, then step to the exact value
+// USE WHEN: an exact square root of a number near 1e18
 ll isqrt(ll x) {
     ll s = (ll)sqrtl(x);
     while (s * s > x) s--;
@@ -1617,6 +1708,7 @@ void print128(__int128 x) {
     reverse(all(s)); cout << s;
 }
 // would a * b go over lim? (a, b, lim >= 0; no overflow inside the test)
+// USE WHEN: a product inside a comparison may pass 9e18 (binary search checks)
 bool mulOver(ll a, ll b, ll lim) { return a != 0 && b > lim / a; }
 // dbg(x, y): prints "line 12: x, y = 3 | [1 2 ]" to cerr, only when compiled with -DLOCAL (nothing on the judge)
 #ifdef LOCAL

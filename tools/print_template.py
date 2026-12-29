@@ -182,7 +182,10 @@ def render(lines, mark, colour=False):
         c = split_comment(line, mark)
         # a comment after code was lined up with spaces for the screen: on paper two spaces are enough
         code = line[:c].rstrip() + '  ' if c > 0 and line[:c].strip() else line[:max(c, 0)]
-        body = paint(line, mark, colour) if c < 0 else paint(code, mark, colour) + '<i>' + html.escape(line[c:]) + '</i>'
+        if line.startswith(mark + ' USE WHEN: '):
+            body = '<span class="u"><b>Use when:</b> ' + html.escape(line[len(mark) + 11:]) + '</span>'
+        else:
+            body = paint(line, mark, colour) if c < 0 else paint(code, mark, colour) + '<i>' + html.escape(line[c:]) + '</i>'
         out.append(f'<div style="padding-left:{pad:.2f}em;text-indent:-{pad:.2f}em">{body}</div>')
     return '\n'.join(out)
 
@@ -258,11 +261,11 @@ def main():
     cols = 'column-count:2;column-gap:.7cm;column-rule:.5pt solid #000;' if args.columns == 2 else ''
     page = ('<!doctype html><meta charset="utf-8"><title>Contest notebook</title><style>'
             '@page{size:A4;margin:2.5cm}body{margin:0}'
-            f'.b{{font-family:{font};font-size:12pt;line-height:1.15;{cols}}}'
+            f'.b{{font-family:{font};font-size:12pt;line-height:1.07;{cols}}}'
             '.b div{white-space:pre-wrap;overflow-wrap:anywhere}'
             '.h{font-weight:bold;border-top:1pt solid #000;border-bottom:.5pt solid #000;margin:.3em 0 .1em;padding:0;break-after:avoid}'
             '.g{height:.2em}.n{margin-bottom:.05em}'
-            + ('.h{color:#0b3d91;border-color:#0b3d91}i{color:#17692e}.n b{color:#a3151f}.k{color:#0033b3}.s{color:#9a4b00}.p{color:#6f2c91}.c{color:#333}'
+            + ('.h{color:#0b3d91;border-color:#0b3d91}i{color:#17692e}.n b{color:#a3151f}.u{color:#b35900}.k{color:#0033b3}.s{color:#9a4b00}.p{color:#6f2c91}.c{color:#333}'
                if args.color else '') +
             '</style><div class="b">' + (render(front_lines, '//', args.color) + '\n' if front_lines else '') + render(cpp_lines, '//', args.color)
             + ('\n' + render(py_lines, '#', args.color) if py_lines else '') + '</div>')

@@ -77,6 +77,80 @@ def page_count(pdf):
     return len(re.findall(rb'/Type\s*/Page[^s]', pdf.read_bytes()))
 
 
+SUBHEAD = re.compile(r'^\s*(?://|#) -{3,} (.+?) -{3,}\s*$')          # "# --- dict ---", "// ---------- C++ STARTER ... ----------"
+LABEL = re.compile(r"^(\s*)([A-Z][A-Z ]{2,}[A-Z?](?=[ .?(:]|$)|[A-Z][A-Za-z0-9 ()>,/'-]{1,40}?:(?= ))")
+
+
+def split_comment(line, mark):
+    """Where the comment starts on a line (-1 if none), skipping marks inside quotes."""
+    quote = ''
+    i = 0
+    while i < len(line):
+        c = line[i]
+        if quote:
+            if c == '\\': i += 1
+            elif c == quote: quote = ''
+        elif c in '"\'':
+            # a quote between digits is a digit separator (1'000'000), not a string
+            if not (c == "'" and i > 0 and line[i - 1].isalnum() and i + 1 < len(line) and line[i + 1].isdigit()):
+                quote = c
+        elif line.startswith(mark, i):
+            return i
+        i += 1
+    return -1
+
+
+def render(lines, mark):
+    """Lines of code -> HTML. Section titles become bold headings with a rule, comments are italic, a section
+    that is only notes (no code) is printed as plain text without the comment marks, and a line too long for the
+    column wraps with a hanging indent so it cannot be mistaken for a new line."""
+    # which lines belong to a notes-only section
+    notes, start = set(), None
+    bounds = [i for i, l in enumerate(lines) if HEAD.match(l) or SUBHEAD.match(l)] + [len(lines)]
+    for a, b in zip(bounds, bounds[1:]):
+        inner = [l for l in lines[a + 1:b] if l.strip()]
+        if len(inner) >= 4 and all(l.lstrip().startswith(mark) for l in inner):
+            notes.update(range(a + 1, b))
+    # in notes, a sentence cut by the source line length runs on: join an indented line to the one before it
+    # unless that one ended its sentence
+    lines, joined, notes2 = list(lines), [], set()
+    for i, line in enumerate(lines):
+        if i in notes and i - 1 in notes and joined and line.strip():
+            text, prev = line.lstrip()[len(mark):], joined[-1].rstrip()
+            if text.startswith('  ') and prev.strip() and not prev.endswith(('.', '.)')):
+                joined[-1] = prev + ' ' + text.strip()
+                continue
+        if i in notes: notes2.add(len(joined))
+        joined.append(line)
+    lines, notes = joined, notes2
+    out = []
+    for i, line in enumerate(lines):
+        m, sm = HEAD.match(line), SUBHEAD.match(line)
+        if m or sm:
+            out.append('<div class="h">' + html.escape(f'{m.group(1)}. {m.group(2)}' if m else sm.group(1)) + '</div>')
+            continue
+        if not line.strip():
+            out.append('<div class="g"></div>')
+            continue
+        if i in notes:
+            text = line.lstrip()[len(mark):]
+            text = text[1:] if text.startswith(' ') else text
+            lead = len(text) - len(text.lstrip(' '))
+            lm = LABEL.match(text)
+            body = (html.escape(lm.group(1)) + '<b>' + html.escape(lm.group(2)) + '</b>' + html.escape(text[lm.end():])) if lm else html.escape(text)
+            pad = lead * 0.25 + 1.2
+            out.append(f'<div class="n" style="padding-left:{pad:.2f}em;text-indent:-{pad:.2f}em">{body}</div>')
+            continue
+        lead = len(line) - len(line.lstrip(' '))
+        pad = lead * 0.25 + 1.5
+        c = split_comment(line, mark)
+        # a comment after code was lined up with spaces for the screen: on paper two spaces are enough
+        code = line[:c].rstrip() + '  ' if c > 0 and line[:c].strip() else line[:max(c, 0)]
+        body = html.escape(line) if c < 0 else html.escape(code) + '<i>' + html.escape(line[c:]) + '</i>'
+        out.append(f'<div style="padding-left:{pad:.2f}em;text-indent:-{pad:.2f}em">{body}</div>')
+    return '\n'.join(out)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--all', action='store_true', help='print the whole template, nothing left out')
@@ -124,23 +198,35 @@ def main():
                 packed[-1] = prev + ' ' + s
             else:
                 packed.append(line)
-        kept = [l for l in packed if l.strip()]         # blank lines go too
+        kept = packed
     body = '\n'.join(kept)
     out = ROOT / 'templates' / 'print'
     out.mkdir(exist_ok=True)
-    extra = ''
+    cpp_lines = list(kept)
+    front_lines, py_lines = [], []
+    if args.starter:
+        front_lines = (ROOT / 'templates' / 'starter.cpp').read_text().rstrip().split('\n')
+        # the starter already has the includes and its own INF and MOD: print only what the functions below still need
+        first = next(i for i, l in enumerate(cpp_lines) if l.startswith('#include'))
+        last = next(i for i, l in enumerate(cpp_lines) if HEAD.match(l))
+        need = [l for l in cpp_lines[first:last] if l.startswith('using ll') or l.startswith('using ull') or l.startswith('using pll')]
+        cpp_lines = cpp_lines[:first] + ['// ---------- ADD TO THE STARTER (the functions below use these names) ----------'] + need + \
+                    ['// INF and MOD come from the starter: set MOD to what the problem says. With the starter, write double, never long double.', ''] + cpp_lines[last:]
     if args.python:
         # the Python reference goes after the C++; its self-test at the bottom is not printed
-        starter_py = ((ROOT / 'templates' / 'starter.py').read_text().rstrip() + '\n\n') if args.starter else ''
-        extra = '\n\n' + starter_py + (ROOT / 'templates' / 'python.py').read_text().split("\nif __name__")[0].rstrip() + '\n'
-        if args.compact:
-            extra = '\n' + '\n'.join(l for l in extra.split('\n') if l.strip()) + '\n'
-    # the starter is printed first but kept out of notebook.cpp: it has its own main and its own names
-    front = ((ROOT / 'templates' / 'starter.cpp').read_text().rstrip() + '\n\n') if args.starter else ''
+        py_lines = (ROOT / 'templates' / 'python.py').read_text().split("\nif __name__")[0].rstrip().split('\n')
+        if args.starter:
+            py_lines = (ROOT / 'templates' / 'starter.py').read_text().rstrip().split('\n') + [''] + py_lines
+    font = '"Courier New",Courier,monospace' if args.mono else '"Times New Roman",Times,serif'
+    cols = 'column-count:2;column-gap:.7cm;column-rule:.5pt solid #000;' if args.columns == 2 else ''
     page = ('<!doctype html><meta charset="utf-8"><title>Contest notebook</title><style>'
             '@page{size:A4;margin:2.5cm}body{margin:0}'
-            'pre{font-family:' + ('"Courier New",Courier,monospace' if args.mono else '"Times New Roman",Times,serif') + ';font-size:12pt;line-height:1.15;'
-            'white-space:pre-wrap;overflow-wrap:anywhere;margin:0' + (';column-count:2;column-gap:.6cm;column-rule:.5pt solid #000' if args.columns == 2 else '') + '}</style><pre>' + html.escape(front + body + extra) + '</pre>')
+            f'.b{{font-family:{font};font-size:12pt;line-height:1.15;{cols}}}'
+            '.b div{white-space:pre-wrap;overflow-wrap:anywhere}'
+            '.h{font-weight:bold;border-top:1pt solid #000;border-bottom:.5pt solid #000;margin:.45em 0 .2em;padding:.05em 0;break-after:avoid}'
+            '.g{height:.45em}.n{margin-bottom:.12em}'
+            '</style><div class="b">' + (render(front_lines, '//') + '\n' if front_lines else '') + render(cpp_lines, '//')
+            + ('\n' + render(py_lines, '#') if py_lines else '') + '</div>')
     (out / 'notebook.html').write_text(page)
     (out / 'notebook.cpp').write_text(body + '\n')    # the same text as plain code, to check it still compiles
     print('\n'.join(report))

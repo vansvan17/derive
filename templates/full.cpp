@@ -1780,11 +1780,41 @@ template <class T, class... R> void dbgAll(const T &x, const R &...r) { dbgOne(x
 // GENERATOR IN PYTHON (fastest to type; works whatever language sol and brute are in). Save as gen.py:
 //$ import sys, random
 //$ random.seed(int(sys.argv[1]))
-//$ n = random.randint(1, 6)
-//$ a = [random.randint(-3, 3) for _ in range(n)]
-//$ print(1); print(n); print(*a)
-//$ # permutation: p = list(range(1, n + 1)); random.shuffle(p)      string: ''.join(random.choice('ab') for _ in range(n))
-//$ # tree: for v in range(2, n + 1): print(random.randint(1, v - 1), v)
+//$ from random import randint as R
+//$ n = R(1, 6)
+// then add ONE block below. Each prints a whole test. If the input starts with the number of tests, put print(1) first.
+// ARRAY:
+//$ print(n); print(*[R(-3, 3) for _ in range(n)])
+// PERMUTATION of 1..n:
+//$ p = list(range(1, n + 1)); random.shuffle(p); print(n); print(*p)
+// DISTINCT VALUES: (wrap in sorted(...) for an increasing array)
+//$ print(n); print(*random.sample(range(1, 20), n))
+// STRING: ('01' for a binary string)
+//$ print(n); print(''.join(random.choice('abc') for _ in range(n)))
+// ARRAY AND k:
+//$ print(n, R(1, n)); print(*[R(1, 4) for _ in range(n)])
+// TREE (labels shuffled):
+//$ p = list(range(1, n + 1)); random.shuffle(p); print(n)
+//$ for i in range(1, n): print(p[R(0, i - 1)], p[i])
+// CONNECTED GRAPH (m edges, no loops, no repeated edges; for weights print(u, v, R(1, 5))):
+//$ es = {(R(1, v - 1), v) for v in range(2, n + 1)}; m = R(n - 1, n * (n - 1) // 2)
+//$ while len(es) < m:
+//$     u, v = sorted(random.sample(range(1, n + 1), 2)); es.add((u, v))
+//$ print(n, m)
+//$ for u, v in es: print(u, v)
+// ANY GRAPH (may be disconnected): the same with  es = set(); m = R(0, n * (n - 1) // 2)
+// QUERIES l r after the array:
+//$ q = R(1, 5); print(q)
+//$ for _ in range(q): l = R(1, n); print(l, R(l, n))
+// GRID:
+//$ m = R(1, 4); print(n, m)
+//$ for _ in range(n): print(''.join(random.choice('.#') for _ in range(m)))
+// SEGMENTS l r:
+//$ print(n)
+//$ for _ in range(n): l = R(1, 8); print(l, R(l, 8))
+// SEVERAL TESTS IN ONE FILE: put the block in  def one():  with  n = R(1, 6)  inside, then
+//$ t = R(1, 3); print(t)
+//$ for _ in range(t): one()
 //   then use  python3 gen.py $i > in  in the bash loop, or ['python3', 'gen.py', str(i)] in s.py. A C++ generator is in 19c.
 //   A Python solution or brute: python3 sol.py < in > out  (bash), ['python3', 'sol.py'] (s.py). Nothing else changes.
 // Windows cmd:

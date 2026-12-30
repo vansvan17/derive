@@ -26,6 +26,9 @@ BASIC = ['prefix', 'firstTrue', 'bfs', 'gridBfs', 'components', 'topo', 'knapsac
 ADVANCED = ['AhoCorasick', 'suffixArray', 'lcpArray', 'ntt', 'convolve', 'gaussMod', 'gaussDouble', 'Flow', 'MCMF',
             'HLD', 'Centroid', 'NearestMarked', 'distinctColours', 'TwoSat', 'eulerDirected', 'eulerUndirected',
             'bellmanFord', 'negativeCycle', 'LiChao', 'Lazy', 'closestPair', 'inPolygon']
+# With --starter the team's own versions of these are printed (templates/team.cpp), so the template's copies stay off
+# the paper (30 Dec). prefixFunction stays: three other printed functions call it. Seg stays when HLD is kept.
+TEAM_HAS = ['DSU', 'Seg', 'mo', 'Sparse', 'Fenwick']
 DROP_SECTIONS = ['15']          # the main() skeleton
 CHROME = ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
           r'C:\Program Files\Google\Chrome\Application\chrome.exe', '/usr/bin/google-chrome']
@@ -236,44 +239,53 @@ def main():
     drop = set() if args.all else (set(BASIC) | set(ADVANCED) | set(args.drop)) - set(args.keep)
     drop_secs = set() if args.all else set(DROP_SECTIONS)
     secs = sections((ROOT / 'templates' / 'full.cpp').read_text())
-    kept, found, report = [], set(), []
-    for num, title, lines in secs:
-        if num in drop_secs:
-            report.append(f'  left out section {num} ({title})')
-            continue
-        left = []
-        for name, chunk in items(lines):
-            if name in drop:
-                found.add(name)
-                left.append(name)
-            else:
-                kept.extend(chunk)
-        if left and all(name in drop for name, _ in items(lines) if name):
-            # every function of the section is gone: drop its heading and notes too
-            del kept[len(kept) - sum(len(c) for n, c in items(lines) if n not in drop):]
-        report.append(f'  {num:>4}  {title}' + (('   [left out: ' + ', '.join(left) + ']') if left else ''))
-    if drop - found:
-        sys.exit('not found in the template: ' + ' '.join(sorted(drop - found)))
-    if not args.all:
-        # the long list of sections at the top is for the screen, not for paper
-        first = next(i for i, l in enumerate(kept) if l.startswith('#include'))
-        kept = kept[first:]
-    if args.compact:
-        # a line that is only "}" or "};" moves up onto the line before it, unless that line ends in a comment,
-        # is a preprocessor line or is empty. The code is the same; only the layout changes.
-        packed = []
-        for line in kept:
-            s = line.strip()
-            prev = packed[-1] if packed else ''
-            if s in ('}', '};') and prev.strip() and '//' not in prev and not prev.lstrip().startswith('#') and not prev.rstrip().endswith('\\'):
-                packed[-1] = prev + ' ' + s
-            else:
-                packed.append(line)
-        kept = packed
+
+    def build(drop):
+        kept, found, report = [], set(), []
+        for num, title, lines in secs:
+            if num in drop_secs:
+                report.append(f'  left out section {num} ({title})')
+                continue
+            left = []
+            for name, chunk in items(lines):
+                if name in drop:
+                    found.add(name)
+                    left.append(name)
+                else:
+                    kept.extend(chunk)
+            if left and all(name in drop for name, _ in items(lines) if name):
+                # every function of the section is gone: drop its heading and notes too
+                del kept[len(kept) - sum(len(c) for n, c in items(lines) if n not in drop):]
+            report.append(f'  {num:>4}  {title}' + (('   [left out: ' + ', '.join(left) + ']') if left else ''))
+        if drop - found:
+            sys.exit('not found in the template: ' + ' '.join(sorted(drop - found)))
+        if not args.all:
+            # the long list of sections at the top is for the screen, not for paper
+            first = next(i for i, l in enumerate(kept) if l.startswith('#include'))
+            kept = kept[first:]
+        if args.compact:
+            # a line that is only "}" or "};" moves up onto the line before it, unless that line ends in a comment,
+            # is a preprocessor line or is empty. The code is the same; only the layout changes.
+            packed = []
+            for line in kept:
+                s = line.strip()
+                prev = packed[-1] if packed else ''
+                if s in ('}', '};') and prev.strip() and '//' not in prev and not prev.lstrip().startswith('#') and not prev.rstrip().endswith('\\'):
+                    packed[-1] = prev + ' ' + s
+                else:
+                    packed.append(line)
+            kept = packed
+        return kept, report
+
+    kept, report = build(drop)          # notebook.cpp: the compile check keeps the template's own copies
+    shown = kept
+    if args.starter and not args.all and (ROOT / 'templates' / 'team.cpp').exists():
+        dup = set(TEAM_HAS) - set(args.keep) - ({'Seg'} if 'HLD' not in drop else set())
+        shown, report = build(drop | dup)
     body = '\n'.join(kept)
     out = ROOT / 'templates' / 'print'
     out.mkdir(exist_ok=True)
-    cpp_lines = list(kept)
+    cpp_lines = list(shown)
     front_lines, py_lines = [], []
     if args.starter:
         front_lines = (ROOT / 'templates' / 'starter.cpp').read_text().rstrip().split('\n')

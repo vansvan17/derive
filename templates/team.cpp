@@ -276,3 +276,124 @@ public:
         return query(1, 0, n - 1, l, r);
     }
 };
+
+// ---------- OUR SPARSE TABLE (range min) ----------
+int st[200005][20];
+int lg[200005];
+
+void build(vi &a){
+    int n = a.size();
+
+    for(int i=0; i<n; i++)
+        st[i][0] = a[i];
+
+    for(int j=1; j<20; j++){
+        for(int i=0; i+(1<<j)<=n; i++){
+            st[i][j] = min(st[i][j-1],
+                           st[i+(1<<(j-1))][j-1]);
+        }
+    }
+
+    lg[1] = 0;
+    for(int i=2; i<=n; i++)
+        lg[i] = lg[i/2]+1;
+}
+
+int query(int l, int r){
+    int j = lg[r-l+1];
+
+    return min(st[l][j],
+               st[r-(1<<j)+1][j]);
+}
+
+// ---------- OUR LAZY SEGMENT TREE (range add, range sum) ----------
+vi t, lazy;
+vi a;
+
+void build(int idx, int l, int r){
+    if(l == r){
+        t[idx] = a[l];
+        return;
+    }
+
+    int mid = (l+r)/2;
+
+    build(2*idx, l, mid);
+    build(2*idx+1, mid+1, r);
+
+    t[idx] = t[2*idx] + t[2*idx+1];
+}
+
+void push(int idx, int l, int r){
+
+    if(lazy[idx] == 0) return;
+
+    t[idx] += lazy[idx] * (r-l+1);
+
+    if(l != r){
+        lazy[2*idx] += lazy[idx];
+        lazy[2*idx+1] += lazy[idx];
+    }
+
+    lazy[idx] = 0;
+}
+
+void update(int idx, int l, int r, int ql, int qr, int val){
+
+    push(idx, l, r);
+
+    if(ql > r or qr < l) return;
+
+    if(ql <= l and r <= qr){
+        lazy[idx] += val;
+        push(idx, l, r);
+        return;
+    }
+
+    int mid = (l+r)/2;
+
+    update(2*idx, l, mid, ql, qr, val);
+    update(2*idx+1, mid+1, r, ql, qr, val);
+
+    t[idx] = t[2*idx] + t[2*idx+1];
+}
+
+int query(int idx, int l, int r, int ql, int qr){
+
+    push(idx, l, r);
+
+    if(ql > r or qr < l) return 0;
+
+    if(ql <= l and r <= qr) return t[idx];
+
+    int mid = (l+r)/2;
+
+    return query(2*idx, l, mid, ql, qr) +
+           query(2*idx+1, mid+1, r, ql, qr);
+}
+
+// ---------- OUR FENWICK TREE ----------
+vi bit;
+int n;
+
+void update(int i, int val){
+    while(i <= n){
+        bit[i] += val;
+        i += (i & -i);
+    }
+}
+
+int query(int i){
+    int ans = 0;
+
+    while(i > 0){
+        ans += bit[i];
+        i -= (i & -i);
+    }
+
+    return ans;
+}
+
+int range_query(int l, int r){
+    return query(r) - query(l-1);
+}

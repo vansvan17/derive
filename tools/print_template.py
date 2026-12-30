@@ -286,6 +286,12 @@ def main():
         dup = set(TEAM_HAS) - set(args.keep) - ({'Seg'} if 'HLD' not in drop else set())
         shown, report = build(drop | dup)
     body = '\n'.join(kept)
+    if args.starter and not args.all:
+        # the dbg macro stays off the paper (30 Dec): the team took the debug block out of their own starter too
+        i = next((k for k, l in enumerate(shown) if l.startswith('// dbg(x, y)')), None)
+        if i is not None:
+            j = next(k for k in range(i, len(shown)) if shown[k].startswith('#endif'))
+            shown = shown[:i] + shown[j + 1:]
     out = ROOT / 'templates' / 'print'
     out.mkdir(exist_ok=True)
     cpp_lines = list(shown)

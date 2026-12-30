@@ -4,6 +4,7 @@
 //           4b counting (Pascal, big n, Lucas, Catalan, Stirling, IE, ...)
 //           4c contribution (how often each piece is counted: subarrays, subsets, pairs, permutations, trees)
 //           4d number facts (Fibonacci, primes: counts, gaps, most divisors; coins; sums)
+//           4e probability and expected value
 //           5 big primes  6 bits  7 prefix sums  8 binary search
 //           9 sparse table  10 Fenwick  11 Mo's order
 //           12 strings (KMP, Z, Manacher, hash, KMP automaton, smallest rotation, 2D hash, 2D matching)
@@ -363,6 +364,40 @@ ll necklaces(ll n, ll k) {
 // SUMS. 1 + ... + n = n(n+1)/2 | squares n(n+1)(2n+1)/6 | cubes (n(n+1)/2)^2 | first n odd numbers n^2 | sum of i * 2^i (i = 1..n) = (n-1) 2^(n+1) + 2 |
 //   1 + 1/2 + ... + 1/n is about ln n + 0.58 (14.4 at 1e6) | subsets of even size = subsets of odd size = 2^(n-1).
 
+// ---------------- 4e. probability and expected value ----------------
+// ANSWER MOD P: a probability a/b is printed as a * inv(b) % MOD. 1/2 is (MOD + 1) / 2. Never divide in doubles first.
+//   "sum of f over all n! permutations" = n! * (expected f), and the same for all 2^n subsets: count by expectation, then multiply.
+// LINEARITY: E[X + Y] = E[X] + E[Y] ALWAYS, even when X and Y depend on each other. E[XY] = E[X] E[Y] only when independent.
+//   So: expected COUNT of things = sum over each thing of P(that thing happens). Split the answer into yes/no pieces and add.
+// RANDOM PERMUTATION of n (each pair, each position, each order is equally likely):
+//   P(i comes before j) = 1/2 | P(i is the first among a fixed set of k elements) = 1/k | P(position j holds value v) = 1/n.
+//   expected fixed points = 1 | expected inversions = n(n-1)/4 | expected descents = (n-1)/2.
+//   expected prefix maxima ("new records") = expected number of cycles = H(n) = 1 + 1/2 + ... + 1/n.
+//   expected inner peaks (bigger than both neighbours) = (n-2)/3.
+// H(n) is about ln(n) + 0.5772: H(2e5) = 12.8, H(1e6) = 14.4, H(1e9) = 21.3.
+// REPEAT UNTIL SUCCESS: success chance p each try, expected tries = 1/p.
+//   collect all n coupons (each draw uniform): n * H(n) draws; with j already owned the next new one takes n/(n-j).
+//   k heads in a row, fair coin: 2^(k+1) - 2 flips (2, 6, 14, 30); heads chance p: (1 - p^k) / (p^k (1 - p)).
+// k DRAWS FROM 1..n, uniform, repeats allowed:
+//   expected distinct values = n (1 - (1 - 1/n)^k) | expected maximum = n - sum over j = 1..n-1 of (j/n)^k.
+//   P(all different) = n(n-1)...(n-k+1) / n^k. First repeat comes after about 1.25 sqrt(n) draws; a repeat is 50% likely after
+//   1.18 sqrt(n) draws: 23 for 365, about 37000 for 1e9+7 (so one hash mod 1e9+7 breaks with 1e5 strings: use two mods or mod 2^61).
+// k DIFFERENT values from 1..n: expected smallest = (n+1)/(k+1), expected largest = k(n+1)/(k+1).
+// REAL NUMBERS in [0, 1]: expected smallest of k = 1/(k+1), largest = k/(k+1); expected distance between two points = 1/3.
+// E[X] FROM TAILS: for X = 0, 1, 2, ...  E[X] = P(X >= 1) + P(X >= 2) + ...  (use it for "expected maximum", "expected time until").
+// n TRIES, each succeeds with chance p: P(exactly k) = C(n, k) p^k (1-p)^(n-k), mean n p, variance n p (1-p).
+//   variance = E[X^2] - E[X]^2; variances of INDEPENDENT things add.
+//   each element kept with chance 1/2: expected sum = total / 2, variance = (sum of squares) / 4.
+// CONDITIONAL: P(A given B) = P(A and B) / P(B). "Given that ..." = count only the worlds where B holds.
+// EXPECTED STEPS DP: go BACKWARDS from the finish. E[finish] = 0, E[s] = 1 + sum of p(s -> t) * E[t].
+//   a move can stay in s with chance q: E[s] = (1 + sum over the other t of p(s -> t) E[t]) / (1 - q).
+//   states form a cycle (can fall back to the start): write every E[s] = a[s] + b[s] * E[start], push through, solve one equation.
+//   Probability dp goes FORWARDS (p[next] += p[s] * chance); expected value dp goes backwards.
+// RANDOM WALK on 0..n, start at i, stop at 0 or n. Fair: P(end at n) = i/n, expected steps = i(n-i).
+//   up with chance p, down q = 1-p, r = q/p: P(end at n) = (1 - r^i) / (1 - r^n), expected steps = (i - n * P(end at n)) / (q - p).
+//   fair walk with a wall at 0 (from 0 it must step to 1): expected steps from 0 to n = n^2.
+// TREE, keep picking a random remaining node and deleting its whole subtree: expected picks = sum over nodes of 1 / depth (root = 1),
+//   because a node is picked itself exactly when it comes before all its ancestors: the "first among k" fact.
 // ---------------- 5. big primes (64-bit Miller-Rabin) -------------
 ull mulmod(ull a, ull b, ull m) { return (unsigned __int128)a * b % m; }
 ull powmod(ull a, ull e, ull m) {

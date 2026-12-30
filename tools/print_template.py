@@ -29,6 +29,9 @@ ADVANCED = ['AhoCorasick', 'suffixArray', 'lcpArray', 'ntt', 'convolve', 'gaussM
 # With --starter the team's own versions of these are printed (templates/team.cpp), so the template's copies stay off
 # the paper (30 Dec). prefixFunction stays: three other printed functions call it. Seg stays when HLD is kept.
 TEAM_HAS = ['DSU', 'Seg', 'mo', 'Sparse', 'Fenwick']
+# Unlikely for this contest's style (observation, constructive, number theory, counting): cut 30 Dec to make room.
+UNLIKELY = ['scc', 'condense', 'Bridges', 'segInter', 'onSeg', 'convexHull', 'area2', 'minRotation', 'kmpAutomaton',
+            'necklaces']
 DROP_SECTIONS = ['15']          # the main() skeleton
 CHROME = ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
           r'C:\Program Files\Google\Chrome\Application\chrome.exe', '/usr/bin/google-chrome']
@@ -236,7 +239,7 @@ def main():
     ap.add_argument('--color', action='store_true', help='coloured headings, comments, keywords and strings')
     ap.add_argument('--compact', action='store_true', help='put a closing brace on the end of the line above it (saves paper, same code)')
     args = ap.parse_args()
-    drop = set() if args.all else (set(BASIC) | set(ADVANCED) | set(args.drop)) - set(args.keep)
+    drop = set() if args.all else (set(BASIC) | set(ADVANCED) | set(UNLIKELY) | set(args.drop)) - set(args.keep)
     drop_secs = set() if args.all else set(DROP_SECTIONS)
     secs = sections((ROOT / 'templates' / 'full.cpp').read_text())
 
